@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-test('home navigation turns solid after scrolling and restores its transparent top state', async ({ page }) => {
+test('v2 home navigation turns solid after scrolling and restores its transparent top state', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app&workbenchVersion=v2');
   await page.getByRole('button', { name: '账号登录', exact: true }).click();
   await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
   await page.getByLabel('密码', { exact: true }).fill('888888');
@@ -31,8 +31,7 @@ test('home navigation turns solid after scrolling and restores its transparent t
   await expect(top).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(school).toHaveCSS('background-color', 'color(srgb 1 1 1 / 0.4)');
   await page.getByRole('tab', { name: /待审批/ }).click();
-  const approval = page.getByRole('button', { name: '去审批', exact: true });
-  await approval.click();
+  await page.getByRole('button', { name: '去审批', exact: true }).click();
   const search = page.getByRole('button', { name: '搜索审批', exact: true });
   await search.hover();
   await page.mouse.down();
@@ -52,9 +51,9 @@ test('home navigation turns solid after scrolling and restores its transparent t
   await expect(page.getByRole('button', { name: '设置', exact: true })).toBeVisible();
 });
 
-test('today courses keep the four design states regardless of the device time', async ({ page }) => {
+test('v2 today courses keep the four design states regardless of the device time', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-24T06:00:00+08:00'));
-  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.goto('/#/pages/teacher-app/v1?theme=light&workbenchVersion=v2');
   await page.getByRole('button', { name: '账号登录', exact: true }).click();
   await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
   await page.getByLabel('密码', { exact: true }).fill('888888');
@@ -123,9 +122,13 @@ test('floating app navigation preserves safe area and switches pages without cov
   await aira.click();
   await expect(input).toHaveValue('全屏中的草稿');
   await input.fill('');
-  const suggestions = chat.getByRole('region', { name: 'Hi 我是AIRA' });
-  await expect(suggestions.getByText('今天你想处理什么？告诉 AIRA，让工作变得更轻松。')).toBeVisible();
-  await expect(suggestions.getByRole('listitem')).toHaveCount(4);
+  const suggestions = chat.getByRole('region', { name: 'Hi, 我是 AIRA' });
+  await expect(suggestions.getByText('你的智校教学与教务 AI 伙伴')).toBeVisible();
+  await expect(suggestions.locator('.v3-aira-hero-card')).toHaveCSS('backdrop-filter', 'blur(8px)');
+  const featuredSend = suggestions.locator('.v3-aira-featured-arrow');
+  await expect(featuredSend).toHaveCSS('width', '40px');
+  await expect(featuredSend.locator('[data-icon=aira-chat-send]')).toBeVisible();
+  await expect(suggestions.locator('.v3-aira-prompt-chip')).toHaveCount(3);
   const refreshPrompts = suggestions.getByRole('button', { name: '换一批', exact: true });
   await expect(refreshPrompts.locator('svg use')).toHaveAttribute('href', /#SSX-refresh$/);
   await expect(chat.getByRole('button', { name: '今天还有什么事情要处理？' })).toBeVisible();
@@ -149,13 +152,13 @@ test('floating app navigation preserves safe area and switches pages without cov
   await page.keyboard.up('Space');
   await expect(hold).toHaveText('按住说话');
   const switchToKeyboard = chat.getByRole('button', { name: '切换到键盘输入' });
-  await expect(switchToKeyboard.locator('svg')).toHaveCSS('width', '18px');
-  await expect(switchToKeyboard.locator('svg')).toHaveCSS('height', '18px');
+  await expect(switchToKeyboard.locator('svg')).toHaveCSS('width', '22px');
+  await expect(switchToKeyboard.locator('svg')).toHaveCSS('height', '22px');
   await switchToKeyboard.click();
   await expect(input).toBeVisible();
   await expect(input).not.toBeFocused();
-  await expect(switchToVoice.locator('svg')).toHaveCSS('width', '18px');
-  await expect(switchToVoice.locator('svg')).toHaveCSS('height', '18px');
+  await expect(switchToVoice.locator('svg')).toHaveCSS('width', '22px');
+  await expect(switchToVoice.locator('svg')).toHaveCSS('height', '22px');
   await input.click();
   await expect(input).toBeFocused();
   await input.fill('  ');
@@ -166,42 +169,49 @@ test('floating app navigation preserves safe area and switches pages without cov
   await expect(send.locator('svg')).toHaveCSS('width', '16px');
   const composer = chat.locator('.aira-chat-composer');
   expect(await composer.evaluate(el => getComputedStyle(el).boxShadow)).not.toContain('inset');
-  await expect(composer).toHaveCSS('height', '48px');
+  await expect(composer).toHaveCSS('height', '52px');
   await expect(composer).toHaveCSS('backdrop-filter', 'blur(12px)');
   const scrollport = chat.locator('.sheet-content');
   const footer = chat.locator('.sheet-footer');
   const scrollBounds = (await scrollport.boundingBox())!;
   const footerBounds = (await footer.boundingBox())!;
   expect(scrollBounds.y + scrollBounds.height).toBeCloseTo(footerBounds.y + footerBounds.height, 0);
-  await expect(composer).toHaveCSS('border-top-left-radius', '24px');
-  await expect(chat).toHaveCSS('background-color', 'rgb(248, 248, 248)');
+  expect((await composer.boundingBox())!.y).toBeCloseTo(footerBounds.y, 0);
+  await expect(composer).toHaveCSS('border-top-left-radius', '26px');
+  await expect(chat).toHaveCSS('background-color', 'rgb(238, 242, 251)');
   await input.press('End');
   await input.press('Enter');
   await expect(input).toHaveValue('明天有哪些待办？\n');
-  await expect(composer).toHaveCSS('height', '64px');
+  await expect(composer).toHaveCSS('height', '68px');
   await expect.poll(async () => {
     const padding = await scrollport.evaluate(el => Number.parseFloat(getComputedStyle(el).paddingBottom));
     return padding - (await footer.boundingBox())!.height;
   }).toBe(16);
   await input.fill('今天有哪些事情需要处理？'.repeat(35));
-  await expect(composer).toHaveCSS('height', '136px');
+  await expect(composer).toHaveCSS('height', '148px');
   expect(await input.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
   const keyboardInset = await page.addStyleTag({
     content: '.sheet-viewport:has(.aira-chat) { --drawer-keyboard-inset: 300px !important; }',
   });
-  await expect(chat.locator('.sheet-footer')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(footer).toHaveCSS('background-color', 'rgb(238, 242, 251)');
+  expect(await footer.evaluate(el => getComputedStyle(el, '::before').height)).toBe('16px');
   expect(await chat.evaluate(el => {
     const extension = getComputedStyle(el, '::after');
     return { height: extension.height, background: extension.backgroundColor };
-  })).toEqual({ height: '300px', background: 'rgb(248, 248, 248)' });
+  })).toEqual({ height: '300px', background: 'rgb(238, 242, 251)' });
   expect((await chat.boundingBox())!.y + (await chat.boundingBox())!.height).toBeCloseTo(844 - 300, 0);
   await keyboardInset.evaluate(el => el.parentNode?.removeChild(el));
   await input.fill('明天有哪些待办？');
   for (const width of [360, 375, 430, 390]) {
     await page.setViewportSize({ width, height: 844 });
     const sendBounds = (await send.boundingBox())!;
-    expect(sendBounds.x + sendBounds.width).toBeCloseTo(width - 24, 0);
-    expect(sendBounds.y + sendBounds.height).toBeCloseTo(844 - 34 - 12, 0);
+    const composerBounds = (await composer.boundingBox())!;
+    const suggestionsBounds = (await suggestions.locator('.v3-aira-hero-card').boundingBox())!;
+    expect(composerBounds.x).toBeCloseTo(16, 0);
+    expect(suggestionsBounds.x).toBeCloseTo(composerBounds.x, 0);
+    expect(suggestionsBounds.width).toBeCloseTo(composerBounds.width, 0);
+    expect(sendBounds.x + sendBounds.width).toBeCloseTo(width - 22, 0);
+    expect(sendBounds.y + sendBounds.height).toBeCloseTo(844 - 34 - 16, 0);
     expect(sendBounds.width).toBe(40);
     expect(sendBounds.height).toBe(40);
     expect(await chat.locator('.sheet-content').evaluate(el => el.scrollWidth)).toBe(width);
@@ -224,6 +234,8 @@ test('floating app navigation preserves safe area and switches pages without cov
   const lastQuestion = chat.getByRole('listitem', { name: '我的消息' }).last();
   await expect(lastQuestion).toHaveText('帮我看看明天的课表');
   await expect(thinking).toBeVisible();
+  await expect(suggestions).toBeAttached();
+  await expect(suggestions.getByRole('button', { name: '帮我看看明天的课表' })).toBeDisabled();
   const collapse = chat.getByRole('button', { name: '收起', exact: true });
   const handle = (await collapse.boundingBox())!;
   const x = handle.x + handle.width / 2;
@@ -242,14 +254,16 @@ test('floating app navigation preserves safe area and switches pages without cov
   await expect(chat.getByRole('log')).toHaveText('帮我看看明天的课表');
   await expect(input).toHaveValue('明天有哪些待办？');
   await input.fill('明天有哪些待办？\n还有什么要处理？');
+  const sendFill = await send.evaluate(el => getComputedStyle(el, '::before').backgroundColor);
   await send.click();
   await expect(lastQuestion).toHaveText('明天有哪些待办？\n还有什么要处理？');
   await expect(thinking).toBeVisible();
-  await expect(composer).toHaveCSS('height', '48px');
+  await expect(composer).toHaveCSS('height', '52px');
   await expect(input).toBeEmpty();
   await expect(send).toBeHidden();
   const stop = chat.getByRole('button', { name: '停止生成', exact: true });
   await expect(stop).toBeVisible();
+  expect(await stop.evaluate(el => getComputedStyle(el, '::before').backgroundColor)).toBe(sendFill);
   await expect(switchToVoice).toBeHidden();
   await stop.click();
   await expect(thinking).toBeHidden();
@@ -268,6 +282,11 @@ test('floating app navigation preserves safe area and switches pages without cov
   await expect(thinking).toBeHidden();
   await expect(chat.getByText('思考完成', { exact: true })).toHaveCount(0);
   await expect(reply.getByText('你好啊，有什么可以帮助你？')).toBeVisible();
+  await expect(suggestions.getByRole('button', { name: '帮我看看明天的课表' })).toBeEnabled();
+  await expect.poll(async () => {
+    const replyBounds = (await reply.boundingBox())!;
+    return replyBounds.y + replyBounds.height - (await composer.boundingBox())!.y;
+  }).toBeLessThanOrEqual(-15);
   await expect(reply.locator('time')).toHaveText(/^\d{2}:\d{2}$/);
   const like = reply.getByRole('button', { name: '赞', exact: true });
   const dislike = reply.getByRole('button', { name: '踩', exact: true });
@@ -291,7 +310,7 @@ test('floating app navigation preserves safe area and switches pages without cov
 
 test('roll call uses the same floating AIRA placement as the business dashboard', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app&workbenchVersion=v2');
   await page.getByRole('button', { name: '账号登录', exact: true }).click();
   await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
   await page.getByLabel('密码', { exact: true }).fill('888888');
@@ -368,12 +387,10 @@ test('teacher App preserves the restored translucent status bar configuration', 
   await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute('content', 'black-translucent');
   await page.goto('/#/?page=teacher-app&theme=light');
   await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute('content', 'black-translucent');
-  await page.goto('/#/pages/my/v1?theme=light');
-  await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute('content', 'black-translucent');
 });
 
 test('workspace can hide the workbench report without leaving a gap above tasks', async ({ page }) => {
-  await page.goto('/#/?page=teacher-app&theme=light');
+  await page.goto('/#/?page=teacher-app&theme=light&workbenchVersion=v2');
   const frame = page.frameLocator('iframe');
   await frame.getByRole('button', { name: '账号登录', exact: true }).click();
   await frame.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
@@ -417,7 +434,7 @@ test('workspace can hide the workbench report without leaving a gap above tasks'
 
 test('business data opens from the workbench and supports its dashboard and report previews', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app&workbenchVersion=v2');
   await page.getByRole('button', { name: '账号登录', exact: true }).click();
   await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
   await page.getByLabel('密码', { exact: true }).fill('888888');
@@ -499,8 +516,8 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await page.getByRole('button', { name: '登录', exact: true }).click();
 
   await page.getByRole('button', { name: '工作台', exact: true }).click();
-  const features = page.getByRole('region', { name: '常用功能' });
-  const back = page.getByRole('button', { name: '返回首页', exact: true });
+  const features = page.getByRole('region', { name: '教学', exact: true });
+  const back = page.getByRole('button', { name: '返回工作台', exact: true });
   await features.getByRole('button', { name: '课表', exact: true }).click();
   const bodyColor = await page.locator('.app-page').evaluate(el => getComputedStyle(el).color);
   const subtleColor = await page.locator('.schedule-top-tools .icon-button').first().evaluate(el => getComputedStyle(el).color);
@@ -514,6 +531,33 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(returnToToday).toBeVisible();
   await returnToToday.click();
   await expect(returnToToday).toHaveCount(0);
+  const daySchedule = page.getByRole('region', { name: '当天课程安排', exact: true });
+  await expect(daySchedule.getByRole('heading')).toContainText('11-25 周三');
+  const firstLesson = daySchedule.getByRole('listitem').first();
+  await expect(firstLesson.locator('.schedule-course-time')).toHaveText('08:30');
+  const canceledAccent = await daySchedule.locator('.schedule-card[data-phase="canceled"] .schedule-course-info').first()
+    .evaluate(info => getComputedStyle(info).borderInlineStartColor);
+  await expect(firstLesson.locator('.schedule-course-info')).toHaveCSS('border-inline-start-color', canceledAccent);
+  await expect(firstLesson.locator('.schedule-course-name')).toHaveCSS('color', bodyColor);
+  await expect(firstLesson.locator('.schedule-course-duration')).toBeHidden();
+  const lessonSubtitle = firstLesson.locator('.schedule-course-desc');
+  await expect(lessonSubtitle).toHaveText('教室 01');
+  await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
+  const scopePicker = page.getByRole('dialog', { name: '选择课表范围', exact: true });
+  await scopePicker.getByRole('radio', { name: '全部课表', exact: true }).click();
+  await expect(lessonSubtitle).toHaveText('李老师 · 教室 01');
+  await page.getByRole('button', { name: '切换课表范围：全部课表', exact: true }).click();
+  await scopePicker.getByRole('radio', { name: '我的课表', exact: true }).click();
+  await expect(lessonSubtitle).toHaveText('教室 01');
+  await firstLesson.getByRole('button', { name: /查看上课学员/ }).click();
+  const dayRoster = page.getByRole('dialog', { name: /^上课学员/ });
+  await expect(dayRoster).toBeVisible();
+  await dayRoster.getByRole('button', { name: '取消', exact: true }).click();
+  await firstLesson.locator('.schedule-course-detail').click();
+  const dayDetails = page.getByRole('dialog', { name: '排课详情', exact: true });
+  await expect(dayDetails).toBeVisible();
+  await dayDetails.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await expect(daySchedule.getByRole('button', { name: '新增排课…', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '周', exact: true }).click();
   const weekDropdown = dateRow.getByRole('button', { name: '选择周', exact: true });
   await expect(weekDropdown).toHaveCSS('color', subtleColor);
@@ -575,4 +619,88 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await back.click();
   await features.getByRole('button', { name: '点名', exact: true }).click();
   await expect(page.locator('.roll-call-date-trigger')).toHaveCSS('color', bodyColor);
+});
+
+test('v4 workbench groups modules below the overview and returns from its tools', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  const appShell = page.locator('.product-page.app-page');
+  const homeEntry = page.getByRole('region', { name: '常用功能', exact: true }).locator('.home-entry').first();
+  await expect(homeEntry).toBeVisible();
+  const homeBackground = await appShell.evaluate(element => getComputedStyle(element).backgroundColor);
+  const homeBackgroundImage = await appShell.evaluate(element => getComputedStyle(element).backgroundImage);
+  expect(homeBackgroundImage).toMatch(/linear-gradient/);
+  const homeEntryStyle = await homeEntry.evaluate(element => {
+    const { fontSize, lineHeight, color } = getComputedStyle(element);
+    return { fontSize, lineHeight, color };
+  });
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+
+  const modules = page.locator('.workbench-modules');
+  const workbenchEntry = modules.locator('.workbench-module-entry').first();
+  await expect(appShell).toHaveCSS('background-color', homeBackground);
+  await expect(appShell).toHaveCSS('background-image', homeBackgroundImage);
+  const workbenchHeader = appShell.locator('.app-page-top');
+  const workbenchScroll = appShell.locator('.product-scroll');
+  await expect.poll(() => appShell.evaluate(element => getComputedStyle(element, '::before').backgroundImage)).toMatch(/radial-gradient/);
+  await workbenchScroll.evaluate(element => { element.scrollTop = 120; });
+  await expect(workbenchHeader).toHaveAttribute('data-scrolled', 'true');
+  await expect(workbenchHeader).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await workbenchScroll.evaluate(element => { element.scrollTop = 0; });
+  await expect(workbenchHeader).not.toHaveAttribute('data-scrolled', 'true');
+  await expect(workbenchEntry).toHaveCSS('font-size', homeEntryStyle.fontSize);
+  await expect(workbenchEntry).toHaveCSS('line-height', homeEntryStyle.lineHeight);
+  await expect(workbenchEntry).toHaveCSS('color', homeEntryStyle.color);
+  await expect(modules.getByRole('heading')).toHaveText(['经营概览', '教学', '学员', '收费']);
+  await expect(modules.locator('dd')).toHaveText(['¥35,575.30', '¥20,610.00', '82%']);
+  const overviewHeader = modules.locator('.workbench-overview-heading');
+  await expect(overviewHeader.locator('.workbench-overview-title')).toHaveText('经营概览昨日');
+  const overview = overviewHeader.getByRole('button', { name: '查看经营概览详情' });
+  await expect(overview).toHaveText('');
+  await expect(overview).toHaveCSS('width', '40px');
+  await expect(overview).toHaveCSS('height', '40px');
+  await overview.click();
+  await expect(page.getByRole('heading', { name: '昨日经营概览' })).toBeVisible();
+  await page.getByRole('button', { name: '返回工作台' }).click();
+  await expect(overview).toBeFocused();
+
+  await expect(modules.locator('.workbench-shortcuts-card')).toHaveCount(0);
+  const moreBtn = page.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '更多', exact: true });
+  await moreBtn.click();
+  const moreMenu = page.getByRole('menu', { name: '工作台更多操作' });
+  await expect(moreMenu).toBeVisible();
+  await expect(moreMenu.getByRole('menuitem', { name: '设置首页入口', exact: true })).toBeVisible();
+  await expect(moreMenu.getByRole('menuitem', { name: '恢复默认', exact: true })).toBeVisible();
+  await moreMenu.getByRole('menuitem', { name: '设置首页入口', exact: true }).click();
+  await expect(page.getByRole('main', { name: '编辑常用功能', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '添加订单到常用功能', exact: true }).click();
+  const replaceDialog = page.getByRole('dialog', { name: '常用功能已满' });
+  await expect(replaceDialog).toContainText('是否替换最后一个“学员管理”');
+  await replaceDialog.getByRole('button', { name: '替换', exact: true }).click();
+  await expect(page.getByRole('button', { name: '移除订单', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '移除订单', exact: true }).click();
+  await expect(page.getByText('3/4 · 拖动排序')).toBeVisible();
+  await page.getByRole('button', { name: '添加学员管理到常用功能', exact: true }).click();
+  await expect(page.getByText('4/4 · 拖动排序')).toBeVisible();
+  await page.getByRole('button', { name: '返回工作台' }).click();
+  await moreBtn.click();
+  await moreMenu.getByRole('menuitem', { name: '恢复默认', exact: true }).click();
+  await expect(page.getByText('已恢复默认常用功能', { exact: true })).toBeVisible();
+
+  await expect(page.getByRole('button', { name: '搜索工作台功能' })).toHaveCount(0);
+  await modules.getByRole('button', { name: '课表', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '课表', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '返回工作台' }).click();
+  await expect(modules.getByRole('region', { name: '教学' })).toBeVisible();
+
+  await modules.getByRole('button', { name: '意向客户' }).click();
+  await expect(page.getByRole('main', { name: '意向客户', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '返回工作台' }).click();
+
+  await modules.getByRole('button', { name: '上课点评' }).click();
+  await expect(page.getByText('功能暂未接入', { exact: true })).toBeVisible();
 });

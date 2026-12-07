@@ -9,7 +9,7 @@
 MobilePage 接收 title、children、footer、previewChrome 和 previewHistory（默认 true）；真实页面使用浏览器安全区，内容独立滚动，footer 不遮挡内容。previewChrome 仅用于对照 Figma，不提供真实微信容器功能。MenuCell 接收本地 IconName、label、onClick，保持 56px 行高与 18px 图标。TabBar 接收 items、active、onSelect，不自动改变路由。
 
 ## Button
-主按钮统一使用 color.background.brand.bold（Light #2878E8 / Dark #409EFF），不提供 hover 状态；按压态统一由通用半透明叠加层与透明度机制接管（实底按钮叠加 `--color-overlay-pressed-bold`，浅底/白底/描边/幽灵按钮叠加 `--color-overlay-pressed`，文字按钮 `opacity: 0.65`），不再在 tokens.json 为各语义色单独维护 `*-pressed` 变量。
+品牌按钮的实底、浅底、强调文字和实底文字使用 `color.button.brand.*` 组件 Token，默认引用 L3 通用语义色，不提供 hover 状态；按压态统一由通用半透明叠加层与透明度机制接管（实底按钮叠加 `--color-overlay-pressed-bold`，浅底/白底/描边/幽灵按钮叠加 `--color-overlay-pressed`，文字按钮 `opacity: 0.65`），不再在 tokens.json 为各语义色单独维护 `*-pressed` 变量。
 主按钮底色通过 `--button-tone` 读取；仅当特定场景的深色/定制实底按钮（如教师端 App 登录页中性主按钮）需要自定义按压底色时，可显式成对设置 `--button-tone-pressed` 与 `--button-pressed-overlay: transparent`。
 variant: primary / secondary / ghost / soft / outline / text，默认 primary；soft 为辅助色、outline 为线框、text 为品牌文字按钮。页面次要操作优先使用 soft（品牌浅底 + 品牌文字，Light/Dark 使用语义映射），包括筛选/选择弹层的重置/取消、页面重试及常规次要按钮（2026-10-21 用户确认）。secondary 保留白底中性描边作为显式例外，ghost 仍为轻量操作；不是将 secondary API 全局重新定义为浅蓝。默认 md 统一为 40px 视觉高、至少 40px 点击热区、8px 圆角、16px/24px 字号行高 / 400 字重；sm 为同高的紧凑文字版，lg 保留 52px，仅在明确业务需要时使用，不作为常用默认规格。
 tone: brand / danger / warning；shape: default / round / square（默认保持项目圆角）。支持 block 通栏、icon（本地图标名称）、iconOnly（必须提供 icon 和 aria-label），loading/loadingText。加载时保留按钮颜色并显示旋转图形，阻止重复点击，不触发提交；设置 loading=false 后恢复。支持 ref 和标准原生 button 属性。disabled 与 loading 分开表达，减少动效时停止旋转。
@@ -30,14 +30,14 @@ name 使用 ssx-design 的 icon-names.generated.ts 类型，size: xs/sm/base/md/
 - placement 控制左右；circle 为默认，square 为 2px 圆角，check 为仅勾或半选横线、无底色边框，未选中仍显示中性浅灰勾，选中显示系统品牌色。horizontal 自动换行，长文案完整显示。
 - card：6px 圆角、1.5px 选中边框、16px 内容内距；卡片间距 12px。带一行说明时高 82px，长内容自然增高；左上角勾选角标 28px（横向卡片 24px）。不使用固定高度裁切文字。
 - 全行可点，独立 hideLabel 的根元素保持 20px，通过 .touch-target 透明伪元素扩展至少 40 × 40px，禁止撑大 flex 占位或负 margin；相邻独立标记需预留热区间距。
-- 选中使用 color.background.brand.bold，半选横线与完整勾区分；禁用未选使用中性禁用语义色，已选使用系统品牌色淡化，不能改变值；readOnly 保留焦点、不可修改。Space 切换，Tab 独立聚焦，focus-visible 可见，无 hover。
+- 选中使用 color.fill.brand.bold，半选横线与完整勾区分；禁用未选使用中性禁用语义色，已选使用系统品牌色淡化，不能改变值；readOnly 保留焦点、不可修改。Space 切换，Tab 独立聚焦，focus-visible 可见，无 hover。
 - 仅新增公共组件与预览；SheetSelectionList 的草稿确认、人员列表批量操作等业务流程不自动迁移。组件预览所有状态仅存内存。
 
 横向卡片多选尺寸（2026-10-21 用户确认）：CheckboxGroup layout=card-row 的单项最小视觉高 40px（单行文字），左右内边距 14.5px、上下 6.5px、含 1.5px 边框；40px 热区由 .touch-target 透明伪元素提供，不参与 flex 排版。长文本自然增高，不固定裁切。仅组件预览横向卡片组使用此组合，已迁移；垂直说明卡片与普通多选行保持现有尺寸。
 
 
 ## Toggle
-label: string，checked: boolean，onChange(value: boolean)；可选 disabled、readOnly、showText、content: none/text/icon、size: sm/md/lg（默认 md）、loading、id、name。封装 Base UI Switch。showText 兼容已有调用，显式 content 优先；文字与图标位于滑块内，不改变轨道尺寸。
+label: string，checked: boolean，onChange(value: boolean)；可选 disabled、readOnly、showText、content: none/text/icon/theme、size: sm/md/lg（默认 md）、loading、id、name。封装 Base UI Switch。showText 兼容已有调用，显式 content 优先；文字与图标位于滑块内，不改变轨道尺寸。theme 用于工作区明暗预览，浅色显示太阳，深色显示月亮。
 
 | 尺寸 | 轨道宽 × 高 | 滑块直径 | 四周内缩 | 文字 / 加载图标 |
 | --- | --- | --- | --- | --- |
@@ -47,27 +47,31 @@ label: string，checked: boolean，onChange(value: boolean)；可选 disabled、
 
 尺寸依据：用户于 2026-10-20 指定的 [TDesign Switch 25306:19394](https://www.figma.com/design/Bfd7IgvXOOyyD7q2ComKCT/TDesign-for-mobile--Community-?node-id=25306-19394)，覆盖此前 Arco 40 × 24px 基线。只参考几何与状态表现，颜色继续消费本项目 --color-* 语义变量，不引入 TDesign 运行时、色板或整张 SVG 开关。
 
-开启使用 color.background.brand.bold，关闭使用 color.background.neutral.bold.disabled；滑块使用 color.background.inverse，文字/图标使用品牌或禁用语义色。禁用和加载沿用系统品牌色淡化与中性表面，明暗主题均可用。开关勾叉按用户指定的 [Arco 581:10712](https://www.figma.com/design/507mHwo2qlL72kbftlM9Qi/Arco-Design-Mobile-Components--Community-?node-id=581-10712) 原始 16 × 16px SVG，通过 Icon selection-check / selection-close 显示，三种开关尺寸共用 16px 勾叉；加载图标通过本地 Icon loading 使用用户提供的渐变圆环（2026-10-21），保留既有尺寸。
+开启使用 color.fill.brand.bold，关闭使用 color.fill.neutral.bold.disabled；滑块使用 color.fill.inverse，文字/图标使用品牌或禁用语义色。禁用和加载沿用系统品牌色淡化与中性表面，明暗主题均可用。开关勾叉按用户指定的 [Arco 581:10712](https://www.figma.com/design/507mHwo2qlL72kbftlM9Qi/Arco-Design-Mobile-Components--Community-?node-id=581-10712) 原始 16 × 16px SVG，通过 Icon selection-check / selection-close 显示，三种开关尺寸共用 16px 勾叉；加载图标通过本地 Icon loading 使用用户提供的渐变圆环（2026-10-21），保留既有尺寸。
 
 Toggle 自带 .touch-target，绝对定位透明伪元素将热区扩至至少 40 × 40px，根元素保持轨道实际尺寸，不设置占位热区 或负 margin。调用方需保证相邻控件热区不重叠；组件预览行至少 40px、横向间距 24px。
 
 disabled 不可切换；readOnly 保留焦点但不可切换。loading 保留当前 checked、显示滑块内加载图标、aria-busy=true，暂时只读防重复；由调用方结束加载或提交结果，不自行模拟后端成功。支持 Space、焦点可见和减少动效；无 hover。组件预览展示三种尺寸、基础/文字/图标、开关两态、禁用、只读和可结束的内存加载示例。
 
+## Avatar · 人员头像（Candidate）
+
+照片及首字行为、配色与接入范围见 [人员头像](avatars.md)。共享头像默认 42px，页面现有尺寸由调用处的样式控制。
+
 ## Tag · 文字标签（2026-11-02，Candidate）
 
 来源：[Arco Mobile Tag 46:21008](https://www.figma.com/design/507mHwo2qlL72kbftlM9Qi/?node-id=46-21008)。核对节点小46:21007、中46:21075、大46:21135、圆角大46:22002；原参考截图保留在design-assets/tag/arco-tag-46-21008.png。不使用参考截图作为运行时素材，不引入Arco运行库。
 
-| size | 高度（含描边） | 字号 / 字重 | 左右内边距 | round左右内边距 |
+| size | 高度 | 字号 / 字重 | 左右内边距 | round左右内边距 |
 | --- | --- | --- | --- | --- |
 | sm | 18px | 12px / Regular 400 | 4px | 8px |
 | md（默认） | 20px | 12px / Regular 400 | 4px | 8px |
 | lg | 24px | 12px / Regular 400 | 6px | 12px |
 
-本地入口src/components/ui/Tag.tsx。Props：children、size=sm/md/lg、tone=neutral/brand/success/warning/danger、variant=soft/solid/outline/dashed、round及普通span展示属性。静态文字标签不等同于Badge未读数或Tabs内容分类；不提供点击/关闭等专用交互API，不能把18px标签直接当作独立触控按钮。
+本地入口 src/components/ui/Tag.tsx。支持 children、size=sm/md/lg、tone=neutral/brand/success/warning/danger、paletteColor、round 及 span 展示属性。标签统一采用浅底。静态文字标签与 Badge 未读数、Tabs 内容切换各自独立。
 
-参考文本行高1.4、常规圆角2px、round为胶囊100px；使用inline-flex、明确高度/字号/字重/行高，不继承标题26px行高。描边在盒内绘制，不增加总高度。颜色全部映射项目--color-*；基础/实心/实线/虚线分别对应soft/solid/outline/dashed，保留既有品牌和语义色，不照搬参考图物理色。参考中的图标和关闭属性均未开启，本轮实现文本标签，不扩展可关闭或可选择标签行为。
+参考文本行高 1.4，常规圆角 2px，round 为胶囊。成功、警告、危险标签的文字和浅填充复用 L3 通用状态色。中性标签复用次要文字及默认中性填充；浅灰容器可用弱中性填充，给灰色标签留出层次。色板标签通过 paletteColor 读取 tokens-specialized.json 中引用物理色阶的配色。浅暗两套文字与标签自身底色均按小字 4.5:1 核对。
 
-已迁移：学员详情状态标签（brand）与身份标签（neutral），均使用sm，替代原30px/20px不一致的手写span。保持原文案和业务状态映射。/mobile组件预览展示三尺寸×四外观×五语义色×两种形状。
+组件预览「数据展示」包含内容表面和浅灰容器上的五种功能标签、14 个基础色系各一个浅底色板标签，以及三种尺寸和圆角示例。现有共享 Tag 调用沿用 tone 和尺寸。
 
 待迁移：学员列表、意向客户列表、客户/AI状态等旧文字标签保留现状，不因组件新增就视为全部完成。旧人员列表18px高/10px文字与新Tag小号18px高/12px文字不同，后续迁移必须显式核对，不自动替换。仅两个详情展示用途和组件预览得到核验，API暂注册Candidate，不因重复出现提升Recommended；原型“试听仍标正式学员”是独立业务文案问题，本轮未改。
 
@@ -135,7 +139,7 @@ ToastProvider 已接入应用根；useToast 从 src/components/ui/useToast.ts �
 仅为桌面手机外壳中的组件预览展示静态 9:41、信号和电量；54px 高，为灵动岛预留空间。工作区手机外壳通过 chrome=status 启用，无外壳和独立手机地址不携带该参数。深色主题反转原始状态栏素材以保持可读。
 
 ## Radio / RadioGroup
-按用户 2026-10-20 最新指定的 [Arco .radio-input 578:10673](https://www.figma.com/design/507mHwo2qlL72kbftlM9Qi/Arco-Design-Mobile-Components--Community-?node-id=578-10673) 校准：20 × 20px 占位、18px 可见圆形外径，与 Checkbox circle 的占位和外径一致；选中圆点保持 12px，8px 图文间距、16px/400/1.4 文字。默认 dot 圆点；variant=list 为右侧无圆圈的独立勾，仅已选项显示；原 check 圆圈对勾仅保留兼容，新增单选流程不采用。主题蓝继承本项目，不使用 Arco 品牌色。标记按选中状态动态绘制，禁用背景与文字使用项目语义 token。variant=list 的勾使用 ssx-design check 图标并取主色 --color-icon-brand（与多选纯勾一致），不再使用文本可用级品牌色 --color-text-brand-accessible；选中行文字仍用 --color-text-brand-accessible 保证对比度。Root 自带 .touch-target，将 20px 根元素的命中区扩展至至少 40 × 40px；独立标记不占位 44px、不使用负 margin，示例相邻标记间距 24px；普通文字行随 --layout-touch-target 使用 40px 最小排版空间。长文字换行并与首行对齐。
+按用户 2026-10-20 最新指定的 [Arco .radio-input 578:10673](https://www.figma.com/design/507mHwo2qlL72kbftlM9Qi/Arco-Design-Mobile-Components--Community-?node-id=578-10673) 校准：20 × 20px 占位、18px 可见圆形外径，与 Checkbox circle 的占位和外径一致；选中圆点保持 12px，8px 图文间距、16px/400/1.4 文字。默认 dot 圆点；variant=list 为右侧无圆圈的独立勾，仅已选项显示；原 check 圆圈对勾仅保留兼容，新增单选流程不采用。主题蓝继承本项目，不使用 Arco 品牌色。标记按选中状态动态绘制，禁用背景与文字使用项目语义 token。variant=list 的勾使用 ssx-design check 图标并取主色 --color-icon-brand（与多选纯勾一致），不再使用文本可用级品牌色 --color-text-brand；选中行文字仍用 --color-text-brand 保证对比度。Root 自带 .touch-target，将 20px 根元素的命中区扩展至至少 40 × 40px；独立标记不占位 44px、不使用负 margin，示例相邻标记间距 24px；普通文字行随 --layout-touch-target 使用 40px 最小排版空间。长文字换行并与首行对齐。
 RadioGroup 接收 label、value、onChange、children，以及 name/disabled/readOnly/required/className；Radio 接收 value、label、variant、disabled、hideLabel、className、onSelect（选项被点击时触发，可用于再次点击当前项后关闭即时选择弹层）。必须放在 RadioGroup 内，组内 value 唯一；hideLabel 仍以 label 提供可访问名称。封装 Base UI Radio/RadioGroup，支持键盘箭头切换与焦点样式；禁用不可切换。选择弹层采用该组件，取消保留旧选择，确认提交草稿。
 
 ## ProductTabBar
@@ -164,7 +168,7 @@ BottomSheet 继续统一外壳、微信视口边界、动画、焦点恢复和�
 
 `src/components/ui/SheetContent.tsx` 提供以下组合，不维护业务草稿或主动关闭：
 - SheetSelectionList：label、options（value/label/disabled）、value。单选使用 onChange、可选 onReselect（再次点击当前项）；indicator=list 为右侧勾的即时单选，indicator=dot 为需确认单选。multiple=true 时 value 为 string[]，使用 onToggle，由调用者处理全部、互斥和至少一项等规则。选项行最小 48px（2026-10-21 用户确认，取代 44px；弹层单选/多选列表单元格统一 48px，与排序弹层一致；chip 网格 SheetChoiceGroup 为 40px（2026-10-21 用户更新））、15px / 24px，长名称自然换行，无 hover；多选选中无底色块，使用强调文字和右勾，单选 list 只显示右勾。
-- SheetChoiceGroup：label、options、value:string[]、onToggle、hint/error；选项文字统一 14px/22px（2026-10-23 用户确认），与 DateRangeFields 快捷项共用 .sheet-choice-option 样式，36px 单行视觉高度、至少40px热区；未选中可用项背景使用 --color-background-neutral-subtle（2026-10-21 用户要求较原 subtlest 加深一阶），选中保留品牌浅底/边框，禁用保留 subtlest/disabled 文字；两列选择块，自动关联组标题和说明，错误播报；校验保留在页面。
+- SheetChoiceGroup：label、options、value:string[]、onToggle、hint/error；选项文字统一 14px/22px（2026-10-23 用户确认），与 DateRangeFields 快捷项共用 .sheet-choice-option 样式，36px 单行视觉高度、至少40px热区；未选中可用项背景使用 --color-fill-neutral（2026-10-21 用户要求较原 subtlest 加深一阶），选中保留品牌浅底/边框，禁用保留 subtlest/disabled 文字；两列选择块，自动关联组标题和说明，错误播报；校验保留在页面。
   - `onUnavailablePress(value)` 可让不可更改项接收点按和键盘激活，用于解释原因。该入口关联 `hint`，只调用说明回调，选择状态由原值决定。未提供说明回调时，禁用项沿用原生禁用。
 - SheetActions：primary 必填、secondary 可选，每项含 label/onClick/disabled；一个按钮全宽，两个按钮等宽排列。通过 BottomSheet.footer 传入。
 
@@ -188,7 +192,7 @@ WheelPicker 本体不包含按钮，只更新传入的受控值；内联使用�
 
 滚轮的局部纵向滚动是选择交互本身，不是另套一个内容列表；隐藏滚动条，保留触摸、滚轮与键盘操作。组件不做惯性/3D 仿真，不加载网络字体。真机 iOS/Android 惯性、微信 Drawer 手势与屏幕阅读器需单独验收，桌面仿真不代表通过。
 
-即时单选 list 与多选列表的选中勾统一使用本地 Icon check / sm（14px），20px 居中标记槽位及 text-brand-accessible 语义色，不再使用 CSS 描边绘制单选勾；确认单选 dot 不变。
+即时单选 list 与多选列表的选中勾统一使用本地 Icon check / sm（14px），20px 居中标记槽位及 text-brand 语义色，不再使用 CSS 描边绘制单选勾；确认单选 dot 不变。
 
 ## Dialog · 通用对话框
 
@@ -243,6 +247,11 @@ Button 40px 基线（2026-10-20）：md/sm 视觉高度 40px，24px 行高配上
 ## Input（候选 API，TDesign 输入框参考基线）
 
 本地入口 `src/components/ui/Input.tsx`，封装 Base UI Input；页面不直接导入底层库。参考 [TDesign Mobile Input 25427:20369](https://www.figma.com/design/Bfd7IgvXOOyyD7q2ComKCT/?node-id=25427-20369)，只参考布局和尺寸，颜色沿用本项目语义 token，字重使用 400/500，不复制参考稿 600。横排、垂直、标签外置为字段布局，和页面顶部导航 56/48/40 层级无关；Search 仍是独立搜索组合。
+
+| 样式 | 基准 | Token |
+| --- | --- | --- |
+| 卡片字段行 | 横排基础单行最小 56px，标签和值在同一行。输入与选择可以混排。已有上下排布、说明、报错及多行文字按内容撑开。 | 横排输入使用 `--component-input-row-min-height`，其值取自 Cell 的 `--component-cell-min-height`。表面和分隔线使用 `--color-background-surface`、`--color-border-subtle`。 |
+| 独立输入框 | 框体 48px、圆角 6px，外置标签及说明由组件在框体外排布。 | `--component-input-box-height`、`--component-input-box-radius`；框体使用 `--color-background-surface`、`--color-border`，错误状态用 `--color-border-danger-bold`。 |
 
 - 受控 `value: string` / `onValueChange(value)`；`label` 必填，默认关联原生 input。`hideLabel` 只视觉隐藏，保留可访问名称。`required` 原生必填，星号统一跟在标题右侧、间隔 4px，标题左端与非必填行对齐（2026-10-21 用户确认）；`optional` 为选填文字，和 required 同时传入时以 required 为准。
 - `layout`: horizontal 默认基础行 56px，左右各 16px，标签 81px，标签到输入区间隔 16px；文字 16/24。长标签及说明自然增高，不截断。`vertical` 为基础 86px，标签 14/22、间隔 8px、输入 16/24。`external` 标签 12/20、间隔 8px，输入区域 48px、圆角 6px、左右 16px；它细化原有通用表单 48px 基线，不改变 Search 输入区 36px。

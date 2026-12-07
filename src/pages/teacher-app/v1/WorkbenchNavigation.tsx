@@ -1,12 +1,13 @@
 import type { CSSProperties } from 'react';
 import { Icon } from '../../../components/ui/Icon';
 import { TabBar } from '../../../components/ui/TabBar';
+import type { WorkbenchVersion } from './workbench-version';
 import './workbench-navigation.css';
 
 export type WorkbenchView = 'home' | 'features' | 'mine';
 
 export function WorkbenchNavigation({ version = 'v2', view, onChange, onAira }: {
-  version?: 'v1' | 'v2';
+  version?: WorkbenchVersion;
   view: WorkbenchView;
   onChange: (view: WorkbenchView) => void;
   onAira: () => void;

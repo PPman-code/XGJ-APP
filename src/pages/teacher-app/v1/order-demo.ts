@@ -1,3 +1,5 @@
+import { MOCK_CAMPUSES } from '../../../mocks/campuses';
+
 export type OrderStatus = 'unpaid' | 'paid' | 'closed' | 'expired';
 
 export interface DemoOrder {
@@ -21,9 +23,7 @@ const vocal = '少儿声乐基础课程';
 
 export const orderCampuses = [
   { value: 'all', label: '全部校区' },
-  { value: 'east', label: '城东校区' },
-  { value: 'south', label: '城南校区' },
-  { value: 'west', label: '城西校区' },
+  ...MOCK_CAMPUSES.map((c) => ({ value: c.id, label: c.label })),
 ];
 
 const rows = [

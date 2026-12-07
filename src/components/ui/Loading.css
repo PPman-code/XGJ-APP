@@ -13,7 +13,7 @@
 .ssx-loading-dots i:nth-child(2) { animation-delay: .2s; }
 .ssx-loading-dots i:nth-child(3) { animation-delay: .4s; }
 .ssx-loading-graphic:has(.ssx-loading-dots) { width: calc(var(--loading-size) * 5 / 3); }
-.ssx-loading-retry { position: relative; flex-shrink: 0; padding: 0; border: 0; background: transparent; color: var(--color-text-brand-accessible); font: inherit; }
+.ssx-loading-retry { position: relative; flex-shrink: 0; padding: 0; border: 0; background: transparent; color: var(--color-text-brand); font: inherit; }
 @keyframes ssx-loading-spin { to { transform: rotate(360deg); } }
 @keyframes ssx-loading-pulse { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ssx-loading .ssx-loading-spinner, .ssx-loading-dots i { animation: none; } }

@@ -1,17 +1,18 @@
 .ssx-input { --input-status-color: var(--color-text-subtlest); background: var(--color-background-surface); color: var(--color-text); padding: 16px; position: relative; }
+.ssx-input--horizontal { min-height: var(--component-input-row-min-height); }
 .ssx-input-main { display: flex; align-items: flex-start; gap: 16px; min-width: 0; }
 .ssx-input-label { flex: 0 0 81px; width: 81px; font-size: 16px; line-height: 24px; font-weight: 400; overflow-wrap: anywhere; }
 .ssx-input-label--hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ssx-input-required { color: var(--color-text-danger); margin-inline-start: 4px; }
 .ssx-input-optional { color: var(--color-text-subtlest); font-size: 12px; line-height: 1; }
 .ssx-input-body { display: flex; align-items: center; gap: 8px; min-width: 0; height: 24px; flex: 1; }
-.ssx-input .ssx-input-native { min-width: 0; width: 100%; flex: 1; height: 24px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 0; outline: none; box-shadow: none; background: transparent; color: var(--color-text); font-size: 16px; font-weight: 400; line-height: 24px; caret-color: var(--color-border-brand); }
+.ssx-input .ssx-input-native { min-width: 0; width: 100%; flex: 1; height: 24px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 0; outline: none; box-shadow: none; background: transparent; color: var(--color-text); font-size: 16px; font-weight: 400; line-height: 24px; caret-color: var(--color-border-brand-bold); }
 .ssx-input .ssx-input-native::placeholder { color: var(--color-text-placeholder); opacity: 1; }
 .ssx-input .ssx-input-native:focus-visible { outline: none; }
 .ssx-input-prefix, .ssx-input-suffix { display: inline-flex; align-items: center; flex-shrink: 0; gap: 8px; line-height: 24px; font-size: 16px; color: var(--color-text-subtle); }
 .ssx-input-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: var(--color-text-subtlest); border-radius: 4px; }
 .ssx-input-icon + .ssx-input-icon { margin-left: 12px; }
-.ssx-input-icon:focus-visible { outline: 2px solid var(--color-border-focused); outline-offset: 2px; }
+.ssx-input-icon:focus-visible { outline: 2px solid var(--color-border-brand-bold); outline-offset: 2px; }
 .ssx-input-icon:active { color: var(--color-text); }
 .ssx-input-description { margin: 4px 0 0; font-size: 12px; line-height: 20px; color: var(--input-status-color); overflow-wrap: anywhere; }
 .ssx-input-status { flex-shrink: 0; color: var(--input-status-color); }
@@ -23,15 +24,15 @@
 .ssx-input--external { padding: 0; box-shadow: none; background: transparent; }
 .ssx-input--external .ssx-input-main { flex-direction: column; gap: 8px; align-items: stretch; }
 .ssx-input--external .ssx-input-label { width: auto; flex: none; padding-left: 4px; font-size: 12px; line-height: 20px; }
-.ssx-input--external .ssx-input-body { flex: none; height: 48px; padding: 0 16px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-background-surface); }
-.ssx-input--external.ssx-input--error .ssx-input-body { border-color: var(--color-border-danger); }
+.ssx-input--external .ssx-input-body { flex: none; height: var(--component-input-box-height); padding: 0 16px; border: 1px solid var(--color-border); border-radius: var(--component-input-box-radius); background: var(--color-background-surface); }
+.ssx-input--external.ssx-input--error .ssx-input-body { border-color: var(--color-border-danger-bold); }
 .ssx-input--external .ssx-input-description { margin-top: 8px; padding-left: 4px; }
 .ssx-input[data-disabled] { color: var(--color-text-disabled); }
 .ssx-input[data-disabled] .ssx-input-native, .ssx-input[data-disabled] .ssx-input-native::placeholder, .ssx-input-icon:disabled { color: var(--color-text-disabled); -webkit-text-fill-color: var(--color-text-disabled); opacity: 1; cursor: not-allowed; }
 .ssx-input[data-readonly] .ssx-input-native { color: var(--color-text-subtle); }
 
 .ssx-input--multiline .ssx-input-body { height: auto; align-items: flex-start; }
-.ssx-input--multiline.ssx-input--external .ssx-input-body { min-height: 48px; padding-block: 11px; }
+.ssx-input--multiline.ssx-input--external .ssx-input-body { min-height: var(--component-input-box-height); padding-block: 11px; }
 .ssx-input-autosize { position: relative; flex: 1; min-width: 0; }
 .ssx-input-autosize::after,
 .ssx-input-autosize .ssx-input-native {

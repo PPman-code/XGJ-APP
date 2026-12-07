@@ -2,49 +2,54 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { Icon } from '../components/ui/Icon';
+import { Toggle } from '../components/ui/Toggle';
 import { PhoneAccess } from '../components/PhoneAccess';
 import { DevicePreview } from '../components/DevicePreview';
 import { WorkspaceConfig } from '../components/WorkspaceConfig';
 import { PreviewSettings } from '../components/PreviewSettings';
-import { archivedBusinessPages, businessPages, previewProjects, projectForPage } from '../page-registry';
+import { archivedBusinessPages, businessPages } from '../page-registry';
 import { Handoff } from './Handoff';
+import { Palette } from './Palette';
+import { ModuleColors } from './ModuleColors';
+import { Roles } from './Roles';
+import { SemanticTokens } from './SemanticTokens';
+import { resolveWorkbenchVersion } from './teacher-app/v1/workbench-version';
+import { componentNavGroups } from '../components/component-nav';
+import { defaultBrandName, previewBrands, previewThemeQuery, type ColorMode, type PreviewBrand } from '../theme-preview';
 
-export function Workspace({ mode, onToggleTheme }: { mode: 'light' | 'dark'; onToggleTheme: () => void }) {
+export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; brand?: PreviewBrand; onToggleTheme: () => void }) {
   const [params, setParams] = useSearchParams();
-  const handoff = useLocation().pathname === '/handoff';
-  const selectedPage = businessPages.find((page) => page.id === (params.get('page') === 'attendance' ? 'attendance-v2' : params.get('page')));
-  const selectedProject = selectedPage ? projectForPage(selectedPage.id) : null;
+  const { pathname } = useLocation();
+  const handoff = pathname === '/handoff';
+  const palette = pathname === '/palette';
+  const modulePalette = pathname === '/palette/modules';
+  const roles = pathname === '/roles';
+  const semantic = pathname === '/tokens';
+  const tokenLayer = palette || modulePalette || roles || semantic;
+  const selectedPage = businessPages.find((page) => page.id === params.get('page'));
+  const isTeacherApp = selectedPage?.id === 'teacher-app';
   const [width, setWidth] = useState(390);
-  const paymentEnabled = params.get('payment') === 'enabled';
-  const role = params.get('role') ?? '';
-  const courseParams = ['classMultiple', 'remainingSeats', ...(selectedProject === 'teacher-app' ? ['appNav', 'appBack', 'appAction', 'workbenchReport', 'workbenchVersion'] : [])].map(key => params.has(key) ? `${key}=${encodeURIComponent(params.get(key)!)}` : '').filter(Boolean);
-  if (selectedPage?.id === 'parent-course-detail') {
-    if (params.get('view') === 'checkout') courseParams.push('view=checkout');
-    if (params.get('prefillSpecs') === 'enabled') courseParams.push('prefillSpecs=enabled');
-  }
-  const pageParams = [...courseParams, paymentEnabled ? 'payment=enabled' : '', role ? `role=${encodeURIComponent(role)}` : ''].filter(Boolean).join('&');
-  const directRoute = selectedPage ? `${selectedPage.route}?theme=${mode}${pageParams ? `&${pageParams}` : ''}` : `/mobile?theme=${mode}`;
-  const iframeRoute = `${directRoute}${selectedProject === 'teacher-app' ? '&chrome=app' : selectedPage ? '&chrome=wechat' : '&chrome=status'}`;
+  const component = params.get('component');
+  const themeQuery = previewThemeQuery(mode, brand);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [previewLocation, setPreviewLocation] = useState<{ pathname: string; search: string } | null>(null);
   const previewPage = previewLocation ? [...businessPages, ...archivedBusinessPages].find((page) => page.route === previewLocation.pathname) : undefined;
-  const matchesProject = !!selectedPage && !!previewPage && projectForPage(previewPage.id) === selectedProject;
-  const currentPage = matchesProject ? previewPage : selectedPage;
-  const currentParams = matchesProject && previewLocation ? new URLSearchParams(previewLocation.search) : params;
-  const checkoutPreview = currentPage?.id === 'parent-course-detail' && currentParams.get('view') === 'checkout';
-  const currentPageName = checkoutPreview ? '填写订单' : currentPage?.id.startsWith('attendance') && currentParams.get('view') === 'detail' ? '上课明细' : currentPage?.name;
+  const matchesPage = !!selectedPage && !!previewPage && previewPage.id === selectedPage.id;
+  const currentPage = matchesPage ? previewPage : selectedPage;
+  const currentParams = matchesPage && previewLocation ? new URLSearchParams(previewLocation.search) : params;
+  const currentPageName = currentPage?.name;
+  const appParams = (isTeacherApp ? ['appNav', 'appBack', 'appAction', 'workbenchReport', 'workbenchVersion'] : []).map(key => currentParams.has(key) ? `${key}=${encodeURIComponent(currentParams.get(key)!)}` : '').filter(Boolean);
+  const directRoute = selectedPage
+    ? `${selectedPage.route}?${[themeQuery, ...appParams].join('&')}`
+    : `/mobile?${themeQuery}${component ? `&component=${encodeURIComponent(component)}` : ''}`;
+  const iframeRoute = `${directRoute}&chrome=${selectedPage ? 'app' : 'status'}`;
   const directParams = new URLSearchParams(previewLocation?.search);
   directParams.delete('chrome');
-  const activeDirectRoute = matchesProject && currentPage && previewLocation ? `${currentPage.route}?${directParams}` : directRoute;
-  function changePreviewVersion(route: string) {
-    document.querySelector('iframe')?.contentWindow?.postMessage({ type: 'ssx-preview-version', route }, window.location.origin);
-  }
-  function updatePreviewConfig(key: 'payment' | 'classMultiple' | 'remainingSeats' | 'prefillSpecs' | 'workbenchReport' | 'workbenchVersion', value: string) {
-    if (key === 'payment' && currentPage?.id === selectedPage?.id && !currentParams.has('view') && !currentParams.has('from')) {
-      setParams((previous) => { const next = new URLSearchParams(previous); if (value) next.set(key, value); else next.delete(key); return next; });
-    } else {
-      document.querySelector('iframe')?.contentWindow?.postMessage({ type: 'ssx-preview-config', key, value }, window.location.origin);
-    }
+  directParams.set('theme', mode);
+  if (brand) directParams.set('brand', brand.light.name); else directParams.delete('brand');
+  const activeDirectRoute = matchesPage && currentPage && previewLocation ? `${currentPage.route}?${directParams}` : directRoute;
+  function updatePreviewConfig(key: 'workbenchReport' | 'workbenchVersion', value: string) {
+    document.querySelector('iframe')?.contentWindow?.postMessage({ type: 'ssx-preview-config', key, value }, window.location.origin);
   }
   useEffect(() => {
     function onMessage(event: MessageEvent) {
@@ -61,48 +66,90 @@ export function Workspace({ mode, onToggleTheme }: { mode: 'light' | 'dark'; onT
   }, [setParams]);
   return <div className="workspace">
     <aside className="sidebar">
-      <Link to="/" className="brand"><img className="brand-mark" src={`${import.meta.env.BASE_URL}brand/wone-logo.png`} alt="智校" /><span>智校设计<span className="brand-sub">MOBILE WORKSPACE</span></span></Link>
+      <Link to={`/?${themeQuery}`} className="brand"><img className="brand-mark" src={`${import.meta.env.BASE_URL}brand/wone-logo.png`} alt="智校" /><span>智校设计<span className="brand-sub">APP WORKSPACE</span></span></Link>
       <div className="sidebar-group-label">设计工作区</div>
-      <nav aria-label="工作区导航"><Link className={`nav-item ${!selectedPage && !handoff ? 'active' : ''}`} to={`/?theme=${mode}`} aria-current={!selectedPage && !handoff ? 'page' : undefined}><Icon name="apps" />组件预览<span className="nav-count">01</span></Link><Link className={`nav-item ${handoff ? 'active' : ''}`} to={`/handoff?${params.toString()}`} aria-current={handoff ? 'page' : undefined}><Icon name="list" />设计规范与交付</Link>{previewProjects.map(project => <Link key={project.id} className={`nav-item ${selectedProject === project.id && !handoff ? 'active' : ''}`} to={`/?page=${project.entryPageId}&theme=${mode}`} aria-current={selectedProject === project.id && !handoff ? 'page' : undefined}><Icon name={project.icon} />{project.name}</Link>)}</nav>
+      <nav aria-label="工作区导航">
+        <Link className={`nav-item ${selectedPage?.id === 'teacher-app' && !handoff ? 'active' : ''}`} to={`/?page=teacher-app&${themeQuery}`} aria-current={selectedPage?.id === 'teacher-app' && !handoff ? 'page' : undefined}><Icon name="apps" />教师端-app</Link>
+      </nav>
+      <div className="sidebar-group-label">组件与规范</div>
+      <nav aria-label="组件与规范导航">
+        <Link className={`nav-item ${!selectedPage && !handoff && !tokenLayer ? 'active' : ''}`} to={`/?${themeQuery}`} aria-current={!selectedPage && !handoff && !tokenLayer ? 'page' : undefined}><Icon name="apps" />组件预览<span className="nav-count">01</span></Link>
+      </nav>
+      <div className="sidebar-group-label">Design Token</div>
+      <nav aria-label="Design Token 分层导航">
+        <Link className={`nav-item ${palette ? 'active' : ''}`} to={`/palette?${themeQuery}`} aria-current={palette ? 'page' : undefined}><Icon name="application" />色板<span className="nav-count">L1</span></Link>
+        <Link className={`nav-item ${roles ? 'active' : ''}`} to={`/roles?${themeQuery}`} aria-current={roles ? 'page' : undefined}><Icon name="dashboard" />角色/Roles<span className="nav-count">L2</span></Link>
+        <Link className={`nav-item ${semantic ? 'active' : ''}`} to={`/tokens?${themeQuery}`} aria-current={semantic ? 'page' : undefined}><Icon name="file-copy-line" />语义/Semantic<span className="nav-count">L3</span></Link>
+      </nav>
+      <div className="sidebar-group-label">模块配色</div>
+      <nav aria-label="模块配色">
+        <Link className={`nav-item ${modulePalette ? 'active' : ''}`} to={`/palette/modules?${themeQuery}`} aria-current={modulePalette ? 'page' : undefined}><Icon name="folder" />模块专属色</Link>
+      </nav>
       <div className="sidebar-bottom">
-        <Button variant="ghost" size="sm" block onClick={onToggleTheme} aria-label={mode === 'light' ? '切换到深色' : '切换到浅色'} aria-pressed={mode === 'dark'}>{mode === 'light' ? '深色预览' : '浅色预览'}</Button>
-        <div className="sidebar-footer"><span className="status-dot" />本地设计项目<small>SSX Mobile Design · v0.1.0</small></div>
+        <div className="sidebar-theme">
+          <label className="sidebar-theme-row"><span>主色预览</span>
+            <span className="sidebar-brand-picker">
+              <span className="sidebar-brand-swatch" aria-hidden="true" />
+              <select value={brand?.light.name ?? defaultBrandName} onChange={event => {
+                const value = event.target.value;
+                setParams(previous => {
+                  const next = new URLSearchParams(previous);
+                  if (value === defaultBrandName) next.delete('brand'); else next.set('brand', value);
+                  return next;
+                }, { replace: true });
+              }}>
+                {previewBrands.map(({ light }) => <option key={light.name} value={light.name}>
+                  {light.label.replace('（亮）', '')}{light.name === defaultBrandName ? '（默认）' : ''}
+                </option>)}
+              </select>
+              <Icon name="down" size="sm" className="sidebar-brand-chevron" />
+            </span>
+          </label>
+          <div className="sidebar-theme-row"><span>深色预览</span>
+            <Toggle label="深色预览" size="sm" content="theme" checked={mode === 'dark'} onChange={onToggleTheme} />
+          </div>
+        </div>
+        <div className="sidebar-footer"><span className="status-dot" />本地设计项目<small>SSX App Design · v0.1.0</small></div>
       </div>
     </aside>
 
     <div className="workspace-main">
-      <main className="workspace-content" hidden={handoff}>
-        <div className="workspace-heading"><div><span className="eyebrow">DESIGN FOUNDATION / 01</span><h1>移动端设计工作区</h1><p>延续智校的视觉语言，为移动端建立更自然的体验。</p></div><span className="status-badge">初始基线 · 待业务验证</span></div>
+      <main className="workspace-content" hidden={handoff || tokenLayer}>
+        <div className="workspace-heading"><div><span className="eyebrow">DESIGN FOUNDATION / 01</span><h1>移动端设计工作区</h1><p>教师端 App 页面与通用交互示例。</p></div><span className="status-badge">初始基线 · 待业务验证</span></div>
         <div className="workspace-columns">
+          {!selectedPage && <aside className="component-browser" aria-label="组件分类">
+            {componentNavGroups.map(group => <div className="component-browser-group" key={group.key}>
+              <h2 className="component-browser-category">{group.label}</h2>
+              {group.children.map(item => item.implemented
+                ? <Link key={item.key} className={`component-browser-item${component === item.key ? ' active' : ''}`}
+                    to={`/?component=${item.key}&${themeQuery}`} aria-current={component === item.key ? 'page' : undefined}>{item.label}</Link>
+                : <span key={item.key} className="component-browser-item is-pending" title="待补充">{item.label}<small>待补充</small></span>)}
+            </div>)}
+          </aside>}
           <section className="preview-panel" aria-label="页面预览">
             <div className="preview-toolbar"><PreviewSettings width={width} onWidthChange={setWidth} /><div className="preview-links">{selectedPage?.figmaUrl ? <a className="text-link" href={selectedPage.figmaUrl} target="_blank" rel="noreferrer">Figma 原稿 <Icon name="launch" /></a> : null}<a href={`#${activeDirectRoute}`} target="_blank" rel="noreferrer" className="text-link">独立打开 <Icon name="launch" /></a><Button variant="text" size="sm" onClick={() => setPhoneOpen(true)}>手机预览 <Icon name="launch" /></Button></div></div>
             <div className="preview-stage">
-              <div className="device-scroll"><DevicePreview key={selectedProject ?? 'components'} title={selectedPage ? `移动端${selectedPage.name}页面预览` : '移动端组件预览'} src={`./#${iframeRoute}`} width={width} height={selectedPage ? 858 : 700} shell={true} /></div>
-              <p className="preview-caption">{selectedProject === 'teacher-app' ? '教师端-app · 登录流程原型' : selectedProject === 'parent' ? `家长端 · ${currentPageName}原型` : '真实页面 · 可点击交互 · 支持手机访问'}</p>
+              <div className="device-scroll"><DevicePreview key={selectedPage?.id ?? 'components'} title={selectedPage ? `移动端${selectedPage.name}页面预览` : '移动端组件预览'} src={`./#${iframeRoute}`} width={width} height={selectedPage ? 858 : 700} shell={true} /></div>
+              <p className="preview-caption">{selectedPage?.id === 'teacher-app' ? '教师端-app · 可点击交互原型' : selectedPage?.id === 'samples' ? '通用交互示例 · 本地模拟数据' : '真实页面 · 可点击交互 · 支持手机访问'}</p>
             </div>
           </section>
           {selectedPage && currentPage && <aside className="page-config-panel" aria-label="当前页面配置"><WorkspaceConfig
             key={currentPage.id}
-            pageId={checkoutPreview ? undefined : currentPage.id}
-            pageName={currentPage.id.startsWith('attendance') ? currentPageName : `${currentPageName} · ${currentPage.version}`}
-            onVersionChange={changePreviewVersion}
-            classMultiple={currentParams.get('classMultiple') === 'enabled'}
-            showRemainingSeats={currentParams.get('remainingSeats') !== 'hidden'}
-            prefillSpecs={currentParams.get('prefillSpecs') === 'enabled'}
-            onClassMultipleChange={enabled => updatePreviewConfig('classMultiple', enabled ? 'enabled' : '')}
-            onShowRemainingSeatsChange={enabled => updatePreviewConfig('remainingSeats', enabled ? '' : 'hidden')}
-            onPrefillSpecsChange={enabled => updatePreviewConfig('prefillSpecs', enabled ? 'enabled' : '')}
+            pageId={currentPage.id}
+            pageName={`${currentPageName} · ${currentPage.version}`}
             showWorkbenchReport={currentParams.get('workbenchReport') !== 'hidden'}
             onShowWorkbenchReportChange={enabled => updatePreviewConfig('workbenchReport', enabled ? '' : 'hidden')}
-            workbenchVersion={currentParams.get('workbenchVersion') === 'v1' ? 'v1' : 'v2'}
-            onWorkbenchVersionChange={version => updatePreviewConfig('workbenchVersion', version === 'v2' ? '' : version)}
-            paymentEnabled={currentParams.get('payment') === 'enabled'}
-            onPaymentChange={enabled => updatePreviewConfig('payment', enabled ? 'enabled' : '')}
+            workbenchVersion={resolveWorkbenchVersion(currentParams.get('workbenchVersion'))}
+            onWorkbenchVersionChange={version => updatePreviewConfig('workbenchVersion', version)}
           /></aside>}
         </div>
       </main>
-      {handoff && <Handoff mode={mode} />}
+      {handoff && <Handoff mode={mode} themeQuery={themeQuery} />}
+      {palette && <Palette />}
+      {roles && <Roles brand={brand} />}
+      {semantic && <SemanticTokens mode={mode} brand={brand} />}
+      {modulePalette && <ModuleColors mode={mode} />}
     </div>
-    <PhoneAccess open={phoneOpen} onOpenChange={setPhoneOpen} route={selectedPage ? activeDirectRoute : undefined} />
+    <PhoneAccess open={phoneOpen} onOpenChange={setPhoneOpen} route={activeDirectRoute} />
   </div>;
 }

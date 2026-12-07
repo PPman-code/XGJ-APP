@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 for (const theme of ['light', 'dark']) {
   test(`input editing, accessibility and actions in ${theme}`, async ({ page }) => {
-    await page.goto(`/#/mobile?theme=${theme}`);
+    await page.goto(`/#/mobile?component=input&theme=${theme}`);
     const section = page.getByRole('region', { name: '输入框 Input', exact: true });
     for (const [status, name] of [['success', 'check'], ['warning', 'exclamation'], ['error', 'close']]) {
       await expect(section.locator(`.ssx-input--${status} .ssx-input-status use`).first()).toHaveAttribute('href', new RegExp(`#SSX-${name}$`));
@@ -48,7 +48,7 @@ for (const theme of ['light', 'dark']) {
 for (const width of [360, 375, 390, 430]) {
   test(`input reference geometry at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto('/#/mobile?theme=light');
+    await page.goto('/#/mobile?component=input&theme=light');
     const section = page.getByRole('region', { name: '输入框 Input', exact: true });
     const horizontal = section.getByLabel('基础输入', { exact: true }).locator('xpath=ancestor::div[contains(@class,"ssx-input ")]');
     await expect(horizontal).toHaveCSS('height', '56px');
@@ -92,7 +92,7 @@ for (const width of [360, 375, 390, 430]) {
 
 for (const theme of ['light', 'dark']) {
   test(`input and cell share inset dividers without input focus decoration in ${theme}`, async ({ page }) => {
-    await page.goto(`/#/mobile?theme=${theme}`);
+    await page.goto(`/#/mobile?component=input&theme=${theme}`);
     const input = page.getByLabel('基础输入', { exact: true });
     const inputRow = input.locator('xpath=ancestor::div[contains(@class,"field-divider")]');
     const cells = page.getByRole('group', { name: '单元格示例', exact: true });
@@ -103,19 +103,13 @@ for (const theme of ['light', 'dark']) {
     });
     const before = await divider(inputRow);
     expect(before).toMatchObject({ left: '16px', right: '16px', height: '1px' });
-    expect(await divider(cell)).toEqual(before);
-    for (const group of [cells, inputRow.locator('xpath=..')]) {
-      const sizes = await group.evaluate(el => ({ total: el.getBoundingClientRect().height, rows: Array.from(el.children).reduce((sum, row) => sum + row.getBoundingClientRect().height, 0) }));
-      expect(sizes.total).toBe(sizes.rows);
-    }
+    const inputSizes = await inputRow.locator('xpath=..').evaluate(el => ({ total: el.getBoundingClientRect().height, rows: Array.from(el.children).reduce((sum, row) => sum + row.getBoundingClientRect().height, 0) }));
+    expect(inputSizes.total).toBe(inputSizes.rows);
     await expect(inputRow).toHaveCSS('height', '56px');
-    await expect(cell).toHaveCSS('height', '56px');
     await input.fill('聚焦时只显示光标');
     await expect(input).toBeFocused();
     expect(await divider(inputRow)).toEqual(before);
     await expect(inputRow).toHaveCSS('box-shadow', 'none');
-    await expect(cells.locator('.base-cell').last()).toHaveCSS('height', '56px');
-    expect((await divider(cells.locator('.base-cell').last())).content).toBe('none');
     const external = page.getByLabel('名称', { exact: true });
     const body = external.locator('xpath=..');
     const border = await body.evaluate(el => getComputedStyle(el).borderColor);
@@ -123,5 +117,22 @@ for (const theme of ['light', 'dark']) {
     await expect(body).toHaveCSS('border-color', border);
     const finalRow = page.getByLabel('较长的标签内容', { exact: true }).locator('xpath=ancestor::div[contains(@class,"field-divider")]');
     expect((await divider(finalRow)).content).toBe('none');
+    await expect(body).toHaveCSS('height', '48px');
+    await expect(body).toHaveCSS('border-radius', '6px');
+    await page.locator('html').evaluate(el => {
+      el.style.setProperty('--component-cell-min-height', '64px');
+      el.style.setProperty('--component-input-box-height', '52px');
+      el.style.setProperty('--component-input-box-radius', '8px');
+    });
+    await expect(inputRow).toHaveCSS('height', '64px');
+    await expect(body).toHaveCSS('height', '52px');
+    await expect(body).toHaveCSS('border-radius', '8px');
+
+    await page.goto(`/#/mobile?component=cell&theme=${theme}`);
+    await expect(cell).toHaveCSS('height', '64px');
+    expect(await divider(cell)).toEqual(before);
+    const groupSizes = await cells.evaluate(el => ({ total: el.getBoundingClientRect().height, rows: Array.from(el.children).reduce((sum, row) => sum + row.getBoundingClientRect().height, 0) }));
+    expect(groupSizes.total).toBe(groupSizes.rows);
+    expect((await divider(cells.locator('.base-cell').last())).content).toBe('none');
   });
 }

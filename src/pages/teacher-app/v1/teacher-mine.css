@@ -30,12 +30,11 @@
   text-align: start;
 }
 .teacher-mine-school > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.teacher-mine-profile-link > svg { color: var(--color-text-inverse); }
-[data-color-mode='dark'] .teacher-mine-profile-link > svg { color: var(--color-text-subtle); }
+.teacher-mine-profile-link > svg { color: var(--color-icon-subtle); }
 .teacher-mine .menu-cell-arrow > svg { width: 16px; height: 16px; }
 .teacher-mine-school:active, .teacher-mine-profile-link:active { opacity: .65; }
 .teacher-mine-school:focus-visible, .teacher-mine-profile-link:focus-visible {
-  outline: 2px solid var(--color-border-focused);
+  outline: 2px solid var(--color-border-brand-bold);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -43,5 +42,5 @@
 
 
 /* Figma 6407:10926: original image crop inside the 56px circular slot. */
-.teacher-mine-avatar { position: relative; display: block; flex-shrink: 0; width: 56px; height: 56px; overflow: hidden; border-radius: 50%; background: color-mix(in srgb, var(--color-background-surface) 80%, transparent); }
-.teacher-mine-avatar > img { position: absolute; width: 211.54%; height: 141.03%; max-width: none; left: -48.47%; top: 8.15%; }
+.teacher-mine-avatar { position: relative; display: block; flex-shrink: 0; width: 56px; height: 56px; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--color-background-surface) 80%, transparent); }
+.teacher-mine-avatar > img { display: block; width: 100%; height: 100%; object-fit: cover; }

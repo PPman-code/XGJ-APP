@@ -148,6 +148,30 @@ const CSS_NUMERIC_WORD_PATTERN = /^[+-]?(?:(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?
 const LIGHT_SELECTOR = ':root';
 const DARK_SELECTOR = ':root[data-color-mode="dark"]';
 
+/**
+ * 透明度阶梯：角色声明 $alpha 时，按这些档位从黑白单色派生出 8 位 HEX。
+ * 档位沿用 Arco 的不透明度序列，100 表示纯色本身。
+ */
+const ALPHA_STEPS = new Map([
+  ['2', '05'], ['4', '0A'], ['6', '0F'], ['8', '14'], ['10', '1A'], ['12', '1F'],
+  ['16', '29'], ['20', '33'], ['25', '40'], ['30', '4D'], ['36', '5C'], ['40', '66'],
+  ['45', '73'], ['50', '80'], ['55', '8C'], ['60', '99'], ['65', 'A6'], ['72', 'B8'],
+  ['80', 'CC'], ['90', 'E5'], ['100', ''],
+]);
+
+/** 角色在不同模式下可用的档位：普通角色取 family 的档位，透明角色取 ALPHA_STEPS。 */
+function roleSteps(role, family) {
+  const steps = role.$alpha ? [...ALPHA_STEPS.keys()] : Object.keys(family.values);
+  return steps.sort((a, b) => Number(a) - Number(b));
+}
+
+/** 角色某档的实际颜色：透明角色 = 单色 + 不透明后缀。 */
+function roleColor(role, family, step) {
+  if (!role.$alpha) return family.values[step];
+  const base = family.values['600'] ?? Object.values(family.values)[0];
+  return `${base}${ALPHA_STEPS.get(step)}`;
+}
+
 function sortedEntries(value) {
   return Object.entries(value).sort(([left], [right]) => left.localeCompare(right));
 }
@@ -217,9 +241,11 @@ function isReservedPaletteFamilyName(familyName, roleNames) {
     return true;
   }
 
-  // `neutral` / `darkNeutral` 是既有的物理中性色 family；除此之外，Role 名只要作为
-  // 完整驼峰词序列出现在 family 前缀、后缀或中部，就属于用途命名而不是 hue 命名。
+  // `neutral` / `darkNeutral` 是既有的物理中性色 family；`black` / `white` 是物理
+  // 黑白单色，供角色层派生出透明度阶梯。除此之外，Role 名只要作为完整驼峰词序列
+  // 出现在 family 前缀、后缀或中部，就属于用途命名而不是 hue 命名。
   if (familyName === 'neutral' || familyName === 'darkNeutral') return false;
+  if (familyName === 'black' || familyName === 'white') return false;
   return roleNames
     .map(identifierWords)
     .some((roleWords) => includesWordSequence(words, roleWords));
@@ -248,7 +274,7 @@ export function validatePalette(palette, roleNames = []) {
       throw new Error(`palette family 必须是物理颜色名称: ${familyName}`);
     }
     requireObject(family, `palette.${familyName}`);
-    assertExactFields(family, `palette.${familyName}`, ['$label', '$alpha', 'values']);
+    assertExactFields(family, `palette.${familyName}`, ['$label', '$alpha', '$single', 'values']);
     for (const field of ['$label', 'values']) {
       if (!Object.hasOwn(family, field)) throw new Error(`palette.${familyName} 缺少 ${field}`);
     }
@@ -271,7 +297,7 @@ export function validatePalette(palette, roleNames = []) {
       const numericStep = Number(step);
       const validStep = /^(0|[1-9]\d*)$/.test(step)
         && Number.isInteger(numericStep)
-        && (isAlpha ? numericStep >= 0 && numericStep <= 100 : numericStep >= 100 && numericStep <= 900);
+        && (isAlpha ? numericStep >= 0 && numericStep <= 100 : numericStep >= 100 && numericStep <= 1000);
       if (!validStep) throw new Error(`palette.${familyName}.${step} 必须是有效色阶`);
       if (typeof color !== 'string' || !HEX_COLOR_PATTERN.test(color)) {
         throw new Error(`palette.${familyName}.${step} 必须是大写六位或八位 HEX`);
@@ -286,6 +312,33 @@ function getRoleEntries(roles) {
   return roles.roles;
 }
 
+export function validateMainPalette(palette) {
+  validatePalette(palette);
+  const fullScale = Array.from({ length: 10 }, (_, index) => (index + 1) * 100);
+
+  for (const [name, family] of Object.entries(palette.families)) {
+    if (family.$single) {
+      // $single 家族只承载单一固定色（如链接色），不参与十档派生与状态叠加。
+      if (family.$single && !Object.hasOwn(family.values, '600')) {
+        throw new Error(`palette.${name} 单色 family 必须包含 600 档`);
+      }
+      continue;
+    }
+
+    if (Object.keys(family.values).length !== fullScale.length
+      || !fullScale.every(step => Object.hasOwn(family.values, step))) {
+      throw new Error(`palette.${name} 必须包含 100–1000 的完整十档色阶`);
+    }
+
+    const counterpart = /^dark[A-Z]/.test(name)
+      ? name.charAt(4).toLowerCase() + name.slice(5)
+      : 'dark' + name.charAt(0).toUpperCase() + name.slice(1);
+    if (!Object.hasOwn(palette.families, counterpart)) {
+      throw new Error(`palette.${name} 缺少配套色阶 family ${counterpart}`);
+    }
+  }
+}
+
 export function validateRoles(palette, roles) {
   const roleEntries = getRoleEntries(roles);
   validatePalette(palette, Object.keys(roleEntries));
@@ -293,6 +346,10 @@ export function validateRoles(palette, roles) {
 
   for (const [roleName, role] of sortedEntries(roleEntries)) {
     requireObject(role, `role.${roleName}`);
+    assertExactFields(role, `role.${roleName}`, ['$label', '$group', '$light', '$dark', '$alpha']);
+    if (Object.hasOwn(role, '$group') && !['brand', 'status', 'link', 'neutral', 'utility'].includes(role.$group)) {
+      throw new Error(`role.${roleName}.$group 不是有效的角色分组`);
+    }
     for (const [mode, field] of [['light', '$light'], ['dark', '$dark']]) {
       const familyName = role[field];
       if (typeof familyName !== 'string' || !Object.hasOwn(families, familyName)) {
@@ -302,12 +359,12 @@ export function validateRoles(palette, roles) {
   }
 }
 
-function collectSemanticLeaves(tokens) {
+function collectSemanticLeaves(tokens, entriesOf = sortedEntries) {
   const leaves = new Map();
 
   function visit(node, path) {
     if (!isObject(node)) throw new Error(`${path.join('.')} 必须是 token 对象`);
-    const childEntries = sortedEntries(node).filter(([key]) => !key.startsWith('$'));
+    const childEntries = entriesOf(node).filter(([key]) => !key.startsWith('$'));
     if (childEntries.length > 0) {
       for (const [key, value] of childEntries) visit(value, [...path, key]);
       return;
@@ -320,7 +377,7 @@ function collectSemanticLeaves(tokens) {
   }
 
   requireObject(tokens, 'tokens');
-  for (const [key, value] of sortedEntries(tokens)) {
+  for (const [key, value] of entriesOf(tokens)) {
     if (key.startsWith('$')) continue;
     visit(value, [key]);
   }
@@ -386,14 +443,15 @@ function assertRoleReference(roles, palette, reference, mode, path) {
   if (!roleName || !step || rest.length > 0 || !Object.hasOwn(roles.roles, roleName)) {
     throw new Error(`${path} 引用了不存在的 Role: ${reference}`);
   }
-  if (!palette) return;
-  const familyName = roles.roles[roleName][mode === 'dark' ? '$dark' : '$light'];
-  if (!Object.hasOwn(palette.families[familyName].values, step)) {
+  const role = roles.roles[roleName];
+  const familyName = role[mode === 'dark' ? '$dark' : '$light'];
+  const validSteps = roleSteps(role, palette.families[familyName]);
+  if (!validSteps.includes(step)) {
     throw new Error(`${path} 引用了不存在的 Role 色阶: ${reference}`);
   }
 }
 
-function validateSemanticReferences(palette, roles, leaves) {
+function validateSemanticReferences(palette, roles, leaves, specializedColors) {
   const dependencies = new Map([...leaves.keys()].map((path) => [path, []]));
 
   for (const [path, { token }] of leaves) {
@@ -401,17 +459,33 @@ function validateSemanticReferences(palette, roles, leaves) {
     for (const mode of modes) {
       const value = semanticLeafValue(token, mode);
       if (token.$type === 'color') {
-        if (referencesIn(value).some((reference) => reference.startsWith('palette.'))) {
-          throw new Error(`${path} 不得越级引用 Palette`);
-        }
         const match = typeof value === 'string'
-          ? value.match(/^\{(role\.[^.{}]+\.[^.{}]+)\}$/)
+          ? value.match(/^\{((role|palette)\.([^.{}]+)\.([^.{}]+))\}$/)
           : null;
-        if (!match) {
+        if (match?.[2] === 'role') {
+          assertRoleReference(roles, palette, match[1], mode, path);
+          continue;
+        }
+        const [foundation, group] = path.split('.');
+        if (foundation !== 'color' || !Object.hasOwn(specializedColors, group)) {
           throw new Error(`${path} 的 $${mode} 必须是完整 Role 引用`);
         }
-        assertRoleReference(roles, palette, match[1], mode, path);
-        continue;
+        if (typeof value === 'string' && HEX_COLOR_PATTERN.test(value)) continue;
+        const alias = typeof value === 'string' ? value.match(/^\{(color\.[\w.]+)\}$/)?.[1] : undefined;
+        if (alias) {
+          const [, targetGroup] = alias.split('.');
+          if (leaves.get(alias)?.token.$type !== 'color' || Object.hasOwn(specializedColors, targetGroup)) {
+            throw new Error(`${path} 的 $${mode} 必须引用通用颜色 token: ${alias}`);
+          }
+          dependencies.get(path).push(alias);
+          continue;
+        }
+        if (match?.[2] === 'palette') {
+          const [, reference, , family, step] = match;
+          if (Object.hasOwn(palette.families, family) && Object.hasOwn(palette.families[family].values, step)) continue;
+          throw new Error(`${path} 引用了不存在的 Palette 色阶: ${reference}`);
+        }
+        throw new Error(`${path} 的 $${mode} 必须是大写六位或八位 HEX、完整 Role、Palette 或通用颜色引用`);
       }
       for (const reference of referencesIn(value)) {
         if (reference.startsWith('palette.')) {
@@ -463,18 +537,18 @@ function validateTextHierarchy(tokens) {
   }
 }
 
-function validateSemanticTree(palette, roles, tokens) {
+function validateSemanticTree(palette, roles, tokens, specializedColors) {
   getRoleEntries(roles);
   validateTextHierarchy(tokens);
   const leaves = collectSemanticLeaves(tokens);
   for (const [path, { token }] of leaves) validateSemanticLeaf(path, token);
-  validateSemanticReferences(palette, roles, leaves);
+  validateSemanticReferences(palette, roles, leaves, specializedColors);
   return leaves;
 }
 
-export function validateSemanticTokens(palette, roles, tokens) {
+export function validateSemanticTokens(palette, roles, tokens, specializedColors = {}) {
   validateRoles(palette, roles);
-  validateSemanticTree(palette, roles, tokens);
+  validateSemanticTree(palette, roles, tokens, specializedColors);
 }
 
 export function compilePaletteCss(palette) {
@@ -488,25 +562,58 @@ export function compilePaletteCss(palette) {
   return `${cssBlock(LIGHT_SELECTOR, declarations)}\n`;
 }
 
+/** 校验模块专属色的平铺结构：color 名形如 `my.canvas`，每个含 light/dark HEX。 */
+export function validateModuleColors(moduleColors) {
+  requireObject(moduleColors, 'module-colors');
+  const colors = moduleColors.colors;
+  if (!colors || typeof colors !== 'object' || Array.isArray(colors)) {
+    throw new Error('module-colors 缺少 colors 对象');
+  }
+  for (const [name, def] of Object.entries(colors)) {
+    if (!/^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+)*$/.test(name)) {
+      throw new Error(`module-colors 色名非法: ${name}`);
+    }
+    requireObject(def, `module-colors.${name}`);
+    for (const mode of ['light', 'dark']) {
+      const value = def[mode];
+      if (typeof value !== 'string' || !HEX_COLOR_PATTERN.test(value)) {
+        throw new Error(`module-colors.${name}.${mode} 必须是大写六位或八位 HEX`);
+      }
+    }
+  }
+}
+
+/** 模块专属色直接生成 `--color-*`，不经过 palette/role。 */
+export function compileModuleColorsCss(moduleColors) {
+  validateModuleColors(moduleColors);
+  const light = [];
+  const dark = [];
+  for (const [name, def] of sortedEntries(moduleColors.colors)) {
+    const variableName = `--color-${kebabCase(name)}`;
+    light.push([variableName, def.light]);
+    dark.push([variableName, def.dark]);
+  }
+  return `${cssBlock(LIGHT_SELECTOR, light)}\n\n${cssBlock(DARK_SELECTOR, dark)}\n`;
+}
+
 export function compileRoleCss(palette, roles) {
   validateRoles(palette, roles);
   const declarationsByMode = { light: [], dark: [] };
   for (const [roleName, role] of sortedEntries(roles.roles)) {
     for (const mode of ['light', 'dark']) {
       const familyName = role[mode === 'light' ? '$light' : '$dark'];
-      for (const [step] of sortedEntries(palette.families[familyName].values)) {
-        declarationsByMode[mode].push([
-          roleVariableName(roleName, step),
-          `var(${paletteVariableName(familyName, step)})`,
-        ]);
+      const family = palette.families[familyName];
+      for (const step of roleSteps(role, family)) {
+        const value = role.$alpha ? roleColor(role, family, step) : `var(${paletteVariableName(familyName, step)})`;
+        declarationsByMode[mode].push([roleVariableName(roleName, step), value]);
       }
     }
   }
   return `${cssBlock(LIGHT_SELECTOR, declarationsByMode.light)}\n\n${cssBlock(DARK_SELECTOR, declarationsByMode.dark)}\n`;
 }
 
-export function compileSemanticCss(roles, tokens) {
-  const leaves = validateSemanticTree(null, roles, tokens);
+export function compileSemanticCss(palette, roles, tokens, specializedColors = {}) {
+  const leaves = validateSemanticTree(palette, roles, tokens, specializedColors);
   const light = [];
   const dark = [];
   for (const { path, token } of leaves.values()) {
@@ -532,6 +639,10 @@ function resolveCatalogValue(palette, roles, leaves, value, mode, stack = []) {
       const [, roleName, step] = reference.split('.');
       const role = roles.roles[roleName];
       const familyName = role[mode === 'dark' ? '$dark' : '$light'];
+      return roleColor(role, palette.families[familyName], step);
+    }
+    if (reference.startsWith('palette.')) {
+      const [, familyName, step] = reference.split('.');
       return palette.families[familyName].values[step];
     }
     if (stack.includes(reference)) {
@@ -549,13 +660,16 @@ function resolveCatalogValue(palette, roles, leaves, value, mode, stack = []) {
   });
 }
 
-export function createTokenCatalogModule(palette, roles, tokens) {
-  validateSemanticTokens(palette, roles, tokens);
-  const leaves = collectSemanticLeaves(tokens);
+export function createTokenCatalogModule(palette, roles, tokens, moduleColors = {}, specializedColors = {}) {
+  validateSemanticTokens(palette, roles, tokens, specializedColors);
+  validateModuleColors(moduleColors);
+  const leaves = collectSemanticLeaves(tokens, Object.entries);
+  const sourceOrder = new Map([...leaves.keys()].map((key, index) => [key, index]));
   const entries = [...leaves.values()].filter(({ token }) => token.$type === 'color').sort((left, right) =>
     left.path.join('.').localeCompare(right.path.join('.')),
   );
-  const paletteBody = sortedEntries(palette.families).map(([name, family]) => [
+  const nonColorEntries = [...leaves.values()].filter(({ token }) => token.$type !== 'color');
+  const buildPaletteBody = (familyEntries) => familyEntries.map(([name, family]) => [
     '  {',
     `    name: ${tsString(name)},`,
     `    label: ${tsString(family.$label)},`,
@@ -566,12 +680,24 @@ export function createTokenCatalogModule(palette, roles, tokens) {
     '    ],',
     '  },',
   ].join('\n')).join('\n');
-  const roleBody = sortedEntries(roles.roles).map(([name, role]) => [
+  const paletteBody = buildPaletteBody(sortedEntries(palette.families));
+  const moduleColorBody = sortedEntries(moduleColors.colors).map(([name, def]) => [
+    '  {',
+    `    name: ${tsString(name)},`,
+    `    cssVariable: ${tsString(`--color-${kebabCase(name)}`)},`,
+    `    description: ${tsString(def.description ?? '')},`,
+    `    light: ${tsString(def.light)},`,
+    `    dark: ${tsString(def.dark)},`,
+    '  },',
+  ].join('\n')).join('\n');
+  const roleBody = Object.entries(roles.roles).map(([name, role]) => [
     '  {',
     `    name: ${tsString(name)},`,
     `    label: ${tsString(role.$label)},`,
+    `    group: ${tsString(role.$group ?? 'other')},`,
     `    lightFamily: ${tsString(role.$light)},`,
     `    darkFamily: ${tsString(role.$dark)},`,
+    `    alpha: ${role.$alpha ? 'true' : 'false'},`,
     '  },',
   ].join('\n')).join('\n');
   const semanticBody = entries.map(({ path, token }) => {
@@ -581,6 +707,9 @@ export function createTokenCatalogModule(palette, roles, tokens) {
     return [
       '  {',
       `    name: ${tsString(pathName)},`,
+      `    sourcePath: ${tsString(path.join('.'))},`,
+      `    source: ${tsString(Object.hasOwn(specializedColors, path[1]) ? 'specialized' : 'common')},`,
+      `    sourceOrder: ${sourceOrder.get(path.join('.'))},`,
       `    cssVariable: ${tsString(cssVariableName(path))},`,
       `    description: ${tsString(token.$description)},`,
       `    lightReference: ${tsString(lightValue)},`,
@@ -590,10 +719,28 @@ export function createTokenCatalogModule(palette, roles, tokens) {
       '  },',
     ].join('\n');
   }).join('\n');
+  const nonColorBody = nonColorEntries.map(({ path, token }) => {
+    const pathName = path.filter((part) => part !== 'DEFAULT').join('.');
+    const rawValue = String(token.$value);
+    return [
+      '  {',
+      `    name: ${tsString(pathName)},`,
+      `    sourcePath: ${tsString(path.join('.'))},`,
+      `    cssVariable: ${tsString(cssVariableName(path))},`,
+      `    type: ${tsString(token.$type)},`,
+      `    description: ${tsString(token.$description)},`,
+      `    value: ${tsString(rawValue)},`,
+      `    lightResolved: ${tsString(resolveCatalogValue(palette, roles, leaves, rawValue, 'light'))},`,
+      `    darkResolved: ${tsString(resolveCatalogValue(palette, roles, leaves, rawValue, 'dark'))},`,
+      '  },',
+    ].join('\n');
+  }).join('\n');
   return [
     `export const paletteCatalog = [\n${paletteBody}\n] as const;`,
+    `export const moduleColorCatalog = [\n${moduleColorBody}\n] as const;`,
     `export const roleCatalog = [\n${roleBody}\n] as const;`,
     `export const semanticColorCatalog = [\n${semanticBody}\n] as const;`,
+    `export const semanticTokenCatalog = [\n${nonColorBody}\n] as const;`,
   ].join('\n\n') + '\n';
 }
 

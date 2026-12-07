@@ -1,50 +1,6 @@
 import { test, expect } from '@playwright/test';
 
 for (const theme of ['light', 'dark']) {
-  for (const scenario of [
-    { route: 'students', name: '学员分类', count: 4 },
-    { route: 'customer-info', name: '客户详情分类', count: 4 },
-    { route: 'ai-record', name: 'AI 记录内容', count: 2 },
-  ]) {
-    test(`shared content tabs keep focus, panels and page presentation for ${scenario.route} in ${theme}`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      if (scenario.route === 'ai-record') {
-        await page.goto(`/#/pages/customer-info/v1?customer=customer-1&scenario=single&theme=${theme}&chrome=wechat`);
-        await page.getByRole('button', { name: /AI 记录 · 1 条待处理/ }).click();
-      } else await page.goto(`/#/pages/${scenario.route}/v1?customer=customer-1&theme=${theme}&chrome=wechat`);
-      const bar = page.getByRole('tablist', { name: scenario.name, exact: true });
-      await expect(bar).toHaveClass(/ssx-tabs/);
-      await expect(bar).toHaveCSS('height', '48px');
-      const tabs = bar.getByRole('tab');
-      await expect(tabs).toHaveCount(scenario.count);
-      await tabs.first().focus();
-      await tabs.first().press('ArrowLeft');
-      await expect(tabs.last()).toBeFocused();
-      await expect(tabs.last()).toHaveAttribute('aria-selected', 'true');
-      const panel = await tabs.last().getAttribute('aria-controls');
-      const id = await tabs.last().getAttribute('id');
-      await expect(page.locator(`[id="${panel}"]`)).toHaveAttribute('aria-labelledby', id!);
-      await tabs.last().press('ArrowRight');
-      await expect(tabs.first()).toBeFocused();
-      await tabs.first().press('End');
-      await expect(tabs.last()).toBeFocused();
-      await tabs.last().press('Home');
-      await expect(tabs.first()).toBeFocused();
-      await tabs.nth(1).click();
-      await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
-      await expect(tabs.nth(1)).toHaveAttribute('tabindex', '0');
-      await expect(tabs.first()).toHaveAttribute('tabindex', '-1');
-      await expect(bar.locator('[aria-selected="true"]')).toHaveCount(1);
-      if (scenario.route === 'students') {
-        await expect(tabs.nth(1)).toHaveText('待沟通 (2)');
-        await expect(tabs.nth(1).locator('span')).toHaveCSS('font-size', '12px');
-      }
-      if (theme === 'light') await page.screenshot({ path: `outputs/shared-tabs-${scenario.route}.png`, animations: 'disabled' });
-    });
-  }
-}
-
-for (const theme of ['light', 'dark']) {
   test(`component gallery exposes Tabs examples with independent focus and generated IDs in ${theme}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/#/mobile?theme=${theme}`);

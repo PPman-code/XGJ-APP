@@ -19,7 +19,20 @@
   top: 0;
   z-index: var(--z-index-sticky);
   background: var(--color-background-surface);
-  border-bottom: 1px solid var(--color-border-lighter);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.schedule-page--calendar > .app-page-top,
+.schedule-page--calendar .schedule-sticky {
+  background: var(--color-background-page);
+}
+
+.schedule-page--calendar > .app-page-top {
+  --app-nav-icon-background: transparent;
+}
+
+.schedule-page--calendar :is(.schedule-view-switch, .schedule-top-tools .icon-button, .button.schedule-today-btn) {
+  background: color-mix(in srgb, var(--color-fill-neutral) 45%, var(--color-border));
 }
 
 /* 顶部第一行：视图切换、配色、查忙闲与筛选 */
@@ -37,7 +50,7 @@
   align-items: center;
   padding: 2px;
   border-radius: 8px;
-  background: var(--color-background-neutral-subtlest);
+  background: var(--color-fill-neutral-subtle);
 }
 
 .schedule-view-btn {
@@ -80,7 +93,7 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: var(--color-background-neutral-subtlest);
+  background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
 }
 
@@ -160,7 +173,7 @@
   height: 32px;
   padding: 0 8px;
   border-radius: 8px;
-  background: var(--color-background-neutral-subtlest);
+  background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-caption);
   font-weight: var(--typography-font-weight-medium);
@@ -171,7 +184,7 @@
 }
 
 .schedule-filter-btn[data-active] {
-  color: var(--color-text-brand-accessible);
+  color: var(--color-text-brand);
 }
 
 .schedule-active-dot {
@@ -181,7 +194,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--color-background-brand-bold);
+  background: var(--color-fill-brand-bold);
 }
 
 /* 筛选抽屉 */
@@ -192,7 +205,7 @@
 }
 
 .schedule-filter-card {
-  border: 1px solid var(--color-border-lighter);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 12px;
   background: var(--color-background-surface);
   overflow: hidden;
@@ -257,7 +270,7 @@
   border: 0;
   border-radius: 6px;
   padding: 3px 8px;
-  background: var(--color-background-brand-subtlest);
+  background: var(--color-fill-brand-subtle);
   color: var(--color-text-brand);
   font-size: var(--typography-font-size-caption);
   line-height: 18px;
@@ -379,7 +392,7 @@
 }
 
 .schedule-month-cell[data-selected='true'] {
-  background: var(--color-background-brand-bold);
+  background: var(--color-fill-brand-bold);
 }
 
 .schedule-month-cell[data-selected='true'] .schedule-month-num,
@@ -421,216 +434,165 @@
 
 /* 当天课程列表（月视图下方） */
 .schedule-day-section {
-  padding: 12px 12px calc(16px + var(--product-bottom-safe-area, env(safe-area-inset-bottom)));
+  background: var(--color-background-surface);
+  padding-bottom: calc(80px + var(--product-bottom-safe-area, env(safe-area-inset-bottom)));
 }
 
 .schedule-day-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 4px 10px;
+  gap: 8px;
+  min-height: 56px;
+  padding-inline: 16px 8px;
+  background: var(--color-background-page);
 }
 
 .schedule-day-head h2 {
   margin: 0;
   font-size: var(--typography-font-size-body);
-  line-height: 22px;
+  line-height: 24px;
   font-weight: var(--typography-font-weight-medium);
   color: var(--color-text);
 }
 
-.schedule-day-head span {
-  font-size: var(--typography-font-size-caption);
-  line-height: 18px;
-  color: var(--color-text-subtlest);
+.schedule-day-head h2 span {
+  font-size: var(--typography-font-size-secondary);
+  font-weight: var(--typography-font-weight-regular);
 }
 
-.schedule-day-head-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.schedule-day-add-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4px;
-  margin-inline-end: -4px;
+.schedule-day-add-btn,
+.schedule-day-add-row,
+.schedule-students-trigger,
+.schedule-course-detail {
   border: 0;
-  border-radius: var(--radius-md);
   background: transparent;
-  color: var(--color-icon-subtle);
   cursor: pointer;
 }
 
-.schedule-day-add-btn:active:not(:disabled) {
-  background: var(--color-overlay-pressed);
-  color: var(--color-icon);
+.schedule-day-add-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--layout-touch-target);
+  height: var(--layout-touch-target);
+  border-radius: var(--radius-md);
+  padding: 0;
+  color: var(--color-icon-subtle);
 }
 
 .schedule-list {
-  display: grid;
-  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .schedule-card {
-  min-width: 0;
-}
-
-.schedule-course-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-height: 24px;
-  padding: 0 4px;
-}
-
-.schedule-course-title-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.schedule-status-tag {
-  flex: none;
-}
-
-.schedule-course-time {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.schedule-course-time strong {
-  color: var(--color-text);
-  font-size: 18px;
-  line-height: 24px;
-  font-family: var(--typography-font-family-numeric);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.schedule-course-body {
-  display: flex;
-  gap: 8px;
-  padding: 4px 4px 0;
-}
-
-.schedule-course-connector {
+  --schedule-row-accent: var(--color-fill-warning-bold);
   position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 8px;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
-.schedule-course-connector::before {
-  content: '';
-  width: 1px;
-  height: 100%;
-  background: var(--color-border-lighter);
+.schedule-card[data-phase='finished'],
+.schedule-card[data-phase='canceled'] {
+  --schedule-row-accent: var(--color-border-bold);
 }
 
 .schedule-course-detail {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 60px;
+  align-items: start;
   gap: 8px;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--color-background-surface);
-  cursor: pointer;
-}
-
-.schedule-course-detail:active {
-  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
-}
-
-.schedule-course-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.schedule-course-name {
-  margin: 0;
-  font-size: 14px;
-  line-height: 20px;
+  width: 100%;
+  min-height: 76px;
+  padding: 14px 16px;
   color: var(--color-text);
-  font-weight: var(--typography-font-weight-medium);
-  overflow-wrap: anywhere;
+  text-align: start;
 }
 
-.schedule-course-desc {
-  margin: 2px 0 0;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--color-text-subtle);
-}
-
-.schedule-card[data-phase='finished'] .schedule-course-time strong,
-.schedule-card[data-phase='finished'] .schedule-course-name,
-.schedule-card[data-phase='finished'] .schedule-course-desc,
-.schedule-card[data-phase='canceled'] .schedule-course-time strong,
-.schedule-card[data-phase='canceled'] .schedule-course-name,
-.schedule-card[data-phase='canceled'] .schedule-course-desc {
-  color: var(--color-text-subtlest);
-}
-
-.schedule-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--color-border-lighter);
-}
-
-.schedule-card-attendance {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  flex-wrap: wrap;
-}
-
-.schedule-action-btn {
-  gap: 2px;
-  min-width: auto;
-  min-height: 28px;
-  height: auto;
-  padding: 0 2px;
-  font-size: var(--typography-font-size-caption);
-  white-space: nowrap;
-}
-
-.schedule-students-trigger {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--color-text-subtle);
+.schedule-course-timing {
+  display: grid;
+  justify-items: start;
+  font-family: var(--typography-font-family-numeric);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.schedule-students-trigger strong {
-  color: var(--color-text);
+.schedule-course-time {
+  font-size: 18px;
+  line-height: 24px;
   font-weight: var(--typography-font-weight-medium);
+}
+
+.schedule-course-duration {
+  font-size: var(--typography-font-size-caption);
+  line-height: 16px;
+  color: var(--color-text-subtlest);
+}
+
+.schedule-course-info {
+  display: flex;
+  min-width: 0;
+  min-height: 42px;
+  flex-direction: column;
+  gap: 2px;
+  border-inline-start: 2px solid var(--schedule-row-accent);
+  padding-inline-start: 12px;
+}
+
+.schedule-course-name {
+  font-size: var(--typography-font-size-body);
+  line-height: 22px;
+  font-weight: var(--typography-font-weight-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schedule-course-desc {
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
+  color: var(--color-text-subtle);
+}
+
+.schedule-status-tag {
+  justify-self: end;
+}
+
+[data-color-mode='light'] .schedule-card[data-phase='upcoming'] .schedule-status-tag {
+  --tag-text: color-mix(in srgb, var(--color-text-warning) 80%, var(--color-fill-warning-bold));
+}
+
+.schedule-card[data-phase='canceled'] :is(.schedule-course-time, .schedule-course-name, .schedule-course-desc) {
+  color: var(--color-text-subtlest);
+}
+
+.schedule-students-trigger {
+  position: absolute;
+  inset-block-start: 34px;
+  inset-inline-end: 16px;
+  min-width: var(--layout-touch-target);
+  min-height: var(--layout-touch-target);
+  padding: 0 4px 4px;
+  color: var(--color-text-subtlest);
+  text-align: end;
+  font-family: var(--typography-font-family-numeric);
+  font-size: var(--typography-font-size-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-day-add-row {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 16px;
+  color: var(--color-text-subtlest);
+  text-align: start;
+  font-size: var(--typography-font-size-secondary);
+}
+
+.schedule-day-section :is(.schedule-day-add-btn, .schedule-day-add-row, .schedule-students-trigger, .schedule-course-detail):active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
 }
 
 .schedule-detail-students-head {
@@ -667,7 +629,7 @@
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   background: var(--color-background-surface);
-  border-bottom: 1px solid var(--color-border-lighter);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .schedule-week-table {
@@ -695,8 +657,8 @@
   justify-content: flex-start;
   min-height: 48px;
   padding: 6px 4px 4px;
-  border-bottom: 1px solid var(--color-border-lighter);
-  border-right: 1px solid var(--color-border-lighter);
+  border-bottom: 1px solid var(--color-border-subtle);
+  border-right: 1px solid var(--color-border-subtle);
   background: var(--color-background-surface);
   font-size: 11px;
   line-height: 16px;
@@ -711,7 +673,7 @@
 }
 
 .schedule-week-head[data-today='true'] {
-  background: var(--color-background-brand-subtlest);
+  background: var(--color-fill-brand-subtle);
   color: var(--color-text-brand);
 }
 
@@ -720,7 +682,7 @@
 }
 
 .schedule-week-head[data-selected='true'] {
-  box-shadow: inset 0 -2px 0 var(--color-background-brand-bold);
+  box-shadow: inset 0 -2px 0 var(--color-fill-brand-bold);
 }
 
 .schedule-rail {
@@ -728,7 +690,7 @@
   left: 0;
   z-index: 3;
   background: var(--color-background-surface);
-  border-right: 1px solid var(--color-border-lighter);
+  border-right: 1px solid var(--color-border-subtle);
   box-shadow: 2px 0 4px var(--color-overlay-pressed);
 }
 
@@ -759,7 +721,7 @@
   padding: 0;
   border: 0;
   border-radius: 6px;
-  background: var(--color-background-neutral-subtlest);
+  background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
   cursor: pointer;
 }
@@ -789,8 +751,8 @@
   justify-content: center;
   gap: 6px;
   padding: 8px 2px;
-  border-right: 1px solid var(--color-border-lighter);
-  border-bottom: 1px solid var(--color-border-lighter);
+  border-right: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
   background: var(--color-background-surface);
   color: var(--color-text);
   font-size: 12px;
@@ -829,7 +791,7 @@
   display: grid;
   place-items: center;
   padding: 6px 4px;
-  border-bottom: 1px solid var(--color-border-lighter);
+  border-bottom: 1px solid var(--color-border-subtle);
   font-size: 11px;
   color: var(--color-text-subtle);
   text-align: center;
@@ -873,8 +835,8 @@
   gap: 4px;
   min-height: 82px;
   padding: 4px;
-  border-right: 1px solid var(--color-border-lighter);
-  border-bottom: 1px solid var(--color-border-lighter);
+  border-right: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
   background: var(--color-background-surface);
 }
 
@@ -884,7 +846,7 @@
 }
 
 .schedule-week-cell[data-today='true'] {
-  background: color-mix(in srgb, var(--color-background-brand-subtlest) 35%, var(--color-background-surface));
+  background: color-mix(in srgb, var(--color-fill-brand-subtle) 35%, var(--color-background-surface));
 }
 
 .schedule-week-lesson {
@@ -894,9 +856,9 @@
   width: 100%;
   padding: 5px 6px;
   border: 0;
-  border-left: 3px solid var(--color-border-brand);
+  border-left: 3px solid var(--color-border-brand-bold);
   border-radius: 6px;
-  background: var(--color-background-brand-subtle);
+  background: var(--color-fill-brand-subtle);
   color: var(--color-text);
   text-align: left;
   font-size: 11px;
@@ -926,34 +888,31 @@
 .schedule-week-lesson[data-tone='tone-finished'],
 .schedule-week-lesson[data-tone='tone-canceled'] {
   border-left-color: var(--color-border);
-  background: var(--color-background-neutral-subtlest);
+  background: var(--color-fill-neutral-subtle);
 }
 
 .schedule-week-lesson[data-tone='tone-ongoing'],
 .schedule-week-lesson[data-tone='tone-b'] {
   border-left-color: var(--color-text-success);
-  background: var(--color-background-success-subtle);
+  background: var(--color-fill-success-subtle);
 }
 
 .schedule-week-lesson[data-tone='tone-c'] {
   border-left-color: var(--color-text-warning);
-  background: var(--color-background-warning-subtle);
+  background: var(--color-fill-warning-subtle);
 }
 
 .schedule-week-lesson[data-tone='tone-d'] {
   border-left-color: var(--color-text-danger);
-  background: var(--color-background-danger-subtle);
+  background: var(--color-fill-danger-subtle);
 }
 
 .schedule-week-lesson[data-tone='tone-e'] {
   border-left-color: var(--color-text-brand);
-  background: var(--color-background-brand-subtle);
+  background: var(--color-fill-brand-subtle);
 }
 
-.schedule-week-status[data-phase='finished'] {
-  color: var(--color-text-success);
-}
-
+.schedule-week-status[data-phase='finished'],
 .schedule-week-status[data-phase='canceled'] {
   color: var(--color-text-subtlest);
 }
@@ -992,7 +951,7 @@
   display: grid;
   place-items: center;
   padding: 8px 4px;
-  border-bottom: 1px solid var(--color-border-lighter);
+  border-bottom: 1px solid var(--color-border-subtle);
   font-size: 13px;
   font-weight: var(--typography-font-weight-medium);
   color: var(--color-text);
@@ -1006,8 +965,8 @@
   gap: 4px;
   min-height: 64px;
   padding: 6px 4px;
-  border-right: 1px solid var(--color-border-lighter);
-  border-bottom: 1px solid var(--color-border-lighter);
+  border-right: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
   font-size: 10px;
   color: var(--color-text-subtle);
 }
@@ -1020,17 +979,17 @@
 }
 
 .schedule-busy-badge[data-tone='free'] {
-  background: var(--color-background-success-subtlest);
+  background: var(--color-fill-success-subtle);
   color: var(--color-text-success);
 }
 
 .schedule-busy-badge[data-tone='busy'] {
-  background: var(--color-background-danger-subtlest);
+  background: var(--color-fill-danger-subtle);
   color: var(--color-text-danger);
 }
 
 .schedule-busy-badge[data-tone='partial'] {
-  background: var(--color-background-warning-subtlest);
+  background: var(--color-fill-warning-subtle);
   color: var(--color-text-warning);
 }
 
@@ -1087,8 +1046,8 @@
 }
 
 .schedule-chip[aria-pressed='true'] {
-  border-color: var(--color-border-brand);
-  background: var(--color-background-brand-subtlest);
+  border-color: var(--color-border-brand-bold);
+  background: var(--color-fill-brand-subtle);
   color: var(--color-text-brand);
   font-weight: var(--typography-font-weight-medium);
 }
@@ -1137,7 +1096,7 @@
   margin: 0;
   padding: 12px;
   border-radius: 10px;
-  background: var(--color-background-neutral-subtlest);
+  background: var(--color-fill-neutral-subtle);
 }
 
 .schedule-detail-meta div {
@@ -1171,7 +1130,7 @@
 .schedule-student-chip {
   padding: 4px 10px;
   border-radius: 6px;
-  background: var(--color-background-neutral-subtlest);
+  background: var(--color-fill-neutral-subtle);
   color: var(--color-text);
   font-size: 12px;
 }

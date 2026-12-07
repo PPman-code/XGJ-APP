@@ -16,7 +16,7 @@ export function CellExamples() {
           <CellGroup label="单元格示例">
             <Cell label="基础单元格" />
             <Cell label="带图标与详情" leading={<Icon name="question-circle" size="md" />} value="查看说明" arrow onClick={() => setCellFeedback('已点击详情单元格')} />
-            <Cell label="用户名称" leading={<img src={`${import.meta.env.BASE_URL}pages/my/v1/avatar.png`} alt="用户头像" />} arrow onClick={() => setCellFeedback('已点击头像单元格')} />
+            <Cell label="用户名称" leading={<img src={`${import.meta.env.BASE_URL}icons/teacher-app/profile-avatar.png`} alt="用户头像" />} arrow onClick={() => setCellFeedback('已点击头像单元格')} />
             <Cell label="消息通知" control={<Toggle label="单元格消息通知" checked={cellNotifications} onChange={setCellNotifications} />} />
             <Cell label="标题与说明" description="辅助说明用于补充当前选项的信息" />
             <Cell label="多行信息" overline="辅助标题" description="这里展示补充说明，长文本会自然换行，保持内容完整。" multiline value={<span className="cell-detail-stack"><span>详细信息</span><span>辅助信息</span></span>} arrow onClick={() => setCellFeedback('已点击多行单元格')} />

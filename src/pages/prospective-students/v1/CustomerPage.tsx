@@ -1,9 +1,9 @@
-import { avatarAttributes } from '../../../lib/avatar-colors';
+import { Avatar } from '../../../components/ui/Avatar';
 import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { ListEnd } from '../../../components/ui/ListEnd';
 import { simulateRefresh } from '../../../preview/simulateRefresh';
 import { useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { Cell, CellGroup } from '../../../components/ui/Cell';
 import { Search } from '../../../components/ui/Search';
 import { Checkbox } from '../../../components/ui/Checkbox';
@@ -31,7 +31,6 @@ export type CustomerAppShell = {
 };
 
 export function CustomerPage({ appShell }: { appShell?: CustomerAppShell } = {}) {
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams(); const { showToast } = useToast();
   const [customers, setCustomers] = useState(createCustomers); const [query, setQuery] = useState('');
   const initialFilters = (): Filters => ({ ...emptyFilters(), scope: appShell?.defaultScope ?? 'all' });
@@ -53,7 +52,8 @@ export function CustomerPage({ appShell }: { appShell?: CustomerAppShell } = {})
   const visible = scenario === 'empty' ? [] : selectCustomers(customers, query, filters, sort, descending);
   const allSelected = visible.length > 0 && visible.every(customer => selected.includes(customer.id));
   const filterActive = JSON.stringify(filters) !== JSON.stringify(emptyFilters());
-  function externalFlow(name: string, customer?: Customer) { if (name === '客户主页' && customer) { const next = new URLSearchParams(params); next.delete('state'); next.set('customer', customer.id); if (appShell) { next.set('shell', 'app'); if (appShell.preview) next.set('preview', '1'); } navigate(`/pages/customer-info/v1?${next}`); return; } showToast({ message: `${customer ? `${customer.name} · ` : ''}${name}请在现有业务系统中办理` }); }
+  /** H5 客户详情页已移除；客户主页与其余操作统一提示在业务系统中办理。 */
+  function externalFlow(name: string, customer?: Customer) { showToast({ message: `${customer ? `${customer.name} · ` : ''}${name}请在现有业务系统中办理` }); }
   function toggle(id: string) { setSelected(previous => previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id]); }
   function beginEdit() { setEditStatus(''); setEditCampus(''); setEditError(''); setChoosing(null); setEditOpen(true); }
   function requestEditClose() { if (editStatus || editCampus) setDiscardEdit(true); else setEditOpen(false); }
@@ -93,7 +93,7 @@ export function CustomerPage({ appShell }: { appShell?: CustomerAppShell } = {})
   function renderCustomerList(results: Customer[], onClear: () => void) {
     return <>
         <div className="prospect-list" role="list" aria-label="客户列表">{results.map(customer => <article role="listitem" key={customer.id} className={`prospect-card ${selected.includes(customer.id) ? 'is-selected' : ''}`} onClick={batch ? () => toggle(customer.id) : () => externalFlow('客户主页', customer)}>
-          <div className="prospect-card-heading">{batch && <Checkbox className="prospect-card-select" variant="circle" hideLabel label={`选择${customer.name}`} checked={selected.includes(customer.id)} onChange={() => toggle(customer.id)} onClick={(event) => { event.stopPropagation(); }} />}<div className="prospect-avatar" {...(!customer.avatar ? avatarAttributes('student', customer.id) : {})}>{customer.avatar ? <img src={customer.avatar} alt="" /> : customer.name[0]}</div><div className="prospect-person"><div className="prospect-person-title"><strong title={customer.name}>{customer.name}</strong>{customer.gender && <span className={`prospect-gender prospect-gender--${customer.gender}`} aria-label={customer.gender === 'male' ? '男' : '女'}><Icon name={customer.gender === 'male' ? 'man' : 'woman'} size="xs" /></span>}{customer.status && <span className={`prospect-status ${customer.status === '转化成功' ? 'prospect-status--success' : customer.status === '体验课报名' ? 'prospect-status--trial' : ''}`}>{customer.status}</span>}</div><div className="prospect-phone-row"><span className="prospect-phone-number">{params.get('phone') === 'masked' ? customer.phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2') : customer.phone}</span></div></div>{!batch && <div className="prospect-card-links">{params.get('phone') === 'masked' ? <button className="prospect-call touch-target" aria-label={`拨打${customer.name}电话`} onClick={(event) => { event.stopPropagation(); showToast({ message: '暂无号码查看及拨号权限' }); }}><Icon name="phone" size="base" /></button> : <a className="prospect-call touch-target" href={`tel:${customer.phone}`} aria-label={`拨打${customer.name}电话`} onClick={(event) => { event.stopPropagation(); }}><Icon name="phone" size="base" /></a>}<button className="icon-button prospect-detail-action" aria-label={`${customer.name}客户主页`} onClick={(event) => { event.stopPropagation(); externalFlow('客户主页', customer); }}><Icon name="right" size="base" /></button></div>}</div>
+          <div className="prospect-card-heading">{batch && <Checkbox className="prospect-card-select" variant="circle" hideLabel label={`选择${customer.name}`} checked={selected.includes(customer.id)} onChange={() => toggle(customer.id)} onClick={(event) => { event.stopPropagation(); }} />}<Avatar className="prospect-avatar" name={customer.name} identity={customer.id} src={customer.avatar} /><div className="prospect-person"><div className="prospect-person-title"><strong title={customer.name}>{customer.name}</strong>{customer.gender && <span className={`prospect-gender prospect-gender--${customer.gender}`} aria-label={customer.gender === 'male' ? '男' : '女'}><Icon name={customer.gender === 'male' ? 'man' : 'woman'} size="xs" /></span>}{customer.status && <span className={`prospect-status ${customer.status === '转化成功' ? 'prospect-status--success' : customer.status === '体验课报名' ? 'prospect-status--trial' : ''}`}>{customer.status}</span>}</div><div className="prospect-phone-row"><span className="prospect-phone-number">{params.get('phone') === 'masked' ? customer.phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2') : customer.phone}</span></div></div>{!batch && <div className="prospect-card-links">{params.get('phone') === 'masked' ? <button className="prospect-call touch-target" aria-label={`拨打${customer.name}电话`} onClick={(event) => { event.stopPropagation(); showToast({ message: '暂无号码查看及拨号权限' }); }}><Icon name="phone" size="base" /></button> : <a className="prospect-call touch-target" href={`tel:${customer.phone}`} aria-label={`拨打${customer.name}电话`} onClick={(event) => { event.stopPropagation(); }}><Icon name="phone" size="base" /></a>}<button className="icon-button prospect-detail-action" aria-label={`${customer.name}客户主页`} onClick={(event) => { event.stopPropagation(); externalFlow('客户主页', customer); }}><Icon name="right" size="base" /></button></div>}</div>
           <dl className="prospect-metrics"><div><dt>主责任人</dt><dd>{customer.owner || '\u00a0'}</dd></div><div><dt>意向级别</dt><dd className="prospect-hearts" aria-label={customer.level == null ? '未设置意向级别' : `${customer.level}心`}>{Array.from({ length: customer.level ?? 0 }, (_, heart) => <Icon key={heart} name="shoucangxuanzhong" size="xs" />)}</dd></div><div><dt>上次沟通</dt><dd>{dateLabel(customer.lastDate) || '\u00a0'}</dd></div></dl>
           <div className="prospect-card-bottom"><span className={customer.nextDate.slice(0, 10) === localDay() ? 'prospect-follow-today' : ''}><Icon name="clock-circle" size="xs" />下次跟进 {dateLabel(customer.nextDate, true)}</span>{!batch && <button type="button" onClick={(event) => { event.stopPropagation(); externalFlow('基本信息', customer); }}>查看资料<Icon name="right" size="xs" /></button>}</div>
         </article>)}</div>

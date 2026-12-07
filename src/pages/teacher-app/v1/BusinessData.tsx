@@ -1,21 +1,22 @@
-import { useRef, useState, type CSSProperties } from 'react';
+import { useId, useRef, useState, type CSSProperties } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Icon, type IconName } from '../../../components/ui/Icon';
 import { SheetSelectionList } from '../../../components/ui/SheetContent';
 import { Tabs } from '../../../components/ui/Tabs';
+import { MOCK_CAMPUSES } from '../../../mocks/campuses';
+import { money, trends } from './business-overview-demo';
 import './business-data.css';
 
 const campuses = [
-  { label: '全部授权校区', share: 1, classes: [3, 2, 4] },
-  { label: '中心校区', share: .62, classes: [2, 1, 3] },
-  { label: '东区校区', share: .38, classes: [1, 1, 1] },
+  { label: '全部授权校区', share: 1, classes: [3, 2, 4] as const },
+  ...MOCK_CAMPUSES.map((c, idx) => ({
+    label: c.label,
+    share: Math.max(0.08, Number((0.62 - idx * 0.025).toFixed(2))),
+    classes: [Math.max(1, 3 - (idx % 3)), Math.max(1, 2 - (idx % 2)), Math.max(1, 4 - (idx % 3))] as const,
+  })),
 ] as const;
 const days = ['07', '08', '09', '10', '11', '12', '13'];
-const trends = {
-  income: { label: '实收', values: [29680, 33020, 32040, 33240, 33520, 35575.30, 34520] },
-  lessons: { label: '课消', values: [18200, 19370, 18550, 20200, 19960, 20610, 20350] },
-} as const;
 const teachers = [
   { name: '李老师', score: '4.70', amount: 5640, activity: '课消 9 小时 · 2 个班 · 12 人' },
   { name: '王老师', score: '4.80', amount: 4110, activity: '课消 4.5 小时 · 6 次 · 2 个班 · 12 人' },
@@ -30,9 +31,8 @@ const reports = [
   { label: '校区业绩归属汇总表', icon: 'location', metric: '校区归属业绩', amount: trends.income.values[5] },
   { label: '目标排行', icon: 'trophy', metric: '今日示例目标', amount: 40000 },
 ] as const satisfies readonly { label: string; icon: IconName; metric: string; amount: number }[];
-const currency = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' });
 const heroDonut = `${import.meta.env.BASE_URL}pages/teacher-app/v1/business-data/hero-donut-yellow.webp`;
-const money = (amount: number) => currency.format(amount).replace('CN¥', '¥');
+const overviewShape = 'M1 13C1 6.37258 6.37258 1 13 1H209.861C213.433 1 216.819 2.59152 219.099 5.34173L227.651 15.6583C229.931 18.4085 233.317 20 236.889 20H340C346.627 20 352 25.3726 352 32V135C352 141.627 346.627 147 340 147H13C6.37258 147 1 141.627 1 135V13Z';
 const formatAxis = (value: number) => (value === 0 ? '0' : value >= 10000 ? `${Number((value / 10000).toFixed(1))}万` : `${Math.round(value / 1000)}k`);
 function MoneyText({ amount }: { amount: number }) {
   const text = money(amount);
@@ -64,6 +64,48 @@ function RankMedal({ rank, id }: { rank: number; id: string }) {
   </span>;
 }
 export type BusinessTab = 'board' | 'reports';
+export function BusinessReportShortcuts({ expanded, onToggle, onUnavailable }: {
+  expanded: boolean;
+  onToggle: () => void;
+  onUnavailable: () => void;
+}) {
+  const iconFilterId = useId();
+
+  function shortcut({ label, icon }: { label: string; icon: IconName }) {
+    return (
+      <button key={label} type="button" className="v3-aira-shortcut" onClick={onUnavailable}>
+        <span className="v3-aira-shortcut-icon" aria-hidden="true">
+          <Icon name={icon} size="lg" style={{ filter: `url(#${iconFilterId})` }} />
+        </span>
+        <span>{label}</span>
+      </button>
+    );
+  }
+
+  return (
+    <div className="v3-data-report-shortcuts" role="group" aria-label="报表快捷入口">
+      <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute' }}>
+        <defs>
+          <filter id={iconFilterId}>
+            <feFlood floodColor="var(--color-text)" />
+            <feComposite in2="SourceAlpha" operator="in" />
+          </filter>
+        </defs>
+      </svg>
+      <button type="button" className="v3-data-report-grabber touch-target" aria-label={expanded ? '收起报表' : '查看全部报表'} aria-expanded={expanded} onClick={onToggle}>
+        <span className="v3-aira-dock-grabber" aria-hidden="true" />
+      </button>
+      <div className="v3-aira-shortcuts">{reports.slice(0, 4).map(shortcut)}</div>
+      <div className="v3-data-report-more" aria-hidden={!expanded} inert={!expanded}>
+        <div className="v3-aira-shortcuts">
+          {reports.slice(4).map(shortcut)}
+          {shortcut({ label: '系统使用周报', icon: 'dashboard' })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 type TrendMetric = keyof typeof trends;
 type Detail = { title: string; rows: readonly (readonly [string, string])[] };
 
@@ -87,7 +129,7 @@ export function BusinessDataTabs({ id, tab, onChange }: { id: string; tab: Busin
   return <Tabs className="business-tabs" label="经营数据视图" indicator="label" items={items} value={tab} onValueChange={onChange} />;
 }
 
-export function BusinessData({ id, tab }: { id: string; tab: BusinessTab }) {
+export function BusinessData({ id, tab, glassCards = false }: { id: string; tab?: BusinessTab; glassCards?: boolean }) {
   const [campus, setCampus] = useState(0);
   const [campusOpen, setCampusOpen] = useState(false);
   const [metric, setMetric] = useState<TrendMetric>('income');
@@ -126,9 +168,11 @@ export function BusinessData({ id, tab }: { id: string; tab: BusinessTab }) {
     setSelectedDay(Math.max(0, Math.min(days.length - 1, Math.round(ratio * days.length - 0.5))));
   }
 
+  const overviewMask = `url(#${id}-overview-mask)`;
+
   return <div className="business-data">
-    <section hidden={tab !== 'board'} className="business-panel business-panel--board"
-      id={`${id}-board`} role="tabpanel" aria-labelledby={`${id}-board-tab`}>
+    <section hidden={tab === 'reports'} className="business-panel business-panel--board"
+      id={`${id}-board`} role={tab ? 'tabpanel' : undefined} aria-labelledby={tab ? `${id}-board-tab` : undefined}>
       <div className="business-hero">
         <div className="business-campus">
           <strong>星星美术</strong>
@@ -144,15 +188,30 @@ export function BusinessData({ id, tab }: { id: string; tab: BusinessTab }) {
       </div>
 
       <section className="business-card business-card--overview" aria-label="昨日经营概览">
+        {glassCards && <span className="business-overview-bg business-overview-glass" aria-hidden="true"
+          style={{ maskImage: overviewMask, WebkitMaskImage: overviewMask }} />}
         <svg className="business-overview-bg" viewBox="0 0 353 148" preserveAspectRatio="none" aria-hidden="true">
           <defs>
-            <linearGradient id={`${id}-overview-fill`} x1="0" y1="0.15" x2="0.95" y2="1">
+            {glassCards ? <>
+              <mask id={`${id}-overview-mask`} maskContentUnits="objectBoundingBox" style={{ maskType: 'alpha' }}>
+                <path d={overviewShape} transform={`scale(${1 / 353} ${1 / 148})`} fill="var(--color-background-surface)" />
+              </mask>
+              <linearGradient id={`${id}-overview-fill`} x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--color-background-surface)" stopOpacity="var(--glass-card-top-opacity)" />
+                <stop offset="62%" stopColor="var(--color-background-surface)" stopOpacity="var(--glass-card-middle-opacity)" />
+                <stop offset="100%" stopColor="var(--color-background-surface)" stopOpacity="var(--glass-card-bottom-opacity)" />
+              </linearGradient>
+              <linearGradient id={`${id}-overview-stroke`} x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--color-background-surface)" stopOpacity="var(--glass-card-highlight-opacity)" />
+                <stop offset="45%" stopColor="var(--color-background-surface)" stopOpacity="0" />
+              </linearGradient>
+            </> : <linearGradient id={`${id}-overview-fill`} x1="0" y1="0.15" x2="0.95" y2="1">
               <stop offset="0%" stopColor="var(--color-background-surface)" stopOpacity="0.68" />
               <stop offset="100%" stopColor="var(--color-background-surface)" stopOpacity="0.96" />
-            </linearGradient>
+            </linearGradient>}
           </defs>
-          <path d="M1 13C1 6.37258 6.37258 1 13 1H209.861C213.433 1 216.819 2.59152 219.099 5.34173L227.651 15.6583C229.931 18.4085 233.317 20 236.889 20H340C346.627 20 352 25.3726 352 32V135C352 141.627 346.627 147 340 147H13C6.37258 147 1 141.627 1 135V13Z"
-            fill={`url(#${id}-overview-fill)`} stroke="var(--color-background-surface)" strokeWidth="1.5" />
+          <path d={overviewShape}
+            fill={`url(#${id}-overview-fill)`} stroke={glassCards ? `url(#${id}-overview-stroke)` : 'var(--color-background-surface)'} strokeWidth="1.5" />
         </svg>
         <div className="business-card-heading">
           <div><h2>昨日经营概览</h2><p>2026-11-12</p></div>
@@ -188,8 +247,8 @@ export function BusinessData({ id, tab }: { id: string; tab: BusinessTab }) {
               <svg viewBox="0 0 700 120" preserveAspectRatio="none" aria-hidden="true">
                 <defs>
                   <linearGradient id={`${id}-trend-area`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--color-background-brand-bold)" stopOpacity="0.18" />
-                    <stop offset="100%" stopColor="var(--color-background-brand-bold)" stopOpacity="0" />
+                    <stop offset="0%" stopColor="var(--color-fill-brand-bold)" stopOpacity="0.18" />
+                    <stop offset="100%" stopColor="var(--color-fill-brand-bold)" stopOpacity="0" />
                   </linearGradient>
                 </defs>
                 <path className="business-trend-grid" d="M50 6H650 M50 60H650 M50 114H650" vectorEffect="non-scaling-stroke" />
@@ -266,7 +325,7 @@ export function BusinessData({ id, tab }: { id: string; tab: BusinessTab }) {
       </section>
     </section>
 
-    <section hidden={tab !== 'reports'} className="business-panel" id={`${id}-reports`} role="tabpanel" aria-labelledby={`${id}-reports-tab`}>
+    {tab && <section hidden={tab !== 'reports'} className="business-panel" id={`${id}-reports`} role="tabpanel" aria-labelledby={`${id}-reports-tab`}>
       <section className="business-card" aria-label="报表入口">
         <h2>报表入口</h2>
         <div className="business-report-grid">
@@ -281,7 +340,7 @@ export function BusinessData({ id, tab }: { id: string; tab: BusinessTab }) {
         <div><h2>系统使用周报</h2><p>11-02 至 11-08</p></div>
         <DetailLink onClick={() => setDetail({ title: '系统使用周报', rows: [['统计周期', '11-02 至 11-08'], ['使用天数', '7 天'], ['教务操作', '98 次']] })}>查看周报</DetailLink>
       </section>
-    </section>
+    </section>}
 
     <BottomSheet open={campusOpen} onOpenChange={setCampusOpen} finalFocus={campusButton} title="选择校区">
       <SheetSelectionList label="选择校区"

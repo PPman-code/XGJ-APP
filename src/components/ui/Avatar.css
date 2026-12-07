@@ -1,0 +1,23 @@
+:where(.ssx-avatar) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 6px;
+  font-size: var(--typography-font-size-regular);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+:where(.ssx-avatar > img) { width: 100%; height: 100%; object-fit: cover; }
+.ssx-avatar[data-avatar-color] { color: var(--color-avatar-foreground); }
+.ssx-avatar[data-avatar-color='0'] { background: var(--color-avatar-0); }
+.ssx-avatar[data-avatar-color='1'] { background: var(--color-avatar-1); }
+.ssx-avatar[data-avatar-color='2'] { background: var(--color-avatar-2); }
+.ssx-avatar[data-avatar-color='3'] { background: var(--color-avatar-3); }
+.ssx-avatar[data-avatar-color='4'] { background: var(--color-avatar-4); }
+.ssx-avatar[data-avatar-color='5'] { background: var(--color-avatar-5); }
+.ssx-avatar[data-avatar-color='6'] { background: var(--color-avatar-6); }
+.ssx-avatar[data-avatar-color='7'] { background: var(--color-avatar-7); }
+.ssx-avatar[data-avatar-color='8'] { background: var(--color-avatar-8); }

@@ -1,0 +1,1083 @@
+/* v3 与 AIRA 共用浅蓝灰底色。 */
+.product-page.app-page.teacher-app--v3,
+.aira-chat--glass {
+  --color-workbench-glass-page: #EEF2FB;
+  --color-aira-action-accent: #10CDF7;
+  background: var(--color-workbench-glass-page);
+}
+
+[data-color-mode='dark'] .product-page.app-page.teacher-app--v3,
+[data-color-mode='dark'] .aira-chat--glass {
+  --color-workbench-glass-page: var(--color-background-page);
+}
+
+.product-page.app-page.teacher-app--v3,
+.product-page.app-page.teacher-app--v3:has(> .product-scroll > .teacher-workbench) {
+  --workbench-nav-height: 44px;
+  --workbench-v3-dock-space: 164px;
+  --v3-dock-shadow: 0px 8px 40px 0px color-mix(in srgb, var(--color-text) 12%, transparent);
+  --v3-dock-fade-mid: color-mix(in srgb, var(--color-workbench-glass-page) 70%, transparent);
+  --v3-dock-glass-bg: color-mix(in srgb, var(--color-background-surface) 88%, transparent);
+  --v3-grabber-bg: color-mix(in srgb, var(--color-text) 7%, transparent);
+  background: var(--color-workbench-glass-page);
+}
+
+.app-page.teacher-app--v3::before,
+.app-page.teacher-app--v3::after {
+  display: none;
+}
+
+.product-page.app-page.teacher-app--v3 > .app-page-top,
+.product-page.app-page.teacher-app--v3 > .app-page-top[data-scrolled='true'] {
+  background: var(--color-workbench-glass-page);
+}
+
+.teacher-workbench--v3 .workbench-greeting {
+  min-height: 0;
+  padding: 10px 16px 0;
+}
+
+.app-page.teacher-app--v3 .workbench-v2-tile-tabs--in-header {
+  border-bottom: 0;
+}
+
+.app-page.teacher-app--v3 .workbench-v2-tile-tabs--in-header .workbench-v2-tile-tab:not(.is-selected) {
+  background: var(--color-background-surface);
+}
+
+.app-page.teacher-app--v3 .app-page-nav {
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  padding: 0 12px;
+  min-height: 44px;
+}
+
+.v3-nav-drawer-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.v3-nav-drawer-btn img {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+[data-color-mode='dark'] .v3-nav-drawer-btn img,
+[data-color-mode='dark'] .v3-top-tab-aira-wordmark {
+  filter: brightness(0) invert(1);
+}
+
+.v3-nav-drawer-btn:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+}
+
+.v3-nav-drawer-btn:focus-visible {
+  outline: 2px solid var(--color-border-brand-bold);
+  outline-offset: 2px;
+}
+
+.v3-top-tabs {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.v3-top-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--typography-font-weight-regular);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.v3-top-tab.is-active {
+  background: color-mix(in srgb, var(--color-background-surface) 80%, transparent);
+}
+
+.v3-top-tab:focus-visible {
+  outline: 2px solid var(--color-border-brand-bold);
+  outline-offset: 2px;
+}
+
+.v3-top-tab-aira {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.v3-top-tab-aira-wordmark {
+  display: block;
+  width: 48px;
+  height: 11.12px;
+}
+
+/* v3 首页与数据页：预留底部悬浮 AIRA 停靠栏空间 */
+.app-page.teacher-app--v3:has(.v3-aira-dock) > .product-scroll {
+  padding-bottom: calc(var(--workbench-v3-dock-space) + var(--app-bottom-safe-area, env(safe-area-inset-bottom)));
+}
+
+.app-page.teacher-app--v3.app-page--preview:has(.v3-aira-dock) > .product-scroll {
+  padding-bottom: calc(var(--workbench-v3-dock-space) + 34px);
+}
+
+.app-page.teacher-app--v3:has(.v3-aira-dock--compact) {
+  --workbench-v3-dock-space: 92px;
+}
+
+/* v3 首页内嵌数据页（复用 BusinessData 内容并保留顶部统一结构） */
+.v3-data-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 20px;
+}
+
+.app-page.teacher-app--v3:has(.v3-aira-dock[data-reports-expanded]) {
+  --workbench-v3-dock-space: 248px;
+}
+
+.v3-aira-dock:has(.v3-data-report-shortcuts) {
+  --report-dock-settle: 380ms cubic-bezier(0.22, 1.24, 0.36, 1);
+  --report-dock-fade: 240ms ease-out;
+  row-gap: 0;
+  touch-action: none;
+  bottom: min(0px, var(--report-dock-stretch, 0px));
+  padding-bottom: calc(var(--app-bottom-safe-area, env(safe-area-inset-bottom)) + max(0px, var(--report-dock-stretch, 0px)));
+  transition: bottom var(--report-dock-settle), padding-bottom var(--report-dock-settle);
+}
+
+.app-page--preview .v3-aira-dock:has(.v3-data-report-shortcuts) {
+  padding-bottom: calc(34px + max(0px, var(--report-dock-stretch, 0px)));
+}
+
+.v3-aira-dock:has(.v3-data-report-shortcuts) .v3-aira-composer-input {
+  touch-action: pan-x;
+}
+
+.v3-aira-dock:has(.v3-data-report-shortcuts) .v3-aira-dock-search,
+.v3-aira-dock:has(.v3-data-report-shortcuts) .v3-data-report-grabber {
+  transform: translateY(calc(-0.22 * max(0px, var(--report-dock-stretch, 0px))));
+  transition: transform var(--report-dock-settle);
+}
+
+.v3-aira-dock[data-reports-expanded] {
+  --report-dock-reveal: 112px;
+  --report-dock-progress: 1;
+}
+
+.v3-data-report-shortcuts {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+
+.v3-data-report-more {
+  width: 100%;
+  max-height: var(--report-dock-reveal, 0px);
+  overflow: clip;
+  transition: max-height var(--report-dock-settle);
+}
+
+.v3-data-report-more > .v3-aira-shortcuts {
+  padding-top: 8px;
+  opacity: var(--report-dock-progress, 0);
+  transform: translateY(calc((1 - var(--report-dock-progress, 0)) * 16px)) scale(calc(0.94 + 0.06 * var(--report-dock-progress, 0)));
+  transform-origin: center top;
+  transition: transform var(--report-dock-settle), opacity var(--report-dock-fade);
+}
+
+.v3-aira-dock[data-reports-dragging],
+.v3-aira-dock[data-reports-dragging] .v3-aira-dock-search,
+.v3-aira-dock[data-reports-dragging] .v3-data-report-grabber,
+.v3-aira-dock[data-reports-dragging] .v3-data-report-more,
+.v3-aira-dock[data-reports-dragging] .v3-data-report-more > .v3-aira-shortcuts {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v3-aira-dock:has(.v3-data-report-shortcuts) {
+    --report-dock-settle: 0ms;
+    --report-dock-fade: 0ms;
+  }
+}
+
+.v3-data-report-grabber {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 21px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.v3-data-report-grabber:active .v3-aira-dock-grabber {
+  background: var(--color-icon-subtle);
+}
+
+.v3-data-report-shortcuts .v3-aira-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px 2px;
+  padding-inline: 8px;
+}
+
+.v3-data-report-shortcuts .v3-aira-shortcut {
+  width: 100%;
+  text-align: center;
+}
+
+.v3-data-panel .business-data {
+  padding-top: 0;
+}
+
+.v3-data-panel .business-card .business-overview-metrics {
+  background: var(--color-background-surface);
+}
+
+/* 底部悬浮 AIRA 输入框（按 Figma 还原：自下而上渐变透明过渡 + 52px 玻璃胶囊 + 抓手条 + 4 个 48px 功能按钮） */
+.v3-aira-dock {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 0 var(--app-bottom-safe-area, env(safe-area-inset-bottom));
+  background: linear-gradient(
+    to top,
+    var(--color-workbench-glass-page) 0%,
+    var(--color-workbench-glass-page) 72%,
+    var(--v3-dock-fade-mid) 86%,
+    transparent 100%
+  );
+}
+
+.app-page--preview .v3-aira-dock {
+  padding-bottom: 34px;
+}
+
+.v3-aira-dock--compact {
+  padding-bottom: calc(10px + var(--app-bottom-safe-area, env(safe-area-inset-bottom)));
+}
+
+.app-page--preview .v3-aira-dock--compact {
+  padding-bottom: calc(10px + 34px);
+}
+
+.v3-aira-dock-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0 16px;
+}
+
+.v3-aira-dock-grabber {
+  flex: none;
+  width: 36px;
+  height: 5px;
+  border-radius: 100px;
+  background: var(--v3-grabber-bg);
+}
+
+.v3-aira-teaser {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.v3-aira-teaser:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+}
+
+.v3-aira-teaser-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  background: var(--color-fill-brand-subtle);
+  color: var(--color-text-brand);
+}
+
+.v3-aira-teaser-mark svg {
+  width: 22px;
+  height: 22px;
+}
+
+.v3-aira-teaser-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.v3-aira-teaser-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--typography-font-size-caption);
+  line-height: 16px;
+  font-weight: var(--typography-font-weight-medium);
+  color: var(--color-text);
+}
+
+.v3-aira-teaser-prompt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
+  color: var(--color-text-subtle);
+}
+
+.v3-aira-dock-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.v3-aira-quick-circle {
+  flex: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--color-background-surface);
+  color: var(--color-text);
+  font-size: 10px;
+  line-height: 12px;
+  box-shadow: 0 2px 10px var(--color-shadow);
+  cursor: pointer;
+}
+
+.v3-aira-quick-circle:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+}
+
+.v3-aira-composer-pill {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.v3-aira-composer-pill,
+.aira-chat--glass .aira-chat-composer {
+  min-height: 52px;
+  padding: 6px 6px 6px 20px;
+  border: 0;
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--color-background-surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 40px color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.v3-aira-composer-pill.is-voice,
+.aira-chat--glass .aira-chat-composer--voice {
+  align-items: center;
+  padding: 6px 6px 6px 50px;
+}
+
+.v3-aira-hold-btn {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--typography-font-weight-medium);
+  letter-spacing: -0.0195em;
+  text-align: center;
+  cursor: pointer;
+}
+
+.v3-aira-hold-btn[data-holding='true'] {
+  background: var(--color-fill-neutral-subtle);
+}
+
+.v3-aira-composer-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  max-height: 136px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  resize: none;
+  outline: none;
+}
+
+.v3-aira-composer-input::placeholder {
+  color: var(--color-text-subtlest);
+}
+
+.v3-aira-composer-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-background-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.v3-aira-composer-btn > svg {
+  width: 22px;
+  height: 22px;
+}
+
+.v3-aira-composer-btn.is-send,
+.v3-aira-composer-btn.is-stop {
+  background: var(--color-aira-action-accent);
+  color: var(--color-text-inverse);
+}
+
+.v3-aira-composer-btn.is-stop span {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.v3-aira-composer-btn.is-send img {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.v3-aira-composer-btn:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+}
+
+/* AIRA 主对话页（对齐 v2 AiraChat 气泡与推荐问法样式） */
+.v3-aira-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 16px 16px 12px;
+}
+
+.v3-aira-thread {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 16px;
+}
+
+.v3-aira-hero {
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+}
+
+.v3-aira-hero-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px;
+}
+
+.v3-aira-hero-mascot {
+  position: relative;
+  z-index: 0;
+  flex: none;
+  width: 96px;
+  height: 106px;
+  margin-bottom: -6px;
+}
+
+.v3-aira-hero-mascot::before {
+  content: '';
+  position: absolute;
+  inset: 6px 6px 4px;
+  border-radius: var(--radius-full);
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--color-aira-action-accent) 34%, transparent),
+    color-mix(in srgb, var(--color-app-glow-yellow) 24%, transparent) 60%,
+    transparent 76%
+  );
+  filter: blur(8px);
+}
+
+.v3-aira-hero-mascot img {
+  position: relative;
+  display: block;
+  width: 96px;
+  height: auto;
+  object-fit: contain;
+  transform: translateY(-16px);
+}
+
+.v3-aira-hero-copy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  padding-bottom: 14px;
+}
+
+.v3-aira-hero-copy h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--typography-font-weight-semibold);
+  color: var(--color-text);
+}
+
+.v3-aira-hero-copy p {
+  margin: 0;
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
+  color: var(--color-text-subtle);
+}
+
+.v3-aira-hero-card,
+.v3-data-panel .business-card,
+.v3-todo-stack {
+  --glass-card-top-opacity: .56;
+  --glass-card-middle-opacity: .28;
+  --glass-card-bottom-opacity: 0;
+  --glass-card-highlight-opacity: .72;
+}
+
+[data-color-mode='dark'] :is(.v3-data-panel .business-card, .v3-todo-stack) {
+  --glass-card-top-opacity: .92;
+  --glass-card-middle-opacity: .75;
+  --glass-card-bottom-opacity: .64;
+}
+
+.v3-aira-hero-card,
+.v3-data-panel .business-card:not(.business-card--overview),
+.v3-todo-stack > .v3-todo-stats-sheet,
+.v3-todo-stack > .home-card.workbench-v2-todo-card {
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--glass-card-surface, var(--color-background-surface)) calc(var(--glass-card-top-opacity) * 100%), transparent),
+    color-mix(in srgb, var(--glass-card-surface, var(--color-background-surface)) calc(var(--glass-card-middle-opacity) * 100%), transparent) 62%,
+    color-mix(in srgb, var(--glass-card-surface, var(--color-background-surface)) calc(var(--glass-card-bottom-opacity) * 100%), transparent)
+  );
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-background-surface) calc(var(--glass-card-highlight-opacity) * 100%), transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.v3-data-panel .business-overview-glass {
+  /* A painted surface keeps the backdrop visible through the SVG mask. */
+  background-color: color-mix(in srgb, var(--color-background-surface) 1%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.v3-aira-hero-card {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 10px;
+  padding: 16px 14px 20px;
+}
+
+[data-color-mode='dark'] .v3-aira-hero-card {
+  --glass-card-top-opacity: .92;
+  --glass-card-middle-opacity: .46;
+}
+
+.v3-aira-prompt-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  padding-inline: 4px;
+}
+
+.v3-aira-prompt-heading .button {
+  --button-tone-text: var(--color-text-subtle);
+  line-height: 24px;
+}
+
+.v3-aira-hero-label {
+  font-size: var(--typography-font-size-caption);
+  line-height: 18px;
+  color: var(--color-text-subtle);
+}
+
+.v3-aira-featured-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 10px 10px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--color-background-surface);
+  color: var(--color-text);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--typography-font-weight-semibold);
+  text-align: start;
+  cursor: pointer;
+}
+
+.v3-aira-featured-prompt:active {
+  background: var(--color-fill-neutral);
+}
+
+.v3-aira-featured-arrow {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(135deg, var(--color-aira-action-accent) 0%, var(--color-fill-brand-bold) 100%);
+  color: var(--color-text-inverse);
+}
+
+.v3-aira-msg {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+}
+
+.v3-aira-msg--user {
+  justify-items: end;
+  padding-inline-start: 40px;
+}
+
+.v3-aira-bubble {
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--color-background-surface);
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.v3-aira-msg--user .v3-aira-bubble {
+  background: var(--color-app-aira-user-bubble);
+  color: var(--color-text-inverse);
+}
+
+.v3-aira-prompts {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.v3-aira-prompt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 8px 14px 8px 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-background-surface) 92%, transparent);
+  color: var(--color-text);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.v3-aira-prompt-return {
+  flex: none;
+  color: color-mix(in srgb, var(--color-text-brand) 65%, transparent);
+}
+
+.v3-aira-prompt-chip span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.v3-aira-prompt-chip:active {
+  background: var(--color-fill-neutral);
+}
+
+.v3-aira-msg-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 4px;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-caption);
+}
+
+.v3-aira-msg-actions time {
+  margin-inline-end: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.v3-aira-rate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-subtle);
+  cursor: pointer;
+}
+
+.v3-aira-rate-btn[aria-pressed='true'] {
+  color: var(--color-text);
+}
+
+.v3-aira-rate-btn:active {
+  color: var(--color-icon-brand);
+}
+
+.v3-aira-think {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 12px;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-body);
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (background-clip: text) {
+    .v3-aira-think-text {
+      background-image: linear-gradient(
+        110deg,
+        var(--color-text-subtle) 32%,
+        var(--color-text-brand) 50%,
+        var(--color-text-subtle) 68%
+      );
+      background-size: 240% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: v3-aira-think-shine 1.6s linear infinite;
+    }
+  }
+}
+
+@keyframes v3-aira-think-shine {
+  from { background-position: right center; }
+  to { background-position: left center; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .v3-aira-rate-btn[aria-pressed]:active > svg {
+    scale: 1.12;
+  }
+
+  .v3-aira-rate-btn[aria-pressed='true'] > svg {
+    animation: v3-aira-rating-pop 300ms ease-out;
+  }
+}
+
+@keyframes v3-aira-rating-pop {
+  0% { transform: scale(.92); }
+  35% { transform: scale(1.28) rotate(-12deg); }
+  65% { transform: scale(1.14) rotate(8deg); }
+  85% { transform: rotate(-3deg); }
+  100% { transform: none; }
+}
+
+.app-page.teacher-app--v3:has(> .v3-aira-footer) {
+  --v3-aira-footer-fade-height: 32px;
+  padding-bottom: 0;
+}
+
+.app-page.teacher-app--v3:has(> .v3-aira-footer) > .product-scroll {
+  scroll-padding-bottom: var(--v3-aira-footer-fade-height);
+}
+
+.v3-aira-footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px calc(10px + var(--app-bottom-safe-area, env(safe-area-inset-bottom)));
+  background: var(--color-workbench-glass-page);
+}
+
+.v3-aira-footer::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: var(--v3-aira-footer-fade-height);
+  background: linear-gradient(to top, var(--color-workbench-glass-page), var(--v3-dock-fade-mid) 50%, transparent);
+  pointer-events: none;
+}
+
+.app-page--preview .v3-aira-footer {
+  padding-bottom: calc(10px + 34px);
+}
+
+.v3-aira-shortcuts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 24px;
+}
+
+.v3-aira-shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 48px;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.v3-aira-shortcut-icon {
+  --shortcut-glass-highlight: color-mix(in srgb, var(--color-border-inverse) 68%, transparent);
+  --shortcut-glass-edge: inset 0 0 0 1px var(--shortcut-glass-highlight);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--color-background-surface) 65%, transparent),
+    color-mix(in srgb, var(--color-background-surface) 94%, transparent)
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--color-text);
+  box-shadow: var(--shortcut-glass-edge), var(--v3-dock-shadow);
+}
+
+[data-color-mode='dark'] .v3-aira-shortcut-icon {
+  --shortcut-glass-highlight: color-mix(in srgb, var(--color-border-inverse) 18%, transparent);
+}
+
+.v3-aira-shortcut:active .v3-aira-shortcut-icon {
+  box-shadow: var(--shortcut-glass-edge), inset 0 0 0 999px var(--color-overlay-pressed), var(--v3-dock-shadow);
+}
+
+.v3-aira-disclaimer {
+  margin: 0;
+  text-align: center;
+  font-size: var(--typography-font-size-micro);
+  line-height: 16px;
+  color: var(--color-text-subtlest);
+}
+
+/* 左侧抽屉：「我的」与校区切换 */
+.sheet.side-drawer:has(.v3-drawer-body) {
+  width: min(80%, 360px);
+  background: var(--color-background-page);
+}
+
+.v3-drawer-body > .my-content.teacher-mine {
+  gap: 14px;
+  padding: 16px 14px 24px;
+}
+
+.v3-drawer-body .teacher-mine-profile {
+  width: 100%;
+  margin: 0;
+  padding: 4px 8px 8px;
+}
+
+.v3-drawer-body .teacher-mine-profile-link > svg {
+  color: var(--color-text-subtlest);
+}
+
+.v3-drawer-campus {
+  position: relative;
+}
+
+.v3-drawer-campus-select {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  appearance: none;
+  padding: 0 40px 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-background-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--typography-font-size-body);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.v3-drawer-campus-select:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+}
+
+.v3-drawer-campus > svg {
+  position: absolute;
+  inset-inline-end: 16px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-subtle);
+  pointer-events: none;
+}
+
+/* 首页 v3 今日课程层叠卡片：内容卡叠在课程统计下沿。 */
+.v3-todo-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.v3-todo-stack .workbench-course-detail {
+  background: var(--color-background-surface);
+}
+
+.v3-todo-stats-sheet {
+  --glass-card-bottom-opacity: 0;
+  --glass-card-surface: color-mix(in srgb, var(--color-fill-brand-bold) 26%, var(--color-background-surface));
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-inline: -12px;
+  padding: 13px 24px 29px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+[data-color-mode='dark'] .v3-todo-stats-sheet {
+  --glass-card-surface: color-mix(in srgb, var(--color-fill-brand-bold) 14%, var(--color-background-surface));
+}
+
+.v3-todo-stats-sheet:active {
+  opacity: .8;
+}
+
+.v3-todo-stats-sheet:focus-visible {
+  outline: 2px solid var(--color-border-brand-bold);
+  outline-offset: -2px;
+}
+
+.v3-todo-stats-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-subtle);
+}
+
+.v3-todo-stats-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.v3-todo-stats-item strong {
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: var(--typography-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.v3-todo-stats-item strong.is-warning {
+  color: var(--color-text-warning);
+}
+
+.v3-todo-stats-sep {
+  color: var(--color-text-subtlest);
+}
+
+.v3-todo-stats-chevron {
+  flex: none;
+  color: var(--color-text-subtlest);
+}
+
+.v3-todo-stack:has(.v3-todo-stats-sheet) > .workbench-v2-todo-card {
+  position: relative;
+  z-index: 1;
+  margin-top: -16px;
+}

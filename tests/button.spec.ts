@@ -3,11 +3,11 @@ import { test, expect } from '@playwright/test';
 for (const mode of ['light', 'dark']) {
   test(`button styles preserve brand color and prevent repeated loading actions in ${mode}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`/#/mobile?theme=${mode}`);
+    await page.goto(`/#/mobile?component=button&theme=${mode}`);
     const section = page.getByRole('region', { name: '按钮', exact: true });
     await expect(section.getByRole('button', { name: '次要操作', exact: true })).toHaveClass(/button--soft/);
     const loading = section.getByRole('button', { name: '加载状态示例', exact: true });
-    const background = mode === 'light' ? 'rgb(40, 120, 232)' : 'rgb(64, 158, 255)';
+    const background = mode === 'light' ? 'rgb(22, 93, 255)' : 'rgb(60, 126, 255)';
     await expect(loading).toHaveCSS('background-color', background);
     await loading.click();
     const busy = section.getByRole('button', { name: '处理中', exact: true });
@@ -51,5 +51,8 @@ for (const mode of ['light', 'dark']) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await loading.click();
     await expect(busy.locator('.button-spinner')).toHaveCSS('animation-name', 'none');
+    await page.locator('html').evaluate(el => el.style.setProperty('--color-button-brand-fill', 'rgb(1, 2, 3)'));
+    await expect(section.getByRole('button', { name: '主要操作', exact: true })).toHaveCSS('background-color', 'rgb(1, 2, 3)');
+    expect(await page.locator('html').evaluate(el => getComputedStyle(el).getPropertyValue('--color-fill-brand-bold').trim())).toBe(mode === 'light' ? '#165DFF' : '#3C7EFF');
   });
 }

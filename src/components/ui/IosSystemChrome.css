@@ -1,0 +1,73 @@
+.ios-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--ios-status-bar-height, 54px);
+  padding: 21px 24px 19px;
+  color: var(--color-text);
+  user-select: none;
+  pointer-events: none;
+}
+
+.ios-status-bar-time {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding-top: 1.5px;
+  font-family: 'SF Pro', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', sans-serif;
+  font-size: 17px;
+  font-weight: 590;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.ios-status-bar-spacer {
+  flex: 0 1 154px;
+  min-width: 48px;
+}
+
+.ios-status-bar-levels {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 22px;
+  padding: 1px 1px 0 0;
+}
+
+.ios-status-bar-levels img {
+  display: block;
+  flex: none;
+}
+
+[data-color-mode='dark'] .ios-status-bar-levels img,
+.app-page-top[data-background='brand'] .ios-status-bar-levels img {
+  filter: invert(1);
+}
+
+.app-page-top[data-background='brand'] .ios-status-bar {
+  color: var(--color-text-inverse);
+}
+
+.ios-home-indicator {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: var(--product-bottom-safe-area, 34px);
+  padding: 21px 0 8px;
+  background: transparent;
+  pointer-events: none;
+}
+
+.ios-home-indicator span {
+  display: block;
+  width: 134px;
+  height: 5px;
+  border-radius: 100px;
+  background: var(--color-text);
+}

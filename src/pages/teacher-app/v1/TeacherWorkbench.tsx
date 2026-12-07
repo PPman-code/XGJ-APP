@@ -4,12 +4,12 @@ import { Icon } from '../../../components/ui/Icon';
 import { Tag } from '../../../components/ui/Tag';
 import { type AttendanceStatus } from './CourseAttendanceStatus';
 import { courseDurationMinutes } from './course-time';
-import '../../home/v1/home-page.css';
+import './home-page.css';
 import './teacher-workbench.css';
 
 const features = [
-  ['收费', 'orange', 'home-enrollment'], ['课表', 'pink', 'home-timetable'],
-  ['点名', 'blue', 'home-roll-call'], ['订单', 'violet', 'home-orders'],
+  ['收费', 'yellow', 'home-enrollment'], ['课表', 'orange', 'home-timetable'],
+  ['点名', 'blue', 'home-roll-call'], ['订单', 'orange', 'home-orders'],
 ] as const;
 // Fixed Figma samples deliberately show several states at once, independent of device time.
 const courses = [
@@ -28,8 +28,6 @@ export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, on
   onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenRollCall: () => void; onOpenMyRollCall: () => void; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
 }) {
   const now = new Date();
-  const needsAttendance = courses.filter(course => course.attendance === 'overdue');
-  const tasks = [['待跟进', 4], ['待点名', needsAttendance.length], ['待点评', 3], ['待审批', 1]] as const;
 
   const assets = `${import.meta.env.BASE_URL}pages/teacher-app/v1/home/`;
   return <div className="home-page home-content teacher-workbench">
@@ -57,19 +55,7 @@ export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, on
       </section>}
     </div>
 
-    <section className="home-card" aria-labelledby="workbench-tasks">
-      <div className="home-card-heading home-todo-heading">
-        <h2 id="workbench-tasks">我的待办</h2>
-        <Button className="workbench-todo-help" variant="text" aria-label="待办说明" onClick={onOpenEntry}>
-          <Icon name="question-circle" size="sm" />
-        </Button>
-      </div>
-      <div className="home-todos">
-        {tasks.map(([label, count]) => <button key={label} type="button" onClick={label === '待跟进' ? onOpenFollowUp : label === '待审批' ? onOpenApproval : onOpenEntry}>
-          <strong>{count}</strong><span>{label}</span>
-        </button>)}
-      </div>
-    </section>
+    <WorkbenchTodoCard onOpenEntry={onOpenEntry} onOpenFollowUp={onOpenFollowUp} onOpenApproval={onOpenApproval} />
 
     <section className="home-card" aria-labelledby="workbench-features">
       <div className="home-card-heading">
@@ -84,45 +70,105 @@ export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, on
       </div>
     </section>
 
-    <section className="home-card" aria-labelledby="workbench-courses">
-      <div className="home-card-heading">
-        <h2 id="workbench-courses">今日上课</h2>
-        <Button className="workbench-heading-action workbench-course-count" variant="text" onClick={onOpenMyRollCall}>共 {courses.length} 节课<Icon name="right" size="base" /></Button>
-      </div>
-      <ul className="home-lessons workbench-course-list">
-        {courses.map(({ time, className, room, phase, attendance, attendanceCount }) => {
-          const status = courseStatuses[phase];
-          const [start, end] = time.split('–');
-          return <li className="workbench-course" data-phase={phase} data-attendance={attendance} key={time}>
-            <div className="workbench-course-meta">
-              <span className="app-course-dot" aria-hidden="true" />
-              <div className="workbench-course-time"><strong>{time}</strong><Tag size="sm" tone="neutral">{courseDurationMinutes(start, end)}分钟</Tag><span className="sr-only">{status}</span></div>
-            </div>
-            <div className="workbench-course-body">
-              <span className="workbench-course-connector" aria-hidden="true" />
-              <div className="workbench-course-detail">
-                <div>
-                  <div className="workbench-course-title-row">
-                    <p className="workbench-course-name">{className}</p>
-                    <Tag size="sm" className="workbench-status-tag" tone={attendance === 'recorded' ? 'success' : attendance === 'overdue' ? 'danger' : 'warning'}>
-                      {attendanceLabels[attendance]}
-                    </Tag>
-                  </div>
-                  <p className="workbench-course-description">
-                    <span>{room}</span>
-                  </p>
+    <WorkbenchTodayCard onOpenEntry={onOpenEntry} onOpenMyRollCall={onOpenMyRollCall} />
+  </div>;
+}
+
+export function WorkbenchTodoCard({ onOpenEntry, onOpenFollowUp, onOpenApproval, onOpenPendingRollCall = onOpenEntry }: {
+  onOpenEntry: () => void;
+  onOpenFollowUp: () => void;
+  onOpenApproval: () => void;
+  onOpenPendingRollCall?: () => void;
+}) {
+  const needsAttendance = courses.filter(course => course.attendance === 'overdue');
+  const tasks = [
+    ['待跟进', 4, onOpenFollowUp],
+    ['待点名', needsAttendance.length, onOpenPendingRollCall],
+    ['待点评', 3, onOpenEntry],
+    ['待审批', 1, onOpenApproval],
+  ] as const;
+
+  return <section className="home-card" aria-labelledby="workbench-tasks">
+    <div className="home-card-heading home-todo-heading">
+      <h2 id="workbench-tasks">我的待办</h2>
+      <Button className="workbench-todo-help" variant="text" aria-label="待办说明" onClick={onOpenEntry}>
+        <Icon name="question-circle" size="sm" />
+      </Button>
+    </div>
+    <div className="home-todos">
+      {tasks.map(([label, count, onOpen]) => <button key={label} type="button" onClick={onOpen}>
+        <strong>{count}</strong><span>{label}</span>
+      </button>)}
+    </div>
+  </section>;
+}
+
+export function WorkbenchCourseSummary({ total, recorded }: { total: number; recorded: number }) {
+  const pending = total - recorded;
+
+  return <span className="v3-todo-stats-summary">
+    <span className="v3-todo-stats-item">课程 <strong>{total}</strong></span>
+    <span className="v3-todo-stats-sep" aria-hidden="true">·</span>
+    <span className="v3-todo-stats-item">已点名 <strong>{recorded}</strong></span>
+    <span className="v3-todo-stats-sep" aria-hidden="true">·</span>
+    <span className="v3-todo-stats-item">待点名 <strong className={pending > 0 ? 'is-warning' : undefined}>{pending}</strong></span>
+  </span>;
+}
+
+export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, showAttendanceSummary = false }: {
+  onOpenEntry: () => void;
+  onOpenMyRollCall: () => void;
+  showAttendanceSummary?: boolean;
+}) {
+  const recorded = courses.filter(course => course.attendance === 'recorded').length;
+
+  return <section className="home-card" aria-labelledby="workbench-courses">
+    <div className="home-card-heading">
+      <h2 id="workbench-courses">今日上课</h2>
+      <Button className="workbench-heading-action workbench-course-count" variant="text" onClick={onOpenMyRollCall}>
+        {showAttendanceSummary
+          ? <WorkbenchCourseSummary total={courses.length} recorded={recorded} />
+          : <>共 {courses.length} 节课</>}
+        <Icon
+          name="right"
+          size={showAttendanceSummary ? 'sm' : 'base'}
+          className={showAttendanceSummary ? 'v3-todo-stats-chevron' : undefined}
+        />
+      </Button>
+    </div>
+    <ul className="home-lessons workbench-course-list">
+      {courses.map(({ time, className, room, phase, attendance, attendanceCount }) => {
+        const status = courseStatuses[phase];
+        const [start, end] = time.split('–');
+        return <li className="workbench-course" data-phase={phase} data-attendance={attendance} key={time}>
+          <div className="workbench-course-meta">
+            <span className="app-course-dot" aria-hidden="true" />
+            <div className="workbench-course-time"><strong>{time}</strong><Tag size="sm" tone="neutral">{courseDurationMinutes(start, end)}分钟</Tag><span className="sr-only">{status}</span></div>
+          </div>
+          <div className="workbench-course-body">
+            <span className="workbench-course-connector" aria-hidden="true" />
+            <div className="workbench-course-detail">
+              <div>
+                <div className="workbench-course-title-row">
+                  <p className="workbench-course-name">{className}</p>
+                  <Tag size="sm" className="workbench-status-tag" tone={attendance === 'recorded' ? 'success' : attendance === 'overdue' ? 'danger' : 'warning'}>
+                    {attendanceLabels[attendance]}
+                  </Tag>
                 </div>
-                <div className="workbench-course-footer">
-                  <div className="workbench-course-attendance">
-                    <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/10</strong></span>
-                  </div>
-                  <Button variant="soft" size="sm" className="workbench-course-action touch-target" onClick={onOpenEntry}>点名</Button>
+                <p className="workbench-course-description">
+                  <span>{room}</span>
+                </p>
+              </div>
+              <div className="workbench-course-footer">
+                <div className="workbench-course-attendance">
+                  <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/10</strong></span>
                 </div>
+                <Button variant="soft" size="sm" className="workbench-course-action touch-target" onClick={onOpenEntry}>点名</Button>
               </div>
             </div>
-          </li>;
-        })}
-      </ul>
-    </section>
-  </div>;
+          </div>
+        </li>;
+      })}
+    </ul>
+  </section>;
 }

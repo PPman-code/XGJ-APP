@@ -1,7 +1,7 @@
 /* Served by this application; deliberately no local() dependency. */
 @font-face {
-  font-family: 'SSX JingBei Number';
-  src: url('/fonts/numeric/JingBeiNumber-Bold.ttf') format('truetype');
+  font-family: 'XgjNumber-Bold';
+  src: url('/fonts/numeric/XgjNumber-Bold.ttf') format('truetype');
   font-weight: 700;
   font-style: normal;
   font-display: swap;

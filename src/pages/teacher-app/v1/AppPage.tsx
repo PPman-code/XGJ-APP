@@ -1,16 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, type IconName } from '../../../components/ui/Icon';
+import { IosHomeIndicator, IosStatusBar } from '../../../components/ui/IosSystemChrome';
 import { PullToRefresh } from '../../../components/ui/PullToRefresh';
 import './app-page.css';
 import './app-ambient.css';
 
 export function AppPreviewStatus() {
-  const assets = `${import.meta.env.BASE_URL}preview/wechat/`;
-  return <div className="preview-system-status" aria-hidden="true">
-    <img src={`${assets}time.svg`} width="25.615" height="10.343" alt="" />
-    <img src={`${assets}status.svg`} width="66.601" height="24" alt="" />
-  </div>;
+  return <IosStatusBar />;
 }
 
 /** Candidate shell. Navigation geometry awaits the App component design. */
@@ -53,6 +50,6 @@ export function AppPage({ title, navTitle, navLeading, headerExtra, solidNavOnSc
       {children}
     </main>
     {footer}
-    {preview && createPortal(<div className="preview-home-indicator app-home-indicator" aria-hidden="true"><span /></div>, document.body)}
+    {preview && createPortal(<IosHomeIndicator className="app-home-indicator" />, document.body)}
   </div>;
 }

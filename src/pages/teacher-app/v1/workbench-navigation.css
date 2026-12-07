@@ -18,7 +18,7 @@
   height: 56px;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--color-border-lighter);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 9999px;
   background: color-mix(in srgb, var(--color-background-surface) 98%, transparent);
   box-shadow: 0 1px 8px var(--color-shadow);
@@ -34,7 +34,8 @@
   font-weight: 500;
 }
 .workbench-navigation .product-tabbar button > span:last-child { font-size: 10px; line-height: 14px; letter-spacing: .1172px; }
-.workbench-navigation .product-tabbar button.selected { color: var(--color-app-tab-selected); }
+.workbench-navigation .product-tabbar button.selected { color: var(--color-text-brand); }
+.workbench-navigation .product-tabbar button.selected .workbench-nav-marker { color: var(--color-icon-brand); }
 .workbench-navigation .workbench-nav-marker { position: relative; display: grid; place-items: center; flex: none; width: 24px; height: 24px; color: inherit; }
 .workbench-nav-marker [data-icon='app-tab-home'] { position: absolute; left: 2.5714px; top: 1.7142px; width: 18.4286px; height: 19.7146px; }
 .workbench-navigation .product-tabbar button:has(.workbench-aira-mark) { flex: 0 0 44px; padding: 0; }
@@ -54,7 +55,7 @@
 .workbench-navigation .product-tabbar button:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
 .workbench-navigation .product-tabbar button:has(.workbench-aira-mark):active { box-shadow: none; }
 .workbench-navigation .product-tabbar button:active .workbench-aira-mark { transform: scale(.94); }
-.workbench-navigation .product-tabbar button:focus-visible { outline: 2px solid var(--color-border-focused); outline-offset: -3px; border-radius: 9999px; }
+.workbench-navigation .product-tabbar button:focus-visible { outline: 2px solid var(--color-border-brand-bold); outline-offset: -3px; border-radius: 9999px; }
 .workbench-navigation.is-v2 {
   justify-content: center;
   align-items: center;
@@ -68,13 +69,36 @@
   width: min(258px, calc(100% - 60px));
   padding: 4px;
   gap: 2px;
-  border: 1px solid color-mix(in srgb, var(--color-background-surface) 80%, var(--color-border-lighter));
-  background: color-mix(in srgb, var(--color-background-surface) 74%, transparent);
-  backdrop-filter: blur(18px) saturate(1.6);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid color-mix(in srgb, var(--color-background-surface) 78%, transparent);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--color-background-surface) 46%, transparent) 0%,
+    color-mix(in srgb, var(--color-background-surface) 24%, transparent) 52%,
+    color-mix(in srgb, var(--color-background-surface) 38%, transparent) 100%
+  );
+  backdrop-filter: blur(14px) saturate(2.1) contrast(1.04);
+  -webkit-backdrop-filter: blur(14px) saturate(2.1) contrast(1.04);
   box-shadow:
-    0 4px 16px var(--color-shadow),
-    inset 0 1px 0 color-mix(in srgb, var(--color-background-surface) 65%, transparent);
+    0 10px 30px color-mix(in srgb, var(--color-shadow) 75%, transparent),
+    0 2px 6px color-mix(in srgb, var(--color-shadow) 55%, transparent),
+    inset 0 1.5px 1px color-mix(in srgb, var(--color-background-surface) 95%, transparent),
+    inset 0 -1.5px 2px color-mix(in srgb, var(--color-background-surface) 55%, transparent),
+    inset 1px 0 1px color-mix(in srgb, var(--color-background-surface) 60%, transparent),
+    inset -1px 0 1px color-mix(in srgb, var(--color-background-surface) 45%, transparent);
+}
+[data-color-mode='dark'] .workbench-navigation.is-v2 > .product-tabbar {
+  border-color: color-mix(in srgb, var(--color-border-inverse) 28%, transparent);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--color-background-surface) 52%, transparent) 0%,
+    color-mix(in srgb, var(--color-background-surface) 32%, transparent) 52%,
+    color-mix(in srgb, var(--color-background-surface) 44%, transparent) 100%
+  );
+  box-shadow:
+    0 10px 30px color-mix(in srgb, var(--color-shadow) 95%, transparent),
+    inset 0 1.5px 1px color-mix(in srgb, var(--color-border-inverse) 32%, transparent),
+    inset 0 -1.5px 2px color-mix(in srgb, var(--color-border-inverse) 14%, transparent),
+    inset 1px 0 1px color-mix(in srgb, var(--color-border-inverse) 16%, transparent);
 }
 .workbench-navigation.is-v2 > .product-tabbar::before {
   content: '';
@@ -84,10 +108,35 @@
   left: 4px;
   width: calc((100% - 12px) / 3);
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--color-background-neutral-subtlest) 78%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-background-surface) 88%, transparent) 0%,
+    color-mix(in srgb, var(--color-background-surface) 54%, transparent) 60%,
+    color-mix(in srgb, var(--color-background-surface) 74%, transparent) 100%
+  );
+  box-shadow:
+    0 3px 10px color-mix(in srgb, var(--color-shadow) 65%, transparent),
+    inset 0 1.5px 1px color-mix(in srgb, var(--color-background-surface) 100%, transparent),
+    inset 0 -1px 1.5px color-mix(in srgb, var(--color-border-subtle) 35%, transparent),
+    inset 0 0 0 0.75px color-mix(in srgb, var(--color-background-surface) 75%, transparent);
   transform: translateX(calc(var(--tab-index, 0) * (100% + 2px)));
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 280ms cubic-bezier(0.22, 1.15, 0.36, 1);
   pointer-events: none;
+}
+.workbench-navigation.is-v2 > .product-tabbar:active::before {
+  transform: translateX(calc(var(--tab-index, 0) * (100% + 2px))) scale(1.04);
+}
+[data-color-mode='dark'] .workbench-navigation.is-v2 > .product-tabbar::before {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-border-inverse) 22%, transparent) 0%,
+    color-mix(in srgb, var(--color-border-inverse) 10%, transparent) 60%,
+    color-mix(in srgb, var(--color-border-inverse) 16%, transparent) 100%
+  );
+  box-shadow:
+    0 3px 10px color-mix(in srgb, var(--color-shadow) 85%, transparent),
+    inset 0 1.5px 1px color-mix(in srgb, var(--color-border-inverse) 28%, transparent),
+    inset 0 0 0 0.75px color-mix(in srgb, var(--color-border-inverse) 18%, transparent);
 }
 .workbench-navigation.is-v2 > .product-tabbar button {
   position: relative;
@@ -121,7 +170,9 @@
   border: 0;
   border-radius: 9999px;
   background: transparent;
-  box-shadow: 0 4px 16px var(--color-shadow);
+  box-shadow:
+    0 6px 20px color-mix(in srgb, var(--color-shadow) 85%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--color-background-surface) 70%, transparent);
   pointer-events: auto;
 }
 .workbench-aira-fab .workbench-aira-mark,
@@ -130,5 +181,5 @@
   height: 44px;
 }
 .workbench-aira-fab:active .workbench-aira-mark { transform: scale(.94); }
-.workbench-aira-fab:focus-visible { outline: 2px solid var(--color-border-focused); outline-offset: -3px; }
+.workbench-aira-fab:focus-visible { outline: 2px solid var(--color-border-brand-bold); outline-offset: -3px; }
 .workbench-heading { margin: 0; font-weight: 500; }

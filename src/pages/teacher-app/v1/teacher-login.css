@@ -2,6 +2,11 @@
   background: var(--color-background-surface);
 }
 
+.app-page:has(.teacher-login-select-school),
+.app-page:has(.teacher-login-select-school) > .app-page-top[data-background='surface'] {
+  background: var(--color-background-page);
+}
+
 /* Keep keyboard scrolling in the app and match the host canvas to its bottom surface. */
 html:has(.app-page:not(.app-page--preview) .teacher-login),
 body:has(.app-page:not(.app-page--preview) .teacher-login) {
@@ -9,6 +14,11 @@ body:has(.app-page:not(.app-page--preview) .teacher-login) {
   overflow: hidden;
   overscroll-behavior: none;
   background: var(--color-background-surface);
+}
+
+html:has(.app-page:not(.app-page--preview) .teacher-login-select-school),
+body:has(.app-page:not(.app-page--preview) .teacher-login-select-school) {
+  background: var(--color-background-page);
 }
 
 #root:has(.app-page:not(.app-page--preview) .teacher-login),
@@ -97,10 +107,10 @@ body:has(.app-page:not(.app-page--preview) .teacher-login) {
 .teacher-login-intro { margin-bottom: 28px; }
 .teacher-login h1 { margin: 0 0 8px; font-size: 24px; line-height: 34px; font-weight: 500; }
 .teacher-login p { margin: 0; font-size: 14px; line-height: 22px; color: var(--color-text-subtle); }
-.teacher-login .teacher-login-verified { margin-top: 12px; color: var(--color-text-brand-accessible); }
+.teacher-login .teacher-login-verified { margin-top: 12px; color: var(--color-text-brand); }
 .teacher-login-form { display: grid; gap: 16px; }
 .teacher-login .button { min-height: 48px; }
-.teacher-login .teacher-login-resend:enabled { color: var(--color-text-brand-accessible); }
+.teacher-login .teacher-login-resend:enabled { color: var(--color-text-brand); }
 .teacher-login .button.teacher-login-resend:disabled { background: transparent; }
 .teacher-login-submit { margin-top: 8px; }
 .teacher-login .teacher-login-help { margin-top: 16px; text-align: center; }
@@ -108,7 +118,7 @@ body:has(.app-page:not(.app-page--preview) .teacher-login) {
 .teacher-login .teacher-login-error { margin-top: 8px; color: var(--color-text-danger); }
 
 .teacher-login-intro h1:focus-visible {
-  outline: 2px solid var(--color-border-focused);
+  outline: 2px solid var(--color-border-brand-bold);
   outline-offset: 4px;
 }
 .teacher-login .teacher-login-context { margin-bottom: 16px; }
@@ -123,7 +133,7 @@ body:has(.app-page:not(.app-page--preview) .teacher-login) {
   gap: 14px;
   min-height: 88px;
   padding: 16px;
-  border: 1px solid var(--color-border);
+  border: 0;
   border-radius: 12px;
   background: var(--color-background-surface);
   color: var(--color-text);
@@ -136,8 +146,8 @@ body:has(.app-page:not(.app-page--preview) .teacher-login) {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background: var(--color-background-brand-subtle);
-  color: var(--color-text-brand-accessible);
+  background: var(--color-fill-brand-subtle);
+  color: var(--color-text-brand);
   font-size: 22px;
   line-height: 28px;
   font-weight: 500;
@@ -146,12 +156,12 @@ body:has(.app-page:not(.app-page--preview) .teacher-login) {
 .teacher-login-school-info strong { font-size: 16px; line-height: 22px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .teacher-login-school-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; line-height: 18px; color: var(--color-text-subtle); }
 .teacher-login-school-status { font-size: 11px; line-height: 18px; color: var(--color-text-subtle); white-space: nowrap; }
-.teacher-login-school[data-school-status='onboarding'] .teacher-login-school-status { padding: 0 5px; border-radius: 4px; background: var(--color-background-brand-subtle); color: var(--color-text-brand-accessible); }
+.teacher-login-school[data-school-status='onboarding'] .teacher-login-school-status { padding: 0 5px; border-radius: 4px; background: var(--color-fill-brand-subtle); color: var(--color-text-brand); }
 .teacher-login-school > svg { color: var(--color-text-subtle); }
 .teacher-login-schools .teacher-login-school:enabled:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
-.teacher-login-schools .teacher-login-school:disabled { background: var(--color-background-surface); color: var(--color-text-disabled); }
-.teacher-login-school:disabled .teacher-login-school-avatar { background: var(--color-background-neutral-subtle); color: var(--color-text-disabled); }
-.teacher-login .teacher-login-school-help { margin-top: 12px; color: var(--color-text-brand-accessible); }
+.teacher-login-schools .teacher-login-school:disabled { background: var(--color-background-surface); color: var(--color-text-disabled); opacity: 1; }
+.teacher-login-school:disabled .teacher-login-school-avatar { background: var(--color-fill-neutral); color: var(--color-text-disabled); }
+.teacher-login .teacher-login-school-help { margin-top: 12px; color: var(--color-text-link); }
 
 .teacher-login-home {
   display: flex;
@@ -248,7 +258,7 @@ body:has(.app-page:not(.app-page--preview) .teacher-login) {
   font-weight: 600;
 }
 .teacher-login-card-heading h1:focus-visible {
-  outline: 2px solid var(--color-border-focused);
+  outline: 2px solid var(--color-border-brand-bold);
   outline-offset: 4px;
 }
 .teacher-login-card .ssx-input-body {
@@ -256,9 +266,9 @@ body:has(.app-page:not(.app-page--preview) .teacher-login) {
   border-color: transparent;
   background: color-mix(in srgb, var(--color-background-page) 65%, var(--color-background-surface));
 }
-.teacher-login-card .ssx-input-body:focus-within { border-color: var(--color-border-focused); }
+.teacher-login-card .ssx-input-body:focus-within { border-color: var(--color-border-brand-bold); }
 .teacher-login-card .ssx-input-native::placeholder { color: var(--color-text-disabled); }
-.teacher-login-card .ssx-input--error .ssx-input-body { border-color: var(--color-border-danger); }
+.teacher-login-card .ssx-input--error .ssx-input-body { border-color: var(--color-border-danger-bold); }
 .teacher-login-card .teacher-login-submit {
   --button-tone: oklch(from var(--color-text) calc(l * .86) .014 250);
   --button-tone-pressed: color-mix(in oklab, var(--button-tone) 86%, var(--color-background-surface));
@@ -271,8 +281,8 @@ body:has(.app-page:not(.app-page--preview) .teacher-login) {
   font-weight: 600;
 }
 [data-color-mode='dark'] .teacher-login-card .teacher-login-submit {
-  --button-tone: var(--color-background-neutral-bolder);
-  color: var(--color-mobile-action-foreground);
+  --button-tone: var(--color-fill-neutral-bold);
+  color: var(--color-text-on-solid);
 }
 .teacher-login-agreement {
   display: flex;
@@ -296,7 +306,7 @@ body:has(.app-page:not(.app-page--preview) .teacher-login) {
 }
 .teacher-login-agreement .teacher-login-agreement-check.ssx-checkbox:active:not([data-disabled]) {
   background: transparent;
-  color: var(--color-text-brand-accessible);
+  color: var(--color-text-brand);
 }
 .teacher-login-agreement .ssx-checkbox-label { font-size: 14px; line-height: 20px; }
 .teacher-login-agreement .ssx-checkbox-mark { width: 12px; height: 12px; flex-basis: 12px; margin: 0; }
@@ -309,7 +319,11 @@ body:has(.app-page:not(.app-page--preview) .teacher-login) {
 .teacher-login-agreement .button {
   white-space: nowrap;
   font-size: 14px;
-  color: color-mix(in srgb, var(--color-text-subtle) 62%, var(--color-text-brand-accessible));
+}
+.teacher-login-agreement .button, .teacher-login-privacy-copy .button {
+  color: var(--color-text-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .teacher-login-divider {
   display: grid;
@@ -324,7 +338,7 @@ body:has(.app-page:not(.app-page--preview) .teacher-login) {
 .teacher-login-divider::after {
   content: '';
   height: 1px;
-  background: var(--color-border-lighter);
+  background: var(--color-border-subtle);
 }
 .teacher-login-alternatives { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .teacher-login .teacher-login-switch {

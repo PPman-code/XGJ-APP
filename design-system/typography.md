@@ -17,6 +17,50 @@
 | 10 | Regular | 未指定 | 辅助信息类补充文字 |
 | 9 | Regular | 未指定 | 小标签类文字 |
 
+## Flutter 开发交付
+
+设计稿、H5 和 Flutter 共用文字样式的用途、字号、行高和字重。实现值以 [通用 Token 的 typography 段](tokens/tokens.json)及已确认的组件规格为准。H5 的 `16px` 在本项目交付表中对应 Flutter 的 `fontSize: 16.0`（逻辑像素）。原图标注的 `pt` 保留在上表用于追溯。以 390 逻辑像素宽作为设计检查基准，窄屏与宽屏通过换行和布局适配，系统字体放大继续生效。
+
+### 常用文字样式
+
+| 用途 | 字号 / 行高（逻辑像素） | 字重 | Token 或取值来源 |
+| --- | --- | --- | --- |
+| 辅助补充 | 10 / 14 | 400 | `typography.fontSize.micro` ＋ `typography.lineHeight.micro` |
+| 徽标、紧凑指标标签 | 11 / 20 | 400 | `badge` 档 |
+| 辅助说明 | 12 / 20 | 400 | `caption` 档 |
+| 次要正文 | 14 / 22 | 400 | `secondary` 档 |
+| 常规正文 | 15 / 24 | 400 | `regular` 档 |
+| 输入内容、列表主要文字 | 16 / 24 | 400 | `body` 档 |
+| 默认按钮文字 | 16 / 24 | 400 | `component.button.fontSize`、`component.button.fontWeight` 和组件行高 |
+| 底部弹层标题 | 16 / 24 | 500 | `body` 档与 `typography.fontWeight.medium` |
+| 次级标题 | 17 / 24 | 500 | `titleSm` 档 |
+| 导航标题 | 18 / 26 | 500 | `title` 档 |
+| 重要标题 | 20 / 28 | 500 | `titleLg` 档 |
+| 区块大标题 | 24 / 32 | 500 | `headline` 档，沿用 H5 当前 Token |
+
+表中的 `badge` 至 `headline` 均指同名的 `typography.fontSize` 和 `typography.lineHeight` 条目。标题默认采用 Medium，原稿允许的 Regular 仍可用于弱化的场景。Flutter 的 `FontWeight.w400` 对应 Regular，`FontWeight.w500` 对应 Medium。
+
+- 原稿 24 档的 1.4 倍行距与当前 `headline` 的 24/32 有差异。本交付表沿用现有 Token。需要按原稿还原标题时，先确认该场景取 33.6 还是 32。
+- 原稿的 9 档目前没有通用 Token。32/40 的 `display` 属于 H5 工作区展示。存量页面中使用的 600/700 字重按具体场景核对。
+
+### Flutter 接入
+
+- 正文沿用 Flutter 宿主的默认字体和系统字形回退，H5 的 `sans` 字体栈留在 Web 实现。设计验收在 iOS 和 Android 分别核对中文、英文、数字与常见符号的混排。
+- 由开发将语义样式集中接入宿主 `TextTheme`，组件特有的样式可在组件主题里引用。例如 16/24 的弹层标题如下。Flutter 的 `height` 是行高除以字号；实际首尾留白、基线和换行按渲染效果核对。 [Flutter TextStyle.height](https://api.flutter.dev/flutter/painting/TextStyle/height.html)
+
+  ```dart
+  const sheetTitle = TextStyle(
+    fontSize: 16.0,
+    height: 24.0 / 16.0,
+    fontWeight: FontWeight.w500,
+  );
+  ```
+
+- 文本沿用系统的字号辅助设置。使用自绘组件测量文字时，与实际渲染使用相同的 `TextScaler`。验收默认字号和系统放大字号下的按钮、输入框和两行中文标题，检查文字及操作区是否被裁切。 [Flutter MediaQuery.textScalerOf](https://api.flutter.dev/flutter/widgets/MediaQuery/textScalerOf.html)
+- 课程时段、价格和指标等已指定的展示数字可以使用专用字体。正式 App 确认字体允许随包分发后，把 [XgjNumber-Bold.ttf](../public/fonts/numeric/XgjNumber-Bold.ttf) 声明在 `pubspec.yaml` 的 `flutter.fonts` 下，登记 `weight: 700`，仅相应数字样式设置专用 family。普通文字和缺失字形沿用宿主字体回退。 [Flutter 自定义字体](https://docs.flutter.dev/cookbook/design/fonts) · [Flutter 字形回退](https://api.flutter.dev/flutter/painting/TextStyle/fontFamilyFallback.html)
+
+发送给开发时提供本节及 [Token 源文件](tokens/tokens.json)。专用数字字体按已确认的使用范围随交付提供。H5 组件预览用于对照场景和样式，正式 App 按 Flutter 的排版和缩放规则验收。
+
 ## 实现与迁移边界
 
 - Regular 对应 CSS font-weight: 400，Medium 对应 500；不把 Medium 写成 600。
@@ -29,8 +73,8 @@
 - 日期区间对齐（2026-10-21）：同列比较的日期保留补零格式，并使用 `font-variant-numeric: tabular-nums`，防止比例数字造成等长日期视觉宽度不一。已核对客户筛选三项日期摘要及 DateRangeFields 起止日期；保持原字体族、字号和行高，不将所有正文改为等宽字体。其他数字场景按用途核对。
 
 
-## 数字专用字体自托管（2026-10-26 用户确认）
-- JingBeiNumber-Bold.ttf 随项目存放 public/fonts/numeric/，fonts.css 用独立 family SSX JingBei Number 从同源URL加载，不使用 local()。源为用户电脑 /Users/zee/Library/Fonts/JingBeiNumber-Bold.ttf，原文件保留。
+## 数字专用字体自托管（2026-10-26 用户确认，2026-12-07 重命名为 XgjNumber-Bold）
+- XgjNumber-Bold.ttf（原 JingBeiNumber-Bold.ttf）随项目存放 public/fonts/numeric/，fonts.css 用独立 family `XgjNumber-Bold` 从同源URL加载，不使用 local()。
 - 仅替换既有 --typography-font-family-numeric 的专用展示场景，不扩大使用范围；正文/日期/时间/课时/座位号等继续原系统字体。字体文件是Bold单字重，不伪称具有Regular/Medium字重。字符范围只覆盖数字及相关标点货币符号。
 - 现有消费点包括课程主价格与弹窗价格、首页待办指标、出勤统计及组件示例中的专用数字。普通价格明细、原价、徽标不新增专用字体。
 - 2026-11-23 用户指定教师端 App 工作台「今日课程」的时间段使用专用数字字体。范围为课程时段中的数字。

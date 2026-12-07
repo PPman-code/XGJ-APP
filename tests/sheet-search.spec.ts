@@ -3,18 +3,14 @@ import { test, expect } from '@playwright/test';
 for (const theme of ['light', 'dark']) {
   for (const width of [360, 390]) {
     test(`popup searches share compact spacing at ${width}px in ${theme}`, async ({ context }) => {
-      for (const kind of ['中心名称', '主责任人', 'attendance/v1', 'attendance/v2']) {
+      for (const kind of ['校区名称', '班级名称', '班级任课老师']) {
         const page = await context.newPage();
         await page.setViewportSize({ width, height: 844 });
-        const customer = !kind.startsWith('attendance');
-        await page.goto(`/#/pages/${customer ? 'prospective-students/v1' : kind}?theme=${theme}&chrome=wechat`);
-        if (customer) {
-          await page.getByRole('button', { name: '筛选客户', exact: true }).click();
-          await page.getByRole('dialog', { name: '筛选客户', exact: true }).getByRole('button', { name: `${kind} 不限`, exact: true }).click();
-        } else {
-          await page.getByRole('button', { name: '选择班级名称', exact: true }).click();
-        }
-        const sheet = page.getByRole('dialog', { name: customer ? `选择${kind}` : '选择班级名称（可多选）', exact: true });
+        await page.goto(`/#/pages/samples/v1?theme=${theme}`);
+        await page.getByRole('button', { name: '打开筛选', exact: true }).click();
+        const drawer = page.getByRole('dialog', { name: '筛选学员', exact: true });
+        await drawer.getByRole('button', { name: new RegExp(kind) }).click();
+        const sheet = page.getByRole('dialog', { name: `选择${kind}`, exact: true });
         const content = sheet.locator(':scope > .sheet-content');
         const search = content.getByRole('search');
         const field = search.locator('.search-field');

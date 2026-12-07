@@ -1,0 +1,126 @@
+{
+  "$schema": "wone.module-colors.v1",
+  "$description": "模块专属色：AIRA、我的页与 App 导航等非 Arco 主色板的特殊色。平铺 light/dark HEX，直接生成 --color-* 变量，不经过 palette/role 层。新增时直接在此追加条目，无需造角色或色板家族。",
+  "colors": {
+    "my.canvas": {
+      "light": "#F6F6F6",
+      "dark": "#16181C",
+      "description": "我的页画布"
+    },
+    "my.caption": {
+      "light": "#3F3F3FCC",
+      "dark": "#D6DBE4B3",
+      "description": "收款入口说明"
+    },
+    "my.cardBorderEnd": {
+      "light": "#407DFF05",
+      "dark": "#407DFF05",
+      "description": "收款卡片边框末端"
+    },
+    "my.chrome": {
+      "light": "#EBEBEB",
+      "dark": "#24272D",
+      "description": "微信外观预览背景"
+    },
+    "my.dividerEnd": {
+      "light": "#F3F6F966",
+      "dark": "#F3F6F966",
+      "description": "收款分割线终点"
+    },
+    "my.dividerStart": {
+      "light": "#C3D3F466",
+      "dark": "#C3D3F466",
+      "description": "收款分割线起点"
+    },
+    "my.heroEnd": {
+      "light": "#3A7BFF",
+      "dark": "#3A7BFF",
+      "description": "个人信息渐变终点"
+    },
+    "my.heroStart": {
+      "light": "#5983FF",
+      "dark": "#5983FF",
+      "description": "个人信息渐变起点"
+    },
+    "my.secondary": {
+      "light": "#363A3CB3",
+      "dark": "#D6DBE4B3",
+      "description": "收款组标题"
+    },
+    "my.tabMuted": {
+      "light": "#C9CDD4",
+      "dark": "#7E8794",
+      "description": "未选择标签文字"
+    },
+    "my.tabSelected": {
+      "light": "#2079FF",
+      "dark": "#2079FF",
+      "description": "我的标签选中颜色"
+    },
+    "my.text": {
+      "light": "#323233",
+      "dark": "#F1F3F5",
+      "description": "我的页正文"
+    },
+    "appAira.composer": {
+      "light": "#F2F4F4",
+      "dark": "#17171A",
+      "description": "教师端 App AIRA 对话输入栏底色"
+    },
+    "appAira.glowCyan": {
+      "light": "#62E2FF",
+      "dark": "#62E2FF",
+      "description": "教师端 App AIRA 对话顶部青色柔光"
+    },
+    "appAira.glowYellow": {
+      "light": "#FFF256",
+      "dark": "#FFF256",
+      "description": "教师端 App AIRA 对话顶部黄色柔光"
+    },
+    "appAira.placeholder": {
+      "light": "#C9CDD4",
+      "dark": "#78787A",
+      "description": "教师端 App AIRA 文字输入占位色"
+    },
+    "appAira.send": {
+      "light": "#10CDF7",
+      "dark": "#10CDF7",
+      "description": "教师端 App AIRA 对话发送按钮底色"
+    },
+    "appAira.userBubble": {
+      "light": "#1477D2",
+      "dark": "#1477D2",
+      "description": "教师端 App AIRA 用户消息气泡，适配白色常规正文"
+    },
+    "workbench.iconViolet": {
+      "light": "#D7C9FF",
+      "dark": "#D7C9FF",
+      "description": "工作台紫色图标底色基准"
+    },
+    "workbench.iconPink": {
+      "light": "#FFC3E5",
+      "dark": "#FFC3E5",
+      "description": "工作台粉色图标底色基准"
+    },
+    "workbench.entryYellow": {
+      "light": "#FFC900",
+      "dark": "#FFC900",
+      "description": "卡片入口黄色占位"
+    },
+    "workbench.entryBlue": {
+      "light": "#00ADFE",
+      "dark": "#00ADFE",
+      "description": "卡片入口蓝色占位"
+    },
+    "workbench.entryOrange": {
+      "light": "#FF6124",
+      "dark": "#FF6124",
+      "description": "卡片入口橙红色占位"
+    },
+    "appAmbient.cyanBase": {
+      "light": "#9DDDFF",
+      "dark": "#9DDDFF",
+      "description": "App 氛围光青色基准"
+    }
+  }
+}

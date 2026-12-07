@@ -5,7 +5,7 @@
 .ssx-tabs[data-layout="stretch"] > .ssx-tab { flex: 1; }
 .ssx-tabs > .ssx-tab[aria-selected="true"] { color: var(--tabs-active-text, var(--color-text-brand)); font-weight: var(--tabs-active-weight, 500); }
 .ssx-tabs[data-indicator="label"] > .ssx-tab { border-bottom: 3px solid transparent; }
-.ssx-tabs-indicator { position: absolute; left: 0; bottom: 0; height: 3px; width: 24px; border-radius: var(--tabs-indicator-radius, 2px); background: var(--color-background-brand-bold); pointer-events: none; opacity: 0; }
+.ssx-tabs-indicator { position: absolute; left: 0; bottom: 0; height: 3px; width: 24px; border-radius: var(--tabs-indicator-radius, 2px); background: var(--color-fill-brand-bold); pointer-events: none; opacity: 0; }
 .ssx-tabs-indicator[data-ready] { opacity: 1; transition: transform 220ms cubic-bezier(.22, .61, .36, 1), width 220ms cubic-bezier(.22, .61, .36, 1); }
 .ssx-tabs[data-indicator="label"] > .ssx-tabs-indicator { border-radius: 0; }
 @media (prefers-reduced-motion: reduce) { .ssx-tabs-indicator[data-ready] { transition: none; } }

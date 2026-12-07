@@ -11,8 +11,8 @@ function ExampleField({ initialValue = '', ...props }: Omit<InputProps, 'value' 
 export function InputExamples() {
   const [feedback, setFeedback] = useState('');
   return <section className="demo-section input-examples" aria-labelledby="input-title">
-    <div className="section-heading"><h2 id="input-title">输入框 Input</h2><span>横排 · 垂直 · 标签外置</span></div>
-    <h3>基础输入</h3>
+    <div className="section-heading"><h2 id="input-title">输入框 Input</h2></div>
+    <h3>卡片字段行</h3>
     <div className="input-example-group">
       <ExampleField label="基础输入" placeholder="请输入内容" />
       <ExampleField label="必填信息" required placeholder="请输入内容" />
@@ -41,9 +41,9 @@ export function InputExamples() {
       <ExampleField label="警示示例" initialValue="请核对内容" status="warning" description="请确认输入的信息" />
       <ExampleField label="错误示例" initialValue="格式有误" status="error" description="请输入正确的内容" />
     </div>
-    <h3>垂直布局</h3>
+    <h3>卡片字段行 · 上下排布</h3>
     <div className="input-example-group"><ExampleField label="垂直布局" layout="vertical" placeholder="请输入内容" /><ExampleField label="垂直说明" layout="vertical" placeholder="请输入内容" description="说明跟随输入区，内容较长时自然换行" /></div>
-    <h3>标签外置</h3>
+    <h3>独立输入框</h3>
     <div className="input-example-external"><ExampleField label="外置标签" layout="external" placeholder="请输入内容" clearable /><ExampleField label="外置错误" layout="external" placeholder="请输入内容" status="error" description="请输入正确的内容" /></div>
   </section>;
 }

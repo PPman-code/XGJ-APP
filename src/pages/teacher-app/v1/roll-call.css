@@ -7,7 +7,7 @@
   top: 0;
   z-index: var(--z-index-sticky);
   background: var(--color-background-surface);
-  border-bottom: 1px solid var(--color-border-lighter);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .roll-call-date-bar {
@@ -32,7 +32,7 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: var(--color-background-neutral-subtlest);
+  background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
 }
 
@@ -60,7 +60,7 @@
   height: 32px;
   padding: 0 8px;
   border-radius: 8px;
-  background: var(--color-background-neutral-subtlest);
+  background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-caption);
   font-weight: var(--typography-font-weight-medium);
@@ -71,7 +71,7 @@
 }
 
 .roll-call-filter-btn[data-active] {
-  color: var(--color-text-brand-accessible);
+  color: var(--color-text-brand);
 }
 
 .roll-call-active-dot {
@@ -81,7 +81,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--color-background-brand-bold);
+  background: var(--color-fill-brand-bold);
 }
 
 .roll-call-tabs {
@@ -167,7 +167,7 @@
   content: '';
   width: 1px;
   height: 100%;
-  background: var(--color-border-lighter);
+  background: var(--color-border-subtle);
 }
 
 .roll-call-course-detail {
@@ -218,7 +218,7 @@
   justify-content: space-between;
   gap: 8px;
   padding-top: 8px;
-  border-top: 1px solid var(--color-border-lighter);
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .roll-call-card-attendance {
@@ -247,25 +247,25 @@
   line-height: 16px;
   padding: 0 5px;
   border-radius: 4px;
-  background: var(--color-background-neutral-subtlest);
+  background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
 }
 
 /* 超时未点名 → 警告红 */
 .roll-call-card[data-attendance='overdue'] .roll-call-attendance-label {
-  background: var(--color-background-danger-subtlest);
+  background: var(--color-fill-danger-subtle);
   color: var(--color-text-danger);
 }
 
 /* 未点名（上课中）→ 橙色警示 */
 .roll-call-card[data-phase='ongoing'][data-attendance='pending'] .roll-call-attendance-label {
-  background: var(--color-background-warning-subtlest);
+  background: var(--color-fill-warning-subtle);
   color: var(--color-text-warning);
 }
 
 /* 已点名 → 绿色成功 */
 .roll-call-card[data-attendance='recorded'] .roll-call-attendance-label {
-  background: var(--color-background-success-subtlest);
+  background: var(--color-fill-success-subtle);
   color: var(--color-text-success);
 }
 

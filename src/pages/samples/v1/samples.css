@@ -1,0 +1,29 @@
+.samples-content {
+  min-height: 100%;
+  padding: 12px 16px calc(32px + env(safe-area-inset-bottom));
+  background: var(--color-background-page);
+}
+
+.samples-intro { padding: 8px 4px 20px; }
+.samples-intro .eyebrow { display: block; margin-bottom: 8px; color: var(--color-text-brand); font-size: 11px; line-height: 16px; letter-spacing: .08em; }
+.samples-intro h1 { margin: 0 0 8px; color: var(--color-text); font-size: 22px; line-height: 30px; font-weight: 500; }
+.samples-intro p { margin: 0; color: var(--color-text-subtle); font-size: 13px; line-height: 20px; }
+
+.samples-section {
+  margin-bottom: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--color-background-surface);
+}
+
+.samples-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.samples-section-head h2 { margin: 0; color: var(--color-text); font-size: 16px; line-height: 24px; font-weight: 500; }
+.samples-badge { flex-shrink: 0; padding: 2px 8px; border-radius: 10px; background: var(--color-fill-brand-subtle); color: var(--color-text-brand); font-size: 11px; line-height: 18px; }
+
+.samples-desc { margin: 0 0 12px; color: var(--color-text-subtle); font-size: 13px; line-height: 20px; }
+
+.samples-points { margin: 0 0 16px; padding-left: 18px; color: var(--color-text-subtlest); font-size: 12px; line-height: 19px; }
+.samples-points li + li { margin-top: 2px; }
+
+.samples-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.samples-meta { color: var(--color-text-subtlest); font-size: 12px; line-height: 18px; }

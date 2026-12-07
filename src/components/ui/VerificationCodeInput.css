@@ -16,9 +16,9 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
-.ssx-verification-code[data-error='true'] .ssx-verification-code-cell { border-color: var(--color-border-danger); }
+.ssx-verification-code[data-error='true'] .ssx-verification-code-cell { border-color: var(--color-border-danger-bold); }
 .ssx-verification-code:focus-within .ssx-verification-code-cell[data-current='true'] {
-  outline: 2px solid var(--color-border-focused);
+  outline: 2px solid var(--color-border-brand-bold);
   outline-offset: -2px;
 }
 .ssx-verification-code-native {

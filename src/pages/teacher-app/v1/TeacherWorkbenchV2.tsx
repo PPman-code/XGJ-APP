@@ -5,13 +5,15 @@ import { Icon } from '../../../components/ui/Icon';
 import { Tag } from '../../../components/ui/Tag';
 import { type AttendanceStatus } from './CourseAttendanceStatus';
 import { courseDurationMinutes } from './course-time';
-import '../../home/v1/home-page.css';
+import { WorkbenchTodayCard, WorkbenchTodoCard } from './TeacherWorkbench';
+import { defaultShortcutIds, resolveShortcutItems } from './workbench-shortcuts';
+import './home-page.css';
 import './teacher-workbench.css';
 
-const features = [
-  ['收费', 'orange', 'home-enrollment'], ['课表', 'pink', 'home-timetable'],
-  ['点名', 'blue', 'home-roll-call'], ['订单', 'violet', 'home-orders'],
-] as const;
+const chargeFeature = ['收费', 'yellow', 'home-enrollment'] as const;
+const scheduleFeature = ['课表', 'orange', 'home-timetable'] as const;
+const rollCallFeature = ['点名', 'blue', 'home-roll-call'] as const;
+const workbenchFeatures = [chargeFeature, scheduleFeature, rollCallFeature, ['订单', 'orange', 'home-orders']] as const;
 
 type WorkbenchCourse = {
   time: string;
@@ -176,12 +178,18 @@ export function TeacherWorkbenchV2({
   onOpenSchedule,
   onOpenRollCall,
   onOpenMyRollCall,
-  onOpenOrders,
+  onOpenFollowUp,
   onOpenApproval,
   onOpenReport,
   reportRef,
   showReport,
+  compactHome,
+  shortcutIds = defaultShortcutIds,
+  onOpenOrders,
 }: {
+  compactHome: boolean;
+  shortcutIds?: readonly string[];
+  onOpenOrders?: () => void;
   todoTab?: TodoTab;
   onTodoTabChange?: (tab: TodoTab) => void;
   tabsStuck?: boolean;
@@ -189,7 +197,95 @@ export function TeacherWorkbenchV2({
   tabScrollLeft?: number;
   onTabScrollLeftChange?: (left: number) => void;
   onOpenWorkbench: () => void;
-  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenRollCall: () => void; onOpenMyRollCall: () => void; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
+  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenRollCall: () => void; onOpenMyRollCall: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
+}) {
+  const now = new Date();
+  const assets = `${import.meta.env.BASE_URL}pages/teacher-app/v1/home/`;
+  const shortcutItems = resolveShortcutItems(shortcutIds);
+  return <div className={`home-page home-content teacher-workbench teacher-workbench--v2${compactHome ? ' teacher-workbench--v4' : ''}`}>
+    <div className="workbench-intro" data-report-hidden={!compactHome && !showReport || undefined}>
+      <header className="workbench-greeting">
+        <div className="workbench-greeting-copy">
+          <h2>Hi 上午好，李老师</h2>
+          <p>{workbenchDate.format(now)}</p>
+        </div>
+      </header>
+      {!compactHome && <img className="workbench-portrait" src={`${assets}guanzai.png`} width="126" height="135" alt="" />}
+      {!compactHome && showReport && <section className="workbench-report" aria-label="经营数据专区">
+        <img className="workbench-report-background" src={`${assets}report-card.svg`} alt="" />
+        <h2><img className="workbench-report-title" src={`${assets}report-title.png`} width="115" height="22" alt="经营数据专区" /></h2>
+        <div className="workbench-report-row">
+          <div className="workbench-report-options" aria-hidden="true">
+            <div className="workbench-report-track">
+              {[0, 1].map(copy => <div className="workbench-report-tags" key={copy}>
+                {reportPreviews.map(label => <span key={label}>{label}</span>)}
+              </div>)}
+            </div>
+          </div>
+          <Button ref={reportRef} className="workbench-report-view touch-target" variant="primary" onClick={onOpenReport} aria-label="查看经营数据专区">查看</Button>
+        </div>
+      </section>}
+    </div>
+
+    <section className={compactHome ? 'workbench-home-shortcuts' : 'home-card'} aria-label="常用功能">
+      {!compactHome && <div className="home-card-heading">
+        <h2>常用功能</h2>
+        <Button className="workbench-heading-action" variant="text" onClick={onOpenWorkbench} aria-label="打开工作台"><Icon name="right" size="base" /></Button>
+      </div>}
+      <div className="home-grid">
+        {shortcutItems.map(item => <button key={item.id} type="button" className="home-entry" onClick={
+          item.destination === 'charge' ? onOpenCharge
+            : item.destination === 'schedule' ? onOpenSchedule
+            : item.destination === 'rollCall' ? onOpenRollCall
+            : item.destination === 'followUp' ? onOpenFollowUp
+            : item.destination === 'orders' ? (onOpenOrders ?? onOpenEntry)
+            : onOpenEntry
+        }>
+          {item.icon
+            ? <span className="workbench-feature-icon" data-tone={item.tone}><Icon name={item.icon} size="lg" /></span>
+            : <span className="workbench-module-placeholder" data-tone={item.tone} aria-hidden="true" />}
+          <span>{item.homeLabel ?? item.label}</span>
+        </button>)}
+      </div>
+    </section>
+
+    {compactHome ? <>
+      <WorkbenchTodoCard onOpenEntry={onOpenEntry} onOpenFollowUp={onOpenFollowUp} onOpenApproval={onOpenApproval} onOpenPendingRollCall={onOpenMyRollCall} />
+      <WorkbenchTodayCard showAttendanceSummary onOpenEntry={onOpenEntry} onOpenMyRollCall={onOpenMyRollCall} />
+    </> : <WorkbenchTodoPanels
+      todoTab={controlledTodoTab}
+      onTodoTabChange={onTodoTabChange}
+      tabsStuck={controlledTabsStuck}
+      onTabsStuckChange={onTabsStuckChange}
+      tabScrollLeft={tabScrollLeft}
+      onTabScrollLeftChange={onTabScrollLeftChange}
+      onOpenEntry={onOpenEntry}
+      onOpenMyRollCall={onOpenMyRollCall}
+      onOpenApproval={onOpenApproval}
+    />}
+  </div>;
+}
+
+function WorkbenchTodoPanels({
+  todoTab: controlledTodoTab,
+  onTodoTabChange,
+  tabsStuck: controlledTabsStuck,
+  onTabsStuckChange,
+  tabScrollLeft,
+  onTabScrollLeftChange,
+  onOpenEntry,
+  onOpenMyRollCall,
+  onOpenApproval,
+}: {
+  todoTab?: TodoTab;
+  onTodoTabChange?: (tab: TodoTab) => void;
+  tabsStuck?: boolean;
+  onTabsStuckChange?: (stuck: boolean) => void;
+  tabScrollLeft?: number;
+  onTabScrollLeftChange?: (left: number) => void;
+  onOpenEntry: () => void;
+  onOpenMyRollCall: () => void;
+  onOpenApproval: () => void;
 }) {
   const [internalTodoTab, setInternalTodoTab] = useState<TodoTab>('today-courses');
   const [internalTabsStuck, setInternalTabsStuck] = useState(false);
@@ -238,45 +334,7 @@ export function TeacherWorkbenchV2({
   };
   const emptyPanel = emptyPanels[todoTab];
 
-  const assets = `${import.meta.env.BASE_URL}pages/teacher-app/v1/home/`;
-  return <div className="home-page home-content teacher-workbench teacher-workbench--v2">
-    <div className="workbench-intro" data-report-hidden={!showReport || undefined}>
-      <header className="workbench-greeting">
-        <div className="workbench-greeting-copy">
-          <h2>Hi 上午好，李老师</h2>
-          <p>{workbenchDate.format(now)}</p>
-        </div>
-      </header>
-      <img className="workbench-portrait" src={`${assets}guanzai.png`} width="126" height="135" alt="" />
-      {showReport && <section className="workbench-report" aria-label="经营数据专区">
-        <img className="workbench-report-background" src={`${assets}report-card.svg`} alt="" />
-        <h2><img className="workbench-report-title" src={`${assets}report-title.png`} width="115" height="22" alt="经营数据专区" /></h2>
-        <div className="workbench-report-row">
-          <div className="workbench-report-options" aria-hidden="true">
-            <div className="workbench-report-track">
-              {[0, 1].map(copy => <div className="workbench-report-tags" key={copy}>
-                {reportPreviews.map(label => <span key={label}>{label}</span>)}
-              </div>)}
-            </div>
-          </div>
-          <Button ref={reportRef} className="workbench-report-view touch-target" variant="primary" onClick={onOpenReport} aria-label="查看经营数据专区">查看</Button>
-        </div>
-      </section>}
-    </div>
-
-    <section className="home-card" aria-labelledby="workbench-v2-features">
-      <div className="home-card-heading">
-        <h2 id="workbench-v2-features">常用功能</h2>
-        <Button className="workbench-heading-action" variant="text" onClick={onOpenWorkbench} aria-label="打开工作台"><Icon name="right" size="base" /></Button>
-      </div>
-      <div className="home-grid">
-        {features.map(([label, tone, icon]) => <button key={label} type="button" className="home-entry" onClick={label === '收费' ? onOpenCharge : label === '课表' ? onOpenSchedule : label === '点名' ? onOpenRollCall : label === '订单' ? onOpenOrders : onOpenEntry}>
-          <span className="workbench-feature-icon" data-tone={tone}><Icon name={icon} size="lg" /></span>
-          <span>{label}</span>
-        </button>)}
-      </div>
-    </section>
-
+  return <>
     <div ref={tabsSlotRef} className="workbench-v2-tabs-slot">
       <WorkbenchTodoTabs
         todoTab={todoTab}
@@ -345,7 +403,7 @@ export function TeacherWorkbenchV2({
         </div>
       )}
     </section>
-  </div>;
+  </>;
 }
 
 export function TeacherFeaturesView({ onOpenEntry, onOpenCharge, onOpenSchedule, onOpenRollCall, onOpenOrders }: {
@@ -365,7 +423,7 @@ export function TeacherFeaturesView({ onOpenEntry, onOpenCharge, onOpenSchedule,
         <Button className="workbench-heading-action" variant="text" onClick={onOpenEntry}>编辑<Icon name="right" size="base" /></Button>
       </div>
       <div className="home-grid">
-        {features.map(([label, tone, icon]) => <button key={label} type="button" className="home-entry" onClick={label === '收费' ? onOpenCharge : label === '课表' ? onOpenSchedule : label === '点名' ? onOpenRollCall : label === '订单' ? onOpenOrders : onOpenEntry}>
+        {workbenchFeatures.map(([label, tone, icon]) => <button key={label} type="button" className="home-entry" onClick={label === '收费' ? onOpenCharge : label === '课表' ? onOpenSchedule : label === '点名' ? onOpenRollCall : onOpenOrders}>
           <span className="workbench-feature-icon" data-tone={tone}><Icon name={icon} size="lg" /></span>
           <span>{label}</span>
         </button>)}

@@ -11,11 +11,11 @@ export function WechatPreviewHeader({ title }: { title: string }) {
     if (canBack) navigate(-1);
     else {
       const next = new URLSearchParams();
-      for (const key of ['theme', 'role', 'chrome']) {
+      for (const key of ['theme', 'chrome']) {
         const value = params.get(key);
         if (value) next.set(key, value);
       }
-      navigate(`/pages/home/v1?${next}`, { replace: true });
+      navigate(`/?${next}`, { replace: true });
     }
   }
   return <div className="preview-chrome">

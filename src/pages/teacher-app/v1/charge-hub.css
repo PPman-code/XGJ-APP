@@ -16,15 +16,15 @@
 
 .charge-hub-hero-card {
   --color-charge-home-cyan: oklch(from var(--color-app-glow-cyan) .86 max(c, .13) h);
-  --color-charge-gradient-start: color-mix(in srgb, var(--color-background-brand-bolder), var(--color-charge-home-cyan) 20%);
+  --color-charge-gradient-start: color-mix(in srgb, var(--color-fill-brand-bold), var(--color-charge-home-cyan) 20%);
 
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 16px 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 16px 12px;
   border-radius: 16px;
-  background: var(--color-background-brand-bolder);
-  background-image: linear-gradient(120deg, var(--color-charge-gradient-start), var(--color-background-brand-bolder));
+  background: var(--color-fill-brand-bold);
+  background-image: linear-gradient(120deg, var(--color-charge-gradient-start), var(--color-fill-brand-bold));
   color: var(--color-text-inverse);
 }
 
@@ -99,32 +99,44 @@
   opacity: 0.65;
 }
 
-.charge-collection-help .info-dialog-content {
-  gap: 20px;
-  padding: 20px;
-}
-
-.charge-collection-help .info-dialog-description {
-  gap: 16px;
+.charge-collection-guide {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--color-background-surface);
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-secondary);
   line-height: var(--typography-line-height-secondary);
 }
 
-.charge-collection-help section,
-.charge-collection-help ul {
+.charge-collection-guide h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-base);
+  line-height: 22px;
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.charge-collection-guide-block,
+.charge-collection-guide ul {
   display: grid;
   gap: 6px;
 }
 
-.charge-collection-help h3 {
+.charge-collection-guide h3 {
+  margin: 0;
   color: var(--color-text);
+  font-size: var(--typography-font-size-secondary);
   font-weight: var(--typography-font-weight-medium);
-  font-size: var(--typography-font-size-body);
-  line-height: var(--typography-line-height-body);
 }
 
-.charge-collection-help ul {
-  padding-inline-start: 16px;
+.charge-collection-guide p {
+  margin: 0;
+}
+
+.charge-collection-guide ul {
+  margin: 0;
+  padding-inline-start: 18px;
   list-style: disc;
 }

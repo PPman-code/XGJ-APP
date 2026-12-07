@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 
-test('App workspace isolates its container, offers copyable login fixtures and keeps H5 navigation', async ({ page }) => {
+test('App workspace isolates its container, offers copyable login fixtures and keeps App-only chrome', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1080 });
-  await page.goto('/#/?page=home&theme=light');
+  await page.goto('/#/?theme=light');
   const nav = page.getByRole('navigation', { name: '工作区导航' });
   await nav.getByRole('link', { name: '教师端-app', exact: true }).click();
   const app = page.frameLocator('iframe');
@@ -34,11 +34,10 @@ test('App workspace isolates its container, offers copyable login fixtures and k
   await expect(app.locator('html')).toHaveAttribute('data-color-mode', 'dark');
   await expect(config).toBeVisible();
   await config.screenshot({ path: '/private/tmp/ssx-login/workspace-fixtures-dark.png' });
-  await nav.getByRole('link', { name: '老师端-h5', exact: true }).click();
-  await expect(app.locator('.preview-wechat-nav')).toBeVisible();
+  await page.goto('/#/?page=samples&theme=dark');
+  await expect(app.getByRole('heading', { name: '通用交互示例', exact: true })).toBeVisible();
+  await expect(app.locator('.preview-wechat-nav')).toHaveCount(0);
   await expect(app.getByRole('navigation', { name: 'App 顶部导航' })).toHaveCount(0);
-  await nav.getByRole('link', { name: '家长端-h5', exact: true }).click();
-  await expect(app.locator('.preview-wechat-nav')).toBeVisible();
 });
 
 test('App preview uses one Home indicator above the page and bottom sheet', async ({ page }) => {

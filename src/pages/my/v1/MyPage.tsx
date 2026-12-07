@@ -24,7 +24,7 @@ export function MyPage() {
   </MobilePage>;
 }
 
-export function MyPageContent({ children, iosDialogs = false, onUnavailableEntry, app }: { children?: ReactNode; iosDialogs?: boolean; onUnavailableEntry?: () => void; app?: { schoolName: string; onSettings: () => void; settingsRef: RefObject<HTMLButtonElement | null> } }) {
+export function MyPageContent({ children, iosDialogs = false, onUnavailableEntry, app }: { children?: ReactNode; iosDialogs?: boolean; onUnavailableEntry?: () => void; app?: { schoolName: string; profileName?: string; schoolSwitcher?: ReactNode; onSettings: () => void; settingsRef: RefObject<HTMLButtonElement | null> } }) {
   const [params] = useSearchParams();
   const [entry, setEntry] = useState('');
   const [collectionHelpOpen, setCollectionHelpOpen] = useState(false);
@@ -54,17 +54,21 @@ export function MyPageContent({ children, iosDialogs = false, onUnavailableEntry
       {app ? <div className="my-profile teacher-mine-profile">
         <button type="button" className="teacher-mine-profile-link" onClick={() => openEntry('个人信息')} aria-label="查看个人信息">
           <span className="teacher-mine-avatar"><img src={`${import.meta.env.BASE_URL}icons/teacher-app/profile-avatar.png`} alt="用户头像" /></span>
-          <span className="my-identity"><span className="my-name">用户名称</span><span className="teacher-mine-school-space" /></span>
+          <span className="my-identity">
+            <span className="my-name">{app.profileName ?? '用户名称'}</span>
+            {!app.schoolSwitcher && <span className="teacher-mine-school-space" />}
+          </span>
           <Icon name="right" size="base" />
         </button>
-        <button type="button" className="teacher-mine-school touch-target" aria-label={`当前学校：${app.schoolName}`} onClick={() => openEntry('切换学校')}>
+        {!app.schoolSwitcher && <button type="button" className="teacher-mine-school touch-target" aria-label={`当前学校：${app.schoolName}`} onClick={() => openEntry('切换学校')}>
           <span>{app.schoolName}</span><Icon name="school-chevron" size="base" />
-        </button>
+        </button>}
       </div> : <button type="button" className="my-profile" onClick={() => openEntry('个人信息')} aria-label="查看个人信息">
         <img className="my-avatar" src={`${assets}avatar.png`} width="56" height="56" alt="用户头像" />
         <span className="my-identity"><span className="my-name">用户名称</span><span className="my-role">班主任</span></span>
         <Icon name="right" size="sm" />
       </button>}
+      {app?.schoolSwitcher}
       {!app && <section className="payment-card" aria-label="报名与收款">
         <div className="payment-inner">
           <div className="registration-group"><h2>正式报名</h2>{payment('收费报名', 'money-collect-filled')}</div>

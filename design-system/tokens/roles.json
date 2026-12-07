@@ -1,166 +1,56 @@
 {
   "$schema": "wone.roles.v1",
-  "$description": "颜色用途角色到 Light/Dark 物理 family 的映射。",
+  "$description": "公共颜色角色的亮暗色族映射，按品牌、功能、链接和中性组织。语义用途和档位定义在 tokens.json。",
   "roles": {
-    "neutral": {
-      "$label": "中性色",
-      "$light": "neutral",
-      "$dark": "darkNeutral"
-    },
-    "neutralAlpha": {
-      "$label": "透明中性色",
-      "$light": "blackAlpha",
-      "$dark": "whiteAlpha"
-    },
-    "shadowAlpha": {
-      "$label": "阴影透明色",
-      "$light": "blackAlpha",
-      "$dark": "blackAlpha"
-    },
-    "popoverMenuNeutral": {
-      "$label": "操作菜单固定深色表面",
-      "$light": "darkNeutral",
-      "$dark": "darkNeutral"
-    },
-    "overlayAlpha": {
-      "$label": "覆盖层透明色",
-      "$light": "blackAlpha",
-      "$dark": "blackAlpha"
-    },
     "brand": {
       "$label": "主题色",
-      "$light": "blue",
-      "$dark": "darkBlue"
-    },
-    "categoryBlue": {
-      "$label": "分类蓝色",
-      "$light": "blue",
-      "$dark": "darkBlue"
-    },
-    "categoryViolet": {
-      "$label": "分类紫罗兰色",
-      "$light": "violet",
-      "$dark": "darkViolet"
-    },
-    "categoryCyan": {
-      "$label": "分类青色",
-      "$light": "cyan",
-      "$dark": "darkCyan"
-    },
-    "information": {
-      "$label": "信息色",
-      "$light": "slate",
-      "$dark": "darkSlate"
+      "$group": "brand",
+      "$light": "arcoblue",
+      "$dark": "darkArcoblue"
     },
     "success": {
       "$label": "安全／成功色",
+      "$group": "status",
       "$light": "green",
       "$dark": "darkGreen"
     },
     "warning": {
       "$label": "警告色",
+      "$group": "status",
       "$light": "orange",
       "$dark": "darkOrange"
     },
     "danger": {
       "$label": "危险色",
+      "$group": "status",
       "$light": "red",
       "$dark": "darkRed"
     },
-    "aira": {
-      "$label": "AIRA 品牌渐变",
-      "$light": "orchid",
-      "$dark": "orchid"
+    "neutral": {
+      "$label": "中性色",
+      "$group": "neutral",
+      "$light": "gray",
+      "$dark": "darkGray"
     },
-    "profileNeutral": {
-      "$label": "我的页中性色",
-      "$light": "mist",
-      "$dark": "darkMist"
+    "blackAlpha": {
+      "$label": "黑色透明",
+      "$group": "neutral",
+      "$alpha": true,
+      "$light": "black",
+      "$dark": "black"
     },
-    "profileAccent": {
-      "$label": "我的页装饰蓝色",
-      "$light": "azure",
-      "$dark": "azure"
+    "whiteAlpha": {
+      "$label": "白色透明",
+      "$group": "neutral",
+      "$alpha": true,
+      "$light": "white",
+      "$dark": "white"
     },
-    "homeYellow": {
-      "$label": "首页黄色图标占位",
-      "$light": "gold",
-      "$dark": "gold"
-    },
-    "avatarNeutral": {
-      "$label": "浅色头像上的固定深色文字",
-      "$light": "neutral",
-      "$dark": "neutral"
-    },
-    "avatarStudentPurple": {
-      "$label": "student 无照片头像浅雾紫色",
-      "$light": "pastelPurple",
-      "$dark": "pastelPurple"
-    },
-    "avatarStudentOrange": {
-      "$label": "student 无照片头像浅杏橙色",
-      "$light": "pastelOrange",
-      "$dark": "pastelOrange"
-    },
-    "avatarStudentSky": {
-      "$label": "student 无照片头像浅天蓝色",
-      "$light": "pastelSky",
-      "$dark": "pastelSky"
-    },
-    "avatarStudentGreen": {
-      "$label": "student 无照片头像浅薄荷绿",
-      "$light": "pastelGreen",
-      "$dark": "pastelGreen"
-    },
-    "avatarStudentPink": {
-      "$label": "student 无照片头像浅玫粉色",
-      "$light": "pastelPink",
-      "$dark": "pastelPink"
-    },
-    "avatarTeacherSky": {
-      "$label": "teacher 无照片头像胜蓝色",
-      "$light": "slateSky",
-      "$dark": "slateSky"
-    },
-    "avatarTeacherViolet": {
-      "$label": "teacher 无照片头像香芋雾紫色",
-      "$light": "mistViolet",
-      "$dark": "mistViolet"
-    },
-    "avatarTeacherBlue": {
-      "$label": "teacher 无照片头像苍蓝灰蓝色",
-      "$light": "slateNavy",
-      "$dark": "slateNavy"
-    },
-    "avatarTeacherGreen": {
-      "$label": "teacher 无照片头像薄荷雾海青",
-      "$light": "seaGreen",
-      "$dark": "seaGreen"
-    },
-    "appAiraSurface": {
-      "$label": "教师端 App AIRA 对话输入栏",
-      "$light": "icyGray",
-      "$dark": "icyGray"
-    },
-    "appAiraYellow": {
-      "$label": "教师端 App AIRA 对话黄色柔光",
-      "$light": "vividLemon",
-      "$dark": "vividLemon"
-    },
-    "appAiraCyan": {
-      "$label": "教师端 App AIRA 对话青色柔光和发送按钮",
-      "$light": "electricCyan",
-      "$dark": "electricCyan"
-    },
-    "appAiraMessage": {
-      "$label": "教师端 App AIRA 用户消息背景",
-      "$light": "appTabBlue",
-      "$dark": "appTabBlue"
-    },
-    "appTabAccent": {
-      "$label": "教师端App悬浮导航选中强调色",
-      "$light": "appTabBlue",
-      "$dark": "appTabBlue"
+    "link": {
+      "$label": "链接色",
+      "$group": "link",
+      "$light": "wechatBlue",
+      "$dark": "darkWechatBlue"
     }
   }
 }

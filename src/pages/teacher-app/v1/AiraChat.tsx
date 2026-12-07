@@ -1,33 +1,14 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Icon } from '../../../components/ui/Icon';
 import { Input } from '../../../components/ui/Input';
 import { useToast } from '../../../components/ui/useToast';
 import { copyText } from '../../../lib/clipboard';
+import { AiraWelcome } from './AiraWelcome';
 import { AppPreviewStatus } from './AppPage';
+import { airaPromptGroups as promptGroups } from './aira-prompt-groups';
 import './aira-chat.css';
-
-const promptGroups = [
-  [
-    '今天还有什么事情要处理？',
-    '帮我看看今天的排课',
-    '带我去给学员点名',
-    '帮我找一下今天下午17:00–19:00还有哪些老师有空',
-  ],
-  [
-    '帮我看看明天的课表',
-    '今天还有哪些课没点名？',
-    '这周有哪些待跟进的学员？',
-    '帮我找一下周六上午有空的教室',
-  ],
-  [
-    '帮我安排一节新课',
-    '帮我看看最近的消息',
-    '我接下来要上什么课？',
-    '帮我看看本周的待办',
-  ],
-];
 
 type ReplyRating = 'like' | 'dislike';
 type AiraMessage =
@@ -73,10 +54,11 @@ function AiraVoiceButton() {
   </Button>;
 }
 
-export function AiraChat({ open, onOpenChange, preview }: {
+export function AiraChat({ open, onOpenChange, preview, glassStyle = false }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   preview: boolean;
+  glassStyle?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [promptGroup, setPromptGroup] = useState(0);
@@ -96,6 +78,16 @@ export function AiraChat({ open, onOpenChange, preview }: {
   const canSend = !voiceMode && draft.trim().length > 0;
   const responding = pendingReply !== null;
   const messageCount = messages.length;
+  const attachLatestMessage = useCallback((node: HTMLLIElement | null) => {
+    latestMessage.current = node;
+    if (!glassStyle || !node) return;
+
+    const frame = requestAnimationFrame(() => {
+      const scrollport = node.closest('.sheet-content');
+      if (scrollport) scrollport.scrollTop = scrollport.scrollHeight;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [glassStyle]);
 
   useEffect(() => {
     if (!open || messageCount === 0) return;
@@ -103,8 +95,8 @@ export function AiraChat({ open, onOpenChange, preview }: {
       log.current?.focus({ preventScroll: true });
       focusLog.current = false;
     }
-    latestMessage.current?.scrollIntoView({ block: 'nearest' });
-  }, [open, messageCount, responding]);
+    if (!glassStyle) latestMessage.current?.scrollIntoView({ block: 'nearest' });
+  }, [open, messageCount, responding, glassStyle]);
 
   useEffect(() => {
     if (!open || pendingReply === null) return;
@@ -154,6 +146,15 @@ export function AiraChat({ open, onOpenChange, preview }: {
       : '我可以帮你查看课表、整理待办，也可以带你去给学员点名。你想先看哪一项？');
   }
 
+  function sendPrompt(prompt: string) {
+    focusLog.current = true;
+    submitMessage(prompt);
+  }
+
+  function refreshPrompts() {
+    setPromptGroup(current => (current + 1) % promptGroups.length);
+  }
+
   function rateReply(index: number, rating: ReplyRating) {
     const reply = messages[index];
     if (reply?.role !== 'assistant') return;
@@ -172,7 +173,8 @@ export function AiraChat({ open, onOpenChange, preview }: {
 
   return <BottomSheet open={open} onOpenChange={next => { if (!next) close(); }}
     onCloseRequest={expanded ? close : undefined}
-    title="AIRA" mode={expanded ? 'editor' : 'selection'} className={expanded ? 'aira-chat aira-chat--expanded' : 'aira-chat'}
+    title="AIRA" mode={expanded ? 'editor' : 'selection'}
+    className={`aira-chat${expanded ? ' aira-chat--expanded' : ''}${glassStyle ? ' aira-chat--glass' : ''}`}
     header={expanded ? <header className="aira-chat-header aira-chat-header--page app-page-top" data-background="transparent" data-preview={preview || undefined}>
       {preview && <AppPreviewStatus />}
       <nav className="app-page-nav" aria-label="AIRA 顶部导航">
@@ -196,7 +198,7 @@ export function AiraChat({ open, onOpenChange, preview }: {
       {voiceMode
         ? <AiraVoiceButton />
         : <Input id={inputId} label="消息" layout="external" multiline hideLabel value={draft} onValueChange={setDraft}
-            placeholder="有什么事问 AIRA 吧" autoComplete="off" enterKeyHint="enter"
+            placeholder={glassStyle ? '发消息或按住说话...' : '有什么事问 AIRA 吧'} autoComplete="off" enterKeyHint="enter"
             onKeyDown={event => {
               if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
                 event.preventDefault();
@@ -213,18 +215,23 @@ export function AiraChat({ open, onOpenChange, preview }: {
         : <Button variant="secondary" shape="round" className="aira-chat-toggle" iconOnly icon={voiceMode ? 'aira-keyboard' : 'aira-chat-mic'}
             aria-label={voiceMode ? '切换到键盘输入' : '切换到按住说话'} onClick={() => setVoiceMode(current => !current)} />}
     </form>}>
-    {messages.length === 0 && <section className="aira-chat-suggestions" aria-labelledby={greetingId}>
+    {glassStyle ? <AiraWelcome
+      prompts={promptGroups[promptGroup]}
+      groupNumber={promptGroup + 1}
+      groupCount={promptGroups.length}
+      useSendIcon
+      disabled={responding}
+      onRefresh={refreshPrompts}
+      onSend={sendPrompt}
+    /> : messages.length === 0 && <section className="aira-chat-suggestions" aria-labelledby={greetingId}>
       <div className="aira-chat-suggestions-heading">
         <h3 id={greetingId}>Hi&nbsp;&nbsp;我是AIRA</h3>
-        <Button variant="text" size="sm" icon="refresh" onClick={() => setPromptGroup(current => (current + 1) % promptGroups.length)}>换一批</Button>
+        <Button variant="text" size="sm" icon="refresh" onClick={refreshPrompts}>换一批</Button>
         <p>今天你想处理什么？告诉 AIRA，让工作变得更轻松。</p>
       </div>
       <ul className="aira-chat-prompts">
         {promptGroups[promptGroup].map(prompt => <li key={prompt}>
-          <Button variant="ghost" onClick={() => {
-            focusLog.current = true;
-            submitMessage(prompt);
-          }}>
+          <Button variant="ghost" onClick={() => sendPrompt(prompt)}>
             <span>{prompt}</span>
           </Button>
         </li>)}
@@ -235,7 +242,7 @@ export function AiraChat({ open, onOpenChange, preview }: {
         {messages.map((message, index) => <li key={index}
           className={`aira-chat-message aira-chat-message--${message.role}`}
           aria-label={message.role === 'assistant' ? 'AIRA 回复' : '我的消息'}
-          ref={!responding && index === messageCount - 1 ? latestMessage : undefined}>
+          ref={!responding && index === messageCount - 1 ? attachLatestMessage : undefined}>
           <p className="aira-chat-bubble">{message.text}</p>
           {message.role === 'assistant' && <div className="aira-chat-message-meta">
             <time dateTime={message.time.toISOString()}>{replyTimeFormat.format(message.time)}</time>
@@ -251,7 +258,7 @@ export function AiraChat({ open, onOpenChange, preview }: {
               aria-label="踩" aria-pressed={message.rating === 'dislike'} onClick={() => rateReply(index, 'dislike')} />
           </div>}
         </li>)}
-        {responding && <li className="aira-chat-message" ref={latestMessage}>
+        {responding && <li className="aira-chat-message" ref={attachLatestMessage}>
           <span className="aira-chat-think" role="status">
             <Icon name="aira-chat-thinking" size="xs" />
             <span className="aira-chat-think-text">正在思考...</span>

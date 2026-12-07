@@ -32,7 +32,7 @@
 
 [data-color-mode="dark"] .sheet.aira-chat {
   --aira-glow-strength: .28;
-  --aira-panel-bg: var(--color-background-neutral-subtlest);
+  --aira-panel-bg: var(--color-fill-neutral-subtle);
 }
 
 html:has(.app-page--preview) .sheet.aira-chat {
@@ -112,7 +112,7 @@ html:has(.app-page--preview) .sheet.aira-chat {
   width: 32px;
   height: 4px;
   border-radius: var(--radius-full);
-  background: var(--color-border-strong);
+  background: var(--color-border-bold);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -181,7 +181,7 @@ html:has(.app-page--preview) .sheet.aira-chat {
 }
 
 .aira-chat-prompts .button:active {
-  background: var(--color-background-neutral-subtle);
+  background: var(--color-fill-neutral);
 }
 
 .aira-chat-prompts .button span {
@@ -236,7 +236,7 @@ html:has(.app-page--preview) .sheet.aira-chat {
   @supports (background-clip: text) {
     .aira-chat-think-text {
       background-image: linear-gradient(110deg,
-        var(--color-text-subtle) 32%, var(--color-text-brand-accessible) 50%, var(--color-text-subtle) 68%);
+        var(--color-text-subtle) 32%, var(--color-text-brand) 50%, var(--color-text-subtle) 68%);
       background-size: 240% 100%;
       background-clip: text;
       color: transparent;
@@ -531,4 +531,73 @@ html:has(.app-page--preview) .sheet.aira-chat {
   0%, 100% { transform: scaleY(.17); }
   33%, 78% { transform: scaleY(var(--wave-peak)); }
   57% { transform: scaleY(.34); }
+}
+
+.sheet.aira-chat.aira-chat--glass {
+  --aira-panel-bg: var(--color-workbench-glass-page);
+  --aira-footer-fade-height: 16px;
+  background-image: none;
+}
+
+.aira-chat--glass .v3-aira-hero {
+  padding-block-start: 12px;
+}
+
+.aira-chat--glass .aira-chat-messages:has(> li) {
+  margin-block-start: 12px;
+}
+
+.aira-chat--glass > .sheet-footer {
+  --footer-padding-inline: 16px;
+  position: relative;
+  padding-block-start: 0;
+  padding-block-end: calc(10px + max(0px, var(--product-bottom-safe-area, env(safe-area-inset-bottom)) - var(--drawer-keyboard-inset, 0px)));
+  background: var(--aira-panel-bg);
+}
+
+.aira-chat--glass > .sheet-footer::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: var(--aira-footer-fade-height);
+  background: linear-gradient(to top, var(--aira-panel-bg), color-mix(in srgb, var(--aira-panel-bg) 70%, transparent) 50%, transparent);
+  pointer-events: none;
+}
+
+.sheet.aira-chat--glass > .sheet-content {
+  padding-block-end: calc(var(--aira-footer-height, 64px) + var(--aira-footer-fade-height));
+  scroll-padding-block-end: calc(var(--aira-footer-height, 64px) + var(--aira-footer-fade-height));
+}
+
+/* Composer actions and the featured prompt share the same accent. */
+.aira-chat--glass .aira-chat-send::before,
+.aira-chat--glass .v3-aira-featured-arrow {
+  width: 40px;
+  height: 40px;
+  background: var(--color-aira-action-accent);
+}
+
+.aira-chat--glass .aira-chat-send:active::before,
+.aira-chat--glass .v3-aira-featured-prompt:active .v3-aira-featured-arrow {
+  background: color-mix(in srgb, var(--color-aira-action-accent) 88%, var(--color-text));
+}
+
+.aira-chat--glass .aira-chat-stop span {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.aira-chat--glass .aira-chat-toggle > svg {
+  width: 22px;
+  height: 22px;
+}
+
+.aira-chat--glass .aira-chat-composer .ssx-input-autosize::after {
+  max-height: clamp(24px, calc(var(--aira-available-height) - 150px), 128px);
+}
+
+.aira-chat--glass .aira-chat-composer .ssx-input-native::placeholder {
+  color: var(--color-text-subtlest);
 }

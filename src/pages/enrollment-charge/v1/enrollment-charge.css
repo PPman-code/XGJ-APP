@@ -1,16 +1,16 @@
 .enrollment-charge .product-scroll { display: flex; flex-direction: column; }
-.product-page.app-page.enrollment-charge { padding-bottom: 0; background: var(--color-background-brand-bold); }
+.product-page.app-page.enrollment-charge { padding-bottom: 0; background: var(--color-fill-brand-bold); }
 .app-page.enrollment-charge > .app-page-top { background: transparent; color: var(--color-text-inverse); }
-.app-page.enrollment-charge > .app-page-top[data-scrolled='true'] { background: color-mix(in srgb, var(--color-background-brand-bold) 94%, transparent); }
+.app-page.enrollment-charge > .app-page-top[data-scrolled='true'] { background: color-mix(in srgb, var(--color-fill-brand-bold) 94%, transparent); }
 .app-page.enrollment-charge > .app-page-top .preview-system-status img { filter: invert(1); }
 .app-page.enrollment-charge > .app-page-top .app-page-icon-button { --app-nav-icon-background: transparent; }
 .app-page.enrollment-charge .quick-charge-panel {
   padding-bottom: calc(14px + var(--product-bottom-safe-area, env(safe-area-inset-bottom)));
 }
-.enrollment-charge-tabs { position: sticky; top: 0; z-index: var(--z-index-sticky); flex: none; background: var(--color-background-surface); border-bottom: 1px solid var(--color-border-lighter); }
-.quick-charge-panel { flex: 1; padding: 10px 12px 14px; background: var(--color-background-brand-bold); }
+.enrollment-charge-tabs { position: sticky; top: 0; z-index: var(--z-index-sticky); flex: none; background: var(--color-background-surface); border-bottom: 1px solid var(--color-border-subtle); }
+.quick-charge-panel { flex: 1; padding: 10px 12px 14px; background: var(--color-fill-brand-bold); }
 .quick-charge-card { overflow: hidden; border-radius: 14px; background: var(--color-background-surface); color: var(--color-text); }
-.quick-charge-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; height: 56px; padding-inline: 20px; border-bottom: 1px solid var(--color-border-lighter); }
+.quick-charge-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; height: 56px; padding-inline: 20px; border-bottom: 1px solid var(--color-border-subtle); }
 .quick-charge-header .quick-charge-campus-trigger { min-width: 0; min-height: 44px; justify-content: flex-start; gap: 4px; padding-inline: 0 8px; color: var(--color-text); font-size: 16px; font-weight: 600; }
 .quick-charge-campus-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quick-charge-campus-trigger svg { flex: none; color: var(--color-icon-subtle); }
@@ -22,7 +22,7 @@
 .quick-charge-body p { color: var(--color-text-subtlest); }
 .quick-charge-poster-note { color: var(--color-text-subtle); }
 .quick-charge-code { margin: 0; max-width: 100%; }
-.quick-charge-code img { display: block; max-width: 100%; height: auto; border: 1px solid var(--color-border-lighter); border-radius: 14px; }
+.quick-charge-code img { display: block; max-width: 100%; height: auto; border: 1px solid var(--color-border-subtle); border-radius: 14px; }
 .quick-charge-amount-actions { display: flex; gap: var(--space-4); }
 .quick-charge-amount-input.ssx-input--external .ssx-input-body {
   height: 72px;
@@ -33,7 +33,7 @@
   background: transparent;
 }
 .quick-charge-amount-input.ssx-input--external .ssx-input-body:focus-within {
-  border-bottom-color: var(--color-border-focused);
+  border-bottom-color: var(--color-border-brand-bold);
 }
 .quick-charge-amount-input .ssx-input-prefix {
   color: var(--color-text);

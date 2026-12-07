@@ -1,9 +1,9 @@
-.my-content { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 16px; min-height: 100%; overflow: hidden; background: linear-gradient(177.189deg, var(--color-my-hero-start) 1.419%, var(--color-my-hero-end) 16.742%, var(--color-my-hero-clear) 26.689%); }
+.my-content { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 16px; min-height: 100%; overflow: hidden; background: linear-gradient(177.189deg, var(--color-my-hero-start) 1.419%, var(--color-my-hero-end) 16.742%, var(--color-my-hero-end) 26.689%); }
 .my-decoration { position: absolute; top: 0; pointer-events: none; }
 .my-decoration-left { left: 0; }
 .my-decoration-right { right: 0; }
 .my-profile { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px; background: transparent; border: 0; color: var(--color-text-inverse); text-align: left; }
-.my-avatar { flex-shrink: 0; border-radius: 50%; object-fit: cover; object-position: bottom; }
+.my-avatar { flex-shrink: 0; border-radius: 6px; object-fit: cover; object-position: bottom; }
 .my-identity { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 2px; }
 .my-name { max-width: 100%; overflow-wrap: anywhere; font-size: var(--typography-font-size-title); font-weight: var(--typography-font-weight-medium); line-height: var(--typography-line-height-body); }
 .my-role { border-radius: 999px; padding: 0 10px; background: color-mix(in srgb, var(--color-text-inverse) 20%, transparent); font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-body); }

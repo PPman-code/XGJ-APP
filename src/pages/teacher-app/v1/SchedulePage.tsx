@@ -4,7 +4,6 @@ import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Cell, CellGroup } from '../../../components/ui/Cell';
 import { Icon } from '../../../components/ui/Icon';
-import { ListEnd } from '../../../components/ui/ListEnd';
 import { PopoverMenu } from '../../../components/ui/PopoverMenu';
 import { AppSearch } from './AppSearch';
 import { SheetActions, SheetChoiceGroup, SheetSelectionList } from '../../../components/ui/SheetContent';
@@ -147,12 +146,6 @@ const studentSamplePool = ['陈小宇', '周子涵', '林可', '刘悦', '陈嘉
 
 function makeStudents(count: number, offset: number) {
   return Array.from({ length: count }, (_, idx) => studentSamplePool[(idx + offset) % studentSamplePool.length]);
-}
-
-function formatAssistants(list: readonly string[], maxShow = 2) {
-  if (list.length === 0) return '-';
-  if (list.length <= maxShow) return list.join('、');
-  return `${list.slice(0, maxShow).join('、')} 等${list.length}人`;
 }
 
 const sampleCourses: readonly ScheduleCourse[] = [
@@ -361,10 +354,12 @@ function WeekPickerSheet({
 
 export function SchedulePage({
   preview,
+  backLabel = '返回首页',
   onBack,
   onOpenAira,
 }: {
   preview?: boolean;
+  backLabel?: string;
   onBack: () => void;
   onOpenAira: () => void;
 }) {
@@ -514,6 +509,10 @@ export function SchedulePage({
     }
     return filteredCourses.filter(c => c.date >= mondayIso && c.date <= sundayIso).length;
   }, [filteredCourses, viewMode, selectedDate, mondayIso, sundayIso]);
+
+  function showQuickScheduleFeedback() {
+    showToast({ message: '快速排课暂未接入' });
+  }
 
   const dayCourses = useMemo(
     () => filteredCourses.filter(c => c.date === selectedDate).sort((a, b) => a.start.localeCompare(b.start)),
@@ -817,9 +816,9 @@ export function SchedulePage({
       title={selectedScopeLabel}
       preview={preview}
       backIcon="left"
-      backLabel="返回首页"
+      backLabel={backLabel}
       onBack={onBack}
-      className="schedule-page"
+      className="schedule-page schedule-page--calendar"
       scrollKey="schedule"
       navTitle={
         <>
@@ -844,7 +843,7 @@ export function SchedulePage({
             type="button"
             className="app-page-icon-button"
             aria-label="快速排课"
-            onClick={() => showToast({ message: '快速排课暂未接入' })}
+            onClick={showQuickScheduleFeedback}
           >
             <Icon name="plus-circle" />
           </button>
@@ -1125,18 +1124,13 @@ export function SchedulePage({
       {viewMode === 'month' ? (
         <section className="schedule-day-section" aria-label="当天课程安排">
           <header className="schedule-day-head">
-            <h2>{formatSelectedDateLabel(selectedDate)}</h2>
-            <div className="schedule-day-head-actions">
-              <span>共 {dayCourses.length} 次课</span>
-              <button
-                type="button"
-                className="schedule-day-add-btn"
-                aria-label="添加排课"
-                onClick={() => showToast({ message: '快速排课暂未接入' })}
-              >
-                <Icon name="plus-circle" size="base" />
-              </button>
-            </div>
+            <h2>
+              {formatSelectedDateLabel(selectedDate).replace('/', '-')}
+              <span>（共{dayCourses.length}次课）</span>
+            </h2>
+            <button type="button" className="schedule-day-add-btn" aria-label="添加排课" onClick={showQuickScheduleFeedback}>
+              <Icon name="plus" size="base" />
+            </button>
           </header>
 
           {dayCourses.length === 0 ? (
@@ -1156,107 +1150,43 @@ export function SchedulePage({
               )}
             </div>
           ) : (
-            <>
-              <ul className="schedule-list">
-                {dayCourses.map(course => {
-                  const courseStudents = getCourseStudents(course);
-                  return (
+            <ul className="schedule-list">
+              {dayCourses.map(course => {
+                const courseStudents = getCourseStudents(course);
+                const duration = courseDurationMinutes(course.start, course.end);
+                return (
                   <li key={course.id} className="schedule-card" data-phase={course.phase}>
-                    <div className="schedule-course-meta">
-                      <span className="app-course-dot" aria-hidden="true" />
-                      <div className="schedule-course-time">
-                        <strong>
-                          {course.start}–{course.end}
-                        </strong>
-                        <Tag size="sm" tone="neutral">
-                          {courseDurationMinutes(course.start, course.end)}分钟
-                        </Tag>
-                      </div>
-                    </div>
-                    <div className="schedule-course-body">
-                      <span className="schedule-course-connector" aria-hidden="true" />
-                      <div
-                        className="schedule-course-detail"
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setDetailCourse(course)}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setDetailCourse(course);
-                          }
-                        }}
-                      >
-                        <div className="schedule-course-info">
-                          <div className="schedule-course-title-row">
-                            <p className="schedule-course-name">{course.title}</p>
-                            <Tag
-                              size="sm"
-                              className="schedule-status-tag"
-                              tone={
-                                course.phase === 'finished'
-                                  ? 'success'
-                                  : course.phase === 'canceled'
-                                    ? 'neutral'
-                                    : 'warning'
-                              }
-                            >
-                              {phaseLabel[course.phase]}
-                            </Tag>
-                          </div>
-                          {scope === 'all' ? (
-                            <>
-                              <p className="schedule-course-desc">
-                                {course.campus} · {course.room} · {course.instructor}
-                              </p>
-                              <p className="schedule-course-desc">
-                                班主任：{course.head || '-'} · 助教：{formatAssistants(course.assistants)}
-                              </p>
-                            </>
-                          ) : (
-                            <p className="schedule-course-desc">
-                              {course.campus} · {course.room} · {course.instructor}
-                            </p>
-                          )}
-                        </div>
-                        <div className="schedule-card-footer">
-                          <div className="schedule-card-attendance">
-                            <button
-                              type="button"
-                              className="schedule-students-trigger touch-target"
-                              onClick={e => {
-                                e.stopPropagation();
-
-                                setRosterDraft(courseStudents);
-                                setRosterCourseId(course.id);
-                              }}
-                            >
-                              上课学员：<strong>{courseStudents.length}</strong> 人
-                              <Icon name="right" size="xs" />
-                            </button>
-                          </div>
-                          <Button
-                            variant="text"
-                            size="sm"
-                            className="schedule-action-btn touch-target"
-                            onClick={e => {
-                              e.stopPropagation();
-                              setRollCallOpen(true);
-                            }}
-                          >
-                            去点名
-                            <Icon name="right" size="xs" />
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
+                    <button type="button" className="schedule-course-detail" onClick={() => setDetailCourse(course)}>
+                      <span className="schedule-course-timing">
+                        <time className="schedule-course-time" dateTime={course.start}>{course.start}</time>
+                        <time hidden className="schedule-course-duration" dateTime={`PT${duration}M`}>{duration}分钟</time>
+                      </span>
+                      <span className="schedule-course-info">
+                        <strong className="schedule-course-name">{course.title}</strong>
+                        <span className="schedule-course-desc">
+                          {scope === 'mine' ? course.room : scope === 'all' ? `${course.instructor} · ${course.room}` : course.instructor}
+                        </span>
+                      </span>
+                      <Tag size="sm" className="schedule-status-tag"
+                        tone={course.phase === 'upcoming' ? 'warning' : 'neutral'}>
+                        {phaseLabel[course.phase]}
+                      </Tag>
+                    </button>
+                    <button type="button" className="schedule-students-trigger"
+                      aria-label={`${course.title}，出勤 ${course.attended}/${courseStudents.length} 人，查看上课学员`}
+                      onClick={() => {
+                        setRosterDraft(courseStudents);
+                        setRosterCourseId(course.id);
+                      }}
+                    >
+                      {course.attended}/{courseStudents.length}
+                    </button>
                   </li>
-                  );
-                })}
-              </ul>
-              <ListEnd />
-            </>
+                );
+              })}
+            </ul>
           )}
+          <button type="button" className="schedule-day-add-row" onClick={showQuickScheduleFeedback}>新增排课…</button>
         </section>
       ) : (
         <div className="schedule-week-wrap">
@@ -1391,6 +1321,7 @@ export function SchedulePage({
                                 {course.start}–{course.end}
                               </b>
                               <strong>{course.title}</strong>
+                              {scope === 'all' && <span>{course.instructor}</span>}
                               <span>{isResourceScope && scope === 'room' ? course.instructor : course.room}</span>
                               <span className="schedule-week-status" data-phase={course.phase}>
                                 {phaseLabel[course.phase]}
@@ -1682,13 +1613,7 @@ export function SchedulePage({
               <h3>{detailCourse.title}</h3>
               <Tag
                 size="sm"
-                tone={
-                  detailCourse.phase === 'finished'
-                    ? 'success'
-                    : detailCourse.phase === 'canceled'
-                      ? 'neutral'
-                      : 'warning'
-                }
+                tone={detailCourse.phase === 'upcoming' ? 'warning' : 'neutral'}
               >
                 {phaseLabel[detailCourse.phase]}
               </Tag>

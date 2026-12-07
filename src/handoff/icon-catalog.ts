@@ -10,7 +10,6 @@ for (const name of Object.keys(localGlyphs) as (keyof typeof localGlyphs)[]) {
 const localImageIcons = [
   'brand/wone-logo.png',
   'pages/enrollment-charge/v1/wechat-pay-lockup.png',
-  'pages/home/v1/attendance.png',
 ];
 
 // These originals remain available to their existing callers and in the source archive.
@@ -18,7 +17,6 @@ const archivedSvgPaths = new Set([
   'icons/loading/loading-blue.svg',
   'icons/loading/loading-white.svg',
   'icons/teacher-app/tab-aira.svg',
-  'pages/attendance/v1/report-decoration.svg',
   'pages/teacher-app/v1/home/course-finished.svg',
   'pages/teacher-app/v1/home/course-ongoing.svg',
   'pages/teacher-app/v1/home/course-upcoming.svg',
@@ -28,7 +26,6 @@ const archivedSvgPaths = new Set([
 const listFilterPath = 'icons/selection/filter.svg';
 const listFilterCopies = new Set([
   'pages/prospective-students/v1/filter.svg',
-  'pages/students/v1/filter.svg',
 ]);
 
 function fileName(path: string) {

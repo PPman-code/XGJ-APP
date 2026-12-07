@@ -218,7 +218,7 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
         </div>
         {bindingConflict && <p className="teacher-login-error" role="alert">{error.message}</p>}
         {bindingConflict && <Button variant="ghost" block onClick={() => changeStep('phone')}>返回手机号登录</Button>}
-        <Button className="teacher-login-school-help" variant="ghost" block onClick={() => changeStep('bind-account')}>没找到我的校区</Button>
+        <Button className="teacher-login-school-help" variant="ghost" block onClick={() => changeStep('bind-account')}>绑定新校区</Button>
       </> : <>
         {(step === 'bind-phone' || step === 'unbind-phone' || (step === 'verify-phone' && sms?.origin !== 'phone')) && currentSchool &&
           <p className="teacher-login-context">当前学校 <strong>{currentSchool.name}</strong></p>}

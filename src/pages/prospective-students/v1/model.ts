@@ -1,3 +1,4 @@
+import { MOCK_CAMPUSES } from '../../../mocks/campuses';
 import { mockStudentPortraits } from '../../../mocks/student-avatars';
 
 export type Customer = {
@@ -8,7 +9,7 @@ export type Customer = {
 };
 export const statuses = ['跟进中', '待邀约', '转化成功', '体验课报名', '已流失'];
 export const editableStatuses = ['跟进中', '待邀约', '已流失'];
-export const campuses = ['北京乐博', '上海乐博'];
+export const campuses = MOCK_CAMPUSES.map((c) => c.label);
 export const owners = ['刘亦菲', '王老师'];
 export function localDay(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;

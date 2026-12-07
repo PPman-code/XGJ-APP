@@ -1,10 +1,31 @@
 import { test, expect } from '@playwright/test';
 
+test('avatar preview uses stable palette slots and falls back when a photo fails', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const theme of ['light', 'dark']) {
+    await page.goto(`/#/mobile?component=avatar&theme=${theme}`);
+    const palette = page.getByRole('group', { name: '无照片' });
+    const slots = palette.locator('[data-avatar-color]');
+    await expect(slots).toHaveCount(9);
+    expect(await slots.evaluateAll(items => items.map(item => item.getAttribute('data-avatar-color')))).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8']);
+    await expect(slots.first()).toHaveCSS('background-color', theme === 'light' ? 'rgb(221, 190, 246)' : 'rgb(62, 19, 143)');
+    const photo = page.getByRole('group', { name: '有照片' }).locator('img');
+    await expect.poll(() => photo.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  }
+  await page.route('**/avatar-01.png', route => route.abort());
+  await page.reload();
+  await expect(page.getByRole('group', { name: '有照片' }).locator('[data-avatar-color]')).toHaveText('陈');
+});
+
 for (const theme of ['light', 'dark']) {
-  test(`mobile buttons use theme blue and status text meets contrast in ${theme}`, async ({ page }) => {
-    await page.goto(`/#/mobile?theme=${theme}`);
+  test(`mobile buttons use theme blue in ${theme}`, async ({ page }) => {
+    await page.goto(`/#/mobile?component=button&theme=${theme}`);
     await expect(page.locator('html')).toHaveAttribute('data-color-mode', theme);
-    await expect(page.getByRole('button', { name: '主要操作', exact: true })).toHaveCSS('background-color', theme === 'light' ? 'rgb(40, 120, 232)' : 'rgb(64, 158, 255)');
+    await expect(page.getByRole('button', { name: '主要操作', exact: true })).toHaveCSS('background-color', theme === 'light' ? 'rgb(22, 93, 255)' : 'rgb(60, 126, 255)');
+  });
+
+  test(`status text meets contrast in ${theme}`, async ({ page }) => {
+    await page.goto(`/#/mobile?component=tag&theme=${theme}`);
     const ratios = await page.locator('.state-pill').evaluateAll((elements) => {
       function luminance(value: string) {
         const channels = value.match(/[\d.]+/g)!.slice(0, 3).map(Number).map((v) => v / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -21,6 +42,16 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
+test('component browser groups by category and navigates to a single component', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/#/?theme=light');
+  await expect(page.locator('.component-browser-category')).toHaveText(['基础', '导航', '输入', '数据展示', '反馈']);
+  await expect(page.locator('.component-browser-item.is-pending')).not.toHaveCount(0);
+  await page.locator('.component-browser-item', { hasText: 'Tag 标签' }).click();
+  await expect(page.frameLocator('iframe').getByRole('heading', { name: 'Tag 标签', exact: true })).toBeVisible();
+  await expect(page.locator('.component-browser-item.active')).toContainText('Tag 标签');
+});
+
 test('desktop workspace switches real iframe width and synchronizes theme', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
@@ -34,20 +65,19 @@ test('desktop workspace switches real iframe width and synchronizes theme', asyn
   await page.screenshot({ path: 'test-results/workspace-dark.png', fullPage: true });
   await page.getByRole('button', { name: '切换到浅色' }).click();
   await expect(page.frameLocator('iframe').locator('html')).toHaveAttribute('data-color-mode', 'light');
-  await expect(page.frameLocator('iframe').getByRole('button', { name: '次要操作' })).toHaveCSS('background-color', 'rgb(236, 245, 255)');
   await page.screenshot({ path: 'test-results/workspace-light.png', fullPage: true });
 });
 
 test('preview return link navigates top level without nesting the workspace', async ({ page }) => {
   await page.goto('/');
   await page.frameLocator('iframe').getByRole('link', { name: '返回工作区' }).click();
-  await expect(page.frameLocator('iframe').getByRole('heading', { name: '组件预览', exact: true })).toBeVisible();
+  await expect(page.frameLocator('iframe').getByRole('heading', { name: 'Button 按钮', exact: true })).toBeVisible();
   await expect(page.frameLocator('iframe').locator('iframe')).toHaveCount(0);
 });
 
 test('mobile selector cancels drafts, commits selection and restores focus', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/#/mobile');
+  await page.goto('/#/mobile?component=input');
   const trigger = page.getByRole('button', { name: /选择示例.*默认/ });
   await trigger.click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -71,10 +101,10 @@ test('mobile selector cancels drafts, commits selection and restores focus', asy
 for (const width of [360, 375, 390, 430]) {
   test(`mobile layout fits ${width}px and handles long input`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto('/#/mobile');
+    await page.goto('/#/mobile?component=input');
     await page.getByLabel('名称').fill('这是用于检查长文本的移动端组件预览 ABCDEFGHIJKLMNOPQRSTUVWXYZ');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await expect(page.getByRole('heading', { name: '组件预览', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Input 输入框', exact: true })).toBeVisible();
     await page.screenshot({ path: `test-results/mobile-${width}.png`, fullPage: true });
   });
 }
@@ -83,23 +113,22 @@ test('handoff direct URL survives reload; unknown routes offer recovery', async 
   await page.goto('/#/handoff');
   await page.reload();
   await expect(page.getByRole('heading', { name: '设计规范与交付' })).toBeVisible();
-  await expect(page.getByText('--color-background-brand-bold', { exact: true })).toBeVisible();
+  await expect(page.getByText('--color-background-page', { exact: true }).first()).toBeVisible();
   await page.goto('/#/missing');
   await expect(page.getByRole('link', { name: '返回工作区' })).toBeVisible();
 });
 
-test('handoff switches within the workspace shell and preserves preview settings', async ({ page }) => {
+test('token layer switches within the workspace shell and preserves preview settings', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto('/#/?theme=dark');
   await page.getByRole('button', { name: '430', exact: true }).click();
-  const nav = page.getByRole('navigation', { name: '工作区导航' });
-  await nav.getByRole('link', { name: '设计规范与交付', exact: true }).click();
-  await expect(nav).toBeVisible();
-  await expect(nav.getByRole('link', { name: '设计规范与交付', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('heading', { name: '设计规范与交付', exact: true })).toBeVisible();
+  const nav = page.getByRole('navigation', { name: '组件与规范导航' });
+  const tokenNav = page.getByRole('navigation', { name: 'Design Token 分层导航' });
+  await tokenNav.getByRole('link', { name: /色板/ }).click();
+  await expect(tokenNav).toBeVisible();
+  await expect(tokenNav.getByRole('link', { name: /色板/ })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('region', { name: '页面预览' })).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'dark');
-  await page.screenshot({ path: 'test-results/workspace-handoff.png', fullPage: true });
   await nav.getByRole('link', { name: /组件预览/ }).click();
   await expect(page.getByRole('region', { name: '页面预览' })).toBeVisible();
   await expect(page.getByRole('button', { name: '430', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -128,46 +157,25 @@ test('unavailable LAN address explains how to proceed without localhost QR', asy
   await expect(page.getByRole('img', { name: '手机预览二维码' })).toHaveCount(0);
 });
 
-test('sidebar exposes teacher H5, teacher App and parent projects without a business page list', async ({ page }) => {
+test('sidebar exposes the teacher App project and the palette while hiding samples and handoff', async ({ page }) => {
   await page.setViewportSize({ width: 1300, height: 1051 });
   await page.goto('/#/?theme=light');
   const nav = page.getByRole('navigation', { name: '工作区导航' });
-  await expect(nav.getByRole('link')).toHaveCount(5);
+  await expect(nav.getByRole('link')).toHaveCount(1);
   await expect(nav.getByRole('link', { name: '教师端-app', exact: true })).toBeVisible();
+  const componentNav = page.getByRole('navigation', { name: '组件与规范导航' });
+  await expect(componentNav.getByRole('link')).toHaveCount(1);
+  await expect(componentNav.getByRole('link', { name: '交互示例', exact: true })).toHaveCount(0);
+  await expect(componentNav.getByRole('link', { name: '设计规范与交付', exact: true })).toHaveCount(0);
+  const tokenNav = page.getByRole('navigation', { name: 'Design Token 分层导航' });
+  await expect(tokenNav.getByRole('link')).toHaveCount(3);
+  await expect(page.getByRole('navigation', { name: '模块配色' }).getByRole('link', { name: '模块专属色' })).toBeVisible();
+  await expect(tokenNav.getByRole('link', { name: /色板/ })).toBeVisible();
   await expect(page.getByRole('navigation', { name: '业务页面' })).toHaveCount(0);
   await expect(page.locator('.pages-label')).toHaveCount(0);
-  const project = nav.getByRole('link', { name: '老师端-h5', exact: true });
+  const project = nav.getByRole('link', { name: '教师端-app', exact: true });
   await project.click();
   await expect(project).toHaveAttribute('aria-current', 'page');
-  await expect(page.frameLocator('iframe').getByRole('region', { name: '报表中心', exact: true })).toBeVisible();
+  await expect(page.frameLocator('iframe').getByRole('button', { name: '账号登录', exact: true })).toBeVisible();
   await page.screenshot({ path: 'test-results/workspace-project-tab.png' });
-  await page.goto('/#/?page=attendance&theme=light');
-  await expect(project).toHaveAttribute('aria-current', 'page');
-  await expect(page.frameLocator('iframe').locator('.att-v2-overview')).toBeVisible();
-});
-
-
-test('parent project opens course detail and stays isolated from teacher navigation', async ({ page }) => {
-  await page.setViewportSize({ width: 1300, height: 1051 });
-  await page.goto('/#/?page=home&theme=light');
-  const nav = page.getByRole('navigation', { name: '工作区导航', exact: true });
-  await expect(page.frameLocator('iframe').getByRole('region', { name: '报表中心', exact: true })).toBeVisible();
-  const parent = nav.getByRole('link', { name: '家长端-h5', exact: true });
-  await parent.click();
-  await expect(parent).toHaveAttribute('aria-current', 'page');
-  const frame = page.frameLocator('iframe');
-  await expect(frame.getByRole('heading', { name: '2026秋季·少儿艺术成长套餐', exact: true })).toHaveCount(1);
-  await expect(frame.locator('.parent-bundle-row')).toHaveCount(5);
-  await expect(page.getByRole('link', { name: '独立打开', exact: true })).toHaveAttribute('href', /parent-course-detail/);
-  await expect(page.getByRole('complementary', { name: '当前页面配置', exact: true })).toContainText('课程详情');
-  await page.screenshot({ path: 'outputs/parent-project-placeholder.png' });
-  await page.reload();
-  await expect(parent).toHaveAttribute('aria-current', 'page');
-  await expect(frame.locator('.parent-course-page')).toBeVisible();
-  await nav.getByRole('link', { name: '老师端-h5', exact: true }).click();
-  await expect(frame.getByRole('region', { name: '报表中心', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: '独立打开', exact: true })).toHaveAttribute('href', /pages\/home/);
-  await page.goto('/#/pages/parent-course-detail/v1?theme=light');
-  await expect(page).toHaveTitle('课程详情');
-  await expect(page.locator('.preview-chrome')).toHaveCount(0);
 });

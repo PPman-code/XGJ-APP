@@ -1,0 +1,450 @@
+{
+  "$schema": "wone.tokens.v1",
+  "$description": "组件、模块与共享组件效果的专属语义色。",
+  "color": {
+    "button": {
+      "brand": {
+        "fill": {
+          "$type": "color",
+          "$description": "按钮品牌实色填充",
+          "$light": "{color.fill.brand.bold}",
+          "$dark": "{color.fill.brand.bold}"
+        },
+        "subtleFill": {
+          "$type": "color",
+          "$description": "按钮品牌浅底填充",
+          "$light": "{color.fill.brand.subtle}",
+          "$dark": "{color.fill.brand.subtle}"
+        },
+        "text": {
+          "$type": "color",
+          "$description": "按钮品牌强调文字",
+          "$light": "{color.text.brand}",
+          "$dark": "{color.text.brand}"
+        },
+        "onFill": {
+          "$type": "color",
+          "$description": "品牌实底按钮文字与随文图标",
+          "$light": "{color.text.onSolid}",
+          "$dark": "{color.text.onSolid}"
+        }
+      }
+    },
+    "avatar": {
+      "0": {
+        "$type": "color",
+        "$description": "无照片头像底色（紫）",
+        "$light": "{palette.purple.200}",
+        "$dark": "{palette.darkPurple.800}"
+      },
+      "1": {
+        "$type": "color",
+        "$description": "无照片头像底色（杏橙）",
+        "$light": "{palette.orange.200}",
+        "$dark": "{palette.darkOrange.900}"
+      },
+      "2": {
+        "$type": "color",
+        "$description": "无照片头像底色（天蓝）",
+        "$light": "{palette.blue.300}",
+        "$dark": "{palette.darkBlue.800}"
+      },
+      "3": {
+        "$type": "color",
+        "$description": "无照片头像底色（浅绿）",
+        "$light": "{palette.green.200}",
+        "$dark": "{palette.darkGreen.900}"
+      },
+      "4": {
+        "$type": "color",
+        "$description": "无照片头像底色（粉）",
+        "$light": "{palette.magenta.200}",
+        "$dark": "{palette.darkMagenta.900}"
+      },
+      "5": {
+        "$type": "color",
+        "$description": "无照片头像底色（钢蓝）",
+        "$light": "{palette.arcoblue.400}",
+        "$dark": "{palette.darkArcoblue.700}"
+      },
+      "6": {
+        "$type": "color",
+        "$description": "无照片头像底色（紫罗兰）",
+        "$light": "{palette.purple.400}",
+        "$dark": "{palette.darkPurple.700}"
+      },
+      "7": {
+        "$type": "color",
+        "$description": "无照片头像底色（蓝灰）",
+        "$light": "{palette.gray.500}",
+        "$dark": "{palette.darkGray.700}"
+      },
+      "8": {
+        "$type": "color",
+        "$description": "无照片头像底色（海绿）",
+        "$light": "{palette.cyan.300}",
+        "$dark": "{palette.darkCyan.900}"
+      },
+      "foreground": {
+        "$type": "color",
+        "$description": "无照片头像的白色首字文字",
+        "$light": "{role.whiteAlpha.100}",
+        "$dark": "{role.whiteAlpha.100}"
+      }
+    },
+    "tag": {
+      "category": {
+        "red": {
+          "text": {
+            "$type": "color",
+            "$description": "浪漫红色板标签文字",
+            "$light": "{palette.red.800}",
+            "$dark": "{palette.darkRed.300}"
+          },
+          "background": {
+            "$type": "color",
+            "$description": "浪漫红色板标签底色",
+            "$light": "{palette.red.100}",
+            "$dark": "{palette.darkRed.1000}"
+          }
+        },
+        "orangered": {
+          "text": {
+            "$type": "color",
+            "$description": "晚秋红色板标签文字",
+            "$light": "{palette.orangered.800}",
+            "$dark": "{palette.darkOrangered.300}"
+          },
+          "background": {
+            "$type": "color",
+            "$description": "晚秋红色板标签底色",
+            "$light": "{palette.orangered.100}",
+            "$dark": "{palette.darkOrangered.1000}"
+          }
+        },
+        "orange": {
+          "text": {
+            "$type": "color",
+            "$description": "活力橙色板标签文字",
+            "$light": "{palette.orange.800}",
+            "$dark": "{palette.darkOrange.300}"
+          },
+          "background": {
+            "$type": "color",
+            "$description": "活力橙色板标签底色",
+            "$light": "{palette.orange.100}",
+            "$dark": "{palette.darkOrange.1000}"
+          }
+        },
+        "gold": {
+          "text": {
+            "$type": "color",
+            "$description": "黄昏金色板标签文字",
+            "$light": "{palette.gold.900}",
+            "$dark": "{palette.darkGold.300}"
+          },
+          "background": {
+            "$type": "color",
+            "$description": "黄昏金色板标签底色",
+            "$light": "{palette.gold.100}",
+            "$dark": "{palette.darkGold.1000}"
+          }
+        },
+        "yellow": {
+          "text": {
+            "$type": "color",
+            "$description": "柠檬黄色板标签文字",
+            "$light": "{palette.yellow.900}",
+            "$dark": "{palette.darkYellow.300}"
+          },
+          "background": {
+            "$type": "color",
+            "$description": "柠檬黄色板标签底色",
+            "$light": "{palette.yellow.100}",
+            "$dark": "{palette.darkYellow.1000}"
+          }
+        },
+        "lime": {
+          "text": {
+            "$type": "color",
+            "$description": "新生绿色板标签文字",
+            "$light": "{palette.lime.900}",
+            "$dark": "{palette.darkLime.300}"
+          },
+          "background": {
+            "$type": "color",
+            "$description": "新生绿色板标签底色",
+            "$light": "{palette.lime.100}",
+            "$dark": "{palette.darkLime.1000}"
+          }
+        },
+        "green": {
+          "text": {
+            "$type": "color",
+            "$description": "仙野绿色板标签文字",
+            "$light": "{palette.green.800}",
+            "$dark": "{palette.darkGreen.300}"
+          },
+          "background": {
+            "$type": "color",
+            "$description": "仙野绿色板标签底色",
+            "$light": "{palette.green.100}",
+            "$dark": "{palette.darkGreen.1000}"
+          }
+        },
+        "cyan": {
+          "text": {
+            "$type": "color",
+            "$description": "分类青标签文字",
+            "$light": "{palette.cyan.900}",
+            "$dark": "{palette.darkCyan.300}"
+          },
+          "background": {
+            "$type": "color",
+            "$description": "分类青标签背景",
+            "$light": "{palette.cyan.100}",
+            "$dark": "{palette.darkCyan.1000}"
+          },
+          "border": {
+            "$type": "color",
+            "$description": "分类青标签边框",
+            "$light": "{palette.cyan.300}",
+            "$dark": "{palette.darkCyan.900}"
+          }
+        },
+        "blue": {
+          "text": {
+            "$type": "color",
+            "$description": "分类蓝标签文字",
+            "$light": "{palette.blue.700}",
+            "$dark": "{palette.darkBlue.500}"
+          },
+          "background": {
+            "$type": "color",
+            "$description": "分类蓝标签背景",
+            "$light": "{palette.blue.100}",
+            "$dark": "{palette.darkBlue.1000}"
+          }
+        },
+        "arcoblue": {
+          "text": {
+            "$type": "color",
+            "$description": "极致蓝色板标签文字",
+            "$light": "{palette.arcoblue.800}",
+            "$dark": "{palette.darkArcoblue.300}"
+          },
+          "background": {
+            "$type": "color",
+            "$description": "极致蓝色板标签底色",
+            "$light": "{palette.arcoblue.100}",
+            "$dark": "{palette.darkArcoblue.1000}"
+          }
+        },
+        "violet": {
+          "text": {
+            "$type": "color",
+            "$description": "分类紫罗兰标签文字",
+            "$light": "{palette.purple.600}",
+            "$dark": "{palette.darkPurple.200}"
+          },
+          "background": {
+            "$type": "color",
+            "$description": "分类紫罗兰标签背景",
+            "$light": "{palette.purple.100}",
+            "$dark": "{palette.darkPurple.1000}"
+          }
+        },
+        "pinkpurple": {
+          "text": {
+            "$type": "color",
+            "$description": "青春紫色板标签文字",
+            "$light": "{palette.pinkpurple.800}",
+            "$dark": "{palette.darkPinkpurple.300}"
+          },
+          "background": {
+            "$type": "color",
+            "$description": "青春紫色板标签底色",
+            "$light": "{palette.pinkpurple.100}",
+            "$dark": "{palette.darkPinkpurple.1000}"
+          }
+        },
+        "magenta": {
+          "text": {
+            "$type": "color",
+            "$description": "品红色板标签文字",
+            "$light": "{palette.magenta.800}",
+            "$dark": "{palette.darkMagenta.300}"
+          },
+          "background": {
+            "$type": "color",
+            "$description": "品红色板标签底色",
+            "$light": "{palette.magenta.100}",
+            "$dark": "{palette.darkMagenta.1000}"
+          }
+        },
+        "gray": {
+          "text": {
+            "$type": "color",
+            "$description": "中性灰色板标签文字",
+            "$light": "{palette.gray.800}",
+            "$dark": "{palette.darkGray.300}"
+          },
+          "background": {
+            "$type": "color",
+            "$description": "中性灰色板标签底色",
+            "$light": "{palette.gray.100}",
+            "$dark": "{palette.darkGray.1000}"
+          }
+        }
+      }
+    },
+    "overlay": {
+      "emphasis": {
+        "$type": "color",
+        "$description": "新手引导遮罩等强强调覆盖层",
+        "$light": "{role.blackAlpha.45}",
+        "$dark": "{role.blackAlpha.45}"
+      },
+      "pressed": {
+        "$type": "color",
+        "$description": "通用浅底/卡片/行按压半透明叠加层",
+        "$light": "{role.blackAlpha.4}",
+        "$dark": "{role.whiteAlpha.6}"
+      },
+      "pressedBold": {
+        "$type": "color",
+        "$description": "实底彩色按钮按压半透明叠加层",
+        "$light": "{role.blackAlpha.10}",
+        "$dark": "{role.blackAlpha.10}"
+      }
+    },
+    "shadow": {
+      "DEFAULT": {
+        "$type": "color",
+        "$description": "默认组合阴影颜色",
+        "$light": "{role.blackAlpha.8}",
+        "$dark": "{role.blackAlpha.8}"
+      },
+      "subtle": {
+        "$type": "color",
+        "$description": "低强调组合阴影颜色",
+        "$light": "{role.blackAlpha.4}",
+        "$dark": "{role.blackAlpha.4}"
+      },
+      "strong": {
+        "$type": "color",
+        "$description": "高强调组合阴影颜色",
+        "$light": "{role.blackAlpha.12}",
+        "$dark": "{role.blackAlpha.12}"
+      }
+    },
+    "popover": {
+      "light": {
+        "surface": {
+          "$type": "color",
+          "$description": "白色气泡背景",
+          "$light": "{role.whiteAlpha.100}",
+          "$dark": "{role.whiteAlpha.100}"
+        },
+        "text": {
+          "$type": "color",
+          "$description": "白色气泡文字",
+          "$light": "{role.neutral.900}",
+          "$dark": "{role.neutral.1000}"
+        }
+      },
+      "dark": {
+        "surface": {
+          "$type": "color",
+          "$description": "黑色气泡背景",
+          "$light": "{role.blackAlpha.80}",
+          "$dark": "{role.blackAlpha.80}"
+        },
+        "text": {
+          "$type": "color",
+          "$description": "黑色气泡文字",
+          "$light": "{role.whiteAlpha.100}",
+          "$dark": "{role.whiteAlpha.100}"
+        }
+      }
+    },
+    "toast": {
+      "surface": {
+        "$type": "color",
+        "$description": "轻提示固定黑色 80% 背景",
+        "$light": "{role.blackAlpha.80}",
+        "$dark": "{role.blackAlpha.80}"
+      },
+      "text": {
+        "$type": "color",
+        "$description": "轻提示固定白色文字",
+        "$light": "{role.whiteAlpha.100}",
+        "$dark": "{role.whiteAlpha.100}"
+      }
+    },
+    "home": {
+      "placeholder": {
+        "blue": {
+          "$type": "color",
+          "$description": "首页图标色块占位 blue",
+          "$light": "{role.brand.500}",
+          "$dark": "{role.brand.400}"
+        },
+        "orange": {
+          "$type": "color",
+          "$description": "首页图标色块占位 orange",
+          "$light": "{role.warning.600}",
+          "$dark": "{role.warning.500}"
+        },
+        "yellow": {
+          "$type": "color",
+          "$description": "首页图标色块占位 yellow",
+          "$light": "{palette.gold.500}",
+          "$dark": "{palette.darkGold.500}"
+        },
+        "green": {
+          "$type": "color",
+          "$description": "首页图标色块占位 green",
+          "$light": "{role.success.400}",
+          "$dark": "{role.success.500}"
+        },
+        "red": {
+          "$type": "color",
+          "$description": "首页图标色块占位 red",
+          "$light": "{role.danger.400}",
+          "$dark": "{role.danger.500}"
+        },
+        "muted": {
+          "$type": "color",
+          "$description": "首页图标色块占位 muted",
+          "$light": "{role.neutral.400}",
+          "$dark": "{role.neutral.800}"
+        }
+      }
+    },
+    "popoverMenu": {
+      "dark": {
+        "surface": {
+          "$type": "color",
+          "$description": "操作菜单不透明深色背景，避免底层内容透入",
+          "$light": "{palette.gray.1000}",
+          "$dark": "{palette.darkGray.1000}"
+        }
+      },
+      "shadow": {
+        "$type": "color",
+        "$description": "Ant 气泡菜单悬浮阴影",
+        "$light": "{role.blackAlpha.20}",
+        "$dark": "{role.blackAlpha.20}"
+      }
+    },
+    "search": {
+      "placeholder": {
+        "$type": "color",
+        "$description": "搜索框占位文字、搜索及清除图标；随主题使用黑/白透明中性色，不改变通用输入占位色。",
+        "$light": "{role.blackAlpha.25}",
+        "$dark": "{role.whiteAlpha.30}"
+      }
+    }
+  }
+}

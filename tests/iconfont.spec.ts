@@ -21,10 +21,10 @@ for (const theme of ['light', 'dark']) {
     await search.fill('tab-aira');
     await expect(details.locator('.icon-tile')).toHaveCount(1);
     await expect(local.getByText('app-tab-aira', { exact: true })).toBeVisible();
-    await search.fill('report-decoration.svg');
+    await search.fill('report-card.svg');
     await expect(details.locator('.icon-tile')).toHaveCount(1);
-    await expect(local.getByText('pages/attendance/v2/report-decoration.svg', { exact: true })).toBeVisible();
-    for (const query of ['筛选', 'filter', 'pages/students/v1/filter.svg', 'pages/prospective-students/v1/filter.svg']) {
+    await expect(local.getByText('pages/teacher-app/v1/home/report-card.svg', { exact: true })).toBeVisible();
+    for (const query of ['筛选', 'filter', 'pages/prospective-students/v1/filter.svg']) {
       await search.fill(query);
       await expect(tile).toHaveCount(1);
       await expect(tile.getByText('list-filter', { exact: true })).toBeVisible();

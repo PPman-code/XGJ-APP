@@ -298,7 +298,7 @@ test('an onboarding phone can enter a campus directly with the keyboard', async 
   await expect(page.getByText('城南校区', { exact: true })).toBeVisible();
   await expect(page.getByText('已离职', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /启程培训学校/ })).toBeDisabled();
-  await page.getByRole('button', { name: '没找到我的校区' }).click();
+  await page.getByRole('button', { name: '绑定新校区' }).click();
   await expect(page.getByRole('heading', { name: '绑定工作账号' })).toBeFocused({ timeout: 4000 });
   await expect(page.getByText('没有工作账号或密码？请向学校管理员索取。')).toBeVisible();
   await expect(page.getByText('已验证 137****7000')).toBeVisible();
@@ -337,7 +337,7 @@ test('a missing campus can be resolved by binding the school-issued account', as
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(route);
   await verifyPhone(page, '下一步', '13700137000');
-  await page.getByRole('button', { name: '没找到我的校区' }).click({ timeout: 4000 });
+  await page.getByRole('button', { name: '绑定新校区' }).click({ timeout: 4000 });
   await page.screenshot({ path: '/private/tmp/ssx-login/missing-campus-bind.png' });
   await enterAccount(page);
   await page.getByRole('button', { name: '绑定', exact: true }).click();
@@ -537,8 +537,8 @@ test('App prospective customers exposes the filter beside search and keeps sorti
   await customerInput.fill('廖小龙');
   await expect(customerSearch.getByRole('listitem')).toHaveCount(1);
   await customerSearch.getByRole('button', { name: '廖小龙客户主页' }).click();
-  await expect(page).toHaveURL(/customer-info\/v1/);
-  await page.getByRole('button', { name: '返回', exact: true }).click();
+  await expect(page.getByText('廖小龙 · 客户主页请在现有业务系统中办理', { exact: true })).toBeVisible();
+  await expect(page).not.toHaveURL(/customer-info/);
   await expect(customerInput).toHaveValue('廖小龙');
   await customerSearch.getByRole('button', { name: '取消', exact: true }).click();
   await expect(page.getByRole('main', { name: '意向客户', exact: true })).toBeVisible();
