@@ -1,5 +1,39 @@
 import { test, expect } from '@playwright/test';
 
+test('new semantic tokens display independent sidebar and category dots until clicked', async ({ page }) => {
+  const storageKey = 'ssx:semantic-token-notices';
+  await page.goto('/#/palette?theme=light');
+  const sidebar = page.getByRole('link', { name: /^语义\/Semantic/ });
+  await expect(sidebar).toBeVisible();
+  await expect.poll(() => page.evaluate(key => localStorage.getItem(key), storageKey)).not.toBeNull();
+  await expect(sidebar.locator('.token-new-dot')).toHaveCount(0);
+  await page.evaluate(key => {
+    const seen = JSON.parse(localStorage.getItem(key)!);
+    const additions = ['--space-4', '--color-button-brand-fill'];
+    for (const layer of ['sidebar', 'tabs']) {
+      seen[layer] = seen[layer].filter((id: string) => !additions.includes(id));
+    }
+    localStorage.setItem(key, JSON.stringify(seen));
+  }, storageKey);
+  await page.reload();
+  await expect(sidebar.locator('.token-new-dot')).toBeVisible();
+  await sidebar.click();
+  await expect(sidebar.locator('.token-new-dot')).toHaveCount(0);
+
+  const views = page.getByRole('group', { name: '语义层分类' });
+  const common = views.getByRole('button', { name: /^通用 Token/ });
+  const component = views.getByRole('button', { name: /^组件 Token/ });
+  await expect(common.locator('.token-new-dot')).toBeVisible();
+  await expect(component.locator('.token-new-dot')).toBeVisible();
+  await common.click();
+  await expect(common.locator('.token-new-dot')).toHaveCount(0);
+  await page.reload();
+  await expect(common.locator('.token-new-dot')).toHaveCount(0);
+  await expect(component.locator('.token-new-dot')).toBeVisible();
+  await component.click();
+  await expect(component.locator('.token-new-dot')).toHaveCount(0);
+});
+
 function tokenPaths(node: Record<string, unknown>, path = ''): string[] {
   if (node.$type) return [path];
   return Object.entries(node).flatMap(([key, value]) =>
@@ -27,11 +61,10 @@ test('role layer lists every role with its light and dark family', async ({ page
   const displayedRoles = await content.locator('.layer-row:visible').evaluateAll(rows => rows.map(row => row.getAttribute('data-role')));
   expect(displayedRoles.sort()).toEqual(Object.keys(roles).sort());
 
-  // brand 同时指向 Arco arcoblue 的亮暗两套，且 600 档被语义层引用。
   const brand = content.locator('.layer-row').first();
   await expect(brand).toContainText('主题色');
-  await expect(brand).toContainText('arcoblue');
-  await expect(brand).toContainText('darkArcoblue');
+  await expect(brand.locator('.layer-family')).toHaveText(['xiaoguanjiaPurple', 'darkXiaoguanjiaPurple']);
+  await expect(brand.locator('.layer-chip[title$="#7568FF"]')).toHaveCount(1);
   await expect(brand.locator('.layer-chip')).toHaveCount(20);
   await expect(brand.locator('.layer-chip.is-used')).not.toHaveCount(0);
 

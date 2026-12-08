@@ -1,13 +1,12 @@
 import { test, expect } from '@playwright/test';
 
 test('single wheel skips disabled options and submits only on confirmation', async ({ page }) => {
-  await page.goto('/#/mobile?theme=light');
+  await page.goto('/#/mobile?component=picker&theme=light');
   const trigger = page.getByRole('button', { name: '单列滚轮', exact: true });
   await trigger.click();
   const sheet = page.getByRole('dialog', { name: '单列滚轮', exact: true });
-  await expect(sheet.locator('.picker-toolbar')).toBeVisible();
-  await expect(sheet.locator('.sheet-footer, .sheet-handle, .sheet-heading')).toHaveCount(0);
-  await expect(sheet.getByRole('button', { name: '关闭弹层' })).toHaveCount(0);
+  await expect(sheet.locator('.sheet-handle, .sheet-heading, .sheet-footer')).toHaveCount(3);
+  await expect(sheet.getByRole('button', { name: '关闭弹层' })).toBeVisible();
   await expect(sheet.locator('.wheel-picker-center')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(sheet.locator('.wheel-picker-center')).toHaveCSS('border-top-width', '1px');
   await expect(sheet.locator('.wheel-picker-center')).toHaveCSS('border-bottom-width', '1px');
@@ -16,7 +15,7 @@ test('single wheel skips disabled options and submits only on confirmation', asy
   await wheel.focus();
   await page.keyboard.press('ArrowDown');
   await expect(wheel.getByRole('option', { name: '60分钟', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(sheet.getByRole('button', { name: '确认', exact: true })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: '确定', exact: true })).toBeVisible();
   await sheet.getByRole('button', { name: '取消', exact: true }).click();
   await expect(trigger).toBeFocused();
   await trigger.click();
@@ -24,12 +23,12 @@ test('single wheel skips disabled options and submits only on confirmation', asy
   await wheel.focus();
   await page.keyboard.press('End');
   await expect(wheel.getByRole('option', { name: '120分钟', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await sheet.getByRole('button', { name: '确认', exact: true }).click();
+  await sheet.getByRole('button', { name: '确定', exact: true }).click();
   await expect(page.getByText('已选时长：120分钟', { exact: true })).toBeVisible();
 });
 
 test('native wheel scrolling settles on an enabled centered value', async ({ page }) => {
-  await page.goto('/#/mobile?theme=light');
+  await page.goto('/#/mobile?component=picker&theme=light');
   await page.getByRole('button', { name: '单列滚轮', exact: true }).click();
   const wheel = page.getByRole('listbox', { name: '时长' });
   await wheel.evaluate(el => { el.scrollTop = 88; }); // Disabled 45-minute row.
@@ -48,13 +47,13 @@ test('native wheel scrolling settles on an enabled centered value', async ({ pag
 for (const width of [360, 375, 390, 430]) {
   test(`multiple and cascading wheels fit ${width}px and discard drafts on dismissal`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
-    await page.goto('/#/mobile?theme=dark');
+    await page.goto('/#/mobile?component=picker&theme=dark');
     await page.getByRole('button', { name: '多列滚轮', exact: true }).click();
     let sheet = page.getByRole('dialog', { name: '多列滚轮', exact: true });
     const hours = sheet.getByRole('listbox', { name: '小时' });
     await hours.focus();
     await page.keyboard.press('ArrowDown');
-    await sheet.getByRole('button', { name: '确认', exact: true }).click();
+    await sheet.getByRole('button', { name: '确定', exact: true }).click();
     await expect(page.getByText('已选时间：10时 30分', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: '联动滚轮', exact: true }).click();
     sheet = page.getByRole('dialog', { name: '联动滚轮', exact: true });

@@ -79,6 +79,14 @@ test('floating app navigation preserves safe area and switches pages without cov
   await page.getByLabel('密码', { exact: true }).fill('888888');
   await page.getByRole('button', { name: '登录', exact: true }).click();
   const nav = page.getByRole('navigation', { name: '工作台导航', exact: true });
+  const appHeader = page.locator('.app-page-top');
+  const homeContent = page.locator('.teacher-workbench--v4');
+  await expect(appHeader).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect.poll(() => homeContent.evaluate(element => getComputedStyle(element, '::before').backgroundImage)).toMatch(/radial-gradient/);
+  await expect.poll(() => page.locator('.app-page').evaluate(element => {
+    const scroll = element.querySelector('.product-scroll')!;
+    return scroll.getBoundingClientRect().top - element.getBoundingClientRect().top;
+  })).toBe(0);
   for (const width of [360, 375, 390, 430]) {
     await page.setViewportSize({ width, height: 844 });
     const bounds = (await nav.boundingBox())!;
@@ -86,12 +94,25 @@ test('floating app navigation preserves safe area and switches pages without cov
     expect(bounds.height).toBe(56);
     const indicator = (await page.locator('.app-home-indicator').boundingBox())!;
     expect(bounds.y + bounds.height).toBeCloseTo(indicator.y, 0);
-    await page.locator('main.product-scroll').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    const scrollDistance = await page.locator('main.product-scroll').evaluate(el => {
+      el.scrollTop = el.scrollHeight;
+      return el.scrollTop;
+    });
+    expect(scrollDistance).toBeGreaterThan(0);
+    await expect(appHeader).toHaveCSS('background-color', 'color(srgb 1 1 1 / 0.94)');
+    await expect(appHeader).toHaveCSS('backdrop-filter', 'blur(16px) saturate(1.4)');
+    const scrolledTop = (await homeContent.boundingBox())!.y;
     const lastCourse = (await page.locator('.workbench-course').last().boundingBox())!;
     expect(lastCourse.y + lastCourse.height).toBeLessThanOrEqual(bounds.y);
+    await page.locator('main.product-scroll').evaluate(el => { el.scrollTop = 0; });
+    expect((await homeContent.boundingBox())!.y - scrolledTop).toBeCloseTo(scrollDistance, 0);
   }
+  await expect(appHeader).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await nav.getByRole('button', { name: '我的', exact: true }).click();
-  await expect(nav.getByRole('button', { name: '我的', exact: true })).toHaveAttribute('aria-current', 'page');
+  const selectedTab = nav.getByRole('button', { name: '我的', exact: true });
+  await expect(selectedTab).toHaveAttribute('aria-current', 'page');
+  await expect(selectedTab.getByText('我的', { exact: true })).toHaveCSS('color', 'rgb(117, 104, 255)');
+  await expect(selectedTab.locator('.workbench-nav-marker svg')).toHaveCSS('color', 'rgb(117, 104, 255)');
   const aira = page.getByRole('button', { name: 'AIRA', exact: true });
   await aira.click();
   const chat = page.getByRole('dialog', { name: 'AIRA', exact: true });
@@ -328,7 +349,12 @@ test('roll call uses the same floating AIRA placement as the business dashboard'
   await shortcut.click();
   await expect(workbenchTab).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('region', { name: '更多功能', exact: true })).toBeVisible();
-  await page.getByRole('region', { name: '常用功能' }).getByRole('button', { name: '点名', exact: true }).click();
+  const features = page.getByRole('region', { name: '常用功能', exact: true });
+  await expect(features.getByRole('button', { name: '点名', exact: true })).toHaveCount(0);
+  await features.getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '周', exact: true }).click();
+  await page.locator('.schedule-week-lesson').first().click();
+  await page.getByRole('dialog', { name: '排课详情', exact: true }).getByRole('button', { name: '修改点名', exact: true }).click();
   const rollCall = page.getByRole('main', { name: '上课点名', exact: true });
   const firstCourse = rollCall.getByRole('listitem').first();
   await expect(firstCourse.locator('.roll-call-course-time strong')).toHaveText('08:30–09:20');
@@ -556,6 +582,31 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await firstLesson.locator('.schedule-course-detail').click();
   const dayDetails = page.getByRole('dialog', { name: '排课详情', exact: true });
   await expect(dayDetails).toBeVisible();
+  await expect(dayDetails.locator('.sheet-footer')).toHaveCSS('height', '56px');
+  await expect(dayDetails.getByRole('heading', { name: '少儿水彩 · A 班', exact: true })).toBeVisible();
+  await expect(dayDetails).toContainText('08:30–09:20');
+  const dayStudents = dayDetails.getByRole('list', { name: '上课学员名单' });
+  await expect(dayStudents.getByRole('listitem')).toHaveCount(6);
+  await expect(dayStudents.locator('.ssx-avatar')).toHaveCount(6);
+  const studentWithPhoto = dayStudents.getByRole('listitem').filter({ hasText: '陈小宇' });
+  await expect(studentWithPhoto.locator('img')).toHaveAttribute('src', /mock\/students\/avatar-01\.png$/);
+  await expect.poll(() => studentWithPhoto.locator('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(80);
+  await expect(dayStudents.locator('.ssx-avatar > img')).toHaveCount(6);
+  await dayDetails.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await daySchedule.getByRole('button', { name: /创意手工 · A 班.*未上课/ }).click();
+  await expect(dayDetails.getByRole('button', { name: '点名', exact: true })).toBeVisible();
+  await expect(dayStudents.locator('.ssx-avatar > img')).toHaveCount(5);
+  await expect(dayStudents.getByRole('listitem').nth(4)).toContainText('陈小宇');
+  await expect(dayStudents.getByRole('listitem').nth(4).locator('img')).toBeVisible();
+  await expect(dayStudents.getByRole('listitem').nth(5).locator('.ssx-avatar')).toHaveText('宋');
+  await dayDetails.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await daySchedule.getByRole('button', { name: /语文提升班.*已取消/ }).click();
+  const canceledActions = dayDetails.locator('.sheet-footer').getByRole('button');
+  await expect(dayDetails.locator('.sheet-footer')).toHaveCSS('height', '56px');
+  await expect(canceledActions).toHaveCount(1);
+  await expect(canceledActions).toHaveText('删除排课');
+  await expect(canceledActions).toHaveClass(/button--danger/);
+  await expect(dayDetails.getByRole('button', { name: /^(添加|移出)学员$/ })).toHaveCount(0);
   await dayDetails.getByRole('button', { name: '关闭弹层', exact: true }).click();
   await expect(daySchedule.getByRole('button', { name: '新增排课…', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '周', exact: true }).click();
@@ -596,16 +647,91 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await filterSheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
   await page.locator('.schedule-week-lesson').first().click();
   const details = page.getByRole('dialog', { name: '排课详情' });
-  await details.getByRole('button', { name: '增减学员', exact: true }).click();
-  const roster = page.getByRole('dialog', { name: /^上课学员/ });
+  await expect(details.getByRole('list', { name: '上课学员名单' }).locator('.ssx-avatar').first()).toBeVisible();
+  const more = details.getByRole('button', { name: '更多', exact: true });
+  const operations = page.getByRole('menu', { name: '排课操作', exact: true });
+  const detailActions = details.locator('.sheet-footer').getByRole('button');
+  await expect(detailActions).toHaveText(['更多', '撤销上课', '修改点名']);
+  await expect(details.getByRole('button', { name: '修改点名', exact: true })).toHaveCSS('color', bodyColor);
+  const undoClass = details.getByRole('button', { name: '撤销上课', exact: true });
+  await expect(undoClass).toHaveClass(/button--danger/);
+  await undoClass.click();
+  await expect(page.getByText('撤销上课暂未接入', { exact: true })).toBeVisible();
+  await expect(details.getByRole('button', { name: /^(添加|移出)学员$/ })).toHaveCount(0);
+  await more.click();
+  await expect(operations.getByRole('menuitem')).toHaveText(['已调出学员']);
+  await operations.getByRole('menuitem', { name: '已调出学员', exact: true }).click();
+  const removed = page.getByRole('dialog', { name: '已调出学员', exact: true });
+  await expect(removed.getByText('暂无已调出学员', { exact: true })).toBeVisible();
+  await removed.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await details.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await page.locator('.schedule-week-lesson').filter({ hasText: '少儿水彩 · B 班' }).click();
+  await expect(detailActions).toHaveText(['更多', '编辑排课', '点名']);
+  await details.getByRole('button', { name: '编辑排课', exact: true }).click();
+  await expect(page.getByText('编辑排课暂未接入', { exact: true })).toBeVisible();
+  await more.click();
+  await expect(operations.getByRole('menuitem')).toHaveText(['加入学员', '移出学员', '已调出学员', '取消排课', '删除排课']);
+  await more.press('Escape');
+  const addStudent = details.getByRole('button', { name: '添加学员', exact: true });
+  const removeStudent = details.getByRole('button', { name: '移出学员', exact: true });
+  await expect(addStudent).toHaveCSS('border-top-style', 'dashed');
+  await expect(removeStudent).toHaveCSS('border-top-style', 'dashed');
+  await addStudent.click();
+  await page.getByRole('dialog', { name: '加入学员', exact: true }).getByRole('button', { name: '仅加入这节课', exact: true }).click();
+  const addRoster = page.getByRole('main', { name: '添加学员', exact: true });
+  async function showAllRosterCampuses() {
+    await addRoster.getByRole('button', { name: '城东校区', exact: true }).click();
+    await page.getByRole('dialog', { name: '选择校区' }).getByRole('radio', { name: '全部校区' }).click();
+  }
+  await expect(addRoster.getByRole('button', { name: /杨宁/ })).toHaveCount(0);
+  await showAllRosterCampuses();
+  await addRoster.getByRole('button', { name: /林晓晴/ }).click();
+  await page.getByRole('button', { name: '确定', exact: true }).click();
+  const rosterList = details.getByRole('list', { name: '上课学员名单' });
+  const temporaryStudent = rosterList.getByRole('listitem').filter({ hasText: '林晓晴' });
+  await expect(temporaryStudent.locator('.schedule-detail-student-tag')).toHaveText('临加');
+  await expect(temporaryStudent.locator('.schedule-detail-student-tag')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.45)');
+  await expect(temporaryStudent.locator('.ssx-avatar img')).toBeVisible();
+  await addStudent.click();
+  await page.getByRole('dialog', { name: '加入学员', exact: true }).getByRole('button', { name: '跟班试听', exact: true }).click();
+  await showAllRosterCampuses();
+  await addRoster.getByRole('button', { name: /林可欣/ }).click();
+  await page.getByRole('button', { name: '确定', exact: true }).click();
+  await expect(rosterList.getByRole('listitem').filter({ hasText: '林可欣' }).locator('.schedule-detail-student-tag')).toHaveText('试听');
+  await addStudent.click();
+  await page.getByRole('dialog', { name: '加入学员', exact: true }).getByRole('button', { name: '加入此班', exact: true }).click();
+  await showAllRosterCampuses();
+  await addRoster.getByRole('button', { name: /李沐阳/ }).click();
+  await page.getByRole('button', { name: '确定', exact: true }).click();
+  const regularStudent = rosterList.getByRole('listitem').filter({ hasText: '李沐阳' });
+  await expect(regularStudent).toBeVisible();
+  await expect(regularStudent.locator('.schedule-detail-student-tag')).toHaveCount(0);
+  await removeStudent.click();
+  const roster = page.getByRole('main', { name: '移出学员', exact: true });
   await roster.getByRole('button', { name: '搜索学员', exact: true }).click();
   const rosterSearch = page.getByRole('dialog', { name: '搜索学员', exact: true });
   await rosterSearch.getByRole('textbox').fill('没有这个学员');
-  await expect(rosterSearch.getByText('没有匹配的学员')).toBeVisible();
+  await expect(rosterSearch.getByText('未找到匹配的学员')).toBeVisible();
   await rosterSearch.getByRole('button', { name: '取消', exact: true }).click();
-  await roster.getByRole('button', { name: '取消', exact: true }).click();
-  await details.getByRole('button', { name: '点名', exact: true }).click();
+  await roster.getByRole('button', { name: /杨宁/ }).click();
+  await page.getByRole('button', { name: '确定', exact: true }).click();
+  await more.click();
+  await operations.getByRole('menuitem', { name: '已调出学员', exact: true }).click();
+  await expect(removed.getByText('杨宁', { exact: true })).toBeVisible();
+  await expect(removed.getByText(/调出时间：/)).toBeVisible();
+  await expect(removed.getByRole('button', { name: '撤销调出', exact: true })).toBeDisabled();
+  await removed.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await addStudent.click();
+  await page.getByRole('dialog', { name: '加入学员', exact: true }).getByRole('button', { name: '仅加入这节课', exact: true }).click();
+  await addRoster.getByRole('button', { name: /杨宁/ }).click();
+  await page.getByRole('button', { name: '确定', exact: true }).click();
+  const returningStudent = rosterList.getByRole('listitem').filter({ hasText: '杨宁' });
+  await expect(returningStudent.locator('.schedule-detail-student-tag')).toHaveText('临加');
+  await details.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await page.locator('.schedule-week-lesson').first().click();
+  await details.getByRole('button', { name: '修改点名', exact: true }).click();
   await expect(page.getByRole('main', { name: '上课点名', exact: true })).toBeVisible();
+  await expect(page.locator('.roll-call-date-trigger')).toHaveCSS('color', bodyColor);
   const rollCallAira = page.getByRole('button', { name: 'AIRA', exact: true });
   await rollCallAira.click();
   const chat = page.getByRole('dialog', { name: 'AIRA', exact: true });
@@ -617,8 +743,7 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(weekDropdown).toHaveText('11/23–11/29');
   await expect(page.locator('.schedule-week-lesson').first()).toBeVisible();
   await back.click();
-  await features.getByRole('button', { name: '点名', exact: true }).click();
-  await expect(page.locator('.roll-call-date-trigger')).toHaveCSS('color', bodyColor);
+  await expect(features.getByRole('button', { name: '点名', exact: true })).toHaveCount(0);
 });
 
 test('v4 workbench groups modules below the overview and returns from its tools', async ({ page }) => {
@@ -629,11 +754,21 @@ test('v4 workbench groups modules below the overview and returns from its tools'
   await page.getByLabel('密码', { exact: true }).fill('888888');
   await page.getByRole('button', { name: '登录', exact: true }).click();
   const appShell = page.locator('.product-page.app-page');
-  const homeEntry = page.getByRole('region', { name: '常用功能', exact: true }).locator('.home-entry').first();
+  const homeShortcuts = page.getByRole('region', { name: '常用功能', exact: true });
+  const homeEntry = homeShortcuts.locator('.home-entry').first();
   await expect(homeEntry).toBeVisible();
+  const shortcutColors = [
+    ['课表', '课表', 'rgb(117, 104, 255)'],
+    ['收费', '收费', 'rgb(255, 52, 102)'],
+    ['学员', '学员管理', 'rgb(63, 178, 255)'],
+    ['商城', '商城', 'rgb(255, 146, 78)'],
+  ] as const;
+  for (const [name, , color] of shortcutColors) {
+    await expect(homeShortcuts.getByRole('button', { name, exact: true }).locator('.workbench-feature-icon')).toHaveCSS('background-color', color);
+  }
   const homeBackground = await appShell.evaluate(element => getComputedStyle(element).backgroundColor);
   const homeBackgroundImage = await appShell.evaluate(element => getComputedStyle(element).backgroundImage);
-  expect(homeBackgroundImage).toMatch(/linear-gradient/);
+  expect(homeBackgroundImage).toBe('none');
   const homeEntryStyle = await homeEntry.evaluate(element => {
     const { fontSize, lineHeight, color } = getComputedStyle(element);
     return { fontSize, lineHeight, color };
@@ -641,17 +776,23 @@ test('v4 workbench groups modules below the overview and returns from its tools'
   await page.getByRole('button', { name: '工作台', exact: true }).click();
 
   const modules = page.locator('.workbench-modules');
+  for (const [, name, color] of shortcutColors) {
+    await expect(modules.getByRole('button', { name, exact: true }).locator('.workbench-module-placeholder')).toHaveCSS('background-color', color);
+  }
   const workbenchEntry = modules.locator('.workbench-module-entry').first();
   await expect(appShell).toHaveCSS('background-color', homeBackground);
   await expect(appShell).toHaveCSS('background-image', homeBackgroundImage);
   const workbenchHeader = appShell.locator('.app-page-top');
+  await expect(workbenchHeader).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const workbenchScroll = appShell.locator('.product-scroll');
   await expect.poll(() => appShell.evaluate(element => getComputedStyle(element, '::before').backgroundImage)).toMatch(/radial-gradient/);
   await workbenchScroll.evaluate(element => { element.scrollTop = 120; });
   await expect(workbenchHeader).toHaveAttribute('data-scrolled', 'true');
-  await expect(workbenchHeader).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(workbenchHeader).toHaveCSS('background-color', 'color(srgb 1 1 1 / 0.94)');
+  await expect(workbenchHeader).toHaveCSS('backdrop-filter', 'blur(16px) saturate(1.4)');
   await workbenchScroll.evaluate(element => { element.scrollTop = 0; });
   await expect(workbenchHeader).not.toHaveAttribute('data-scrolled', 'true');
+  await expect(workbenchHeader).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(workbenchEntry).toHaveCSS('font-size', homeEntryStyle.fontSize);
   await expect(workbenchEntry).toHaveCSS('line-height', homeEntryStyle.lineHeight);
   await expect(workbenchEntry).toHaveCSS('color', homeEntryStyle.color);
@@ -679,12 +820,12 @@ test('v4 workbench groups modules below the overview and returns from its tools'
   await expect(page.getByRole('main', { name: '编辑常用功能', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '添加订单到常用功能', exact: true }).click();
   const replaceDialog = page.getByRole('dialog', { name: '常用功能已满' });
-  await expect(replaceDialog).toContainText('是否替换最后一个“学员管理”');
+  await expect(replaceDialog).toContainText('是否替换最后一个“商城”');
   await replaceDialog.getByRole('button', { name: '替换', exact: true }).click();
   await expect(page.getByRole('button', { name: '移除订单', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '移除订单', exact: true }).click();
   await expect(page.getByText('3/4 · 拖动排序')).toBeVisible();
-  await page.getByRole('button', { name: '添加学员管理到常用功能', exact: true }).click();
+  await page.getByRole('button', { name: '添加商城到常用功能', exact: true }).click();
   await expect(page.getByText('4/4 · 拖动排序')).toBeVisible();
   await page.getByRole('button', { name: '返回工作台' }).click();
   await moreBtn.click();

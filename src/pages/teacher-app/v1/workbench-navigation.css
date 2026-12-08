@@ -29,15 +29,19 @@
   min-height: 0;
   padding: 4px 0;
   border-radius: 9999px;
-  gap: 2px;
-  color: var(--color-text);
+  gap: 0;
+  color: var(--color-text-subtle);
   font-weight: 500;
 }
 .workbench-navigation .product-tabbar button > span:last-child { font-size: 10px; line-height: 14px; letter-spacing: .1172px; }
 .workbench-navigation .product-tabbar button.selected { color: var(--color-text-brand); }
-.workbench-navigation .product-tabbar button.selected .workbench-nav-marker { color: var(--color-icon-brand); }
-.workbench-navigation .workbench-nav-marker { position: relative; display: grid; place-items: center; flex: none; width: 24px; height: 24px; color: inherit; }
-.workbench-nav-marker [data-icon='app-tab-home'] { position: absolute; left: 2.5714px; top: 1.7142px; width: 18.4286px; height: 19.7146px; }
+.workbench-navigation .workbench-nav-marker { display: grid; place-items: center; flex: none; width: 26px; height: 26px; color: inherit; }
+.workbench-navigation .workbench-nav-marker > svg {
+  width: 100%;
+  height: 100%;
+  fill: transparent;
+  background: linear-gradient(150deg, color-mix(in srgb, currentColor 80%, var(--color-text-inverse)), currentColor);
+}
 .workbench-navigation .product-tabbar button:has(.workbench-aira-mark) { flex: 0 0 44px; padding: 0; }
 .workbench-aira-mark { display: grid; place-items: center; flex: none; width: 44px; height: 44px; }
 .workbench-aira-mark > svg { width: 44px; height: 44px; }
@@ -99,66 +103,6 @@
     inset 0 1.5px 1px color-mix(in srgb, var(--color-border-inverse) 32%, transparent),
     inset 0 -1.5px 2px color-mix(in srgb, var(--color-border-inverse) 14%, transparent),
     inset 1px 0 1px color-mix(in srgb, var(--color-border-inverse) 16%, transparent);
-}
-.workbench-navigation.is-v2 > .product-tabbar::before {
-  content: '';
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 4px;
-  width: calc((100% - 12px) / 3);
-  border-radius: 9999px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--color-background-surface) 88%, transparent) 0%,
-    color-mix(in srgb, var(--color-background-surface) 54%, transparent) 60%,
-    color-mix(in srgb, var(--color-background-surface) 74%, transparent) 100%
-  );
-  box-shadow:
-    0 3px 10px color-mix(in srgb, var(--color-shadow) 65%, transparent),
-    inset 0 1.5px 1px color-mix(in srgb, var(--color-background-surface) 100%, transparent),
-    inset 0 -1px 1.5px color-mix(in srgb, var(--color-border-subtle) 35%, transparent),
-    inset 0 0 0 0.75px color-mix(in srgb, var(--color-background-surface) 75%, transparent);
-  transform: translateX(calc(var(--tab-index, 0) * (100% + 2px)));
-  transition: transform 280ms cubic-bezier(0.22, 1.15, 0.36, 1);
-  pointer-events: none;
-}
-.workbench-navigation.is-v2 > .product-tabbar:active::before {
-  transform: translateX(calc(var(--tab-index, 0) * (100% + 2px))) scale(1.04);
-}
-[data-color-mode='dark'] .workbench-navigation.is-v2 > .product-tabbar::before {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--color-border-inverse) 22%, transparent) 0%,
-    color-mix(in srgb, var(--color-border-inverse) 10%, transparent) 60%,
-    color-mix(in srgb, var(--color-border-inverse) 16%, transparent) 100%
-  );
-  box-shadow:
-    0 3px 10px color-mix(in srgb, var(--color-shadow) 85%, transparent),
-    inset 0 1.5px 1px color-mix(in srgb, var(--color-border-inverse) 28%, transparent),
-    inset 0 0 0 0.75px color-mix(in srgb, var(--color-border-inverse) 18%, transparent);
-}
-.workbench-navigation.is-v2 > .product-tabbar button {
-  position: relative;
-  z-index: 1;
-  gap: 2px;
-  padding: 4px 0;
-}
-.workbench-navigation.is-v2 .workbench-nav-marker {
-  width: 20px;
-  height: 20px;
-}
-.workbench-navigation.is-v2 .workbench-nav-marker > svg {
-  width: 20px;
-  height: 20px;
-}
-.workbench-navigation.is-v2 > .product-tabbar button > span:last-child {
-  font-weight: 500;
-}
-@media (prefers-reduced-motion: reduce) {
-  .workbench-navigation.is-v2 > .product-tabbar::before {
-    transition: none;
-  }
 }
 .workbench-aira-fab {
   flex: none;

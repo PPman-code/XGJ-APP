@@ -636,7 +636,7 @@ export function EnrollmentFlowPage({
   function renderFooter() {
     if (view === 'edit') {
       return (
-        <footer className="ce-footer">
+        <footer className="ce-footer product-footer product-footer--row">
           <div className="ce-footer-summary">
             <span>合计</span>
             <strong>¥{formatCents(totals.total)}</strong>
@@ -660,7 +660,7 @@ export function EnrollmentFlowPage({
     }
     if (view === 'newStudent') {
       return (
-        <footer className="ce-footer">
+        <footer className="ce-footer product-footer product-footer--row">
           <div className="ce-footer-summary">
             <span>保存后选中并返回收费</span>
           </div>
@@ -700,7 +700,7 @@ export function EnrollmentFlowPage({
     if (view === 'picker') {
       const selectedSingle = ENROLLMENT_CATALOGUE.find((x) => x.id === pickedIds[0]);
       return (
-        <footer className="ce-footer">
+        <footer className="ce-footer product-footer product-footer--row">
           <div className="ce-footer-summary">
             <span>{isSingleKind ? `已选：${selectedSingle?.name || '未选择'}` : `已选 ${pickedIds.length} 项`}</span>
           </div>
@@ -712,11 +712,10 @@ export function EnrollmentFlowPage({
     }
     if (view === 'settle') {
       return (
-        <footer className="ce-footer">
+        <footer className="ce-footer product-footer product-footer--row">
           <div className="ce-footer-summary">
             <div className="ce-footer-inline">
-              <span>应收：</span>
-              <strong>¥{formatCents(totals.total)}</strong>
+              <span>{roundingEnabled ? `已抹零 ¥${formatCents(totals.rounding)}` : '应收'}</span>
               {!roundingEnabled ? (
                 <Button
                   variant="text"
@@ -727,12 +726,12 @@ export function EnrollmentFlowPage({
                   抹零
                 </Button>
               ) : (
-                <Button variant="text" size="sm" onClick={() => setRoundingEnabled(false)}>
-                  撤销抹零
+                <Button variant="text" size="sm" aria-label="撤销抹零" onClick={() => setRoundingEnabled(false)}>
+                  撤销
                 </Button>
               )}
             </div>
-            {roundingEnabled && <span>已抹零 ¥{formatCents(totals.rounding)}</span>}
+            <strong aria-label={`应收 ¥${formatCents(totals.total)}`}>¥{formatCents(totals.total)}</strong>
           </div>
           <div className="ce-footer-actions">
             <PopoverMenu
@@ -751,7 +750,7 @@ export function EnrollmentFlowPage({
     }
     if (view === 'address') {
       return (
-        <footer className="ce-footer">
+        <footer className="ce-footer product-footer product-footer--row">
           <div className="ce-footer-summary">
             <span>保存后返回核对订单</span>
           </div>
@@ -783,7 +782,7 @@ export function EnrollmentFlowPage({
     }
     if (view === 'pay') {
       return (
-        <footer className="ce-footer">
+        <footer className="ce-footer product-footer product-footer--row">
           <div className="ce-footer-summary">
             <span>另需收取</span>
             <strong>¥{formatCents(dueAfterWalletCents)}</strong>
@@ -815,7 +814,7 @@ export function EnrollmentFlowPage({
     }
     if (view === 'receipt') {
       return (
-        <footer className="ce-footer">
+        <footer className="ce-footer product-footer product-footer--row">
           <Button
             variant="soft"
             onClick={() => {
@@ -840,7 +839,7 @@ export function EnrollmentFlowPage({
     if (view === 'contract' && currentOrder) {
       const c = currentOrder.contract;
       return (
-        <footer className="ce-footer">
+        <footer className="ce-footer product-footer product-footer--row">
           <div className="ce-footer-summary" />
           <div className="ce-footer-actions">
             {c?.saved ? (
@@ -906,7 +905,7 @@ export function EnrollmentFlowPage({
     }
     if (view === 'contractSign') {
       return (
-        <footer className="ce-footer">
+        <footer className="ce-footer product-footer product-footer--row">
           <Button
             variant="soft"
             onClick={() => {
@@ -1171,7 +1170,47 @@ export function EnrollmentFlowPage({
             </div>
           )}
 
-          <h2 className="ce-section-title">收费项目{items.length ? ` · ${items.length}` : ''}</h2>
+          {!items.length ? (
+            <CellGroup>
+              <Cell
+                label="收费项目"
+                control={
+                  <button
+                    type="button"
+                    className="ce-student-add-square"
+                    aria-label="添加收费项目"
+                    onClick={() => {
+                      if (!student) {
+                        showToast({ message: '请先选择收费学员。' });
+                        return;
+                      }
+                      setKindSheetOpen(true);
+                    }}
+                  >
+                    <Icon name="plus" size="md" />
+                  </button>
+                }
+              />
+            </CellGroup>
+          ) : (
+            <div className="ce-student-heading">
+              <h2 className="ce-section-title">收费项目 · {items.length}</h2>
+              <button
+                type="button"
+                className="ce-student-add-square"
+                aria-label="添加收费项目"
+                onClick={() => {
+                  if (!student) {
+                    showToast({ message: '请先选择收费学员。' });
+                    return;
+                  }
+                  setKindSheetOpen(true);
+                }}
+              >
+                <Icon name="plus" size="md" />
+              </button>
+            </div>
+          )}
 
           {items.map((item) => {
             const base = calcBaseCents(item);
@@ -1309,26 +1348,11 @@ export function EnrollmentFlowPage({
             );
           })}
 
-          <div className={`ce-entry-tiles ${!items.length ? 'is-split' : ''}`}>
-            <button
-              type="button"
-              className="ce-entry-tile is-primary"
-              onClick={() => {
-                if (!student) {
-                  showToast({ message: '请先选择收费学员。' });
-                  return;
-                }
-                setKindSheetOpen(true);
-              }}
-            >
-              <Icon name="plus" size="md" />
-              <span>添加收费项目</span>
-            </button>
-
-            {!items.length && (
+          {!items.length && (
+            <div className="ce-wallet-link-row">
               <button
                 type="button"
-                className="ce-entry-tile is-wallet"
+                className="ce-campus-plain-btn ce-campus-secondary-btn"
                 onClick={() => {
                   if (!student) {
                     showToast({ message: '请先选择学员。' });
@@ -1338,11 +1362,10 @@ export function EnrollmentFlowPage({
                   setView('settle');
                 }}
               >
-                <Icon name="idcard" size="md" />
-                <span>预存电子钱包</span>
+                预存电子钱包
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -2252,6 +2275,7 @@ export function EnrollmentFlowPage({
         onOpenChange={setCampusSheetOpen}
         currentCampus={campus}
         onSelect={handleCampusSwitch}
+        preview={preview}
       />
 
       <Dialog

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
@@ -101,6 +102,8 @@ export function RollCallPage({ preview, initialTeachers = [], backLabel = '返�
   onBack: () => void;
   onOpenAira: () => void;
 }) {
+  const [params] = useSearchParams();
+  const actionVariant = params.get('theme') === 'dark' ? 'primary' : 'soft';
   const { showToast } = useToast();
   const [date, setDate] = useState(defaultDate);
   const [draftDate, setDraftDate] = useState(defaultDate);
@@ -242,7 +245,7 @@ export function RollCallPage({ preview, initialTeachers = [], backLabel = '返�
                       onClick={() => showToast({ message: '点名二维码暂未接入' })}>
                       <Icon name="qrcode" size="md" />
                     </button>
-                    <Button variant="soft" size="sm" className="roll-call-action-btn"
+                    <Button variant={actionVariant} size="sm" className="roll-call-action-btn"
                       onClick={() => showToast({ message: '点名暂未接入' })}>
                       点名
                     </Button>

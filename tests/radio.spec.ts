@@ -21,7 +21,7 @@ for (const theme of ['light', 'dark']) {
     const mark = first.locator('.ssx-radio-mark');
     await expect(mark).toHaveCSS('width', '18px');
     await expect(mark).toHaveCSS('height', '18px');
-    await expect(first.locator('.ssx-radio-indicator')).toHaveCSS('background-color', theme === 'light' ? 'rgb(22, 93, 255)' : 'rgb(60, 126, 255)');
+    await expect(first.locator('.ssx-radio-indicator')).toHaveCSS('background-color', theme === 'light' ? 'rgb(117, 104, 255)' : 'rgb(150, 137, 255)');
     const comparisonRadio = page.getByRole('radio', { name: '单选尺寸对照', exact: true });
     const comparisonCheckbox = page.getByRole('checkbox', { name: '多选尺寸对照', exact: true });
     await expect(comparisonRadio).toHaveCSS('width', '20px');
@@ -35,7 +35,7 @@ for (const theme of ['light', 'dark']) {
     const dots = page.getByRole('radiogroup', { name: '列表单选示例', exact: true });
     await dots.getByText('列表选项二', { exact: true }).click();
     await expect(dots.getByRole('radio', { name: '列表选项二', exact: true })).toBeChecked();
-    await expect(dots.getByRole('radio', { name: '列表选项二', exact: true }).locator('.ssx-radio-indicator')).toHaveCSS('color', theme === 'light' ? 'rgb(22, 93, 255)' : 'rgb(104, 159, 255)');
+    await expect(dots.getByRole('radio', { name: '列表选项二', exact: true }).locator('.ssx-radio-indicator')).toHaveCSS('color', theme === 'light' ? 'rgb(117, 104, 255)' : 'rgb(172, 161, 255)');
     const section = page.getByRole('region', { name: '单选', exact: true });
     expect(await section.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await section.screenshot({ path: `test-results/radio-${theme}.png` });

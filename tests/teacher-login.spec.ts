@@ -72,6 +72,7 @@ test('the phone login submit button keeps its own pressed color in both themes',
       return colors;
     });
     expect(pressedColor).not.toBe(restColor);
+    expect(restColor).toBe(theme === 'light' ? 'rgb(117, 104, 255)' : 'rgb(150, 137, 255)');
     await expect(submit).toHaveCSS('background-color', restColor);
     const bounds = (await submit.boundingBox())!;
     await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);

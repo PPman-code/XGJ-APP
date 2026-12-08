@@ -7,7 +7,7 @@ for (const mode of ['light', 'dark']) {
     const section = page.getByRole('region', { name: '按钮', exact: true });
     await expect(section.getByRole('button', { name: '次要操作', exact: true })).toHaveClass(/button--soft/);
     const loading = section.getByRole('button', { name: '加载状态示例', exact: true });
-    const background = mode === 'light' ? 'rgb(22, 93, 255)' : 'rgb(60, 126, 255)';
+    const background = mode === 'light' ? 'rgb(117, 104, 255)' : 'rgb(150, 137, 255)';
     await expect(loading).toHaveCSS('background-color', background);
     await loading.click();
     const busy = section.getByRole('button', { name: '处理中', exact: true });
@@ -53,6 +53,6 @@ for (const mode of ['light', 'dark']) {
     await expect(busy.locator('.button-spinner')).toHaveCSS('animation-name', 'none');
     await page.locator('html').evaluate(el => el.style.setProperty('--color-button-brand-fill', 'rgb(1, 2, 3)'));
     await expect(section.getByRole('button', { name: '主要操作', exact: true })).toHaveCSS('background-color', 'rgb(1, 2, 3)');
-    expect(await page.locator('html').evaluate(el => getComputedStyle(el).getPropertyValue('--color-fill-brand-bold').trim())).toBe(mode === 'light' ? '#165DFF' : '#3C7EFF');
+    expect(await page.locator('html').evaluate(el => getComputedStyle(el).getPropertyValue('--color-fill-brand-bold').trim())).toBe(mode === 'light' ? '#7568FF' : '#9689FF');
   });
 }

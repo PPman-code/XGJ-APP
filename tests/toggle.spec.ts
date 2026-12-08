@@ -11,7 +11,7 @@ for (const mode of ['light', 'dark']) {
     await expect(basic).not.toBeChecked();
     await page.keyboard.press('Space');
     await expect(basic).toBeChecked();
-    await expect(basic.locator('.toggle-track')).toHaveCSS('background-color', mode === 'light' ? 'rgb(22, 93, 255)' : 'rgb(60, 126, 255)');
+    await expect(basic.locator('.toggle-track')).toHaveCSS('background-color', mode === 'light' ? 'rgb(117, 104, 255)' : 'rgb(150, 137, 255)');
     await expect(basic).toHaveCSS('width', '45px');
     await expect(basic).toHaveCSS('height', '28px');
     expect(await basic.evaluate(element => parseFloat(getComputedStyle(element, '::after').height))).toBeGreaterThanOrEqual(40);

@@ -30,7 +30,7 @@ test('App workspace isolates its container, offers copyable login fixtures and k
   await expect(config.getByText(/体验冲突时，先用/)).toBeVisible();
   await config.getByText('测试说明', { exact: true }).click();
   await page.screenshot({ path: '/private/tmp/ssx-login/workspace-fixtures.png', fullPage: true });
-  await page.getByRole('button', { name: '切换到深色' }).click();
+  await page.getByRole('switch', { name: '深色预览' }).click();
   await expect(app.locator('html')).toHaveAttribute('data-color-mode', 'dark');
   await expect(config).toBeVisible();
   await config.screenshot({ path: '/private/tmp/ssx-login/workspace-fixtures-dark.png' });

@@ -33,7 +33,7 @@ for (const mode of ['light', 'dark']) {
     const card = page.getByRole('checkbox', { name: '卡片选项二', exact: true });
     await card.click();
     await expect(card).toBeChecked();
-    await expect(card).toHaveCSS('border-color', mode === 'light' ? 'rgb(22, 93, 255)' : 'rgb(60, 126, 255)');
+    await expect(card).toHaveCSS('border-color', mode === 'light' ? 'rgb(117, 104, 255)' : 'rgb(150, 137, 255)');
     await page.getByRole('region', { name: '多选 Checkbox', exact: true }).screenshot({ path: `test-results/checkbox-${mode}.png`, animations: 'disabled' });
   });
 }

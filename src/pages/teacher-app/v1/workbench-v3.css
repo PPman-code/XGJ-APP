@@ -2,7 +2,6 @@
 .product-page.app-page.teacher-app--v3,
 .aira-chat--glass {
   --color-workbench-glass-page: #EEF2FB;
-  --color-aira-action-accent: #10CDF7;
   background: var(--color-workbench-glass-page);
 }
 
@@ -489,8 +488,8 @@
 
 .v3-aira-composer-btn.is-send,
 .v3-aira-composer-btn.is-stop {
-  background: var(--color-aira-action-accent);
-  color: var(--color-text-inverse);
+  background: var(--color-app-aira-send);
+  color: var(--color-text-on-solid);
 }
 
 .v3-aira-composer-btn.is-stop span {
@@ -555,8 +554,8 @@
   border-radius: var(--radius-full);
   background: radial-gradient(
     circle at 50% 45%,
-    color-mix(in srgb, var(--color-aira-action-accent) 34%, transparent),
-    color-mix(in srgb, var(--color-app-glow-yellow) 24%, transparent) 60%,
+    color-mix(in srgb, var(--color-app-aira-send) 34%, transparent),
+    color-mix(in srgb, var(--color-app-ambient-top-pink) 24%, transparent) 60%,
     transparent 76%
   );
   filter: blur(8px);
@@ -696,8 +695,8 @@
   width: 30px;
   height: 30px;
   border-radius: var(--radius-full);
-  background: linear-gradient(135deg, var(--color-aira-action-accent) 0%, var(--color-fill-brand-bold) 100%);
-  color: var(--color-text-inverse);
+  background: var(--color-app-aira-send);
+  color: var(--color-text-on-solid);
 }
 
 .v3-aira-msg {

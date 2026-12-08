@@ -1,4 +1,4 @@
-/* The home navigation fades in as the content scrolls underneath. */
+/* Home and workbench share the same navigation surface over scrolling content. */
 .product-page.app-page:has(> .product-scroll > :is(.teacher-workbench, .workbench-modules)) {
   --workbench-nav-height: 56px;
   --workbench-status-height: var(--app-top-safe-area, env(safe-area-inset-top));
@@ -6,13 +6,10 @@
   --workbench-v2-header-tabs-height: calc(56px - var(--workbench-v2-tab-compact, 0) * 12px);
 }
 .product-page.app-page:has(> .product-scroll > :is(.teacher-workbench, .workbench-modules)) {
-  background: linear-gradient(
-    color-mix(in srgb, var(--color-background-page) 35%, var(--color-background-surface)),
-    color-mix(in srgb, var(--color-fill-neutral-subtle) 40%, var(--color-background-page)) 320px
-  );
+  background: var(--color-background-page);
 }
 .app-page.app-page--preview:has(> .product-scroll > :is(.teacher-workbench, .workbench-modules)) {
-  --workbench-status-height: 44px;
+  --workbench-status-height: var(--app-preview-status-height);
 }
 .app-page:has(> .product-scroll > :is(.teacher-workbench, .workbench-modules)) > .product-scroll {
   margin-block-start: calc(-1 * var(--workbench-header-height));
@@ -27,11 +24,11 @@
 .app-page:has(:is(.teacher-workbench, .workbench-modules)) > .app-page-top {
   position: relative;
   z-index: 3;
-  background: color-mix(in srgb, var(--color-background-surface) calc(var(--app-nav-fade-progress, 0) * 94%), transparent);
-  transition: background-color 180ms ease;
+  background: transparent;
+  transition: background-color 180ms ease, backdrop-filter 180ms ease;
 }
 .product-page.app-page:has(:is(.teacher-workbench, .workbench-modules)) > .app-page-top[data-scrolled='true'] {
-  background: color-mix(in srgb, var(--color-background-surface) calc(var(--app-nav-fade-progress, 0) * 94%), transparent);
+  background: color-mix(in srgb, var(--color-background-surface) 94%, transparent);
   backdrop-filter: blur(16px) saturate(1.4);
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
 }
@@ -71,14 +68,15 @@
   .app-page:has(.teacher-workbench) .workbench-campus-switch { transition: none; }
 }
 .teacher-workbench { min-height: 100%; gap: 12px; padding: 0 12px 20px; background: transparent; color: var(--color-text); }
+.teacher-workbench--v4 { padding-inline: 0; }
 :is(.teacher-workbench, .workbench-modules) .home-card {
   border-radius: var(--radius-lg);
   background: var(--color-background-surface);
   box-shadow: none;
 }
-.workbench-home-shortcuts {
-  margin-inline: -12px;
-  background: transparent;
+.workbench-home-shortcuts,
+.workbench-home-agenda {
+  inline-size: 100%;
 }
 .workbench-home-shortcuts .home-grid { padding: 4px 0; }
 .workbench-intro { position: relative; padding-bottom: 12px; }
@@ -87,7 +85,7 @@
 .workbench-intro[data-report-hidden] { padding-bottom: 7px; }
 .workbench-intro[data-report-hidden] + .home-card { position: relative; }
 .workbench-greeting { position: relative; display: flex; align-items: flex-start; min-height: 81px; padding: 10px 138px 10px 16px; }
-.teacher-workbench--v4 .workbench-intro { padding-bottom: 0; }
+.teacher-workbench--v4 .workbench-intro { padding-block-end: 0; padding-inline: 12px; }
 .teacher-workbench--v4 .workbench-greeting { min-height: 0; padding: 10px 16px 0; }
 .workbench-greeting-copy { min-width: 0; }
 .workbench-greeting h2 { margin: 0; font-size: 20px; line-height: 33.6px; font-weight: 500; }
@@ -143,9 +141,10 @@
 .workbench-module-entry > .workbench-module-placeholder { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px; }
 .workbench-feature-icon { color: var(--color-text-inverse); }
 .workbench-feature-icon > svg { width: 24px; height: 24px; }
-.workbench-feature-icon[data-tone='yellow'] { background: var(--color-workbench-entry-yellow); }
-.workbench-feature-icon[data-tone='blue'] { background: var(--color-workbench-entry-blue); }
-.workbench-feature-icon[data-tone='orange'] { background: var(--color-workbench-entry-orange); }
+:is(.workbench-feature-icon, .workbench-module-placeholder)[data-tone='violet'] { background: var(--color-workbench-icon-violet); }
+:is(.workbench-feature-icon, .workbench-module-placeholder)[data-tone='pink'] { background: var(--color-workbench-icon-pink); }
+:is(.workbench-feature-icon, .workbench-module-placeholder)[data-tone='blue'] { background: var(--color-workbench-entry-blue); }
+:is(.workbench-feature-icon, .workbench-module-placeholder)[data-tone='orange'] { background: var(--color-workbench-entry-orange); }
 .teacher-workbench .home-todos { gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 4px 12px 14px; }
 .teacher-workbench .home-todos button { min-width: 0; min-height: 72px; padding: 6px 0; border-radius: 8px; color: var(--color-text); background: var(--color-fill-neutral-subtle); }
 .teacher-workbench .home-todos button:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
@@ -166,6 +165,29 @@
 .workbench-course-detail { display: flex; flex-direction: column; flex: 1; min-width: 0; align-items: stretch; gap: 8px; padding: 12px; border-radius: 10px; }
 .workbench-course-detail {
   background: linear-gradient(90deg, var(--color-fill-neutral-subtle), color-mix(in srgb, var(--color-fill-neutral-subtle) 20%, var(--color-background-surface)));
+}
+.workbench-home-agenda {
+  --color-agenda-top: var(--color-background-surface);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 12px;
+  /* Fade across the to-do card and the gap before today's classes. */
+  background: linear-gradient(var(--color-agenda-top), transparent 152px) var(--color-background-page);
+  border-radius: 16px 16px var(--radius-lg) var(--radius-lg);
+}
+[data-color-mode='dark'] .workbench-home-agenda {
+  --color-agenda-top: color-mix(in srgb, var(--color-background-surface) 70%, var(--color-background-page));
+}
+.teacher-workbench .workbench-home-agenda > .home-card {
+  background: transparent;
+}
+.teacher-workbench .workbench-home-agenda .home-todos button {
+  border: 1px solid color-mix(in srgb, var(--color-border-subtle) 60%, transparent);
+  background: var(--color-background-surface);
+}
+.teacher-workbench--v4 .workbench-course-detail {
+  background: var(--color-background-surface);
+  box-shadow: inset 0 0 0 0.5px var(--color-border-subtle);
 }
 .workbench-course-detail > div:first-child { min-width: 0; }
 .workbench-course-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }

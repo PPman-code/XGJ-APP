@@ -11,9 +11,9 @@ html:has(.app-page--preview .ios-status-bar) {
   color: var(--color-text);
   padding-bottom: var(--product-bottom-safe-area, env(safe-area-inset-bottom));
 }
-.app-page:has(> .product-tabbar) { padding-bottom: 0; }
+.app-page:has(> .product-tabbar),
+.app-page:has(> .product-footer) { padding-bottom: 0; }
 .app-page {
-  --color-app-glow-yellow: oklch(from var(--color-home-placeholder-yellow) .94 calc(c * .88) calc(h + 14));
   --color-app-glow-cyan: color-mix(in srgb, var(--color-app-ambient-cyan-base) 78%, var(--color-tag-category-cyan-border));
 }
 .app-page.app-page--preview { padding-top: 0; }

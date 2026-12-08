@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
+import { ActionSheet } from '../../../components/ui/ActionSheet';
+import { Avatar } from '../../../components/ui/Avatar';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Cell, CellGroup } from '../../../components/ui/Cell';
@@ -10,9 +12,12 @@ import { SheetActions, SheetChoiceGroup, SheetSelectionList } from '../../../com
 import { Tag } from '../../../components/ui/Tag';
 import { WheelPicker } from '../../../components/ui/WheelPicker';
 import { useToast } from '../../../components/ui/useToast';
+import { mockStudentPortraits } from '../../../mocks/student-avatars';
 import { AppPage } from './AppPage';
 import { BusinessDataAira } from './BusinessData';
 import { RollCallPage } from './RollCallPage';
+import { StudentPickerPage, StudentPickerRow } from './StudentPickerPage';
+import { ENROLLMENT_CAMPUSES, createSeedStudents, type EnrollmentStudent } from './enrollment/enrollment-model';
 import { courseDurationMinutes } from './course-time';
 import './schedule.css';
 
@@ -20,6 +25,7 @@ type ScheduleScope = 'mine' | 'all' | 'teacher' | 'room';
 type ViewMode = 'month' | 'week';
 type CoursePhase = 'upcoming' | 'finished' | 'canceled';
 type WeekLayout = 'period' | 'range';
+type RosterMode = 'all' | 'add' | 'remove';
 type ColorDimension = 'state' | 'theme' | 'instructor' | 'course' | 'room';
 
 type ScheduleCourse = {
@@ -143,6 +149,20 @@ const todayIso = '2026-11-25';
 const weekdayHeaders = ['一', '二', '三', '四', '五', '六', '日'] as const;
 
 const studentSamplePool = ['陈小宇', '周子涵', '林可', '刘悦', '陈嘉', '杨宁', '宋雨', '赵悦', '何沐', '许乐'] as const;
+const extraStudentPool = [
+  '张子轩', '李思琪', '王梓涵', '刘浩然', '黄诗涵', '周宇航', '吴若曦', '徐子墨', '孙语桐', '朱奕辰',
+  '马欣怡', '胡俊熙', '郭雨泽', '林子琪', '何梓萱', '高铭轩', '罗语嫣', '郑博文', '谢依诺', '唐浩宇',
+  '冯诗琪', '曹宇轩', '彭思远', '曾若涵', '肖一鸣', '田雨桐', '董子昂', '袁可欣', '潘泽宇', '邓安琪',
+] as const;
+const fortyStudentRoster = [...studentSamplePool, ...extraStudentPool];
+const scheduleStudentPortraits: Partial<Record<string, string>> = {
+  陈小宇: mockStudentPortraits[0].avatar,
+  周子涵: mockStudentPortraits[1].avatar,
+  林可: mockStudentPortraits[2].avatar,
+  刘悦: mockStudentPortraits[3].avatar,
+  陈嘉: mockStudentPortraits[4].avatar,
+  杨宁: mockStudentPortraits[5].avatar,
+};
 
 function makeStudents(count: number, offset: number) {
   return Array.from({ length: count }, (_, idx) => studentSamplePool[(idx + offset) % studentSamplePool.length]);
@@ -157,7 +177,7 @@ const sampleCourses: readonly ScheduleCourse[] = [
   { id: 's-24-2', date: '2026-11-24', start: '16:30', end: '17:30', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', phase: 'finished', attended: 9, total: 9, students: makeStudents(9, 3), isMine: true },
   // 11-25 周三（今天，覆盖 已上课 / 未上课 / 已取消 三种排课状态）
   { id: 's-25-1', date: '2026-11-25', start: '08:30', end: '09:20', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师', '陈老师'], head: '周老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 0), isMine: true },
-  { id: 's-25-2', date: '2026-11-25', start: '09:40', end: '10:30', title: '阅读写作 · B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: ['周老师', '王老师', '陈老师'], head: '刘老师', phase: 'finished', attended: 0, total: 7, students: makeStudents(7, 4), isMine: true },
+  { id: 's-25-2', date: '2026-11-25', start: '09:40', end: '10:30', title: '阅读写作 · 青少年阅读理解与创意写作专项提升强化 B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: ['周老师', '王老师', '陈老师', '赵老师', '孙老师', '钱老师'], head: '刘老师', phase: 'finished', attended: 0, total: 40, students: fortyStudentRoster, isMine: true },
   { id: 's-25-3', date: '2026-11-25', start: '10:45', end: '11:40', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '李老师', assistants: ['王老师'], head: '周老师', phase: 'upcoming', attended: 5, total: 8, students: makeStudents(8, 1), isMine: true },
   { id: 's-25-4', date: '2026-11-25', start: '13:00', end: '14:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 2), isMine: true },
   { id: 's-25-5', date: '2026-11-25', start: '14:30', end: '16:00', title: '语文提升班', course: '语文课', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: [], head: '周老师', phase: 'canceled', attended: 0, total: 8, students: makeStudents(8, 5), isMine: true },
@@ -412,12 +432,60 @@ export function SchedulePage({
 
   // 排课详情 & 上课学员增减
   const [detailCourse, setDetailCourse] = useState<ScheduleCourse | null>(null);
-  const [courseStudentsMap, setCourseStudentsMap] = useState<Record<string, string[]>>({});
-  const [rosterCourseId, setRosterCourseId] = useState<string | null>(null);
+  const [detailMetaExpanded, setDetailMetaExpanded] = useState(false);
+  const [addStudentSheetCourse, setAddStudentSheetCourse] = useState<ScheduleCourse | null>(null);
+  const [courseStudentsMap, setCourseStudentsMap] = useState<Record<string, { students: string[]; removed: string[]; removedAt?: Record<string, string>; tags?: Record<string, '临加' | '试听'> }>>({});
+  const [rosterEditor, setRosterEditor] = useState<{ course: ScheduleCourse; mode: RosterMode; addTag?: '临加' | '试听' } | null>(null);
   const [rosterDraft, setRosterDraft] = useState<string[]>([]);
+  const [removedStudentsOpen, setRemovedStudentsOpen] = useState(false);
+  const [selectedRemovedNames, setSelectedRemovedNames] = useState<string[]>([]);
+
+  function formatRemovedAt(date = new Date()) {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
 
   function getCourseStudents(course: ScheduleCourse) {
-    return courseStudentsMap[course.id] ?? [...course.students];
+    return courseStudentsMap[course.id]?.students ?? [...course.students];
+  }
+
+  function openRoster(course: ScheduleCourse, mode: RosterMode, addTag?: '临加' | '试听') {
+    setRosterDraft(getCourseStudents(course));
+    setRosterEditor({ course, mode, addTag });
+  }
+
+  const rosterMode = rosterEditor?.mode ?? 'all';
+  const initialRoster = rosterEditor ? getCourseStudents(rosterEditor.course) : [];
+  const rosterTitle = { all: '上课学员', add: '添加学员', remove: '移出学员' }[rosterMode];
+  const rosterOptions = rosterMode === 'remove' ? initialRoster : studentSamplePool.filter(name => rosterMode === 'all' || !initialRoster.includes(name));
+  const rosterSelection = rosterMode === 'remove' ? initialRoster.filter(name => !rosterDraft.includes(name)) : rosterDraft;
+  const seedStudents = useMemo(() => createSeedStudents(), []);
+  const seedStudentsByName = useMemo(
+    () => new Map(seedStudents.map(s => [s.name, s])),
+    [seedStudents],
+  );
+
+  function getStudentPortrait(name: string) {
+    return scheduleStudentPortraits[name] ?? seedStudentsByName.get(name)?.avatar;
+  }
+
+  function toPickerStudents(names: readonly string[], campusName: string): EnrollmentStudent[] {
+    const campusId = ENROLLMENT_CAMPUSES.find(c => c.label === campusName)?.id ?? 'east';
+    return names.map((name, index) => {
+      const matched = seedStudentsByName.get(name);
+      if (matched) return matched;
+      return {
+        id: `schedule-stu-${name}`,
+        name,
+        phone: `1380000${String(1000 + index).slice(-4)}`,
+        campus: campusId,
+        status: '在读',
+        avatar: scheduleStudentPortraits[name],
+        arrears: 0,
+        wallet: 0,
+        points: 0,
+      };
+    });
   }
 
   // 查老师忙闲模式
@@ -512,6 +580,10 @@ export function SchedulePage({
 
   function showQuickScheduleFeedback() {
     showToast({ message: '快速排课暂未接入' });
+  }
+
+  function showDeleteScheduleFeedback() {
+    showToast({ message: '删除排课暂未接入' });
   }
 
   const dayCourses = useMemo(
@@ -610,16 +682,77 @@ export function SchedulePage({
   }
 
   function renderRosterOptions(keyword: string) {
-    const options = studentSamplePool.filter(name => name.includes(keyword));
+    const options = rosterOptions.filter(name => name.includes(keyword));
     if (!options.length) return <div className="app-search-empty" role="status"><EmptyStateIllustration />没有匹配的学员</div>;
     return <SheetSelectionList multiple label="上课学员名单"
       options={options.map(name => ({ value: name, label: name }))}
-      value={rosterDraft}
+      value={rosterSelection}
       onToggle={name => setRosterDraft(prev => prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name])} />;
   }
 
   if (rollCallOpen) {
     return <RollCallPage preview={preview} onBack={() => setRollCallOpen(false)} backLabel="返回课表" onOpenAira={onOpenAira} />;
+  }
+
+  if (rosterEditor && (rosterEditor.mode === 'add' || rosterEditor.mode === 'remove')) {
+    const { course, mode } = rosterEditor;
+    const courseCampusId = ENROLLMENT_CAMPUSES.find(c => c.label === course.campus)?.id ?? 'east';
+    const currentNames = getCourseStudents(course);
+    const pickerStudents = mode === 'remove'
+      ? toPickerStudents(currentNames, course.campus)
+      : [
+          ...seedStudents.filter(s => !currentNames.includes(s.name)),
+          ...toPickerStudents(
+            studentSamplePool.filter(name => !currentNames.includes(name) && !seedStudentsByName.has(name)),
+            course.campus,
+          ),
+        ];
+    return (
+      <StudentPickerPage
+        key={`${course.id}-${mode}`}
+        preview={preview}
+        title={rosterTitle}
+        multiple
+        showCampusFilter={mode === 'add'}
+        defaultCampus={mode === 'add' ? courseCampusId : 'all'}
+        students={pickerStudents}
+        onBack={() => setRosterEditor(null)}
+        onConfirmMultiple={(picked) => {
+          const pickedNames = picked.map(s => s.name);
+          const before = getCourseStudents(course);
+          const nextStudents = mode === 'add'
+            ? [...before, ...pickedNames.filter(name => !before.includes(name))]
+            : before.filter(name => !pickedNames.includes(name));
+          setCourseStudentsMap(prev => {
+            const current = prev[course.id];
+            const now = formatRemovedAt();
+            const removed = mode === 'remove'
+              ? [...new Set([...(current?.removed ?? []), ...pickedNames])]
+              : (current?.removed ?? []).filter(name => !pickedNames.includes(name));
+            const removedAt = { ...(current?.removedAt ?? {}) };
+            const tags = { ...(current?.tags ?? {}) };
+            if (mode === 'remove') {
+              for (const name of pickedNames) {
+                removedAt[name] = now;
+                delete tags[name];
+              }
+            } else {
+              for (const name of pickedNames) {
+                delete removedAt[name];
+                if (rosterEditor.addTag) {
+                  tags[name] = rosterEditor.addTag;
+                } else {
+                  delete tags[name];
+                }
+              }
+            }
+            return { ...prev, [course.id]: { students: nextStudents, removed, removedAt, tags } };
+          });
+          showToast({ message: `已更新上课学员（${nextStudents.length} 人）` });
+          setRosterEditor(null);
+        }}
+      />
+    );
   }
 
   // ── 查老师忙闲子页面 ──
@@ -806,6 +939,24 @@ export function SchedulePage({
       </AppPage>
     );
   }
+
+  const hasRecordedAttendance = detailCourse !== null && detailCourse.attended > 0;
+  const viewRemovedStudentsAction = {
+    key: 'removed-students',
+    label: '已调出学员',
+    icon: 'schedule-student-removed' as const,
+    onSelect: () => {
+      setSelectedRemovedNames([]);
+      setRemovedStudentsOpen(true);
+    },
+  };
+  const detailStudents = detailCourse ? getCourseStudents(detailCourse) : [];
+  const detailStudentTags = detailCourse ? courseStudentsMap[detailCourse.id]?.tags ?? {} : {};
+  const removedStudents = detailCourse ? courseStudentsMap[detailCourse.id]?.removed ?? [] : [];
+  const removedAtMap = detailCourse ? courseStudentsMap[detailCourse.id]?.removedAt ?? {} : {};
+  const visibleDetailStudents = [...detailStudents].sort((first, second) => (
+    Number(Boolean(getStudentPortrait(second))) - Number(Boolean(getStudentPortrait(first)))
+  ));
 
   // ── 周视图渲染 ──
   const activeSlots = weekLayout === 'period' ? periodSlots : rangeSlots;
@@ -1174,10 +1325,7 @@ export function SchedulePage({
                     </button>
                     <button type="button" className="schedule-students-trigger"
                       aria-label={`${course.title}，出勤 ${course.attended}/${courseStudents.length} 人，查看上课学员`}
-                      onClick={() => {
-                        setRosterDraft(courseStudents);
-                        setRosterCourseId(course.id);
-                      }}
+                      onClick={() => openRoster(course, 'all')}
                     >
                       {course.attended}/{courseStudents.length}
                     </button>
@@ -1590,20 +1738,38 @@ export function SchedulePage({
       <BottomSheet
         open={detailCourse !== null}
         onOpenChange={open => {
-          if (!open) setDetailCourse(null);
+          if (!open) {
+            setDetailCourse(null);
+            setDetailMetaExpanded(false);
+          }
         }}
         title="排课详情"
+        className="schedule-detail-drawer"
         footer={
-          detailCourse ? (
-            <SheetActions
-              primary={{
-                label: '点名',
-                onClick: () => {
-                  setDetailCourse(null);
-                  setRollCallOpen(true);
-                },
-              }}
-            />
+          detailCourse?.phase === 'canceled' ? (
+            <div className="sheet-actions sheet-actions--single">
+              <Button variant="text" tone="danger" icon="a-delete-oneshanchu1" onClick={showDeleteScheduleFeedback}>删除排课</Button>
+            </div>
+          ) : detailCourse ? (
+            <div className="sheet-actions schedule-detail-actions">
+              <PopoverMenu label="排课操作" placement="top-start"
+                trigger={<Button variant="text" icon="more">更多</Button>}
+                actions={hasRecordedAttendance ? [viewRemovedStudentsAction] : [
+                  { key: 'add-student', label: '加入学员', icon: 'schedule-student-add', onSelect: () => setAddStudentSheetCourse(detailCourse) },
+                  { key: 'remove-student', label: '移出学员', icon: 'schedule-student-remove', onSelect: () => openRoster(detailCourse, 'remove') },
+                  viewRemovedStudentsAction,
+                  { key: 'cancel', label: '取消排课', icon: 'schedule-cancel', onSelect: () => showToast({ message: '取消排课暂未接入' }) },
+                  { key: 'delete', label: '删除排课', icon: 'a-delete-oneshanchu1', danger: true, onSelect: showDeleteScheduleFeedback },
+                ]}
+              />
+              {hasRecordedAttendance
+                ? <Button variant="text" tone="danger" icon="schedule-cancel" onClick={() => showToast({ message: '撤销上课暂未接入' })}>撤销上课</Button>
+                : <Button variant="text" icon="schedule-edit" onClick={() => showToast({ message: '编辑排课暂未接入' })}>编辑排课</Button>}
+              <Button className={hasRecordedAttendance ? undefined : 'schedule-detail-rollcall-btn'} variant="text" icon="schedule-roll-call" onClick={() => {
+                setDetailCourse(null);
+                setRollCallOpen(true);
+              }}>{hasRecordedAttendance ? '修改点名' : '点名'}</Button>
+            </div>
           ) : undefined
         }
       >
@@ -1617,75 +1783,124 @@ export function SchedulePage({
               >
                 {phaseLabel[detailCourse.phase]}
               </Tag>
+              <p className="schedule-detail-time">
+                {formatSelectedDateLabel(detailCourse.date)} · {detailCourse.start}–{detailCourse.end}
+              </p>
             </div>
-            <p className="schedule-detail-time">
-              {formatSelectedDateLabel(detailCourse.date)} · {detailCourse.start}–{detailCourse.end}
-            </p>
-            <dl className="schedule-detail-meta">
-              <div>
-                <dt>上课校区</dt>
-                <dd>{detailCourse.campus}</dd>
-              </div>
-              <div>
-                <dt>上课教室</dt>
-                <dd>{detailCourse.room}</dd>
-              </div>
-              <div>
-                <dt>任课老师</dt>
-                <dd>{detailCourse.instructor}</dd>
-              </div>
-              <div>
-                <dt>助教 / 班主任</dt>
-                <dd>
-                  助教：{detailCourse.assistants.length > 0 ? detailCourse.assistants.join('、') : '-'} · 班主任：{detailCourse.head || '-'}
-                </dd>
-              </div>
-            </dl>
+            <button
+              type="button"
+              className="schedule-detail-meta"
+              aria-expanded={detailMetaExpanded}
+              onClick={() => setDetailMetaExpanded(prev => !prev)}
+            >
+              <span className="schedule-detail-meta-row">
+                <Icon name="location" size="sm" />
+                <span>{detailCourse.campus} · {detailCourse.room}</span>
+              </span>
+              <span className="schedule-detail-meta-row">
+                <Icon name="user" size="sm" />
+                <span>
+                  {[
+                    `任课 ${detailCourse.instructor}`,
+                    `班主任 ${detailCourse.head || '—'}`,
+                    `助教 ${detailCourse.assistants.join('、') || '—'}`,
+                  ].join(' · ')}
+                </span>
+              </span>
+            </button>
             <div className="schedule-detail-students">
-              <div className="schedule-detail-students-head">
-                <h4>上课学员（{getCourseStudents(detailCourse).length} 人）</h4>
-                <Button
-                  variant="text"
-                  size="sm"
-                  onClick={() => {
-
-                    setRosterDraft(getCourseStudents(detailCourse));
-                    setRosterCourseId(detailCourse.id);
-                  }}
-                >
-                  增减学员
-                </Button>
-              </div>
-              <div className="schedule-detail-student-chips">
-                {getCourseStudents(detailCourse).map((name, i) => (
-                  <span key={`${name}-${i}`} className="schedule-student-chip">
-                    {name}
-                  </span>
-                ))}
-              </div>
+              <h4>上课学员（{detailStudents.length} 人）</h4>
+              {detailStudents.length === 0 && <p className="schedule-detail-empty">暂无上课学员</p>}
+              <ul className="schedule-detail-student-grid" aria-label="上课学员名单">
+                {visibleDetailStudents.map((name, i) => {
+                  const photo = getStudentPortrait(name);
+                  const studentTag = detailStudentTags[name];
+                  return <li key={`${name}-${i}`} className="schedule-detail-student">
+                    <span className="schedule-detail-student-avatar">
+                      <Avatar name={name} identity={name} src={photo ? `${import.meta.env.BASE_URL}${photo.slice(1)}` : undefined} />
+                      {studentTag && <span className="schedule-detail-student-tag">{studentTag}</span>}
+                    </span>
+                    <span>{name}</span>
+                  </li>;
+                })}
+                {detailCourse.phase !== 'canceled' && !hasRecordedAttendance && <>
+                  <li role="none" className="schedule-detail-student">
+                    <Button className="schedule-detail-roster-action" variant="ghost" iconOnly icon="schedule-student-add"
+                      aria-label="添加学员" onClick={() => setAddStudentSheetCourse(detailCourse)} />
+                  </li>
+                  <li role="none" className="schedule-detail-student">
+                    <Button className="schedule-detail-roster-action" variant="ghost" iconOnly icon="schedule-student-remove"
+                      aria-label="移出学员" onClick={() => openRoster(detailCourse, 'remove')} />
+                  </li>
+                </>}
+              </ul>
             </div>
           </div>
         )}
       </BottomSheet>
 
+      <ActionSheet
+        stacked
+        open={addStudentSheetCourse !== null}
+        onOpenChange={open => {
+          if (!open) setAddStudentSheetCourse(null);
+        }}
+        title="加入学员"
+        actions={[
+          {
+            label: '仅加入这节课',
+            onSelect: () => {
+              if (addStudentSheetCourse) openRoster(addStudentSheetCourse, 'add', '临加');
+            },
+          },
+          {
+            label: '加入此班',
+            onSelect: () => {
+              if (addStudentSheetCourse) openRoster(addStudentSheetCourse, 'add');
+            },
+          },
+          {
+            label: '跟班试听',
+            onSelect: () => {
+              if (addStudentSheetCourse) openRoster(addStudentSheetCourse, 'add', '试听');
+            },
+          },
+        ]}
+      />
+
       {/* 上课学员增减弹层 */}
       <BottomSheet
-        open={rosterCourseId !== null}
+        stacked={detailCourse !== null}
+        open={rosterEditor !== null && rosterMode === 'all'}
         onOpenChange={open => {
-          if (!open) setRosterCourseId(null);
+          if (!open) setRosterEditor(null);
         }}
-        title={rosterCourseId ? `上课学员（已选 ${rosterDraft.length} 人）` : '上课学员'}
+        title={rosterMode === 'all' && rosterEditor ? `上课学员（已选 ${rosterDraft.length} 人）` : rosterTitle}
         footer={
           <SheetActions
-            secondary={{ label: '取消', onClick: () => setRosterCourseId(null) }}
+            secondary={{ label: '取消', onClick: () => setRosterEditor(null) }}
             primary={{
               label: '确定',
               onClick: () => {
-                if (rosterCourseId) {
-                  setCourseStudentsMap(prev => ({ ...prev, [rosterCourseId]: rosterDraft }));
+                if (rosterEditor) {
+                  const { course } = rosterEditor;
+                  setCourseStudentsMap(prev => {
+                    const current = prev[course.id];
+                    const before = current?.students ?? course.students;
+                    const removed = [...new Set([...(current?.removed ?? []), ...before])].filter(name => !rosterDraft.includes(name));
+                    const removedAt = { ...current?.removedAt };
+                    const tags = { ...current?.tags };
+                    const now = formatRemovedAt();
+                    for (const name of removed) {
+                      removedAt[name] ??= now;
+                      delete tags[name];
+                    }
+                    for (const name of rosterDraft) delete removedAt[name];
+                    return { ...prev, [course.id]: { students: rosterDraft, removed, removedAt, tags } };
+                  });
                   showToast({ message: `已更新上课学员（${rosterDraft.length} 人）` });
                 }
-                setRosterCourseId(null);
+                setRosterEditor(null);
               },
             }}
           />
@@ -1695,6 +1910,59 @@ export function SchedulePage({
           {renderRosterOptions}
         </AppSearch>
         {renderRosterOptions('')}
+      </BottomSheet>
+      <BottomSheet
+        open={removedStudentsOpen && detailCourse !== null}
+        onOpenChange={(open) => {
+          setRemovedStudentsOpen(open);
+          if (!open) setSelectedRemovedNames([]);
+        }}
+        title="已调出学员"
+        stacked
+        footer={
+          removedStudents.length > 0 ? (
+            <Button
+              block
+              disabled={selectedRemovedNames.length === 0}
+              onClick={() => {
+                if (!detailCourse || selectedRemovedNames.length === 0) return;
+                const before = getCourseStudents(detailCourse);
+                const nextStudents = [...before, ...selectedRemovedNames.filter(name => !before.includes(name))];
+                setCourseStudentsMap(prev => {
+                  const current = prev[detailCourse.id];
+                  const removed = (current?.removed ?? []).filter(name => !selectedRemovedNames.includes(name));
+                  const removedAt = { ...(current?.removedAt ?? {}) };
+                  for (const name of selectedRemovedNames) delete removedAt[name];
+                  return { ...prev, [detailCourse.id]: { students: nextStudents, removed, removedAt } };
+                });
+                showToast({ message: `已撤销调出 ${selectedRemovedNames.length} 位学员` });
+                setSelectedRemovedNames([]);
+                setRemovedStudentsOpen(false);
+              }}
+            >
+              撤销调出
+            </Button>
+          ) : undefined
+        }
+      >
+        {removedStudents.length > 0 && detailCourse ? (
+          <div className="schedule-detail-removed-students" aria-label="已调出学员名单">
+            <CellGroup variant="block">
+              {toPickerStudents(removedStudents, detailCourse.campus).map(student => (
+                <StudentPickerRow
+                  key={student.id}
+                  student={student}
+                  multiple
+                  selected={selectedRemovedNames.includes(student.name)}
+                  subtitle={`调出时间：${removedAtMap[student.name] ?? ''}`}
+                  onSelect={picked => setSelectedRemovedNames(prev =>
+                    prev.includes(picked.name) ? prev.filter(name => name !== picked.name) : [...prev, picked.name]
+                  )}
+                />
+              ))}
+            </CellGroup>
+          </div>
+        ) : <p className="schedule-detail-empty">暂无已调出学员</p>}
       </BottomSheet>
     </AppPage>
   );

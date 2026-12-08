@@ -97,19 +97,6 @@
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  background: var(--color-workbench-entry-orange);
-}
-
-.workbench-module-placeholder[data-tone='blue'] {
-  background: var(--color-workbench-entry-blue);
-}
-
-.workbench-module-placeholder[data-tone='yellow'] {
-  background: var(--color-workbench-entry-yellow);
-}
-
-.workbench-module-placeholder[data-tone='orange'] {
-  background: var(--color-workbench-entry-orange);
 }
 
 .workbench-module-results {

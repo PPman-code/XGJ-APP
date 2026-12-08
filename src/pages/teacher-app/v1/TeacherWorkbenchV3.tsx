@@ -176,7 +176,7 @@ export function TeacherWorkbenchV3({
   tabScrollLeft?: number;
   onTabScrollLeftChange?: (left: number) => void;
   onOpenWorkbench?: () => void;
-  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenRollCall: () => void; onOpenMyRollCall: () => void; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport?: () => void; reportRef?: RefObject<HTMLButtonElement | null>; showReport?: boolean;
+  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenMyRollCall: () => void; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport?: () => void; reportRef?: RefObject<HTMLButtonElement | null>; showReport?: boolean;
 }) {
   const [internalTodoTab, setInternalTodoTab] = useState<TodoTab>('today-courses');
   const [internalTabsStuck, setInternalTabsStuck] = useState(false);

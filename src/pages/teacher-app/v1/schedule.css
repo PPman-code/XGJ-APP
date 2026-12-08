@@ -32,7 +32,7 @@
 }
 
 .schedule-page--calendar :is(.schedule-view-switch, .schedule-top-tools .icon-button, .button.schedule-today-btn) {
-  background: color-mix(in srgb, var(--color-fill-neutral) 45%, var(--color-border));
+  background: var(--color-fill-neutral-translucent);
 }
 
 /* 顶部第一行：视图切换、配色、查忙闲与筛选 */
@@ -595,18 +595,6 @@
   box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
 }
 
-.schedule-detail-students-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.schedule-detail-students-head h4 {
-  margin: 0;
-}
-
 .schedule-roster-count {
   font-size: 11px;
   line-height: 16px;
@@ -1064,16 +1052,42 @@
   color: var(--color-text);
 }
 
+.sheet.schedule-detail-drawer {
+  min-height: min(calc(520px + var(--product-bottom-safe-area, env(safe-area-inset-bottom))), var(--component-sheet-max-height));
+}
+
+.schedule-detail-drawer > .sheet-footer .button {
+  min-height: var(--component-button-height-md);
+}
+
+.sheet-actions.schedule-detail-actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.schedule-detail-actions .button:where(:not(.button--danger)) {
+  --button-tone-text: var(--color-text);
+}
+
+.schedule-detail-actions .schedule-detail-rollcall-btn {
+  --button-tone-text: var(--color-text-brand);
+}
+
+.schedule-detail-actions .button > svg {
+  font-size: var(--component-icon-size-base);
+}
+
 .schedule-detail-sheet {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 12px;
 }
 
 .schedule-detail-head {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 4px 8px;
 }
 
 .schedule-detail-head h3 {
@@ -1081,38 +1095,65 @@
   font-size: 16px;
   line-height: 22px;
   color: var(--color-text);
+  overflow-wrap: anywhere;
 }
 
 .schedule-detail-time {
+  grid-column: 1 / -1;
   margin: 0;
   font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-caption);
   color: var(--color-text-subtle);
 }
 
 .schedule-detail-meta {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   margin: 0;
-  padding: 12px;
+  padding: 10px 12px;
+  border: 0;
   border-radius: 10px;
   background: var(--color-fill-neutral-subtle);
+  text-align: left;
+  cursor: pointer;
 }
 
-.schedule-detail-meta div {
-  display: grid;
-  gap: 2px;
+.schedule-detail-meta:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
 }
 
-.schedule-detail-meta dt {
-  font-size: 11px;
-  color: var(--color-text-subtlest);
-}
-
-.schedule-detail-meta dd {
-  margin: 0;
-  font-size: 13px;
+.schedule-detail-meta-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
   color: var(--color-text);
+  font-size: var(--typography-font-size-caption);
+  line-height: 18px;
+}
+
+.schedule-detail-meta-row > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--color-icon-subtle);
+}
+
+.schedule-detail-meta-row > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schedule-detail-meta[aria-expanded='true'] .schedule-detail-meta-row > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .schedule-detail-students h4 {
@@ -1121,18 +1162,64 @@
   color: var(--color-text-subtle);
 }
 
-.schedule-detail-student-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.schedule-detail-student-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 12px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.schedule-student-chip {
-  padding: 4px 10px;
-  border-radius: 6px;
-  background: var(--color-fill-neutral-subtle);
+.schedule-detail-student {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
   color: var(--color-text);
-  font-size: 12px;
+  text-align: center;
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+  overflow-wrap: anywhere;
+}
+
+.schedule-detail-student-avatar {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.schedule-detail-student-tag {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  background: var(--color-overlay-emphasis);
+  color: var(--color-text-warning);
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.button.schedule-detail-roster-action {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-subtle);
+}
+
+.schedule-detail-removed-students {
+  margin: 0 -16px;
+}
+
+.schedule-detail-empty {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
 }
 
 .schedule-empty {

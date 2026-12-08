@@ -6,8 +6,8 @@ test('avatar preview uses stable palette slots and falls back when a photo fails
     await page.goto(`/#/mobile?component=avatar&theme=${theme}`);
     const palette = page.getByRole('group', { name: '无照片' });
     const slots = palette.locator('[data-avatar-color]');
-    await expect(slots).toHaveCount(9);
-    expect(await slots.evaluateAll(items => items.map(item => item.getAttribute('data-avatar-color')))).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8']);
+    await expect(slots).toHaveCount(8);
+    expect(await slots.evaluateAll(items => items.map(item => item.getAttribute('data-avatar-color')))).toEqual(['0', '1', '2', '3', '4', '5', '6', '7']);
     await expect(slots.first()).toHaveCSS('background-color', theme === 'light' ? 'rgb(221, 190, 246)' : 'rgb(62, 19, 143)');
     const photo = page.getByRole('group', { name: '有照片' }).locator('img');
     await expect.poll(() => photo.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
@@ -21,7 +21,7 @@ for (const theme of ['light', 'dark']) {
   test(`mobile buttons use theme blue in ${theme}`, async ({ page }) => {
     await page.goto(`/#/mobile?component=button&theme=${theme}`);
     await expect(page.locator('html')).toHaveAttribute('data-color-mode', theme);
-    await expect(page.getByRole('button', { name: '主要操作', exact: true })).toHaveCSS('background-color', theme === 'light' ? 'rgb(22, 93, 255)' : 'rgb(60, 126, 255)');
+    await expect(page.getByRole('button', { name: '主要操作', exact: true })).toHaveCSS('background-color', theme === 'light' ? 'rgb(117, 104, 255)' : 'rgb(150, 137, 255)');
   });
 
   test(`status text meets contrast in ${theme}`, async ({ page }) => {
@@ -43,28 +43,77 @@ for (const theme of ['light', 'dark']) {
 }
 
 test('component browser groups by category and navigates to a single component', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto('/#/?theme=light');
   await expect(page.locator('.component-browser-category')).toHaveText(['基础', '导航', '输入', '数据展示', '反馈']);
   await expect(page.locator('.component-browser-item.is-pending')).not.toHaveCount(0);
   await page.locator('.component-browser-item', { hasText: 'Tag 标签' }).click();
   await expect(page.frameLocator('iframe').getByRole('heading', { name: 'Tag 标签', exact: true })).toBeVisible();
   await expect(page.locator('.component-browser-item.active')).toContainText('Tag 标签');
+
+  const business = page.getByRole('navigation', { name: '组件与规范导航' }).getByRole('link', { name: '业务组件', exact: true });
+  await business.click();
+  await expect(business).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('complementary', { name: '组件分类' })).toHaveCount(0);
+  const preview = page.frameLocator('iframe');
+  const rows = preview.getByRole('group', { name: '业务选择' });
+  await expect(rows.getByRole('button')).toHaveCount(3);
+  const campus = rows.getByRole('button', { name: /选择校区/ });
+  await campus.click();
+  const campusSheet = preview.getByRole('dialog', { name: '选择校区', exact: true });
+  await expect(campusSheet).toBeVisible();
+  const campusName = '城南校区';
+  await campusSheet.getByText(campusName, { exact: true }).click();
+  await expect(campusSheet).toHaveCount(0);
+  await expect(campus).toContainText(campusName);
+  await rows.getByRole('button', { name: /选择学员/ }).first().click();
+  await expect(preview.getByRole('main', { name: '选择学员', exact: true })).toBeVisible();
+  await preview.getByRole('button', { name: '返回', exact: true }).click();
+  await rows.getByRole('button', { name: /选择学员（多选）/ }).click();
+  await expect(preview.getByRole('button', { name: '确定', exact: true })).toBeVisible();
+  await preview.getByRole('button', { name: /已选 2 人/ }).click();
+  const selectedDialog = preview.getByRole('dialog', { name: '已选学员（2 人）', exact: true });
+  await expect(selectedDialog).toBeVisible();
+  await selectedDialog.getByRole('button', { name: '移除 陈小宇', exact: true }).click();
+  await expect(preview.getByRole('dialog', { name: '已选学员（1 人）', exact: true })).toBeVisible();
+  await preview.getByRole('dialog', { name: '已选学员（1 人）', exact: true }).getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await preview.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(campus).toContainText(campusName);
 });
 
-test('desktop workspace switches real iframe width and synchronizes theme', async ({ page }) => {
+test('desktop workspace synchronizes iframe width, brand and color mode', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: '移动端设计工作区' })).toBeVisible();
   const frame = page.locator('iframe[title="移动端组件预览"]');
+  const preview = page.frameLocator('iframe');
+  const brand = page.getByRole('combobox', { name: '主色预览' });
+  const darkMode = page.getByRole('switch', { name: '深色预览' });
   await page.getByRole('button', { name: '430', exact: true }).click();
   await expect(frame).toHaveCSS('width', '430px');
-  await page.getByRole('button', { name: '切换到深色' }).click();
+  const screen = page.locator('.device-frame--phone .device-screen');
+  await expect(screen).toHaveCSS('border-radius', '46px');
+  await expect(frame).toHaveCSS('mask-image', /rx%3D%2246%22/);
+  await expect(brand).toHaveValue('xiaoguanjiaPurple');
+  await brand.selectOption('purple');
+  await expect(preview.getByRole('button', { name: '主要操作', exact: true })).toHaveCSS('background-color', 'rgb(114, 46, 209)');
+  await expect(page.getByRole('link', { name: '独立打开' })).toHaveAttribute('href', /brand=purple/);
+  await darkMode.click();
+  await expect(darkMode).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'dark');
-  await expect(page.frameLocator('iframe').locator('html')).toHaveAttribute('data-color-mode', 'dark');
+  await expect(preview.locator('html')).toHaveAttribute('data-color-mode', 'dark');
+  await expect(preview.getByRole('button', { name: '主要操作', exact: true })).toHaveCSS('background-color', 'rgb(142, 81, 218)');
   await page.screenshot({ path: 'test-results/workspace-dark.png', fullPage: true });
-  await page.getByRole('button', { name: '切换到浅色' }).click();
-  await expect(page.frameLocator('iframe').locator('html')).toHaveAttribute('data-color-mode', 'light');
+  await page.getByRole('link', { name: '角色/Roles L2' }).click();
+  await expect(page.locator('[data-role="brand"] .layer-family')).toHaveText(['purple', 'darkPurple']);
+  await page.getByRole('link', { name: '组件预览 01' }).click();
+  await expect(brand).toHaveValue('purple');
+  await darkMode.click();
+  await expect(preview.locator('html')).toHaveAttribute('data-color-mode', 'light');
+  await brand.selectOption('arcoblue');
+  await expect(preview.getByRole('button', { name: '主要操作', exact: true })).toHaveCSS('background-color', 'rgb(22, 93, 255)');
+  await brand.selectOption('xiaoguanjiaPurple');
+  await expect(preview.getByRole('button', { name: '主要操作', exact: true })).toHaveCSS('background-color', 'rgb(117, 104, 255)');
   await page.screenshot({ path: 'test-results/workspace-light.png', fullPage: true });
 });
 

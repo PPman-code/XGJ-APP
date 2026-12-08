@@ -7,7 +7,7 @@ import { workbenchBusinessMetrics } from './business-overview-demo';
 import { workbenchModuleGroups } from './workbench-shortcuts';
 import './teacher-workbench-modules.css';
 
-export type WorkbenchModuleDestination = 'schedule' | 'rollCall' | 'followUp' | 'charge' | 'orders';
+export type WorkbenchModuleDestination = 'schedule' | 'followUp' | 'charge' | 'orders';
 
 export function WorkbenchModuleSearch({ preview, openModule }: {
   preview: boolean;

@@ -314,10 +314,6 @@ export function TeacherAppPage() {
   function openWorkbenchModule(destination?: WorkbenchModuleDestination) {
     switch (destination) {
       case 'schedule': setScheduleOpen(true); break;
-      case 'rollCall':
-        setRollCallInitialTeachers([]);
-        setRollCallOpen(true);
-        break;
       case 'followUp': setFollowUpOpen(true); break;
       case 'charge': setChargeOpen(true); break;
       case 'orders': setOrdersOpen(true); break;
@@ -421,7 +417,7 @@ export function TeacherAppPage() {
         showNavTitle={!atLogin && step !== 'verify-phone' && step !== 'select-school' && !showMine} preview={preview}
         previewStatus={step === 'phone' ? <TeacherLoginPreviewStatus /> : undefined}
         solidNavOnScroll={!isV3Shell && (showWorkbench || showBusinessData || showV4Features)}
-        navFadeDistance={!isV3Shell && (showBusinessData || showWorkbench || showV4Features) ? 160 : undefined}
+        navFadeDistance={showBusinessData ? 160 : undefined}
         headerExtra={showWorkbench && (workbenchVersion === 'v2' || usesTabbedWorkbench) && tabsStuck && (!isV3Shell || isV3Home)
           ? (usesTabbedWorkbench
             ? <WorkbenchTodoTabsV3 todoTab={todoTab} onSelect={setTodoTab} scrollLeft={tabScrollLeft} onScrollLeftChange={setTabScrollLeft} inHeader />
@@ -516,13 +512,13 @@ export function TeacherAppPage() {
           : showV4Features
           ? <TeacherWorkbenchModules openModule={openWorkbenchModule} openReport={openBusinessOverview} reportRef={reportRef} />
           : showFeatures
-          ? <TeacherFeaturesView onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenRollCall={() => { setRollCallInitialTeachers([]); setRollCallOpen(true); }} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} />
+          ? <TeacherFeaturesView onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} />
           : showWorkbench
           ? (workbenchVersion === 'v1'
-            ? <TeacherWorkbench onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenRollCall={() => { setRollCallInitialTeachers([]); setRollCallOpen(true); }} onOpenMyRollCall={() => { setRollCallInitialTeachers(['李老师']); setRollCallOpen(true); }} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />
+            ? <TeacherWorkbench onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenMyRollCall={() => { setRollCallInitialTeachers(['李老师']); setRollCallOpen(true); }} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />
             : !usesTabbedWorkbench
-            ? <TeacherWorkbenchV2 compactHome={workbenchVersion === 'v4'} shortcutIds={shortcutIds} onOpenOrders={() => setOrdersOpen(true)} todoTab={todoTab} onTodoTabChange={setTodoTab} tabsStuck={tabsStuck} onTabsStuckChange={setTabsStuck} tabScrollLeft={tabScrollLeft} onTabScrollLeftChange={setTabScrollLeft} onOpenWorkbench={() => setWorkbenchView('features')} onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenRollCall={() => { setRollCallInitialTeachers([]); setRollCallOpen(true); }} onOpenMyRollCall={() => { setRollCallInitialTeachers(['李老师']); setRollCallOpen(true); }} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />
-            : <TeacherWorkbenchV3 todoTab={todoTab} onTodoTabChange={setTodoTab} tabsStuck={tabsStuck} onTabsStuckChange={setTabsStuck} tabScrollLeft={tabScrollLeft} onTabScrollLeftChange={setTabScrollLeft} onOpenWorkbench={() => setWorkbenchView('features')} onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenRollCall={() => { setRollCallInitialTeachers([]); setRollCallOpen(true); }} onOpenMyRollCall={() => { setRollCallInitialTeachers(['李老师']); setRollCallOpen(true); }} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => setV3Tab('data')} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />)
+            ? <TeacherWorkbenchV2 compactHome={workbenchVersion === 'v4'} shortcutIds={shortcutIds} onOpenOrders={() => setOrdersOpen(true)} todoTab={todoTab} onTodoTabChange={setTodoTab} tabsStuck={tabsStuck} onTabsStuckChange={setTabsStuck} tabScrollLeft={tabScrollLeft} onTabScrollLeftChange={setTabScrollLeft} onOpenWorkbench={() => setWorkbenchView('features')} onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenMyRollCall={() => { setRollCallInitialTeachers(['李老师']); setRollCallOpen(true); }} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />
+            : <TeacherWorkbenchV3 todoTab={todoTab} onTodoTabChange={setTodoTab} tabsStuck={tabsStuck} onTabsStuckChange={setTabsStuck} tabScrollLeft={tabScrollLeft} onTabScrollLeftChange={setTabScrollLeft} onOpenWorkbench={() => setWorkbenchView('features')} onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenMyRollCall={() => { setRollCallInitialTeachers(['李老师']); setRollCallOpen(true); }} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => setV3Tab('data')} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />)
         : showSettings ? <div className="teacher-app-settings">
           <section className="my-menu teacher-app-account" aria-label="账号管理">
             <h2>账号管理</h2>

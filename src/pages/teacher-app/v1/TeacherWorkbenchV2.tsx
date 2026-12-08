@@ -10,10 +10,9 @@ import { defaultShortcutIds, resolveShortcutItems } from './workbench-shortcuts'
 import './home-page.css';
 import './teacher-workbench.css';
 
-const chargeFeature = ['收费', 'yellow', 'home-enrollment'] as const;
-const scheduleFeature = ['课表', 'orange', 'home-timetable'] as const;
-const rollCallFeature = ['点名', 'blue', 'home-roll-call'] as const;
-const workbenchFeatures = [chargeFeature, scheduleFeature, rollCallFeature, ['订单', 'orange', 'home-orders']] as const;
+const chargeFeature = ['收费', 'pink', 'home-enrollment'] as const;
+const scheduleFeature = ['课表', 'violet', 'home-timetable'] as const;
+const workbenchFeatures = [chargeFeature, scheduleFeature, ['订单', 'orange', 'home-orders']] as const;
 
 type WorkbenchCourse = {
   time: string;
@@ -176,7 +175,6 @@ export function TeacherWorkbenchV2({
   onOpenWorkbench,
   onOpenCharge,
   onOpenSchedule,
-  onOpenRollCall,
   onOpenMyRollCall,
   onOpenFollowUp,
   onOpenApproval,
@@ -197,7 +195,7 @@ export function TeacherWorkbenchV2({
   tabScrollLeft?: number;
   onTabScrollLeftChange?: (left: number) => void;
   onOpenWorkbench: () => void;
-  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenRollCall: () => void; onOpenMyRollCall: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
+  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenMyRollCall: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
 }) {
   const now = new Date();
   const assets = `${import.meta.env.BASE_URL}pages/teacher-app/v1/home/`;
@@ -236,7 +234,6 @@ export function TeacherWorkbenchV2({
         {shortcutItems.map(item => <button key={item.id} type="button" className="home-entry" onClick={
           item.destination === 'charge' ? onOpenCharge
             : item.destination === 'schedule' ? onOpenSchedule
-            : item.destination === 'rollCall' ? onOpenRollCall
             : item.destination === 'followUp' ? onOpenFollowUp
             : item.destination === 'orders' ? (onOpenOrders ?? onOpenEntry)
             : onOpenEntry
@@ -249,10 +246,10 @@ export function TeacherWorkbenchV2({
       </div>
     </section>
 
-    {compactHome ? <>
+    {compactHome ? <div className="workbench-home-agenda">
       <WorkbenchTodoCard onOpenEntry={onOpenEntry} onOpenFollowUp={onOpenFollowUp} onOpenApproval={onOpenApproval} onOpenPendingRollCall={onOpenMyRollCall} />
-      <WorkbenchTodayCard showAttendanceSummary onOpenEntry={onOpenEntry} onOpenMyRollCall={onOpenMyRollCall} />
-    </> : <WorkbenchTodoPanels
+      <WorkbenchTodayCard compactHome onOpenEntry={onOpenEntry} onOpenMyRollCall={onOpenMyRollCall} />
+    </div> : <WorkbenchTodoPanels
       todoTab={controlledTodoTab}
       onTodoTabChange={onTodoTabChange}
       tabsStuck={controlledTabsStuck}
@@ -406,11 +403,10 @@ function WorkbenchTodoPanels({
   </>;
 }
 
-export function TeacherFeaturesView({ onOpenEntry, onOpenCharge, onOpenSchedule, onOpenRollCall, onOpenOrders }: {
+export function TeacherFeaturesView({ onOpenEntry, onOpenCharge, onOpenSchedule, onOpenOrders }: {
   onOpenEntry: () => void;
   onOpenCharge: () => void;
   onOpenSchedule: () => void;
-  onOpenRollCall: () => void;
   onOpenOrders: () => void;
   onOpenFollowUp?: () => void;
   onOpenApproval?: () => void;
@@ -423,7 +419,7 @@ export function TeacherFeaturesView({ onOpenEntry, onOpenCharge, onOpenSchedule,
         <Button className="workbench-heading-action" variant="text" onClick={onOpenEntry}>编辑<Icon name="right" size="base" /></Button>
       </div>
       <div className="home-grid">
-        {workbenchFeatures.map(([label, tone, icon]) => <button key={label} type="button" className="home-entry" onClick={label === '收费' ? onOpenCharge : label === '课表' ? onOpenSchedule : label === '点名' ? onOpenRollCall : onOpenOrders}>
+        {workbenchFeatures.map(([label, tone, icon]) => <button key={label} type="button" className="home-entry" onClick={label === '收费' ? onOpenCharge : label === '课表' ? onOpenSchedule : onOpenOrders}>
           <span className="workbench-feature-icon" data-tone={tone}><Icon name={icon} size="lg" /></span>
           <span>{label}</span>
         </button>)}

@@ -14,7 +14,8 @@ test('teacher App lists complete home version names and loads the shared empty i
   await expect(version).toHaveValue('v4');
   const shortcutsRegion = frame.locator('.teacher-workbench').getByRole('region', { name: '常用功能', exact: true });
   const homeShortcuts = shortcutsRegion.locator('.home-entry');
-  await expect(homeShortcuts).toHaveText(['课表', '收费', '点名', '学员']);
+  await expect(homeShortcuts).toHaveText(['课表', '收费', '学员', '商城']);
+  await expect(shortcutsRegion.getByRole('button', { name: '学员', exact: true }).locator('[data-tone]')).toHaveAttribute('data-tone', 'blue');
   const report = frame.getByRole('region', { name: '经营数据专区', exact: true });
   const reportToggle = page.getByRole('switch', { name: '显示经营数据专区' });
   await expect(shortcutsRegion).not.toHaveClass(/home-card/);
@@ -101,7 +102,7 @@ test('teacher App lists complete home version names and loads the shared empty i
   await page.keyboard.press('Escape');
   await expect(frame.getByRole('tab', { name: '数据', exact: true })).toHaveAttribute('aria-selected', 'true');
   await version.selectOption('v2');
-  await expect(homeShortcuts).toHaveText(['课表', '收费', '点名', '学员']);
+  await expect(homeShortcuts).toHaveText(['课表', '收费', '学员', '商城']);
   await expect(shortcutsRegion).toHaveClass('home-card');
   await expect(report).toBeVisible();
   await expect(frame.locator('.workbench-portrait')).toBeVisible();
@@ -143,24 +144,42 @@ test('teacher App lists complete home version names and loads the shared empty i
   await expect.poll(() => illustration.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(802);
 
   await version.selectOption('v4');
-  await expect(homeShortcuts).toHaveText(['课表', '收费', '点名', '学员']);
+  await expect(homeShortcuts).toHaveText(['课表', '收费', '学员', '商城']);
   await expect(standaloneLink).toHaveAttribute('href', /workbenchVersion=v4/);
   const tasks = frame.getByRole('region', { name: '我的待办', exact: true });
+  await expect(tasks.getByRole('heading', { name: '我的待办', exact: true })).toBeVisible();
+  await expect(tasks.getByRole('button', { name: '待办说明', exact: true })).toBeVisible();
   await expect(tasks.locator('.home-todos button')).toHaveText(['4待跟进', '1待点名', '3待点评', '1待审批']);
   const today = frame.getByRole('region', { name: '今日上课', exact: true });
   await expect(today.getByRole('heading', { name: '今日上课', exact: true })).toBeVisible();
-  await expect(today.getByRole('button', { name: /课程 4.*已点名 2.*待点名 2/ })).toBeVisible();
+  await expect(today.locator('.home-card-heading').getByRole('button')).toHaveCount(0);
   await expect(today.getByRole('listitem')).toHaveCount(4);
   await expect(frame.locator('.app-page')).toHaveCSS('background-image', 'none');
   const ambientLayers = await frame.locator('.app-page').evaluate(panel =>
     ['::before', '::after'].map(layer => getComputedStyle(panel, layer).backgroundImage));
   expect(ambientLayers).toEqual(['none', 'none']);
-  const cardSurface = await shortcutsRegion.evaluate(card => getComputedStyle(card).backgroundColor);
-  await expect(tasks).toHaveCSS('background-color', cardSurface);
-  await expect(today).toHaveCSS('background-color', cardSurface);
-  await expect(tasks).toHaveCSS('background-image', 'none');
+  const cardSurface = 'rgb(255, 255, 255)';
+  const agenda = frame.locator('.workbench-home-agenda');
+  await expect(agenda.getByRole('region', { name: '我的待办', exact: true })).toBeVisible();
+  await expect(agenda.getByRole('region', { name: '今日上课', exact: true })).toBeVisible();
+  await expect(agenda).toHaveCSS('background-image', /linear-gradient/);
+  await expect(agenda).toHaveCSS('margin-left', '0px');
+  await expect(agenda).toHaveCSS('margin-right', '0px');
+  for (const section of [shortcutsRegion, agenda]) {
+    await expect.poll(() => section.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      const scrollBounds = element.closest('.product-scroll')!.getBoundingClientRect();
+      return { left: bounds.left - scrollBounds.left, right: scrollBounds.right - bounds.right };
+    })).toEqual({ left: 0, right: 0 });
+  }
+  await expect(today).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(today).toHaveCSS('background-image', 'none');
-  await expect(today.locator('.workbench-course-detail').first()).toHaveCSS('background-image', /linear-gradient/);
+  await expect(today.locator('.workbench-course-detail').first()).toHaveCSS('background-color', cardSurface);
+  await expect(today.locator('.workbench-course-detail').first()).toHaveCSS('background-image', 'none');
+  for (const task of await tasks.locator('.home-todos button').all()) {
+    await expect(task).toHaveCSS('background-color', cardSurface);
+  }
+  await expect(today.getByRole('button', { name: '点名', exact: true }).first()).toHaveCSS('background-color', cardSurface);
   await expect(frame.getByRole('tablist', { name: '我的待办' })).toHaveCount(0);
   await tasks.getByRole('button', { name: /待点名/ }).click();
   await expect(frame.getByRole('main', { name: '上课点名', exact: true })).toBeVisible();

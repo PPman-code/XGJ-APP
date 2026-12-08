@@ -7,16 +7,17 @@ import { Search } from '../../../components/ui/Search';
 import { AppPreviewStatus } from './AppPage';
 import './app-search.css';
 
-export function AppSearch({ label, placeholder = label, clearLabel, preview, iconOnly = false, className, actions, historyKey, children }: {
+export function AppSearch({ label, placeholder = label, clearLabel, preview, iconOnly = false, backArrow = false, className, actions, historyKey, children }: {
   label: string;
   placeholder?: string;
   clearLabel?: string;
   preview: boolean;
   iconOnly?: boolean;
+  backArrow?: boolean;
   className?: string;
   actions?: ReactNode;
   historyKey?: string;
-  children: (query: string, close: () => void) => ReactNode;
+  children: (query: string, close: () => void, setQuery: (value: string) => void) => ReactNode;
 }) {
   const [localQuery, setLocalQuery] = useState<string | null>(null);
   const location = useLocation();
@@ -53,12 +54,17 @@ export function AppSearch({ label, placeholder = label, clearLabel, preview, ico
     <BottomSheet open={open} onOpenChange={next => { if (!next) close(); }} title={label} mode="editor" className="app-search-page" initialFocus={input} finalFocus={trigger}
       header={<header className="app-search-header app-page-top" data-preview={preview || undefined}>
         {preview && <AppPreviewStatus />}
-        <nav aria-label="搜索页导航">
+        <nav aria-label="搜索页导航" className={backArrow ? 'app-search-nav--with-back' : undefined}>
+          {backArrow && (
+            <button type="button" className="app-page-icon-button app-search-back" aria-label="返回" onClick={close}>
+              <Icon name="left" size="md" />
+            </button>
+          )}
           <Search label={label} placeholder={placeholder} clearLabel={clearLabel} value={query} onValueChange={setQuery} inputRef={input}
-            actions={<Button variant="text" onClick={close}>取消</Button>} />
+            actions={backArrow ? undefined : <Button variant="text" onClick={close}>取消</Button>} />
         </nav>
       </header>}>
-      {children(query.trim(), close)}
+      {children(query.trim(), close, value => setQuery(value))}
     </BottomSheet>
   </>;
 }

@@ -133,6 +133,7 @@ export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: 
   }
 
   const orderDetail = <BottomSheet open={!!selectedOrder} onOpenChange={open => { if (!open) setDetail(null); }} title={detailTitle}
+      className={detail?.fromSearch ? 'order-detail--from-search' : undefined}
       description={detail?.action === 'payment' ? '模拟收款，仅更新当前页面的演示订单。' : detail?.action === 'contract' ? '订单合同示例' : undefined}
       footer={selectedOrder && detail?.action === 'payment' ? <SheetActions primary={{ label: '确认模拟收款', onClick: () => collectPayment(selectedOrder) }} /> : undefined}>
       {selectedOrder && <dl className="order-detail">

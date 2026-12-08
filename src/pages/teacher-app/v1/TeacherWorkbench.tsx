@@ -8,8 +8,8 @@ import './home-page.css';
 import './teacher-workbench.css';
 
 const features = [
-  ['收费', 'yellow', 'home-enrollment'], ['课表', 'orange', 'home-timetable'],
-  ['点名', 'blue', 'home-roll-call'], ['订单', 'orange', 'home-orders'],
+  ['收费', 'pink', 'home-enrollment'], ['课表', 'violet', 'home-timetable'],
+  ['订单', 'orange', 'home-orders'],
 ] as const;
 // Fixed Figma samples deliberately show several states at once, independent of device time.
 const courses = [
@@ -24,8 +24,8 @@ const workbenchDate = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'nu
 const courseStatuses = { finished: '已上课', ongoing: '上课中', upcoming: '待上课' };
 const attendanceLabels: Record<AttendanceStatus, string> = { recorded: '已点名', overdue: '超时未点名', pending: '未点名' };
 
-export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, onOpenRollCall, onOpenMyRollCall, onOpenOrders, onOpenFollowUp, onOpenApproval, onOpenReport, reportRef, showReport }: {
-  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenRollCall: () => void; onOpenMyRollCall: () => void; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
+export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, onOpenMyRollCall, onOpenOrders, onOpenFollowUp, onOpenApproval, onOpenReport, reportRef, showReport }: {
+  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenMyRollCall: () => void; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
 }) {
   const now = new Date();
 
@@ -63,7 +63,7 @@ export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, on
         <Button className="workbench-heading-action" variant="text" onClick={onOpenEntry}>编辑<Icon name="right" size="base" /></Button>
       </div>
       <div className="home-grid">
-        {features.map(([label, tone, icon]) => <button key={label} type="button" className="home-entry" onClick={label === '收费' ? onOpenCharge : label === '课表' ? onOpenSchedule : label === '点名' ? onOpenRollCall : label === '订单' ? onOpenOrders : onOpenEntry}>
+        {features.map(([label, tone, icon]) => <button key={label} type="button" className="home-entry" onClick={label === '收费' ? onOpenCharge : label === '课表' ? onOpenSchedule : label === '订单' ? onOpenOrders : onOpenEntry}>
           <span className="workbench-feature-icon" data-tone={tone}><Icon name={icon} size="lg" /></span>
           <span>{label}</span>
         </button>)}
@@ -115,26 +115,18 @@ export function WorkbenchCourseSummary({ total, recorded }: { total: number; rec
   </span>;
 }
 
-export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, showAttendanceSummary = false }: {
+export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, compactHome = false }: {
   onOpenEntry: () => void;
   onOpenMyRollCall: () => void;
-  showAttendanceSummary?: boolean;
+  compactHome?: boolean;
 }) {
-  const recorded = courses.filter(course => course.attendance === 'recorded').length;
-
   return <section className="home-card" aria-labelledby="workbench-courses">
     <div className="home-card-heading">
       <h2 id="workbench-courses">今日上课</h2>
-      <Button className="workbench-heading-action workbench-course-count" variant="text" onClick={onOpenMyRollCall}>
-        {showAttendanceSummary
-          ? <WorkbenchCourseSummary total={courses.length} recorded={recorded} />
-          : <>共 {courses.length} 节课</>}
-        <Icon
-          name="right"
-          size={showAttendanceSummary ? 'sm' : 'base'}
-          className={showAttendanceSummary ? 'v3-todo-stats-chevron' : undefined}
-        />
-      </Button>
+      {!compactHome && <Button className="workbench-heading-action workbench-course-count" variant="text" onClick={onOpenMyRollCall}>
+        共 {courses.length} 节课
+        <Icon name="right" size="base" />
+      </Button>}
     </div>
     <ul className="home-lessons workbench-course-list">
       {courses.map(({ time, className, room, phase, attendance, attendanceCount }) => {
@@ -163,7 +155,7 @@ export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, showAttendan
                 <div className="workbench-course-attendance">
                   <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/10</strong></span>
                 </div>
-                <Button variant="soft" size="sm" className="workbench-course-action touch-target" onClick={onOpenEntry}>点名</Button>
+                <Button variant={compactHome ? 'secondary' : 'soft'} size="sm" className="workbench-course-action touch-target" onClick={onOpenEntry}>点名</Button>
               </div>
             </div>
           </div>

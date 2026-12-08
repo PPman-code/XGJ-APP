@@ -122,6 +122,7 @@
   inset-inline-end: 0;
   width: var(--business-hero-art-size);
   height: var(--business-hero-art-size);
+  filter: grayscale(1) sepia(.38) hue-rotate(225deg) saturate(3.4);
   pointer-events: none;
 }
 

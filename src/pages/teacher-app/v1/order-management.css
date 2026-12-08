@@ -124,3 +124,7 @@
 .order-detail > div + div { border-top: 1px solid var(--color-border-subtle); }
 .order-detail dt { flex-shrink: 0; }
 .order-detail dd { margin: 0; color: var(--color-text-subtle); text-align: end; overflow-wrap: anywhere; }
+.sheet-viewport:has(> .order-detail--from-search),
+.sheet-backdrop:has(+ .sheet-viewport > .order-detail--from-search) {
+  z-index: calc(var(--z-index-modal) + 3);
+}

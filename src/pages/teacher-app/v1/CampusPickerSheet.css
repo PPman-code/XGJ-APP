@@ -1,0 +1,32 @@
+.campus-picker-search-entry {
+  width: 100%;
+  border: 0;
+  background: transparent;
+}
+
+.campus-picker-search-heading {
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 4px;
+  padding: 4px 16px 8px 8px;
+}
+
+.campus-picker-search-heading .sheet-nav-back {
+  grid-column: 1;
+  justify-self: start;
+  min-width: 40px;
+  padding-inline: 8px;
+}
+
+.campus-picker-search-heading .search {
+  grid-column: 2;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+
+.campus-picker-empty {
+  margin: 32px 16px;
+  text-align: center;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-secondary);
+}

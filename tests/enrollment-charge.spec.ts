@@ -47,6 +47,11 @@ test('teacher App charge navigation returns through the charge hub to the workbe
   const panelBounds = (await panel.boundingBox())!;
   const indicatorBounds = (await homeIndicator.boundingBox())!;
   expect(panelBounds.y + panelBounds.height).toBeCloseTo(indicatorBounds.y + indicatorBounds.height, 0);
+  await expect(homeIndicator).toHaveCSS('height', '34px');
+  await quickCharge.getByRole('button', { name: '设置金额', exact: true }).click();
+  const amountEditor = page.getByRole('dialog', { name: '设置交费金额', exact: true });
+  await expect(amountEditor.locator('.sheet-footer')).toHaveCSS('height', '90px');
+  await amountEditor.getByRole('button', { name: '取消', exact: true }).click();
   await page.getByRole('button', { name: '返回收费', exact: true }).click();
   await expect(chargeHub).toBeVisible();
   await page.getByRole('button', { name: '返回工作台', exact: true }).click({ timeout: 3000 });
@@ -87,7 +92,9 @@ test('teacher App order management uses navigation controls and filters demo ord
   await expect(searchPage.getByRole('article')).toHaveCount(1);
   await expect(partial.getByText('欠交', { exact: true })).toBeVisible();
   await partial.getByRole('button', { name: '去收款' }).click();
-  await page.getByRole('dialog', { name: '订单收款' }).getByRole('button', { name: '确认模拟收款' }).click();
+  const orderPayment = page.getByRole('dialog', { name: '订单收款' });
+  await expect(orderPayment.locator('.sheet-footer')).toHaveCSS('height', '90px');
+  await orderPayment.getByRole('button', { name: '确认模拟收款' }).click();
   await expect(partial.getByText('欠交', { exact: true })).toHaveCount(0);
   await searchPage.getByRole('button', { name: '清除搜索' }).click();
   await expect(search).toHaveValue('');
@@ -124,6 +131,9 @@ test('teacher App student enrollment charge flow completes from student selectio
   await page.getByRole('button', { name: '报名收费', exact: true }).click();
 
   await expect(page.getByRole('main', { name: '报名收费', exact: true })).toBeVisible();
+  const footer = page.locator('.ce-footer');
+  await expect(footer).toHaveCSS('height', '90px');
+  await expect(page.locator('.ce-flow-page')).toHaveCSS('padding-bottom', '0px');
   await page.getByRole('button', { name: '选择学员', exact: true }).click();
   await expect(page.getByRole('button', { name: '全部校区' })).toBeVisible();
   await expect(page.getByRole('button', { name: '全部状态' })).toBeVisible();
@@ -150,9 +160,11 @@ test('teacher App student enrollment charge flow completes from student selectio
 
   await page.getByRole('button', { name: '去结算', exact: true }).click();
   await expect(page.getByRole('main', { name: '核对订单', exact: true })).toBeVisible();
+  await expect(footer).toHaveCSS('height', '90px');
   await page.getByRole('button', { name: '保存订单并收费', exact: true }).click();
 
   await expect(page.getByRole('main', { name: '收款', exact: true })).toBeVisible();
+  await expect(footer).toHaveCSS('height', '90px');
   await page.getByText('二维码收款').click();
   await page.getByRole('button', { name: '生成收款二维码', exact: true }).click();
   await expect(page.getByRole('main', { name: '二维码收款', exact: true })).toBeVisible();

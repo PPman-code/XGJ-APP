@@ -7,7 +7,7 @@ import { Dialog } from '../../../../components/ui/Dialog';
 import { Icon, type IconName } from '../../../../components/ui/Icon';
 import { Input } from '../../../../components/ui/Input';
 import { Radio, RadioGroup } from '../../../../components/ui/Radio';
-import { Search } from '../../../../components/ui/Search';
+import { CampusPickerSheet as SharedCampusPickerSheet } from '../CampusPickerSheet';
 import { SheetChoiceGroup, SheetSelectionList } from '../../../../components/ui/SheetContent';
 import { Tag } from '../../../../components/ui/Tag';
 import { Avatar } from '../../../../components/ui/Avatar';
@@ -57,34 +57,23 @@ export function CampusPickerSheet({
   onOpenChange,
   currentCampus,
   onSelect,
+  preview = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   currentCampus: EnrollmentCampusId;
   onSelect: (id: EnrollmentCampusId) => void;
+  preview?: boolean;
 }) {
-  const [query, setQuery] = useState('');
-  const filtered = ENROLLMENT_CAMPUSES.filter((c) => c.label.includes(query.trim()));
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title="选择购买校区" mode="selection">
-      <div className="ce-sheet-search">
-        <Search label="搜索购买校区" placeholder="请输入校区名称搜索" value={query} onValueChange={setQuery} />
-      </div>
-      {filtered.length ? (
-        <SheetSelectionList
-          label="购买校区"
-          options={filtered.map((c) => ({ value: c.id, label: c.label }))}
-          value={currentCampus}
-          onChange={(val) => {
-            onSelect(val as EnrollmentCampusId);
-            onOpenChange(false);
-          }}
-          onReselect={() => onOpenChange(false)}
-        />
-      ) : (
-        <p className="ce-caption">没有匹配的校区。</p>
-      )}
-    </BottomSheet>
+    <SharedCampusPickerSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="选择购买校区"
+      currentCampus={currentCampus}
+      onSelect={val => onSelect(val as EnrollmentCampusId)}
+      preview={preview}
+    />
   );
 }
 
