@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { BottomSheet } from './BottomSheet';
-import { Button } from './Button';
+import { SheetActions } from './SheetContent';
 import { WheelPicker, type WheelColumn } from './WheelPicker';
 
 interface Props {
@@ -17,12 +17,17 @@ interface Props {
 
 /** Classic picker composition. The caller owns draft state and cascading rules. */
 export function Picker({ open, onOpenChange, title, columns, value, onChange, onConfirm, confirmDisabled, finalFocus }: Props) {
-  return <BottomSheet open={open} onOpenChange={onOpenChange} title={title} className="picker-sheet" finalFocus={finalFocus}
-    header={<div className="picker-toolbar">
-      <Button variant="text" className="picker-cancel" onClick={() => onOpenChange(false)}>取消</Button>
-      <span className="picker-title" aria-hidden="true">{title}</span>
-      <Button variant="text" disabled={confirmDisabled} onClick={() => { onConfirm(); onOpenChange(false); }}>确认</Button>
-    </div>}>
+  return <BottomSheet
+    open={open}
+    onOpenChange={onOpenChange}
+    title={title}
+    className="picker-sheet"
+    finalFocus={finalFocus}
+    footer={<SheetActions
+      secondary={{ label: '取消', onClick: () => onOpenChange(false) }}
+      primary={{ label: '确定', disabled: confirmDisabled, onClick: () => { onConfirm(); onOpenChange(false); } }}
+    />}
+  >
     <WheelPicker label={title} columns={columns} value={value} onChange={onChange} />
   </BottomSheet>;
 }

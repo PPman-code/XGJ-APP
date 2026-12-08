@@ -12,6 +12,7 @@ PC 色板、roles 完整复制；通用颜色、字体、间距、圆角、动�
 - L3 `tokens.json` 管理通用用途和浅深取档，`tokens-specialized.json` 管理组件及效果色，两份文件共同生成 `src/styles/tokens.css`。品牌文字、状态填充、链接文字等可在 L3 通用表格中逐项查询。Button 组件 Token 可别名引用通用语义；头像可直接引用 L1 色阶。
 - `module-colors.json` 直接声明浅深值，生成 `src/styles/module-colors.css`，在独立的「模块配色」中展示。
 - 预览数据随源文件生成到 `src/handoff/token-catalog.generated.ts`。运行 `pnpm generate:tokens` 生成，运行 `pnpm check:generated` 确认同步。生成链路构建时使用项目内文件，页面与组件使用 `--color-*`。
+- 新增语义 Token 时，在交付说明中列出变量名、用途及源文件。工作区按生成目录中的 CSS 变量名识别新增项，在侧栏 L3 入口和对应的「通用 Token」或「组件 Token」Tab 显示红点。分别点击入口或分类清除对应红点。首次打开工作区时记录现有目录，已读状态保存在当前浏览器。
 
 ## App 中性背景、填充与边框
 
@@ -21,6 +22,7 @@ PC 色板、roles 完整复制；通用颜色、字体、间距、圆角、动�
 | 卡片、列表组和弹层的内容表面 | `--color-background-surface` | `#FFFFFF` | `#2E2E30` |
 | 内嵌区和浅底控件 | `--color-fill-neutral-subtle` | `#F7F8FA` | `#484849` |
 | 输入区和默认中性控件 | `--color-fill-neutral` | `#F2F3F5` | `#5F5F60` |
+| 透出页面底色的工具按钮和分段底槽 | `--color-fill-neutral-translucent` | 4% 黑 | 6% 白 |
 | 需要更明确轮廓的中性实底 | `--color-fill-neutral-bold` | `#C9CDD4` | `#78787A` |
 | 内容表面上的辅助分隔线 | `--color-border-subtle` | `#F2F3F5` | `#484849` |
 | 卡片与控件的常规描边 | `--color-border` | `#E5E6EB` | `#5F5F60` |
@@ -30,10 +32,12 @@ PC 色板、roles 完整复制；通用颜色、字体、间距、圆角、动�
 
 ## 链接、状态与品牌色的用法
 
+2026-12-08：默认 `brand` 改用 `xiaoguanjiaPurple` / `darkXiaoguanjiaPurple`。浅色品牌实底以原稿的 600 档 `#7568FF` 为基准，深色实底沿用 500 档并解析为 `#9689FF`。登录主按钮也引用品牌实底。浅色实底沿用白字，对比度约 4.05∶1。
+
 - 可点击的正文链接和帮助入口使用 `--color-text-link`。普通说明和提示内容使用 `--color-text-subtle`。
 - 品牌操作、品牌表达与通用选中态使用 `role.brand` 派生的语义色。链接继续使用 `role.link`。
-- 成功、警告、危险文字统一使用 `--color-text-success`、`--color-text-warning`、`--color-text-danger`。浅色分别选角色色阶 800、800、700，深色均选 200。功能 Tag 和页面状态文字共享此配置。
-- 低强调状态底色使用 `--color-fill-{success|warning|danger}-subtle`。品牌主操作的实色底使用 `--color-fill-brand-bold`，搭配 `--color-text-on-solid`。
+- 品牌、成功、警告、危险文字在浅色和深色均取各自角色的 600 档。功能 Tag 和页面状态文字共享此配置。状态文字用于小字号时，现有浅底组合的对比度低于 4.5∶1。
+- 低强调状态底色使用 `--color-fill-{success|warning|danger}-subtle`。品牌主操作的实色底使用 `--color-fill-brand-bold`，浅色取品牌 600 档，深色取品牌 500 档，搭配 `--color-text-on-solid`。品牌低强调填充 `--color-fill-brand-subtle` 的深色取 900 档。
 - 普通分隔线沿用中性弱边框。彩色浅底需要描边时，可按用途复用同色系边框，例如品牌浅底模块用 `--color-border-brand-subtle`。
 - 品牌、成功、警告、危险边框均提供 `subtle` 和 `bold`。轻描边用弱档，浅色主题取 200、深色主题取 800。明显轮廓用强档，浅色主题取 600、深色主题取 500。输入错误使用 `--color-border-danger-bold`。
 - 通用选中边框和焦点轮廓共用 `--color-border-brand-bold`，映射品牌浅色主题的 600 档、深色主题的 500 档。选中项需要轻描边时使用 `--color-border-brand-subtle`，可搭配 `--color-fill-brand-subtle` 和 `--color-text-brand`。实色选中标记使用 `--color-fill-brand-bold`。

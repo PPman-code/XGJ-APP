@@ -15,13 +15,14 @@ interface Props {
   actions: readonly ActionSheetAction[];
   cancelText?: string;
   finalFocus?: RefObject<HTMLElement | null>;
+  stacked?: boolean;
 }
 
-export function ActionSheet({ open, onOpenChange, title, description, actions, finalFocus, cancelText = '取消' }: Props) {
+export function ActionSheet({ open, onOpenChange, title, description, actions, finalFocus, cancelText = '取消', stacked = false }: Props) {
   return <Drawer.Root open={open} onOpenChange={onOpenChange} swipeDirection="down">
     <Drawer.Portal>
-      <Drawer.Backdrop className="sheet-backdrop" />
-      <Drawer.Viewport className="sheet-viewport">
+      <Drawer.Backdrop className={`sheet-backdrop${stacked ? ' sheet-backdrop--stacked' : ''}`} />
+      <Drawer.Viewport className={`sheet-viewport${stacked ? ' sheet-viewport--stacked' : ''}`}>
         <Drawer.Popup className="sheet action-sheet" finalFocus={finalFocus}>
           <Drawer.Title className="sr-only">{title}</Drawer.Title>
           <div className="action-sheet-options">

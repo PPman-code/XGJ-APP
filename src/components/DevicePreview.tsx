@@ -13,6 +13,10 @@ export function DevicePreview({ width, src, title, shell, height }: { width: num
   const screenRadius = preset?.screenRadius ?? 42;
   const frameWidth = shell ? width + BEZEL * 2 : width;
   const frameHeight = shell ? screenHeight + BEZEL * 2 : height;
+  const screenOutline = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${screenHeight}">
+    <rect width="${width}" height="${screenHeight}" rx="${screenRadius}" fill="white"/>
+  </svg>`;
+  const screenMask = shell ? `url("data:image/svg+xml,${encodeURIComponent(screenOutline)}")` : undefined;
 
   return <div
     className={`device-frame ${shell ? 'device-frame--phone' : 'device-frame--plain'}`}
@@ -24,7 +28,9 @@ export function DevicePreview({ width, src, title, shell, height }: { width: num
       ...(shell ? { '--device-screen-radius': `${screenRadius}px`, '--device-bezel': `${BEZEL}px` } as React.CSSProperties : {}),
     }}
   >
-    <iframe title={title} src={src} style={{ width, height: screenHeight }} />
+    <div className="device-screen">
+      <iframe title={title} src={src} style={{ width, height: screenHeight, maskImage: screenMask }} />
+    </div>
     {shell && <div className="device-shell" aria-hidden="true">
       <span className="device-shell-island" />
     </div>}

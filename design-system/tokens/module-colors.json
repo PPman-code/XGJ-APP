@@ -67,60 +67,55 @@
       "dark": "#17171A",
       "description": "教师端 App AIRA 对话输入栏底色"
     },
-    "appAira.glowCyan": {
-      "light": "#62E2FF",
-      "dark": "#62E2FF",
-      "description": "教师端 App AIRA 对话顶部青色柔光"
-    },
-    "appAira.glowYellow": {
-      "light": "#FFF256",
-      "dark": "#FFF256",
-      "description": "教师端 App AIRA 对话顶部黄色柔光"
-    },
     "appAira.placeholder": {
       "light": "#C9CDD4",
       "dark": "#78787A",
       "description": "教师端 App AIRA 文字输入占位色"
     },
     "appAira.send": {
-      "light": "#10CDF7",
-      "dark": "#10CDF7",
-      "description": "教师端 App AIRA 对话发送按钮底色"
+      "light": "#7568FF",
+      "dark": "#9689FF",
+      "description": "教师端 App AIRA 推荐发送、发送和停止按钮的紫色底色"
     },
     "appAira.userBubble": {
-      "light": "#1477D2",
-      "dark": "#1477D2",
-      "description": "教师端 App AIRA 用户消息气泡，适配白色常规正文"
+      "light": "#5B4CD7",
+      "dark": "#5B4CD7",
+      "description": "教师端 App AIRA 用户消息紫色气泡，搭配白色正文"
     },
     "workbench.iconViolet": {
-      "light": "#D7C9FF",
-      "dark": "#D7C9FF",
-      "description": "工作台紫色图标底色基准"
+      "light": "#7568FF",
+      "dark": "#7568FF",
+      "description": "首页与工作台入口紫色图标底，课表使用"
     },
     "workbench.iconPink": {
-      "light": "#FFC3E5",
-      "dark": "#FFC3E5",
-      "description": "工作台粉色图标底色基准"
-    },
-    "workbench.entryYellow": {
-      "light": "#FFC900",
-      "dark": "#FFC900",
-      "description": "卡片入口黄色占位"
+      "light": "#FF3466",
+      "dark": "#FF3466",
+      "description": "首页与工作台入口玫红色图标底，收费使用"
     },
     "workbench.entryBlue": {
-      "light": "#00ADFE",
-      "dark": "#00ADFE",
-      "description": "卡片入口蓝色占位"
+      "light": "#3FB2FF",
+      "dark": "#3FB2FF",
+      "description": "首页与工作台入口蓝色图标底，学员使用"
     },
     "workbench.entryOrange": {
-      "light": "#FF6124",
-      "dark": "#FF6124",
-      "description": "卡片入口橙红色占位"
+      "light": "#FF924E",
+      "dark": "#FF924E",
+      "description": "首页与工作台入口橙色图标底，商城使用"
     },
     "appAmbient.cyanBase": {
       "light": "#9DDDFF",
       "dark": "#9DDDFF",
       "description": "App 氛围光青色基准"
+    },
+    "appAmbient.topPink": {
+      "light": "#FB9CC5",
+      "dark": "#FB9CC5",
+      "description": "登录、首页、工作台与 AIRA 顶部的粉色柔光，源自 Figma 6419:11891"
+    },
+    "appAmbient.topBlueViolet": {
+      "light": "#4A4AFF",
+      "dark": "#4A4AFF",
+      "description": "登录、首页、工作台与 AIRA 顶部的蓝紫柔光，源自 Figma 6419:11891"
     }
   }
 }

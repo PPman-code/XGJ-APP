@@ -13,12 +13,14 @@ import { Palette } from './Palette';
 import { ModuleColors } from './ModuleColors';
 import { Roles } from './Roles';
 import { SemanticTokens } from './SemanticTokens';
+import { useTokenNotices } from './use-token-notices';
 import { resolveWorkbenchVersion } from './teacher-app/v1/workbench-version';
-import { componentNavGroups } from '../components/component-nav';
+import { businessPreviewKey, businessPreviewLabels, componentNavGroups } from '../components/component-nav';
 import { defaultBrandName, previewBrands, previewThemeQuery, type ColorMode, type PreviewBrand } from '../theme-preview';
 
 export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; brand?: PreviewBrand; onToggleTheme: () => void }) {
   const [params, setParams] = useSearchParams();
+  const tokenNotices = useTokenNotices();
   const { pathname } = useLocation();
   const handoff = pathname === '/handoff';
   const palette = pathname === '/palette';
@@ -30,6 +32,8 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
   const isTeacherApp = selectedPage?.id === 'teacher-app';
   const [width, setWidth] = useState(390);
   const component = params.get('component');
+  const businessPreview = Boolean(component && Object.hasOwn(businessPreviewLabels, component));
+  const componentPreview = !selectedPage && !handoff && !tokenLayer;
   const themeQuery = previewThemeQuery(mode, brand);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [previewLocation, setPreviewLocation] = useState<{ pathname: string; search: string } | null>(null);
@@ -73,13 +77,18 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
       </nav>
       <div className="sidebar-group-label">组件与规范</div>
       <nav aria-label="组件与规范导航">
-        <Link className={`nav-item ${!selectedPage && !handoff && !tokenLayer ? 'active' : ''}`} to={`/?${themeQuery}`} aria-current={!selectedPage && !handoff && !tokenLayer ? 'page' : undefined}><Icon name="apps" />组件预览<span className="nav-count">01</span></Link>
+        <Link className={`nav-item ${componentPreview && !businessPreview ? 'active' : ''}`} to={`/?${themeQuery}`} aria-current={componentPreview && !businessPreview ? 'page' : undefined}><Icon name="apps" />组件预览<span className="nav-count">01</span></Link>
+        <Link className={`nav-item ${componentPreview && businessPreview ? 'active' : ''}`} to={`/?component=${businessPreviewKey}&${themeQuery}`} aria-current={componentPreview && businessPreview ? 'page' : undefined}><Icon name="folder" />业务组件</Link>
       </nav>
       <div className="sidebar-group-label">Design Token</div>
       <nav aria-label="Design Token 分层导航">
         <Link className={`nav-item ${palette ? 'active' : ''}`} to={`/palette?${themeQuery}`} aria-current={palette ? 'page' : undefined}><Icon name="application" />色板<span className="nav-count">L1</span></Link>
         <Link className={`nav-item ${roles ? 'active' : ''}`} to={`/roles?${themeQuery}`} aria-current={roles ? 'page' : undefined}><Icon name="dashboard" />角色/Roles<span className="nav-count">L2</span></Link>
-        <Link className={`nav-item ${semantic ? 'active' : ''}`} to={`/tokens?${themeQuery}`} aria-current={semantic ? 'page' : undefined}><Icon name="file-copy-line" />语义/Semantic<span className="nav-count">L3</span></Link>
+        <Link className={`nav-item ${semantic ? 'active' : ''}`} to={`/tokens?${themeQuery}`} aria-current={semantic ? 'page' : undefined}
+          aria-description={tokenNotices.showSidebarDot ? '有新增 Token' : undefined} onClick={tokenNotices.markSidebarSeen}>
+          <Icon name="file-copy-line" />语义/Semantic<span className="nav-count">L3</span>
+          {tokenNotices.showSidebarDot && <i className="token-new-dot" aria-hidden="true" />}
+        </Link>
       </nav>
       <div className="sidebar-group-label">模块配色</div>
       <nav aria-label="模块配色">
@@ -99,7 +108,7 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
                 }, { replace: true });
               }}>
                 {previewBrands.map(({ light }) => <option key={light.name} value={light.name}>
-                  {light.label.replace('（亮）', '')}{light.name === defaultBrandName ? '（默认）' : ''}
+                  {light.label.replace('（亮）', '')}
                 </option>)}
               </select>
               <Icon name="down" size="sm" className="sidebar-brand-chevron" />
@@ -117,7 +126,7 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
       <main className="workspace-content" hidden={handoff || tokenLayer}>
         <div className="workspace-heading"><div><span className="eyebrow">DESIGN FOUNDATION / 01</span><h1>移动端设计工作区</h1><p>教师端 App 页面与通用交互示例。</p></div><span className="status-badge">初始基线 · 待业务验证</span></div>
         <div className="workspace-columns">
-          {!selectedPage && <aside className="component-browser" aria-label="组件分类">
+          {!selectedPage && !businessPreview && <aside className="component-browser" aria-label="组件分类">
             {componentNavGroups.map(group => <div className="component-browser-group" key={group.key}>
               <h2 className="component-browser-category">{group.label}</h2>
               {group.children.map(item => item.implemented
@@ -147,7 +156,7 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
       {handoff && <Handoff mode={mode} themeQuery={themeQuery} />}
       {palette && <Palette />}
       {roles && <Roles brand={brand} />}
-      {semantic && <SemanticTokens mode={mode} brand={brand} />}
+      {semantic && <SemanticTokens mode={mode} brand={brand} unread={tokenNotices.unread} onViewRead={tokenNotices.markTabSeen} />}
       {modulePalette && <ModuleColors mode={mode} />}
     </div>
     <PhoneAccess open={phoneOpen} onOpenChange={setPhoneOpen} route={activeDirectRoute} />

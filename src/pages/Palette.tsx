@@ -88,7 +88,7 @@ export function Palette() {
   return <div className="palette-page">
     <main className="palette-content">
       <h1>色板</h1>
-      <p className="lead">第一层物理色阶，基于 Arco Design 14 色系。新增基础色系须同时提供亮色、暗色各 10 档（100–1000）；纯黑、纯白为单色常量，透明度阶梯在角色层派生。点击色块可复制 CSS 变量名。</p>
+      <p className="lead">第一层物理色阶，包含 Arco Design 基础色系和校管家紫。每组亮色、暗色各 10 档（100–1000），黑白透明度由角色层派生。点击色块可复制 CSS 变量名。</p>
       <div className="palette-stats">
         <a className="text-link" href={mainPaletteUrl} target="_blank" rel="noreferrer">查看 palette.json</a>
         <span><strong>{mainEntries.length}</strong> 个色族</span>

@@ -5,8 +5,14 @@
     "brand": {
       "$label": "主题色",
       "$group": "brand",
-      "$light": "arcoblue",
-      "$dark": "darkArcoblue"
+      "$light": "xiaoguanjiaPurple",
+      "$dark": "darkXiaoguanjiaPurple"
+    },
+    "info": {
+      "$label": "信息色",
+      "$group": "status",
+      "$light": "blue",
+      "$dark": "darkBlue"
     },
     "success": {
       "$label": "安全／成功色",

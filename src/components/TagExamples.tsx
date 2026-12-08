@@ -10,7 +10,7 @@ const sizes: { value: TagSize; label: string }[] = [
 ];
 const functions: { tone: TagTone; label: string }[] = [
   { tone: 'neutral', label: '默认' },
-  { tone: 'brand', label: '推荐' },
+  { tone: 'info', label: '推荐' },
   { tone: 'success', label: '已完成' },
   { tone: 'warning', label: '待处理' },
   { tone: 'danger', label: '需重试' },

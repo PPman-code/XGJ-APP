@@ -1,11 +1,11 @@
 :root {
   --color-app-aira-composer: #F2F4F4;
-  --color-app-aira-glow-cyan: #62E2FF;
-  --color-app-aira-glow-yellow: #FFF256;
   --color-app-aira-placeholder: #C9CDD4;
-  --color-app-aira-send: #10CDF7;
-  --color-app-aira-user-bubble: #1477D2;
+  --color-app-aira-send: #7568FF;
+  --color-app-aira-user-bubble: #5B4CD7;
   --color-app-ambient-cyan-base: #9DDDFF;
+  --color-app-ambient-top-blue-violet: #4A4AFF;
+  --color-app-ambient-top-pink: #FB9CC5;
   --color-my-canvas: #F6F6F6;
   --color-my-caption: #3F3F3FCC;
   --color-my-card-border-end: #407DFF05;
@@ -18,21 +18,20 @@
   --color-my-tab-muted: #C9CDD4;
   --color-my-tab-selected: #2079FF;
   --color-my-text: #323233;
-  --color-workbench-entry-blue: #00ADFE;
-  --color-workbench-entry-orange: #FF6124;
-  --color-workbench-entry-yellow: #FFC900;
-  --color-workbench-icon-pink: #FFC3E5;
-  --color-workbench-icon-violet: #D7C9FF;
+  --color-workbench-entry-blue: #3FB2FF;
+  --color-workbench-entry-orange: #FF924E;
+  --color-workbench-icon-pink: #FF3466;
+  --color-workbench-icon-violet: #7568FF;
 }
 
 :root[data-color-mode="dark"] {
   --color-app-aira-composer: #17171A;
-  --color-app-aira-glow-cyan: #62E2FF;
-  --color-app-aira-glow-yellow: #FFF256;
   --color-app-aira-placeholder: #78787A;
-  --color-app-aira-send: #10CDF7;
-  --color-app-aira-user-bubble: #1477D2;
+  --color-app-aira-send: #9689FF;
+  --color-app-aira-user-bubble: #5B4CD7;
   --color-app-ambient-cyan-base: #9DDDFF;
+  --color-app-ambient-top-blue-violet: #4A4AFF;
+  --color-app-ambient-top-pink: #FB9CC5;
   --color-my-canvas: #16181C;
   --color-my-caption: #D6DBE4B3;
   --color-my-card-border-end: #407DFF05;
@@ -45,9 +44,8 @@
   --color-my-tab-muted: #7E8794;
   --color-my-tab-selected: #2079FF;
   --color-my-text: #F1F3F5;
-  --color-workbench-entry-blue: #00ADFE;
-  --color-workbench-entry-orange: #FF6124;
-  --color-workbench-entry-yellow: #FFC900;
-  --color-workbench-icon-pink: #FFC3E5;
-  --color-workbench-icon-violet: #D7C9FF;
+  --color-workbench-entry-blue: #3FB2FF;
+  --color-workbench-entry-orange: #FF924E;
+  --color-workbench-icon-pink: #FF3466;
+  --color-workbench-icon-violet: #7568FF;
 }

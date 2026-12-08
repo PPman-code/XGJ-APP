@@ -98,3 +98,5 @@ Icon loading 覆盖为用户提供的 loading-blue.svg / loading-white.svg 渐�
 筛选图标在图标库合并为公共 `list-filter` 条目，学员管理和意向客户的同图副本路径可用于搜索。
 
 教师端 App 课程阶段的 8px 色点由 CSS 和语义色绘制，应用于工作台、上课点名与课表。原 SVG 作为历史素材保留，已移出图标库展示。
+
+2026-12-08（V）：排课详情新增六枚用户提供的本地 SVG。`schedule-cancel` 对应 `calendar-close-fill.svg`，`schedule-edit` 对应 `edit-line.svg`，`schedule-student-add` 对应 `user-add-line.svg`，`schedule-roll-call` 对应 `user-dianm-line.svg`，`schedule-student-remove` 对应 `user-minus-line.svg`，`schedule-student-removed` 对应 `user-search-line.svg`。源文件按用途命名后保存于 `public/icons/teacher-app/`，通过 `Icon` 遮罩继承操作颜色。删除排课复用 ssx-design 的 `a-delete-oneshanchu1`。

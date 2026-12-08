@@ -1,0 +1,110 @@
+.icon-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.icon-examples-search {
+  margin-inline: -16px;
+}
+
+.icon-examples-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.icon-examples-group + .icon-examples-group {
+  margin-top: 8px;
+}
+
+.icon-examples-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.icon-examples-group-head h3 {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.icon-examples-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.icon-examples-grid--wide {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.icon-examples-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 88px;
+  padding: 12px 8px;
+  border-radius: var(--radius-md);
+  background: var(--color-background-surface);
+  color: var(--color-text);
+  text-align: center;
+}
+
+.icon-examples-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+}
+
+.icon-examples-preview--wide {
+  width: 100%;
+  height: 48px;
+}
+
+.icon-examples-preview[data-light-glyph] {
+  border-radius: var(--radius-sm);
+  background: var(--color-popover-dark-surface);
+}
+
+.icon-examples-img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.icon-examples-tile code {
+  font-size: 11px;
+  line-height: 15px;
+  overflow-wrap: anywhere;
+}
+
+.icon-examples-tile small {
+  color: var(--color-text-subtlest);
+  font-size: 10px;
+  line-height: 14px;
+  overflow-wrap: anywhere;
+}
+
+.icon-examples-empty {
+  margin: 24px 0;
+  text-align: center;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-secondary);
+}

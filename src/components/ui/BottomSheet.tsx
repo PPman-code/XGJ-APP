@@ -20,8 +20,9 @@ interface Props {
   className?: string;
   finalFocus?: RefObject<HTMLElement | null>;
   initialFocus?: RefObject<HTMLElement | null>;
+  stacked?: boolean;
 }
-export function BottomSheet({ open, onOpenChange, title, titleAddon, description, descriptionPlacement = 'below-header', children, footer, header, className = '', finalFocus, initialFocus, mode = 'selection', onCloseRequest, onBack }: Props) {
+export function BottomSheet({ open, onOpenChange, title, titleAddon, description, descriptionPlacement = 'below-header', children, footer, header, className = '', finalFocus, initialFocus, mode = 'selection', onCloseRequest, onBack, stacked = false }: Props) {
   const descriptionElement = description ? <Drawer.Description data-base-ui-swipe-ignore="" className="sheet-description">{description}</Drawer.Description> : null;
   const descriptionUnderTitle = header == null && descriptionPlacement === 'under-title' && descriptionElement !== null;
   const titleElement = <Drawer.Title>{title}{titleAddon && <span className="sheet-title-addon">{titleAddon}</span>}</Drawer.Title>;
@@ -33,9 +34,9 @@ export function BottomSheet({ open, onOpenChange, title, titleAddon, description
       onOpenChange(next);
     }} swipeDirection="down">
       <Drawer.Portal>
-        <Drawer.Backdrop className="sheet-backdrop" />
+        <Drawer.Backdrop className={`sheet-backdrop${stacked ? ' sheet-backdrop--stacked' : ''}`} />
         <Drawer.VirtualKeyboardProvider>
-          <Drawer.Viewport className="sheet-viewport">
+          <Drawer.Viewport className={`sheet-viewport${stacked ? ' sheet-viewport--stacked' : ''}`}>
             <Drawer.Popup data-base-ui-swipe-ignore={mode === 'editor' ? '' : undefined} className={`sheet sheet--${mode} ${footer != null ? 'sheet--with-footer' : ''} ${className}`} initialFocus={initialFocus} finalFocus={finalFocus}>
               {header != null ? <>
                 <Drawer.Title className="sr-only">{title}</Drawer.Title>

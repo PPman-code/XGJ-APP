@@ -29,8 +29,10 @@ import { ActionSheetExamples } from '../components/ActionSheetExamples';
 import { DialogExamples } from '../components/DialogExamples';
 import { CollapseExamples } from '../components/CollapseExamples';
 import { ButtonExamples } from '../components/ButtonExamples';
+import { IconExamples } from '../components/IconExamples';
+import { BusinessComponentExamples } from '../components/BusinessComponentExamples';
 import { Icon } from '../components/ui/Icon';
-import { componentNavGroups } from '../components/component-nav';
+import { businessPreviewKey, businessPreviewLabels, componentNavGroups } from '../components/component-nav';
 
 export function MobilePreview() {
   const [params] = useSearchParams();
@@ -39,8 +41,9 @@ export function MobilePreview() {
   const component = params.get('component');
   const allItems = componentNavGroups.flatMap(group => group.children);
   const active = allItems.find(item => item.key === component);
-  const effectiveKey = active?.implemented ? component! : 'button';
-  const effectiveLabel = allItems.find(item => item.key === effectiveKey)?.label ?? 'Button 按钮';
+  const businessLabel = component && Object.hasOwn(businessPreviewLabels, component) ? businessPreviewLabels[component] : undefined;
+  const effectiveKey = (active?.implemented || businessLabel) && component ? component : 'button';
+  const effectiveLabel = businessLabel ?? (active?.implemented ? active.label : 'Button 按钮');
 
   const [reminders, setReminders] = useState(true);
   const [badgeCount, setBadgeCount] = useState(2);
@@ -54,6 +57,7 @@ export function MobilePreview() {
   function renderComponent(key: string) {
     switch (key) {
       case 'button': return <ButtonExamples />;
+      case 'icon': return <IconExamples />;
       case 'tabs': return <TabsExamples />;
       case 'search': return <SearchExamples preview={previewStatus} />;
       case 'input':
@@ -103,7 +107,7 @@ export function MobilePreview() {
             <Avatar identity="avatar-photo" name="陈小宇" src={`${import.meta.env.BASE_URL}mock/students/avatar-01.png`} />
           </div>
           <div className="avatar-demo-row" role="group" aria-label="无照片">
-            {['陈', '周', '李', '林', '张', '黄', '吴', '赵', '唐'].map((name, index) =>
+            {['陈', '周', '李', '林', '张', '黄', '吴', '赵'].map((name, index) =>
               <Avatar key={name} name={name} identity={String.fromCharCode(72 + index)} />)}
           </div>
         </div>
@@ -116,6 +120,9 @@ export function MobilePreview() {
       case 'dialog': return <DialogExamples />;
       case 'loading': return <LoadingExamples />;
       case 'toast': return <ToastExamples />;
+      case businessPreviewKey: return <BusinessComponentExamples preview={previewStatus} />;
+      case 'student-picker': return <BusinessComponentExamples key={key} preview={previewStatus} only="student" />;
+      case 'campus-picker': return <BusinessComponentExamples key={key} preview={previewStatus} only="campus" />;
       default: return null;
     }
   }

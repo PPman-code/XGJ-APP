@@ -75,12 +75,6 @@
       },
       "7": {
         "$type": "color",
-        "$description": "无照片头像底色（蓝灰）",
-        "$light": "{palette.gray.500}",
-        "$dark": "{palette.darkGray.700}"
-      },
-      "8": {
-        "$type": "color",
         "$description": "无照片头像底色（海绿）",
         "$light": "{palette.cyan.300}",
         "$dark": "{palette.darkCyan.900}"
@@ -98,8 +92,8 @@
           "text": {
             "$type": "color",
             "$description": "浪漫红色板标签文字",
-            "$light": "{palette.red.800}",
-            "$dark": "{palette.darkRed.300}"
+            "$light": "{palette.red.600}",
+            "$dark": "{palette.darkRed.400}"
           },
           "background": {
             "$type": "color",
@@ -112,8 +106,8 @@
           "text": {
             "$type": "color",
             "$description": "晚秋红色板标签文字",
-            "$light": "{palette.orangered.800}",
-            "$dark": "{palette.darkOrangered.300}"
+            "$light": "{palette.orangered.600}",
+            "$dark": "{palette.darkOrangered.400}"
           },
           "background": {
             "$type": "color",
@@ -126,8 +120,8 @@
           "text": {
             "$type": "color",
             "$description": "活力橙色板标签文字",
-            "$light": "{palette.orange.800}",
-            "$dark": "{palette.darkOrange.300}"
+            "$light": "{palette.orange.600}",
+            "$dark": "{palette.darkOrange.400}"
           },
           "background": {
             "$type": "color",
@@ -140,8 +134,8 @@
           "text": {
             "$type": "color",
             "$description": "黄昏金色板标签文字",
-            "$light": "{palette.gold.900}",
-            "$dark": "{palette.darkGold.300}"
+            "$light": "{palette.gold.600}",
+            "$dark": "{palette.darkGold.400}"
           },
           "background": {
             "$type": "color",
@@ -154,8 +148,8 @@
           "text": {
             "$type": "color",
             "$description": "柠檬黄色板标签文字",
-            "$light": "{palette.yellow.900}",
-            "$dark": "{palette.darkYellow.300}"
+            "$light": "{palette.yellow.600}",
+            "$dark": "{palette.darkYellow.400}"
           },
           "background": {
             "$type": "color",
@@ -168,8 +162,8 @@
           "text": {
             "$type": "color",
             "$description": "新生绿色板标签文字",
-            "$light": "{palette.lime.900}",
-            "$dark": "{palette.darkLime.300}"
+            "$light": "{palette.lime.600}",
+            "$dark": "{palette.darkLime.400}"
           },
           "background": {
             "$type": "color",
@@ -182,8 +176,8 @@
           "text": {
             "$type": "color",
             "$description": "仙野绿色板标签文字",
-            "$light": "{palette.green.800}",
-            "$dark": "{palette.darkGreen.300}"
+            "$light": "{palette.green.600}",
+            "$dark": "{palette.darkGreen.400}"
           },
           "background": {
             "$type": "color",
@@ -196,8 +190,8 @@
           "text": {
             "$type": "color",
             "$description": "分类青标签文字",
-            "$light": "{palette.cyan.900}",
-            "$dark": "{palette.darkCyan.300}"
+            "$light": "{palette.cyan.600}",
+            "$dark": "{palette.darkCyan.400}"
           },
           "background": {
             "$type": "color",
@@ -216,8 +210,8 @@
           "text": {
             "$type": "color",
             "$description": "分类蓝标签文字",
-            "$light": "{palette.blue.700}",
-            "$dark": "{palette.darkBlue.500}"
+            "$light": "{palette.blue.600}",
+            "$dark": "{palette.darkBlue.400}"
           },
           "background": {
             "$type": "color",
@@ -230,8 +224,8 @@
           "text": {
             "$type": "color",
             "$description": "极致蓝色板标签文字",
-            "$light": "{palette.arcoblue.800}",
-            "$dark": "{palette.darkArcoblue.300}"
+            "$light": "{palette.arcoblue.600}",
+            "$dark": "{palette.darkArcoblue.400}"
           },
           "background": {
             "$type": "color",
@@ -245,7 +239,7 @@
             "$type": "color",
             "$description": "分类紫罗兰标签文字",
             "$light": "{palette.purple.600}",
-            "$dark": "{palette.darkPurple.200}"
+            "$dark": "{palette.darkPurple.400}"
           },
           "background": {
             "$type": "color",
@@ -258,8 +252,8 @@
           "text": {
             "$type": "color",
             "$description": "青春紫色板标签文字",
-            "$light": "{palette.pinkpurple.800}",
-            "$dark": "{palette.darkPinkpurple.300}"
+            "$light": "{palette.pinkpurple.600}",
+            "$dark": "{palette.darkPinkpurple.400}"
           },
           "background": {
             "$type": "color",
@@ -272,8 +266,8 @@
           "text": {
             "$type": "color",
             "$description": "品红色板标签文字",
-            "$light": "{palette.magenta.800}",
-            "$dark": "{palette.darkMagenta.300}"
+            "$light": "{palette.magenta.600}",
+            "$dark": "{palette.darkMagenta.400}"
           },
           "background": {
             "$type": "color",
@@ -286,8 +280,8 @@
           "text": {
             "$type": "color",
             "$description": "中性灰色板标签文字",
-            "$light": "{palette.gray.800}",
-            "$dark": "{palette.darkGray.300}"
+            "$light": "{palette.gray.600}",
+            "$dark": "{palette.darkGray.400}"
           },
           "background": {
             "$type": "color",

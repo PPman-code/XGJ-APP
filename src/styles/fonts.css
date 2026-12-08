@@ -1,9 +1,9 @@
 /* Served by this application; deliberately no local() dependency. */
 @font-face {
-  font-family: 'XgjNumber-Bold';
-  src: url('/fonts/numeric/XgjNumber-Bold.ttf') format('truetype');
-  font-weight: 700;
+  font-family: 'TCloudNumber';
+  src: url('/fonts/numeric/TCloudNumber-Regular.ttf') format('truetype');
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+002C-002E, U+0030-0039, U+00A5, U+2212, U+FFE5;
+  unicode-range: U+0025, U+002B-003A, U+2212;
 }

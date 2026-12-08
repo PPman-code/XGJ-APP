@@ -26,6 +26,7 @@
 .ssx-tag[data-round='true'] { border-radius: 100px; padding-inline: 8px; }
 .ssx-tag[data-round='true'][data-size='lg'] { padding-inline: 12px; }
 .ssx-tag[data-tone='brand'] { --tag-text: var(--color-text-brand); --tag-soft: var(--color-fill-brand-subtle); }
+.ssx-tag[data-tone='info'] { --tag-text: var(--color-text-info); --tag-soft: var(--color-fill-info-subtle); }
 .ssx-tag[data-tone='success'] { --tag-text: var(--color-text-success); --tag-soft: var(--color-fill-success-subtle); }
 .ssx-tag[data-tone='warning'] { --tag-text: var(--color-text-warning); --tag-soft: var(--color-fill-warning-subtle); }
 .ssx-tag[data-tone='danger'] { --tag-text: var(--color-text-danger); --tag-soft: var(--color-fill-danger-subtle); }

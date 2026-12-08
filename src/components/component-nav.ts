@@ -18,7 +18,7 @@ export const componentNavGroups: readonly ComponentNavGroup[] = [
     label: '基础',
     children: [
       { key: 'button', label: 'Button 按钮', implemented: true },
-      { key: 'icon', label: 'Icon 图标', implemented: false },
+      { key: 'icon', label: 'Icon 图标', implemented: true },
       { key: 'divider', label: 'Divider 分割线', implemented: false },
       { key: 'fab', label: 'Fab 悬浮按钮', implemented: false },
       { key: 'link', label: 'Link 链接', implemented: false },
@@ -100,3 +100,10 @@ export const componentNavGroups: readonly ComponentNavGroup[] = [
     ],
   },
 ];
+
+export const businessPreviewKey = 'business-components';
+export const businessPreviewLabels: Readonly<Partial<Record<string, string>>> = {
+  [businessPreviewKey]: '业务组件',
+  'campus-picker': '选择校区',
+  'student-picker': '选择学员',
+};

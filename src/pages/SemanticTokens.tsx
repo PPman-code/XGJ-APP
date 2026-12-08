@@ -109,7 +109,12 @@ function NonColorTable({ label, mode, tokens: items, copied, onCopy }: {
   </table>;
 }
 
-export function SemanticTokens({ mode, brand }: { mode: ColorMode; brand?: PreviewBrand }) {
+export function SemanticTokens({ mode, brand, unread, onViewRead }: {
+  mode: ColorMode;
+  brand?: PreviewBrand;
+  unread: ReadonlySet<string>;
+  onViewRead: (ids: readonly string[]) => void;
+}) {
   const { showToast } = useToast();
   const [copied, setCopied] = useState('');
   const [view, setView] = useState<View>('common');
@@ -133,10 +138,16 @@ export function SemanticTokens({ mode, brand }: { mode: ColorMode; brand?: Previ
       <p className="lead">从源文件查看颜色、尺寸、排版和动效。点击变量名可复制。</p>
 
       <div className="layer-filter" role="group" aria-label="语义层分类">
-        {(Object.keys(views) as View[]).map(key => <button key={key} type="button" className="layer-filter-btn"
-          aria-pressed={view === key} onClick={() => { setView(key); setGroup(''); }}>
-          {views[key]}<span>{groupsByView[key].reduce((count, entry) => count + groupCount(entry), 0)}</span>
-        </button>)}
+        {(Object.keys(views) as View[]).map(key => {
+          const unreadIds = groupsByView[key].flatMap(({ colors, values }) =>
+            [...colors, ...values].map(token => token.cssVariable).filter(id => unread.has(id)));
+          return <button key={key} type="button" className="layer-filter-btn" aria-pressed={view === key}
+            aria-description={unreadIds.length ? '有新增 Token' : undefined}
+            onClick={() => { setView(key); setGroup(''); if (unreadIds.length) onViewRead(unreadIds); }}>
+            {views[key]}<span>{groupsByView[key].reduce((count, entry) => count + groupCount(entry), 0)}</span>
+            {unreadIds.length > 0 && <i className="token-new-dot" aria-hidden="true" />}
+          </button>;
+        })}
       </div>
 
       <div className="palette-stats">

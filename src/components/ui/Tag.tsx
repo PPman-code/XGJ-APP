@@ -3,7 +3,7 @@ import type specializedTokens from '../../../design-system/tokens/tokens-special
 import './Tag.css';
 
 export type TagSize = 'sm' | 'md' | 'lg';
-export type TagTone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger';
+export type TagTone = 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'danger';
 export type TagPaletteColor = keyof typeof specializedTokens.color.tag.category;
 type Props = Omit<ComponentPropsWithoutRef<'span'>, 'color'> & {
   children: ReactNode;

@@ -8,7 +8,7 @@
 ## 真相来源
 1. 用户确认的需求和本项目 DESIGN.md / design-system 规则。
 2. `palette.json` → `roles.json` → `tokens.json` / `tokens-specialized.json` → 自动生成 CSS；`module-colors.json` 独立生成模块专属色。
-   - L1 `palette.json` 管理 Arco 基础色阶及黑白、链接单色。新增基础色系须亮暗成对，各有 100–1000 完整 10 档。
+   - L1 `palette.json` 管理 Arco 基础色阶、校管家紫及黑白、链接单色。新增基础色系须亮暗成对，各有 100–1000 完整 10 档。
    - L2 `roles.json` 管理品牌、功能、链接和中性的浅深色族映射。目前黑白透明度由 L2 从黑白单色派生。
    - L3 `tokens.json` 管理文字、图标、背景、填充、边框的语义和浅深取档；页面和通用组件可直接复用。组件确有独立用色需求时，在 `tokens-specialized.json` 登记，可引用 L2、L1 单档或浅深 HEX。
    - 模块专属色在 `module-colors.json` 按浅深值维护，工作区「模块配色」直接展示该文件生成的目录。
@@ -33,7 +33,7 @@ PC 规范按 2026-10-12 快照继承，不自动跟随 PC 更新；没有在本�
 | 上拉层 / 多层编辑 / 选择与编辑混合 | sheet-interactions.md（含整页表单一级选择右上关闭、编辑底部弹层子选择左上返回、独立选择取消用语）（已确认执行基线、积分流程与待迁移分开）、interaction.md、components.md 的 BottomSheet（含标题下说明间距） |
 | 不可更改选项的反馈 | interaction.md 的不可更改项反馈、实际业务限制及相关组件 API |
 | 修改组件 | components.md（BottomSheet selection/editor 模式试行及关闭委托；Button 默认 16px/24px，筛选与日期快捷项统一36px视觉高、14px/22px文字、10px间距、至少40px热区；PopoverMenu 含不透明深色表面、20px 图标/16px 文字与带箭头优先规则；Search 含弹层首行留白规则；Cell / Toast 含 TDesign 候选扩展及迁移状态）、interaction.md、accessibility.md、相关 token、组件实现与调用点 |
-| 组件预览分类 | src/pages/MobilePreview.tsx；按导航与操作、表单与选择、信息展示、弹层与菜单、状态与反馈组织 |
+| 组件预览分类 | src/pages/MobilePreview.tsx、src/components/component-nav.ts；「业务组件」与「组件预览」在工作区侧栏并列，业务选择器通过同屏单元格进入 |
 | 学员加减积分原型 | docs/requirements/student-info.md、components.md 的 BottomSheet / Input / Cell / SheetChoiceGroup / SheetSelectionList；按系统组件实现，弹层内不添加加减 Tab |
 | 表单输入 / 日期区间选择 | components.md 的 Input（卡片字段行 56px；独立输入框体 48px、6px 圆角）及 Input/选择型 Cell 混排审查；另读 DateRangeFields、Calendar、accessibility.md；搜索使用 Search |
 | AI 实时沟通记录原型 | docs/requirements/ai-communication.md；新页面/表单/弹层分别按本表已有路由读取；样式以本项目规范为准，需求图与原详情 Figma 仅作功能与结构参考 |
@@ -97,4 +97,4 @@ PC 规范按 2026-10-12 快照继承，不自动跟随 PC 更新；没有在本�
 
 2026-11-02 筛选排版按 list-pages.md 已确认规则：字段标题16px，平铺选项与右侧摘要默认14px；必须完整显示的长右侧摘要可局部12px，不全局缩字。
 
-人员头像/学员状态任务读取 design-system/avatars.md：共享 Avatar 使用九组 L1 浅深色阶按身份稳定分配，有可用照片时优先展示；四种学员状态为在读品牌蓝、试听橙色、休学紫色、退学灰色。
+人员头像/学员状态任务读取 design-system/avatars.md：共享 Avatar 使用八组 L1 浅深色阶按身份稳定分配，有可用照片时优先展示；四种学员状态为在读品牌蓝、试听橙色、休学紫色、退学灰色。
