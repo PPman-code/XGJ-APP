@@ -40,12 +40,13 @@ type ScheduleCourse = {
   instructor: string;
   assistants: readonly string[];
   head: string;
-  phase: CoursePhase;
-  attended: number;
   total: number;
   students: readonly string[];
   isMine: boolean;
-};
+} & (
+  | { phase: 'finished'; attended: number }
+  | { phase: 'upcoming' | 'canceled'; attended: 0 }
+);
 
 const scopeOptions: { value: ScheduleScope; label: string }[] = [
   { value: 'mine', label: '我的课表' },
@@ -173,12 +174,12 @@ const sampleCourses: readonly ScheduleCourse[] = [
   { id: 's-23-1', date: '2026-11-23', start: '09:00', end: '10:00', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'], head: '周老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 0), isMine: true },
   { id: 's-23-2', date: '2026-11-23', start: '14:00', end: '15:30', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '王老师', assistants: ['周老师', '陈老师'], head: '刘老师', phase: 'finished', attended: 8, total: 8, students: makeStudents(8, 2), isMine: false },
   // 11-24 周二
-  { id: 's-24-1', date: '2026-11-24', start: '10:00', end: '11:00', title: '阅读写作 · B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '周老师', assistants: ['李老师'], head: '周老师', phase: 'finished', attended: 0, total: 7, students: makeStudents(7, 1), isMine: false },
+  { id: 's-24-1', date: '2026-11-24', start: '10:00', end: '11:00', title: '阅读写作 · B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '周老师', assistants: ['李老师'], head: '周老师', phase: 'upcoming', attended: 0, total: 7, students: makeStudents(7, 1), isMine: false },
   { id: 's-24-2', date: '2026-11-24', start: '16:30', end: '17:30', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', phase: 'finished', attended: 9, total: 9, students: makeStudents(9, 3), isMine: true },
   // 11-25 周三（今天，覆盖 已上课 / 未上课 / 已取消 三种排课状态）
   { id: 's-25-1', date: '2026-11-25', start: '08:30', end: '09:20', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师', '陈老师'], head: '周老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 0), isMine: true },
-  { id: 's-25-2', date: '2026-11-25', start: '09:40', end: '10:30', title: '阅读写作 · 青少年阅读理解与创意写作专项提升强化 B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: ['周老师', '王老师', '陈老师', '赵老师', '孙老师', '钱老师'], head: '刘老师', phase: 'finished', attended: 0, total: 40, students: fortyStudentRoster, isMine: true },
-  { id: 's-25-3', date: '2026-11-25', start: '10:45', end: '11:40', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '李老师', assistants: ['王老师'], head: '周老师', phase: 'upcoming', attended: 5, total: 8, students: makeStudents(8, 1), isMine: true },
+  { id: 's-25-2', date: '2026-11-25', start: '09:40', end: '10:30', title: '阅读写作 · 青少年阅读理解与创意写作专项提升强化 B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: ['周老师', '王老师', '陈老师', '赵老师', '孙老师', '钱老师'], head: '刘老师', phase: 'upcoming', attended: 0, total: 40, students: fortyStudentRoster, isMine: true },
+  { id: 's-25-3', date: '2026-11-25', start: '10:45', end: '11:40', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '李老师', assistants: ['王老师'], head: '周老师', phase: 'finished', attended: 5, total: 8, students: makeStudents(8, 1), isMine: true },
   { id: 's-25-4', date: '2026-11-25', start: '13:00', end: '14:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 2), isMine: true },
   { id: 's-25-5', date: '2026-11-25', start: '14:30', end: '16:00', title: '语文提升班', course: '语文课', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: [], head: '周老师', phase: 'canceled', attended: 0, total: 8, students: makeStudents(8, 5), isMine: true },
   { id: 's-25-6', date: '2026-11-25', start: '16:30', end: '17:30', title: '钢琴启蒙 · B 班', course: '钢琴启蒙', campus: '城东校区', room: '教室 05', instructor: '陈老师', assistants: [], head: '刘老师', phase: 'canceled', attended: 0, total: 6, students: makeStudents(6, 3), isMine: false },
@@ -940,7 +941,7 @@ export function SchedulePage({
     );
   }
 
-  const hasRecordedAttendance = detailCourse !== null && detailCourse.attended > 0;
+  const hasRecordedAttendance = detailCourse?.phase === 'finished';
   const viewRemovedStudentsAction = {
     key: 'removed-students',
     label: '已调出学员',
@@ -951,6 +952,9 @@ export function SchedulePage({
     },
   };
   const detailStudents = detailCourse ? getCourseStudents(detailCourse) : [];
+  // Mock courses only store a count. Assign it in roster order before sorting by photo.
+  const presentStudents = new Set(detailCourse?.students.slice(0, detailCourse.attended));
+  const presentStudentCount = detailStudents.filter(name => presentStudents.has(name)).length;
   const detailStudentTags = detailCourse ? courseStudentsMap[detailCourse.id]?.tags ?? {} : {};
   const removedStudents = detailCourse ? courseStudentsMap[detailCourse.id]?.removed ?? [] : [];
   const removedAtMap = detailCourse ? courseStudentsMap[detailCourse.id]?.removedAt ?? {} : {};
@@ -1324,10 +1328,12 @@ export function SchedulePage({
                       </Tag>
                     </button>
                     <button type="button" className="schedule-students-trigger"
-                      aria-label={`${course.title}，出勤 ${course.attended}/${courseStudents.length} 人，查看上课学员`}
+                      aria-label={course.phase === 'finished'
+                        ? `${course.title}，出勤 ${course.attended}/${courseStudents.length} 人，查看上课学员`
+                        : `${course.title}，共 ${courseStudents.length} 人，查看上课学员`}
                       onClick={() => openRoster(course, 'all')}
                     >
-                      {course.attended}/{courseStudents.length}
+                      {course.phase === 'finished' ? `${course.attended}/${courseStudents.length}` : `${courseStudents.length}人`}
                     </button>
                   </li>
                 );
@@ -1809,18 +1815,22 @@ export function SchedulePage({
               </span>
             </button>
             <div className="schedule-detail-students">
-              <h4>上课学员（{detailStudents.length} 人）</h4>
+              <h4>{hasRecordedAttendance ? `出勤 ${presentStudentCount}/${detailStudents.length}` : `上课学员（${detailStudents.length} 人）`}</h4>
               {detailStudents.length === 0 && <p className="schedule-detail-empty">暂无上课学员</p>}
-              <ul className="schedule-detail-student-grid" aria-label="上课学员名单">
+              <ul className={hasRecordedAttendance ? 'schedule-detail-student-list' : 'schedule-detail-student-grid'} aria-label="上课学员名单">
                 {visibleDetailStudents.map((name, i) => {
                   const photo = getStudentPortrait(name);
                   const studentTag = detailStudentTags[name];
+                  const present = presentStudents.has(name);
                   return <li key={`${name}-${i}`} className="schedule-detail-student">
                     <span className="schedule-detail-student-avatar">
                       <Avatar name={name} identity={name} src={photo ? `${import.meta.env.BASE_URL}${photo.slice(1)}` : undefined} />
                       {studentTag && <span className="schedule-detail-student-tag">{studentTag}</span>}
                     </span>
                     <span>{name}</span>
+                    {hasRecordedAttendance && <span className="schedule-detail-attendance-status" data-tone={present ? 'success' : 'danger'}>
+                      {present ? '出勤' : '缺勤'}
+                    </span>}
                   </li>;
                 })}
                 {detailCourse.phase !== 'canceled' && !hasRecordedAttendance && <>

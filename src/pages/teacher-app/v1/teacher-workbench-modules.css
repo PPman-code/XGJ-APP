@@ -65,8 +65,6 @@
 
 .workbench-overview dl > div {
   padding: 8px;
-  border-radius: 8px;
-  background: var(--color-fill-neutral-subtle);
 }
 
 .workbench-overview dt {

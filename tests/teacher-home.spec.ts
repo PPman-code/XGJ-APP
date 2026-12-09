@@ -362,6 +362,7 @@ test('roll call uses the same floating AIRA placement as the business dashboard'
   const statusTexts = rollCall.locator('.roll-call-course-title-row > .roll-call-status-tag');
   await expect(statusTexts).toHaveText(['已点名', '超时未点名', '已点名', '未点名', '未点名', '已点名']);
   await expect(firstCourse.locator('.roll-call-attendance-count')).toHaveText('出勤：6/6');
+  await expect(firstCourse.getByRole('button', { name: '修改点名', exact: true })).toBeVisible();
   const finishedColor = await firstCourse.locator('.roll-call-course-name').evaluate(el => getComputedStyle(el).color);
   const ongoing = rollCall.getByRole('listitem').nth(2);
   await expect(ongoing.locator('.roll-call-course-name')).not.toHaveCSS('color', finishedColor);
@@ -586,6 +587,8 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(dayDetails.getByRole('heading', { name: '少儿水彩 · A 班', exact: true })).toBeVisible();
   await expect(dayDetails).toContainText('08:30–09:20');
   const dayStudents = dayDetails.getByRole('list', { name: '上课学员名单' });
+  await expect(dayDetails.getByRole('heading', { name: '出勤 6/6', exact: true })).toBeVisible();
+  await expect(dayStudents.getByText('出勤', { exact: true })).toHaveCount(6);
   await expect(dayStudents.getByRole('listitem')).toHaveCount(6);
   await expect(dayStudents.locator('.ssx-avatar')).toHaveCount(6);
   const studentWithPhoto = dayStudents.getByRole('listitem').filter({ hasText: '陈小宇' });
@@ -593,8 +596,16 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect.poll(() => studentWithPhoto.locator('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(80);
   await expect(dayStudents.locator('.ssx-avatar > img')).toHaveCount(6);
   await dayDetails.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await daySchedule.getByRole('button', { name: /素描基础 · C 班.*已上课/ }).click();
+  await expect(dayDetails.getByRole('heading', { name: '出勤 5/8', exact: true })).toBeVisible();
+  await expect(dayStudents.getByText('出勤', { exact: true })).toHaveCount(5);
+  await expect(dayStudents.getByText('缺勤', { exact: true })).toHaveCount(3);
+  await dayDetails.getByRole('button', { name: '关闭弹层', exact: true }).click();
   await daySchedule.getByRole('button', { name: /创意手工 · A 班.*未上课/ }).click();
   await expect(dayDetails.getByRole('button', { name: '点名', exact: true })).toBeVisible();
+  await expect(dayDetails.getByRole('button', { name: '修改点名', exact: true })).toHaveCount(0);
+  await expect(dayDetails.getByRole('button', { name: '撤销上课', exact: true })).toHaveCount(0);
+  await expect(dayDetails.getByRole('heading', { name: /上课学员/ })).toBeVisible();
   await expect(dayStudents.locator('.ssx-avatar > img')).toHaveCount(5);
   await expect(dayStudents.getByRole('listitem').nth(4)).toContainText('陈小宇');
   await expect(dayStudents.getByRole('listitem').nth(4).locator('img')).toBeVisible();

@@ -450,15 +450,10 @@
 
 .schedule-day-head h2 {
   margin: 0;
-  font-size: var(--typography-font-size-body);
-  line-height: 24px;
-  font-weight: var(--typography-font-weight-medium);
-  color: var(--color-text);
-}
-
-.schedule-day-head h2 span {
   font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
   font-weight: var(--typography-font-weight-regular);
+  color: var(--color-text-subtle);
 }
 
 .schedule-day-add-btn,
@@ -1162,13 +1157,17 @@
   color: var(--color-text-subtle);
 }
 
+.schedule-detail-student-grid,
+.schedule-detail-student-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .schedule-detail-student-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
   gap: 12px 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .schedule-detail-student {
@@ -1190,6 +1189,25 @@
   border-radius: 6px;
   overflow: hidden;
 }
+
+.schedule-detail-student-list .schedule-detail-student {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: start;
+  gap: 12px;
+  min-height: 56px;
+  padding-block: 6px;
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-body);
+  text-align: start;
+}
+
+.schedule-detail-student-list .schedule-detail-student + .schedule-detail-student {
+  border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.schedule-detail-attendance-status[data-tone='success'] { color: var(--color-text-success); }
+.schedule-detail-attendance-status[data-tone='danger'] { color: var(--color-text-danger); }
 
 .schedule-detail-student-tag {
   position: absolute;

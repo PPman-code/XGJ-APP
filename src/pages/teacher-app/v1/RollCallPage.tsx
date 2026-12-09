@@ -56,7 +56,7 @@ const sampleCourses: readonly RollCallCourse[] = [
   { id: 'c3', start: '10:45', end: '11:40', title: '素描基础 · 1对3', courseType: '一对多', campus: '城东校区', room: '教室 03', instructor: '李老师', head: '周老师', assistants: ['王老师'], attended: 2, total: 3, phase: 'ongoing', attendance: 'recorded' },
   { id: 'c4', start: '13:00', end: '14:00', title: '创意手工 · A 班', courseType: '集体班', campus: '城西校区', room: '教室 04', instructor: '周老师', head: '刘老师', assistants: ['周老师'], attended: 0, total: 9, phase: 'ongoing', attendance: 'pending' },
   { id: 'c5', start: '14:00', end: '15:30', title: '语文提升 · 1对1', courseType: '一对一', campus: '城东校区', room: '教室 02', instructor: '李老师', head: '周老师', assistants: [], attended: 0, total: 1, phase: 'upcoming', attendance: 'pending' },
-  { id: 'c6', start: '15:30', end: '16:30', title: '钢琴启蒙 · 1对1', courseType: '一对一', campus: '城东校区', room: '教室 05', instructor: '陈老师', head: '刘老师', assistants: [], attended: 1, total: 1, phase: 'upcoming', attendance: 'recorded' },
+  { id: 'c6', start: '15:30', end: '16:30', title: '钢琴启蒙 · 1对1', courseType: '一对一', campus: '城东校区', room: '教室 05', instructor: '陈老师', head: '刘老师', assistants: [], attended: 1, total: 1, phase: 'finished', attendance: 'recorded' },
 ];
 
 const teacherOptions = [
@@ -246,8 +246,8 @@ export function RollCallPage({ preview, initialTeachers = [], backLabel = '返�
                       <Icon name="qrcode" size="md" />
                     </button>
                     <Button variant={actionVariant} size="sm" className="roll-call-action-btn"
-                      onClick={() => showToast({ message: '点名暂未接入' })}>
-                      点名
+                      onClick={() => showToast({ message: course.attendance === 'recorded' ? '修改点名暂未接入' : '点名暂未接入' })}>
+                      {course.attendance === 'recorded' ? '修改点名' : '点名'}
                     </Button>
                   </div>
                 </div>
