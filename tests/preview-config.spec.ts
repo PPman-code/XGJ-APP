@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test';
 test('teacher App lists complete home version names and loads the shared empty illustration', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-24T12:00:00Z'));
   await page.goto('/#/?page=teacher-app&theme=light');
+  await expect(page.getByRole('complementary', { name: '当前页面配置' })).toHaveCSS('height', `${page.viewportSize()!.height - 104}px`);
+  await expect(page.getByText('教师端-app · 可点击交互原型', { exact: true })).toHaveCount(0);
   const frame = page.frameLocator('iframe');
   await frame.getByRole('button', { name: '账号登录', exact: true }).click();
   await frame.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
@@ -10,6 +12,8 @@ test('teacher App lists complete home version names and loads the shared empty i
   await frame.getByRole('button', { name: '登录', exact: true }).click();
 
   const version = page.getByRole('combobox', { name: '页面版本', exact: true });
+  await expect(page.locator('.config-heading').getByRole('combobox', { name: '页面版本', exact: true })).toBeVisible();
+  await expect(page.getByText('首页版本', { exact: true })).toHaveCount(0);
   await expect(version.locator('option')).toHaveText(['首页 v1', '首页 v2', '首页 v3', '首页 v4']);
   await expect(version).toHaveValue('v4');
   const shortcutsRegion = frame.locator('.teacher-workbench').getByRole('region', { name: '常用功能', exact: true });

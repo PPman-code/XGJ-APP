@@ -124,7 +124,14 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
 
     <div className="workspace-main">
       <main className="workspace-content" hidden={handoff || tokenLayer}>
-        <div className="workspace-heading"><div><span className="eyebrow">DESIGN FOUNDATION / 01</span><h1>移动端设计工作区</h1><p>教师端 App 页面与通用交互示例。</p></div><span className="status-badge">初始基线 · 待业务验证</span></div>
+        <header className="preview-toolbar">
+          <PreviewSettings width={width} onWidthChange={setWidth} />
+          <div className="preview-links">
+            {selectedPage?.figmaUrl && <a className="text-link" href={selectedPage.figmaUrl} target="_blank" rel="noreferrer">Figma 原稿 <Icon name="launch" /></a>}
+            <a href={`#${activeDirectRoute}`} target="_blank" rel="noreferrer" className="text-link">独立打开 <Icon name="launch" /></a>
+            <Button variant="text" size="sm" onClick={() => setPhoneOpen(true)}>手机预览 <Icon name="launch" /></Button>
+          </div>
+        </header>
         <div className="workspace-columns">
           {!selectedPage && !businessPreview && <aside className="component-browser" aria-label="组件分类">
             {componentNavGroups.map(group => <div className="component-browser-group" key={group.key}>
@@ -136,16 +143,14 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
             </div>)}
           </aside>}
           <section className="preview-panel" aria-label="页面预览">
-            <div className="preview-toolbar"><PreviewSettings width={width} onWidthChange={setWidth} /><div className="preview-links">{selectedPage?.figmaUrl ? <a className="text-link" href={selectedPage.figmaUrl} target="_blank" rel="noreferrer">Figma 原稿 <Icon name="launch" /></a> : null}<a href={`#${activeDirectRoute}`} target="_blank" rel="noreferrer" className="text-link">独立打开 <Icon name="launch" /></a><Button variant="text" size="sm" onClick={() => setPhoneOpen(true)}>手机预览 <Icon name="launch" /></Button></div></div>
             <div className="preview-stage">
               <div className="device-scroll"><DevicePreview key={selectedPage?.id ?? 'components'} title={selectedPage ? `移动端${selectedPage.name}页面预览` : '移动端组件预览'} src={`./#${iframeRoute}`} width={width} height={selectedPage ? 858 : 700} shell={true} /></div>
-              <p className="preview-caption">{selectedPage?.id === 'teacher-app' ? '教师端-app · 可点击交互原型' : selectedPage?.id === 'samples' ? '通用交互示例 · 本地模拟数据' : '真实页面 · 可点击交互 · 支持手机访问'}</p>
             </div>
           </section>
           {selectedPage && currentPage && <aside className="page-config-panel" aria-label="当前页面配置"><WorkspaceConfig
             key={currentPage.id}
             pageId={currentPage.id}
-            pageName={`${currentPageName} · ${currentPage.version}`}
+            pageName={`${currentPageName} ${currentPage.version}`}
             showWorkbenchReport={currentParams.get('workbenchReport') !== 'hidden'}
             onShowWorkbenchReportChange={enabled => updatePreviewConfig('workbenchReport', enabled ? '' : 'hidden')}
             workbenchVersion={resolveWorkbenchVersion(currentParams.get('workbenchVersion'))}

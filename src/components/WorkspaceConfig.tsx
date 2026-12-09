@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { defaultWorkbenchVersion, isWorkbenchVersion, workbenchVersions, type WorkbenchVersion } from '../pages/teacher-app/v1/workbench-version';
 import { readLoginSession } from '../pages/teacher-app/v1/login-session';
 import { TeacherLoginDemoConfig } from './TeacherLoginDemoConfig';
+import { Icon } from './ui/Icon';
 import { Toggle } from './ui/Toggle';
 
 type TeacherAppContext = 'login' | 'workbench' | 'other';
@@ -33,20 +34,24 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
     return () => window.removeEventListener('message', onMessage);
   }, []);
   const isTeacherHome = pageId === 'teacher-app' && teacherAppContext === 'workbench';
+  const showReportToggle = isTeacherHome && (workbenchVersion === 'v1' || workbenchVersion === 'v2');
   return <section className="workspace-config" aria-label="页面配置">
-    <div className="config-heading"><h2>页面配置</h2><div className="config-page-version"><span>{isTeacherHome ? teacherAppTitle : pageName || '组件预览'}</span></div></div>
-    {isTeacherHome && (
-      <div className="config-toggles">
-        <div className="config-toggle-row"><span>首页版本</span>
+    <div className="config-heading">
+      <h2>页面配置</h2>
+      <div className="config-page-version">
+        {isTeacherHome ? <>
           <select aria-label="页面版本" value={workbenchVersion} onChange={event => {
             if (isWorkbenchVersion(event.target.value)) onWorkbenchVersionChange?.(event.target.value);
           }}>
-            {workbenchVersions.map(version => <option key={version} value={version}>首页 {version}</option>)}
+            {workbenchVersions.map(version => <option key={version} value={version}>{teacherAppTitle} {version}</option>)}
           </select>
-        </div>
-        {(workbenchVersion === 'v1' || workbenchVersion === 'v2') && (
-          <div className="config-toggle-row"><span>显示经营数据专区</span><Toggle label="显示经营数据专区" checked={showWorkbenchReport} onChange={onShowWorkbenchReportChange} /></div>
-        )}
+          <Icon name="down" size="xs" className="config-version-chevron" />
+        </> : <span>{pageName || '组件预览'}</span>}
+      </div>
+    </div>
+    {showReportToggle && (
+      <div className="config-toggles">
+        <div className="config-toggle-row"><span>显示经营数据专区</span><Toggle label="显示经营数据专区" checked={showWorkbenchReport} onChange={onShowWorkbenchReportChange} /></div>
       </div>
     )}
     {pageId === 'teacher-app' && teacherAppContext === 'login' && <TeacherLoginDemoConfig />}

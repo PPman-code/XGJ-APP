@@ -45,6 +45,7 @@ for (const theme of ['light', 'dark']) {
 test('component browser groups by category and navigates to a single component', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto('/#/?theme=light');
+  await expect(page.getByRole('complementary', { name: '组件分类' })).toHaveCSS('height', '996px');
   await expect(page.locator('.component-browser-category')).toHaveText(['基础', '导航', '输入', '数据展示', '反馈']);
   await expect(page.locator('.component-browser-item.is-pending')).not.toHaveCount(0);
   await page.locator('.component-browser-item', { hasText: 'Tag 标签' }).click();
@@ -82,10 +83,23 @@ test('component browser groups by category and navigates to a single component',
 });
 
 test('desktop workspace synchronizes iframe width, brand and color mode', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize({ width: 1920, height: 1000 });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: '移动端设计工作区' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '移动端设计工作区' })).toHaveCount(0);
+  const toolbar = page.locator('.preview-toolbar');
+  await expect(toolbar).toHaveCSS('height', '56px');
+  const columns = page.locator('.workspace-columns');
+  await expect.poll(() => columns.evaluate(el => el.clientWidth)).toBeGreaterThan(1400);
+  await expect(page.getByRole('complementary', { name: '组件分类' })).toHaveCSS('width', '208px');
+  await expect(page.locator('.device-scroll')).toHaveCSS('overflow-y', 'visible');
+  await expect.poll(() => toolbar.evaluate(el => el.getBoundingClientRect().top)).toBe(0);
+  await page.setViewportSize({ width: 1440, height: 760 });
+  await page.evaluate(() => window.scrollTo(0, 150));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect.poll(() => toolbar.evaluate(el => el.getBoundingClientRect().top)).toBe(0);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   const frame = page.locator('iframe[title="移动端组件预览"]');
+  await expect(page.getByRole('region', { name: '页面预览' })).toHaveCSS('border-top-width', '0px');
   const preview = page.frameLocator('iframe');
   const brand = page.getByRole('combobox', { name: '主色预览' });
   const darkMode = page.getByRole('switch', { name: '深色预览' });
