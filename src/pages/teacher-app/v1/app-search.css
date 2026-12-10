@@ -20,6 +20,12 @@
   z-index: calc(var(--z-index-modal) + 2);
 }
 
+/* 整页搜索铺到屏幕最底下：键盘叠在页面上面，不把页面顶起来。
+   顶起来的话键盘背面会露出底下的列表，看着像两层。 */
+.sheet-viewport:has(> .app-search-page) {
+  padding-bottom: 0;
+}
+
 .sheet.app-search-page {
   height: 100%;
   max-width: none;
@@ -88,7 +94,8 @@
 .app-search-page > .sheet-content {
   --sheet-list-inset: 16px;
   --sheet-list-bleed: 0px;
-  padding: 0 0 max(16px, var(--product-bottom-safe-area, env(safe-area-inset-bottom)));
+  /* 底部同时留出安全区与键盘高度：键盘叠在页面上时，最后几项仍然能滚出来。 */
+  padding: 0 0 calc(max(16px, var(--product-bottom-safe-area, env(safe-area-inset-bottom))) + var(--drawer-keyboard-inset, 0px));
 }
 
 .app-search-page .sheet-selection-list {
