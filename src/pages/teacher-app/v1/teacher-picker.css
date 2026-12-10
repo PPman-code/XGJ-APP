@@ -1,0 +1,21 @@
+.teacher-picker-content {
+  display: grid;
+}
+
+.teacher-picker-content > .cell-group + .cell-group {
+  margin-block-start: 8px;
+}
+
+.teacher-picker-empty-back {
+  margin-block-start: 8px;
+}
+
+.base-cell-leading:has(> .teacher-picker-organization-icon) {
+  width: auto;
+  height: auto;
+}
+
+.student-picker-avatar.teacher-picker-organization-icon {
+  background: var(--color-fill-brand-subtle);
+  color: var(--color-icon-brand);
+}

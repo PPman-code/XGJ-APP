@@ -1,0 +1,20 @@
+.schedule-time-summary {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-time-sheet .ssx-radio-text,
+.schedule-time-option-duration {
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-time-option-duration {
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-caption);
+}
+
+/* 开始时间 / 时长 / 结束时间三项同行，间距由 .date-range-dates 的 3 列规则控制。 */
+.schedule-time-fields .date-range-date > span {
+  white-space: nowrap;
+}

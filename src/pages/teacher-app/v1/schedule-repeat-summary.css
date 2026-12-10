@@ -1,0 +1,97 @@
+/* 重复规则的两行取值：第一行「标题 + 排课方式 + 箭头」，第二行小字通栏。 */
+.schedule-repeat-value {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  justify-items: end;
+  text-align: right;
+}
+
+.schedule-repeat-value-title {
+  max-width: 100%;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  white-space: nowrap;
+}
+
+.schedule-repeat-value-detail {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  gap: 2px;
+  justify-items: end;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 一行小字：一行放不下时整段折行，各段仍靠右，末段右边缘与上面方式文字对齐。 */
+.schedule-repeat-value-line {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 10px;
+}
+
+/* 片段整体换行（不把「预计排课」拦腰截断），但单个片段长过一行时允许在内部折行，避免被裁掉。 */
+.schedule-repeat-value-segment {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* 分隔点挂在同一行后一段的开头，换行时不会孤零零留在上一行末尾。 */
+.schedule-repeat-value-line > .schedule-repeat-value-segment + .schedule-repeat-value-segment::before {
+  content: '·';
+  margin-inline-end: 3px;
+}
+
+.schedule-repeat-count {
+  color: var(--color-text-brand);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+/* 把 cell 摊成两行网格：标签/取值/箭头排第一行，取值里的小字单独占第二行。 */
+.base-cell-inner:has(> .base-cell-value > .schedule-repeat-value) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  padding-block: 10px;
+}
+
+.base-cell-inner:has(> .base-cell-value > .schedule-repeat-value) > .base-cell-labels {
+  grid-area: 1 / 1;
+  flex: 0 0 auto;
+}
+
+.base-cell-inner:has(> .base-cell-value > .schedule-repeat-value) .base-cell-label {
+  white-space: nowrap;
+}
+
+/* 取值容器与内层两行结构都摊平，让小字能跳出取值列的宽度限制。 */
+.base-cell-inner:has(> .base-cell-value > .schedule-repeat-value) > .base-cell-value,
+.base-cell-inner:has(> .base-cell-value > .schedule-repeat-value) > .base-cell-value > .schedule-repeat-value {
+  display: contents;
+}
+
+.base-cell-inner:has(> .base-cell-value > .schedule-repeat-value) .schedule-repeat-value-title {
+  grid-area: 1 / 2;
+  text-align: right;
+}
+
+/* 小字只跨到取值列为止，右边缘停在箭头的左边，和上面「只排一次 / 每周重复」的右边缘对齐。 */
+.base-cell-inner:has(> .base-cell-value > .schedule-repeat-value) .schedule-repeat-value-detail {
+  grid-area: 2 / 1 / 3 / 3;
+  text-align: right;
+}
+
+/* 箭头跟着首行（排课方式）走，而不是落在两行的垂直中线上。 */
+.base-cell-inner:has(> .base-cell-value > .schedule-repeat-value) > .base-cell-arrow {
+  grid-area: 1 / 3;
+  align-self: center;
+  margin-top: 0;
+}

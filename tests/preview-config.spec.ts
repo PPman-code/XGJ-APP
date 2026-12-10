@@ -152,8 +152,18 @@ test('teacher App lists complete home version names and loads the shared empty i
   await expect(standaloneLink).toHaveAttribute('href', /workbenchVersion=v4/);
   const tasks = frame.getByRole('region', { name: '我的待办', exact: true });
   await expect(tasks.getByRole('heading', { name: '我的待办', exact: true })).toBeVisible();
-  await expect(tasks.getByRole('button', { name: '待办说明', exact: true })).toBeVisible();
-  await expect(tasks.locator('.home-todos button')).toHaveText(['4待跟进', '1待点名', '3待点评', '1待审批']);
+  await expect(tasks.locator('.home-todos button')).toHaveText(['1待点名', '1待审批', '4待跟进', '3待点评']);
+  const help = tasks.getByRole('button', { name: '待办说明', exact: true });
+  await help.click();
+  const definitions = frame.getByRole('dialog', { name: '气泡提示' });
+  await expect(definitions.getByRole('listitem')).toHaveText([
+    '待点名：今天，未点名的排课数。',
+    '待审批：截至今天，未处理的审批单。',
+    '待跟进：截至今天，未跟进的意向客户数。',
+    '待点评：近三天，未点评的上课记录数。',
+  ]);
+  await help.press('Escape');
+  await expect(definitions).toHaveCount(0);
   const today = frame.getByRole('region', { name: '今日上课', exact: true });
   await expect(today.getByRole('heading', { name: '今日上课', exact: true })).toBeVisible();
   await expect(today.locator('.home-card-heading').getByRole('button')).toHaveCount(0);

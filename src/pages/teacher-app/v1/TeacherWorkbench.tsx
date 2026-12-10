@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Icon } from '../../../components/ui/Icon';
+import { Popover } from '../../../components/ui/Popover';
 import { Tag } from '../../../components/ui/Tag';
 import { type AttendanceStatus } from './CourseAttendanceStatus';
 import { courseDurationMinutes } from './course-time';
@@ -82,18 +83,25 @@ export function WorkbenchTodoCard({ onOpenEntry, onOpenFollowUp, onOpenApproval,
 }) {
   const needsAttendance = courses.filter(course => course.attendance === 'overdue');
   const tasks = [
-    ['待跟进', 4, onOpenFollowUp],
-    ['待点名', needsAttendance.length, onOpenPendingRollCall],
-    ['待点评', 3, onOpenEntry],
-    ['待审批', 1, onOpenApproval],
+    ['待点名', needsAttendance.length, onOpenPendingRollCall, '今天，未点名的排课数。'],
+    ['待审批', 1, onOpenApproval, '截至今天，未处理的审批单。'],
+    ['待跟进', 4, onOpenFollowUp, '截至今天，未跟进的意向客户数。'],
+    ['待点评', 3, onOpenEntry, '近三天，未点评的上课记录数。'],
   ] as const;
 
   return <section className="home-card" aria-labelledby="workbench-tasks">
     <div className="home-card-heading home-todo-heading">
       <h2 id="workbench-tasks">我的待办</h2>
-      <Button className="workbench-todo-help" variant="text" aria-label="待办说明" onClick={onOpenEntry}>
-        <Icon name="question-circle" size="sm" />
-      </Button>
+      <Popover
+        appearance="dark"
+        placement="bottom"
+        trigger={<Button className="workbench-todo-help" variant="text" aria-label="待办说明">
+          <Icon name="question-circle" size="sm" />
+        </Button>}
+        content={<ul className="workbench-todo-definitions">
+          {tasks.map(([label, , , description]) => <li key={label}><strong>{label}：</strong>{description}</li>)}
+        </ul>}
+      />
     </div>
     <div className="home-todos">
       {tasks.map(([label, count, onOpen]) => <button key={label} type="button" onClick={onOpen}>

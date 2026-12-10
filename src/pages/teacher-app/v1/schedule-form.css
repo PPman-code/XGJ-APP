@@ -1,0 +1,34 @@
+.product-page.app-page.schedule-form-page {
+  padding-bottom: 0;
+}
+
+.schedule-form-page > .app-page-top {
+  background: var(--color-background-page);
+}
+
+.schedule-form-content {
+  display: grid;
+  gap: 16px;
+  padding: 12px 12px 16px;
+  padding-block-end: max(16px, var(--product-bottom-safe-area, env(safe-area-inset-bottom)));
+}
+
+.schedule-form-content h2 {
+  margin: 0;
+  padding: 12px 16px 4px;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.schedule-form-selected-value {
+  color: var(--color-text);
+}
+
+.schedule-form-search-empty {
+  margin: 32px 16px;
+  text-align: center;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-secondary);
+}

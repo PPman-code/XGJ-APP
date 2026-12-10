@@ -1,0 +1,98 @@
+.schedule-repeat-sheet .sheet-content {
+  padding-inline: 0;
+}
+
+.schedule-repeat-body {
+  padding: 4px 16px 0;
+}
+
+.schedule-repeat-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.schedule-repeat-subpanel {
+  margin-top: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.schedule-repeat-sublabel {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+}
+
+.schedule-repeat-weekdays {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.schedule-repeat-error {
+  padding: 0 16px 8px;
+}
+
+/* 选完选项后的结果预览：无底色，只是一段灰色小字说明（左侧图标 + 右侧两行）。 */
+.schedule-repeat-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-repeat-hint-icon {
+  flex: none;
+  margin-top: 4px;
+  color: var(--color-icon-subtlest);
+}
+
+.schedule-repeat-hint-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.schedule-repeat-hint-line {
+  display: block;
+}
+
+/* 说明文字整体保持次要灰，日期与节数不再单独加重；节数也跟随灰色，不抢视觉。 */
+.schedule-repeat-hint-date,
+.schedule-repeat-hint-count,
+.schedule-repeat-hint .schedule-repeat-count {
+  color: inherit;
+  font-weight: inherit;
+}
+
+.schedule-repeat-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* 只排一次时没有「跳过节假日」，确定按钮靠右，位置和前两种规则一致。 */
+.schedule-repeat-footer[data-single] {
+  justify-content: flex-end;
+}
+
+.schedule-repeat-footer .ssx-checkbox {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  align-items: center;
+  background: transparent;
+}
+
+.schedule-repeat-confirm {
+  min-width: 120px;
+}

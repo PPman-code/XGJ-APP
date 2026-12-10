@@ -21,7 +21,7 @@ type CoursePhase = 'upcoming' | 'ongoing' | 'finished';
 type StatusTab = 'all' | 'unrecorded' | 'recorded';
 type CourseType = '集体班' | '一对一' | '一对多';
 
-type RollCallCourse = {
+export type RollCallCourse = {
   id: string;
   start: string;
   end: string;
@@ -95,9 +95,11 @@ function formatDateHeading(iso: string) {
   return `${m}/${d} ${weekdayNames[date.getDay()]}`;
 }
 
-export function RollCallPage({ preview, initialTeachers = [], backLabel = '返回首页', onBack, onOpenAira }: {
+export function RollCallPage({ preview, initialTeachers = [], initialDate = defaultDate, coursesOnDate, backLabel = '返回首页', onBack, onOpenAira }: {
   preview?: boolean;
   initialTeachers?: readonly string[];
+  initialDate?: string;
+  coursesOnDate?: (date: string) => readonly RollCallCourse[];
   backLabel?: string;
   onBack: () => void;
   onOpenAira: () => void;
@@ -105,8 +107,8 @@ export function RollCallPage({ preview, initialTeachers = [], backLabel = '返�
   const [params] = useSearchParams();
   const actionVariant = params.get('theme') === 'dark' ? 'primary' : 'soft';
   const { showToast } = useToast();
-  const [date, setDate] = useState(defaultDate);
-  const [draftDate, setDraftDate] = useState(defaultDate);
+  const [date, setDate] = useState(initialDate);
+  const [draftDate, setDraftDate] = useState(initialDate);
   const [tab, setTab] = useState<StatusTab>('all');
   const [selectedTeachers, setSelectedTeachers] = useState<string[]>(() => [...initialTeachers]);
   const [draftTeachers, setDraftTeachers] = useState<string[]>(() => [...initialTeachers]);
@@ -120,16 +122,16 @@ export function RollCallPage({ preview, initialTeachers = [], backLabel = '返�
   const filterButtonRef = useRef<HTMLButtonElement>(null);
 
   const dayCourses = useMemo(() => {
-    const base = date === defaultDate ? sampleCourses : sampleCourses.slice(0, 4).map((item, idx) => (
+    const base = coursesOnDate?.(date) ?? (date === defaultDate ? sampleCourses : sampleCourses.slice(0, 4).map((item, idx) => (
       idx === 0 ? { ...item, phase: 'finished' as const, attendance: 'recorded' as const, attended: item.total } :
       idx === 1 ? { ...item, phase: 'finished' as const, attendance: 'overdue' as const } : item
-    ));
+    )));
     return base.filter(item => {
       if (selectedTeachers.length > 0 && !selectedTeachers.includes(item.instructor)) return false;
       if (selectedTypes.length > 0 && !selectedTypes.includes(item.courseType)) return false;
       return true;
     });
-  }, [date, selectedTeachers, selectedTypes]);
+  }, [coursesOnDate, date, selectedTeachers, selectedTypes]);
 
   const unrecordedCount = dayCourses.filter(item => item.attendance !== 'recorded').length;
   const recordedCount = dayCourses.filter(item => item.attendance === 'recorded').length;

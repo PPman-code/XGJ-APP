@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
+import { Icon } from '../../../components/ui/Icon';
 import { SheetSelectionList } from '../../../components/ui/SheetContent';
 import { AppSearch } from './AppSearch';
 import { SearchHistoryPanel } from './SearchHistoryPanel';
@@ -10,6 +11,7 @@ import './CampusPickerSheet.css';
 export interface CampusOption {
   id: string;
   label: string;
+  location?: string;
 }
 
 export interface CampusPickerSheetProps {
@@ -18,23 +20,40 @@ export interface CampusPickerSheetProps {
   title?: string;
   currentCampus: string;
   options?: readonly CampusOption[];
+  showLocation?: boolean;
   onSelect: (id: string) => void;
   preview?: boolean;
+  stacked?: boolean;
   finalFocus?: RefObject<HTMLElement | null>;
 }
 
-/** 通用业务组件：校区选择弹层，首行嵌入整页搜索入口（顶部带左返回箭头与搜索框，空搜索时展示搜索历史）。 */
+/** 通用业务组件：校区选择弹层，首行嵌入整页搜索入口（右侧带「取消」按钮，空搜索时展示搜索历史）。 */
 export function CampusPickerSheet({
   open,
   onOpenChange,
   title = '选择校区',
   currentCampus,
   options = ENROLLMENT_CAMPUSES,
+  showLocation = true,
   onSelect,
   preview = false,
+  stacked,
   finalFocus,
 }: CampusPickerSheetProps) {
   const { history, record, remove, clear } = useSearchHistory();
+
+  function toSelectionOption(campus: CampusOption) {
+    return {
+      value: campus.id,
+      label: campus.label,
+      description: showLocation && campus.location ? (
+        <span className="campus-picker-location">
+          <Icon name="location" size="xs" />
+          <span>{campus.location}</span>
+        </span>
+      ) : undefined,
+    };
+  }
 
   function recordHistory(campusId: string) {
     const label = options.find(c => c.id === campusId)?.label;
@@ -42,12 +61,11 @@ export function CampusPickerSheet({
   }
 
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title={title} mode="selection" finalFocus={finalFocus}>
+    <BottomSheet open={open} onOpenChange={onOpenChange} title={title} mode="selection" stacked={stacked} finalFocus={finalFocus}>
       <AppSearch
         label={`搜索${title}`}
         placeholder="请输入校区名称搜索"
         preview={preview}
-        backArrow
       >
         {(query, closeSearch, setQuery) => {
           if (!query) {
@@ -61,11 +79,11 @@ export function CampusPickerSheet({
             );
           }
 
-          const filtered = options.filter(c => c.label.includes(query));
+          const filtered = options.filter(c => c.label.includes(query) || (showLocation && c.location?.includes(query)));
           return filtered.length ? (
             <SheetSelectionList
               label={title}
-              options={filtered.map(c => ({ value: c.id, label: c.label }))}
+              options={filtered.map(toSelectionOption)}
               value={currentCampus}
               onChange={val => {
                 recordHistory(val);
@@ -89,7 +107,7 @@ export function CampusPickerSheet({
       </AppSearch>
       <SheetSelectionList
         label={title}
-        options={options.map(c => ({ value: c.id, label: c.label }))}
+        options={options.map(toSelectionOption)}
         value={currentCampus}
         onChange={val => {
           onSelect(val);

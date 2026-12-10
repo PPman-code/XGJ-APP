@@ -9,16 +9,20 @@ import { Icon } from '../../../components/ui/Icon';
 import { PopoverMenu } from '../../../components/ui/PopoverMenu';
 import { AppSearch } from './AppSearch';
 import { SheetActions, SheetChoiceGroup, SheetSelectionList } from '../../../components/ui/SheetContent';
-import { Tag } from '../../../components/ui/Tag';
+import { Tag, type TagTone } from '../../../components/ui/Tag';
 import { WheelPicker } from '../../../components/ui/WheelPicker';
 import { useToast } from '../../../components/ui/useToast';
 import { mockStudentPortraits } from '../../../mocks/student-avatars';
 import { AppPage } from './AppPage';
 import { BusinessDataAira } from './BusinessData';
-import { RollCallPage } from './RollCallPage';
+import { RollCallPage, type RollCallCourse } from './RollCallPage';
 import { StudentPickerPage, StudentPickerRow } from './StudentPickerPage';
 import { ENROLLMENT_CAMPUSES, createSeedStudents, type EnrollmentStudent } from './enrollment/enrollment-model';
-import { courseDurationMinutes } from './course-time';
+import { courseDurationMinutes, timeOverlaps, type CourseTimeSlot } from './course-time';
+import { WeekPickerSheet } from './WeekPickerSheet';
+import { ScheduleFormPage } from './ScheduleFormPage';
+import type { ScheduleBookings, ScheduleClass, ScheduleSubmission } from './schedule-form-model';
+import { parseIso, shiftDays, shiftMonths, getMonday, getWeekDays, getMonthGrid, formatMonthHeading, formatShortDate, weekdayHeaders } from './schedule-date';
 import './schedule.css';
 
 type ScheduleScope = 'mine' | 'all' | 'teacher' | 'room';
@@ -37,6 +41,7 @@ type ScheduleCourse = {
   course: string;
   campus: string;
   room: string;
+  online?: boolean;
   instructor: string;
   assistants: readonly string[];
   head: string;
@@ -126,6 +131,13 @@ const phaseLabel: Record<CoursePhase, string> = {
   canceled: '已取消',
 };
 
+/** 排课状态标签的统一色调：课表卡片与排课详情共用，未上课用品牌色、其余中性。 */
+const phaseTone: Record<CoursePhase, TagTone> = {
+  upcoming: 'brand',
+  finished: 'neutral',
+  canceled: 'neutral',
+};
+
 const periodSlots = [
   { id: 'morning', label: '上午', start: '00:00', end: '12:00' },
   { id: 'afternoon', label: '下午', start: '12:00', end: '18:00' },
@@ -147,7 +159,6 @@ const colorDimensionOptions: { value: ColorDimension; label: string }[] = [
 ];
 
 const todayIso = '2026-11-25';
-const weekdayHeaders = ['一', '二', '三', '四', '五', '六', '日'] as const;
 
 const studentSamplePool = ['陈小宇', '周子涵', '林可', '刘悦', '陈嘉', '杨宁', '宋雨', '赵悦', '何沐', '许乐'] as const;
 const extraStudentPool = [
@@ -204,83 +215,20 @@ const sampleCourses: readonly ScheduleCourse[] = [
   { id: 's-30-3', date: '2026-11-30', start: '14:00', end: '15:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: [], head: '刘老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 1), isMine: true },
 ];
 
-function parseIso(iso: string) {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-function toIso(date: Date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function shiftDays(iso: string, delta: number) {
-  const date = parseIso(iso);
-  date.setDate(date.getDate() + delta);
-  return toIso(date);
-}
-
-function shiftMonths(iso: string, delta: number) {
-  const date = parseIso(iso);
-  const day = date.getDate();
-  date.setDate(1);
-  date.setMonth(date.getMonth() + delta);
-  const maxDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-  date.setDate(Math.min(day, maxDay));
-  return toIso(date);
-}
-
-function getMonday(iso: string) {
-  const date = parseIso(iso);
-  const weekday = (date.getDay() + 6) % 7;
-  date.setDate(date.getDate() - weekday);
-  return toIso(date);
-}
-
-function getWeekDays(iso: string) {
-  const monday = parseIso(getMonday(iso));
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    return {
-      iso: toIso(d),
-      day: d.getDate(),
-      weekday: weekdayHeaders[i],
-    };
-  });
-}
-
-function getMonthGrid(iso: string) {
-  const date = parseIso(iso);
-  const year = date.getFullYear();
-  const month = date.getMonth();
-  const firstDay = new Date(year, month, 1);
-  const startOffset = (firstDay.getDay() + 6) % 7;
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
-  const gridStart = new Date(year, month, 1 - startOffset);
-
-  return Array.from({ length: totalCells }, (_, i) => {
-    const d = new Date(gridStart);
-    d.setDate(gridStart.getDate() + i);
-    return {
-      iso: toIso(d),
-      day: d.getDate(),
-      inMonth: d.getMonth() === month,
-    };
-  });
-}
-
-function formatMonthHeading(iso: string) {
-  const d = parseIso(iso);
-  return `${d.getFullYear()}年${d.getMonth() + 1}月`;
-}
-
-function formatShortDate(iso: string) {
-  return iso.slice(5).replace('-', '/');
-}
+const extraScheduleClasses: readonly ScheduleClass[] = [
+  { title: '素描基础 · A 班', course: '素描基础', campus: '城东校区', students: makeStudents(8, 0), head: '刘老师', instructor: '王老师', assistants: ['周老师'] },
+  { title: '语文提升 · B 班', course: '语文课', campus: '城东校区', students: makeStudents(8, 2), head: '周老师', instructor: '李老师', assistants: [] },
+  { title: '钢琴启蒙 · A 班', course: '钢琴启蒙', campus: '城东校区', students: makeStudents(6, 1), head: '刘老师', instructor: '陈老师', assistants: ['王老师'] },
+  { title: '漫画创作 · B 班', course: '漫画创作', campus: '城东校区', students: makeStudents(7, 4), head: '周老师', instructor: '王老师', assistants: ['李老师'] },
+];
+const scheduleClasses = [...new Map([...sampleCourses, ...extraScheduleClasses].map(course => [course.title, course])).values()];
+const scheduleAvailabilitySamples: readonly ScheduleBookings[] = [
+  { date: todayIso, start: '09:30', end: '10:30', title: '手工体验班', campus: '城西校区', room: '教室 04', instructor: '何老师', assistants: [] },
+  { date: todayIso, start: '11:00', end: '12:00', title: '创意手工公开课', campus: '城西校区', room: '教室 06', instructor: '谢文静', assistants: [] },
+  { date: todayIso, start: '14:30', end: '15:30', title: '音乐体验班', campus: '城东校区', room: '教室 05', instructor: '吴老师', assistants: [] },
+];
+const scheduleRooms = [...new Map([...sampleCourses, ...scheduleAvailabilitySamples]
+  .map(({ campus, room }) => [`${campus} · ${room}`, { campus, room }])).values()];
 
 function formatSelectedDateLabel(iso: string) {
   const d = parseIso(iso);
@@ -288,89 +236,15 @@ function formatSelectedDateLabel(iso: string) {
   return `${formatShortDate(iso)} ${weekdayNames[d.getDay()]}${iso === todayIso ? ' · 今天' : ''}`;
 }
 
-function timeOverlaps(aStart: string, aEnd: string, bStart: string, bEnd: string) {
-  return aStart < bEnd && bStart < aEnd;
-}
-
 const autoColorTones = ['tone-a', 'tone-b', 'tone-c', 'tone-d', 'tone-e'] as const;
 function courseColorTone(course: ScheduleCourse, dimension: ColorDimension) {
   if (dimension === 'theme') return 'tone-a';
   if (dimension === 'state') {
-    if (course.phase === 'finished') return 'tone-b';
-    if (course.phase === 'canceled') return 'tone-finished';
-    return 'tone-e';
+    return course.phase === 'upcoming' ? 'tone-a' : 'tone-neutral';
   }
   const key = dimension === 'instructor' ? course.instructor : dimension === 'course' ? course.course : `${course.campus}-${course.room}`;
   const hash = [...key].reduce((sum, ch, idx) => sum + ch.charCodeAt(0) * (idx + 1), 0);
   return autoColorTones[hash % autoColorTones.length];
-}
-
-function WeekPickerSheet({
-  open,
-  onOpenChange,
-  month,
-  onMonthChange,
-  draft,
-  onDraftChange,
-  onConfirm,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  month: string;
-  onMonthChange: (next: string) => void;
-  draft: string;
-  onDraftChange: (iso: string) => void;
-  onConfirm: () => void;
-}) {
-  const draftMonday = getMonday(draft);
-  const draftSunday = shiftDays(draftMonday, 6);
-  return (
-    <BottomSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title="选择周"
-      footer={
-        <SheetActions
-          secondary={{ label: '取消', onClick: () => onOpenChange(false) }}
-          primary={{ label: '确定', onClick: onConfirm }}
-        />
-      }
-    >
-      <div className="schedule-week-picker">
-        <div className="schedule-week-picker-head">
-          <button type="button" className="icon-button touch-target" aria-label="上个月" onClick={() => onMonthChange(shiftMonths(`${month}-01`, -1).slice(0, 7))}>
-            <Icon name="left" size="sm" />
-          </button>
-          <strong>{formatMonthHeading(`${month}-01`)}</strong>
-          <button type="button" className="icon-button touch-target" aria-label="下个月" onClick={() => onMonthChange(shiftMonths(`${month}-01`, 1).slice(0, 7))}>
-            <Icon name="right" size="sm" />
-          </button>
-        </div>
-        <div className="schedule-month-weekdays">
-          {weekdayHeaders.map(w => (
-            <span key={w}>{w}</span>
-          ))}
-        </div>
-        <div className="schedule-month-cells">
-          {getMonthGrid(`${month}-01`).map(cell => {
-            const inWeek = cell.iso >= draftMonday && cell.iso <= draftSunday;
-            return (
-              <button
-                key={cell.iso}
-                type="button"
-                className="schedule-month-cell"
-                data-out={!cell.inMonth || undefined}
-                data-selected={inWeek || undefined}
-                onClick={() => onDraftChange(cell.iso)}
-              >
-                <span className="schedule-month-num">{cell.day}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </BottomSheet>
-  );
 }
 
 export function SchedulePage({
@@ -385,6 +259,9 @@ export function SchedulePage({
   onOpenAira: () => void;
 }) {
   const { showToast } = useToast();
+  const [courses, setCourses] = useState(sampleCourses);
+  const [scheduleFormOpen, setScheduleFormOpen] = useState(false);
+  const nextScheduleId = useRef(0);
 
   // 顶部范围切换（我的课表 / 全部课表 / 老师课表 / 教室课表）
   const [scope, setScope] = useState<ScheduleScope>('mine');
@@ -421,7 +298,6 @@ export function SchedulePage({
 
   // 周选择器 & 年月滚轮选择器
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
-  const [weekPickerMonth, setWeekPickerMonth] = useState(todayIso.slice(0, 7));
   const [weekPickerDraft, setWeekPickerDraft] = useState(todayIso);
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [draftYear, setDraftYear] = useState(todayIso.slice(0, 4));
@@ -432,7 +308,8 @@ export function SchedulePage({
   const [swipeAnim, setSwipeAnim] = useState<{ delta: -1 | 0 | 1 } | null>(null);
 
   // 排课详情 & 上课学员增减
-  const [detailCourse, setDetailCourse] = useState<ScheduleCourse | null>(null);
+  const [detailCourseId, setDetailCourseId] = useState<string | null>(null);
+  const detailCourse = courses.find(course => course.id === detailCourseId) ?? null;
   const [detailMetaExpanded, setDetailMetaExpanded] = useState(false);
   const [addStudentSheetCourse, setAddStudentSheetCourse] = useState<ScheduleCourse | null>(null);
   const [courseStudentsMap, setCourseStudentsMap] = useState<Record<string, { students: string[]; removed: string[]; removedAt?: Record<string, string>; tags?: Record<string, '临加' | '试听'> }>>({});
@@ -491,10 +368,9 @@ export function SchedulePage({
 
   // 查老师忙闲模式
   const [busyOpen, setBusyOpen] = useState(false);
-  const [rollCallOpen, setRollCallOpen] = useState(false);
+  const [rollCall, setRollCall] = useState<{ date?: string } | null>(null);
   const [busyDate, setBusyDate] = useState(todayIso);
   const [busyWeekPickerOpen, setBusyWeekPickerOpen] = useState(false);
-  const [busyWeekPickerMonth, setBusyWeekPickerMonth] = useState(todayIso.slice(0, 7));
   const [busyWeekPickerDraft, setBusyWeekPickerDraft] = useState(todayIso);
   const [busyStart, setBusyStart] = useState('08:00');
   const [busyEnd, setBusyEnd] = useState('12:00');
@@ -506,20 +382,20 @@ export function SchedulePage({
   const filterFieldOptions = useMemo<Record<FilterFieldKey, string[]>>(() => {
     const uniq = (arr: string[]) => Array.from(new Set(arr.filter(Boolean)));
     return {
-      campus: uniq(sampleCourses.map(c => c.campus)),
-      room: uniq(sampleCourses.map(c => `${c.campus} · ${c.room}`)),
-      course: uniq(sampleCourses.map(c => c.course)),
-      className: uniq(sampleCourses.map(c => c.title)),
-      instructor: [...teacherPool],
+      campus: uniq(courses.map(c => c.campus)),
+      room: uniq(courses.map(c => `${c.campus} · ${c.room}`)),
+      course: uniq(courses.map(c => c.course)),
+      className: uniq(courses.map(c => c.title)),
+      instructor: uniq([...teacherPool, ...courses.map(c => c.instructor)]),
       student: [...studentSamplePool],
-      assistant: [...teacherPool],
-      head: uniq(sampleCourses.map(c => c.head)),
+      assistant: uniq([...teacherPool, ...courses.flatMap(c => c.assistants)]),
+      head: uniq(courses.map(c => c.head)),
       counselor: ['张学管', '赵学管', '刘学管'],
     };
-  }, []);
+  }, [courses]);
 
   const filteredCourses = useMemo(() => {
-    return sampleCourses.filter(course => {
+    return courses.filter(course => {
       if (filters.campus.length > 0 && !filters.campus.includes(course.campus)) return false;
       if (filters.room.length > 0 && !filters.room.includes(`${course.campus} · ${course.room}`)) return false;
       if (filters.course.length > 0 && !filters.course.includes(course.course)) return false;
@@ -538,7 +414,7 @@ export function SchedulePage({
       if (scope === 'room' && !selectedRooms.includes(`${course.campus} · ${course.room}`)) return false;
       return true;
     });
-  }, [scope, filters, selectedTeachers, selectedRooms]);
+  }, [courses, scope, filters, selectedTeachers, selectedRooms]);
 
   const courseCountsByDate = useMemo(() => {
     const map = new Map<string, number>();
@@ -579,8 +455,53 @@ export function SchedulePage({
     return filteredCourses.filter(c => c.date >= mondayIso && c.date <= sundayIso).length;
   }, [filteredCourses, viewMode, selectedDate, mondayIso, sundayIso]);
 
-  function showQuickScheduleFeedback() {
-    showToast({ message: '快速排课暂未接入' });
+  function saveSchedule(submission: ScheduleSubmission) {
+    const added = submission.slots.map((slot): ScheduleCourse => ({
+      ...slot,
+      id: `scheduled-local-${++nextScheduleId.current}`,
+      title: submission.group.title,
+      course: submission.course,
+      campus: submission.group.campus,
+      room: submission.online ? '在线课堂' : submission.room,
+      online: submission.online,
+      instructor: submission.instructor,
+      assistants: submission.assistants,
+      head: submission.group.head,
+      students: submission.group.students,
+      total: submission.group.students.length,
+      phase: 'upcoming',
+      attended: 0,
+      isMine: submission.instructor === '李老师' || submission.assistants.includes('李老师'),
+    }));
+    setCourses(current => [...current, ...added]);
+    setSelectedDate(submission.slots[0].date);
+    setScope('all');
+    setFilters(emptyScheduleFilters);
+    setScheduleFormOpen(false);
+    showToast({ message: `已新增 ${added.length} 节课` });
+  }
+
+  function undoAttendance(course: ScheduleCourse) {
+    if (course.phase !== 'finished') return;
+    setCourses(current => current.map(item => item.id === course.id && item.phase === 'finished'
+      ? { ...item, phase: 'upcoming', attended: 0 }
+      : item));
+    showToast({ message: '已撤销上课，恢复为未点名' });
+  }
+
+  function getRollCallCourses(date: string): RollCallCourse[] {
+    return courses.filter(course => course.date === date && course.phase !== 'canceled')
+      .sort((a, b) => a.start.localeCompare(b.start))
+      .map(course => {
+        const total = getCourseStudents(course).length;
+        return {
+          ...course,
+          total,
+          phase: course.phase === 'finished' ? 'finished' : 'upcoming',
+          attendance: course.phase === 'finished' ? 'recorded' : 'pending',
+          courseType: total <= 1 ? '一对一' : total <= 6 ? '一对多' : '集体班',
+        };
+      });
   }
 
   function showDeleteScheduleFeedback() {
@@ -691,8 +612,15 @@ export function SchedulePage({
       onToggle={name => setRosterDraft(prev => prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name])} />;
   }
 
-  if (rollCallOpen) {
-    return <RollCallPage preview={preview} onBack={() => setRollCallOpen(false)} backLabel="返回课表" onOpenAira={onOpenAira} />;
+  if (scheduleFormOpen) {
+    return <ScheduleFormPage preview={preview === true} initialDate={selectedDate} today={todayIso}
+      classes={scheduleClasses} rooms={scheduleRooms} bookings={[...courses.filter(course => course.phase !== 'canceled'), ...scheduleAvailabilitySamples]}
+      onBack={() => setScheduleFormOpen(false)} onSave={saveSchedule} />;
+  }
+
+  if (rollCall) {
+    return <RollCallPage preview={preview} initialDate={rollCall.date} coursesOnDate={rollCall.date ? getRollCallCourses : undefined}
+      onBack={() => setRollCall(null)} backLabel="返回课表" onOpenAira={onOpenAira} />;
   }
 
   if (rosterEditor && (rosterEditor.mode === 'add' || rosterEditor.mode === 'remove')) {
@@ -708,6 +636,22 @@ export function SchedulePage({
             course.campus,
           ),
         ];
+    const scheduledByName = new Map<string, CourseTimeSlot[]>();
+    if (mode === 'add') {
+      for (const scheduled of courses) {
+        if (scheduled.phase === 'canceled' || scheduled.id === course.id) continue;
+        for (const name of getCourseStudents(scheduled)) {
+          const existing = scheduledByName.get(name);
+          if (existing) existing.push(scheduled);
+          else scheduledByName.set(name, [scheduled]);
+        }
+      }
+    }
+    const schedules = new Map<string, readonly CourseTimeSlot[]>();
+    for (const student of pickerStudents) {
+      const scheduled = scheduledByName.get(student.name);
+      if (scheduled) schedules.set(student.id, scheduled);
+    }
     return (
       <StudentPickerPage
         key={`${course.id}-${mode}`}
@@ -717,6 +661,7 @@ export function SchedulePage({
         showCampusFilter={mode === 'add'}
         defaultCampus={mode === 'add' ? courseCampusId : 'all'}
         students={pickerStudents}
+        availability={mode === 'add' ? { slot: course, schedules } : undefined}
         onBack={() => setRosterEditor(null)}
         onConfirmMultiple={(picked) => {
           const pickedNames = picked.map(s => s.name);
@@ -795,7 +740,6 @@ export function SchedulePage({
                 aria-label="选择周"
                 aria-haspopup="dialog"
                 onClick={() => {
-                  setBusyWeekPickerMonth(busyDate.slice(0, 7));
                   setBusyWeekPickerDraft(busyDate);
                   setBusyWeekPickerOpen(true);
                 }}
@@ -848,7 +792,7 @@ export function SchedulePage({
                   <div key={teacher} className="schedule-busy-row">
                     <div className="schedule-rail schedule-busy-teacher">{teacher}</div>
                     {busyDays.map(day => {
-                      const matches = sampleCourses.filter(
+                      const matches = courses.filter(
                         c =>
                           c.date === day.iso &&
                           c.instructor === teacher &&
@@ -927,9 +871,8 @@ export function SchedulePage({
         </BottomSheet>
         <WeekPickerSheet
           open={busyWeekPickerOpen}
+          today={todayIso}
           onOpenChange={setBusyWeekPickerOpen}
-          month={busyWeekPickerMonth}
-          onMonthChange={setBusyWeekPickerMonth}
           draft={busyWeekPickerDraft}
           onDraftChange={setBusyWeekPickerDraft}
           onConfirm={() => {
@@ -998,7 +941,7 @@ export function SchedulePage({
             type="button"
             className="app-page-icon-button"
             aria-label="快速排课"
-            onClick={showQuickScheduleFeedback}
+            onClick={() => setScheduleFormOpen(true)}
           >
             <Icon name="plus-circle" />
           </button>
@@ -1030,7 +973,6 @@ export function SchedulePage({
                   aria-label="选择周"
                   aria-haspopup="dialog"
                   onClick={() => {
-                    setWeekPickerMonth(selectedDate.slice(0, 7));
                     setWeekPickerDraft(selectedDate);
                     setWeekPickerOpen(true);
                   }}
@@ -1056,7 +998,7 @@ export function SchedulePage({
                   <Icon name="down" size="xs" />
                 </Button>
               )}
-              <span className="schedule-period-count">共 {periodCount} 次课</span>
+              <span className="schedule-period-count">共 {periodCount} 节课</span>
             </div>
           </div>
           <div className="schedule-top-tools">
@@ -1281,9 +1223,9 @@ export function SchedulePage({
           <header className="schedule-day-head">
             <h2>
               {formatSelectedDateLabel(selectedDate).replace('/', '-')}
-              <span>（共{dayCourses.length}次课）</span>
+              <span>（共{dayCourses.length}节课）</span>
             </h2>
-            <button type="button" className="schedule-day-add-btn" aria-label="添加排课" onClick={showQuickScheduleFeedback}>
+            <button type="button" className="schedule-day-add-btn" aria-label="添加排课" onClick={() => setScheduleFormOpen(true)}>
               <Icon name="plus" size="base" />
             </button>
           </header>
@@ -1311,7 +1253,7 @@ export function SchedulePage({
                 const duration = courseDurationMinutes(course.start, course.end);
                 return (
                   <li key={course.id} className="schedule-card" data-phase={course.phase}>
-                    <button type="button" className="schedule-course-detail" onClick={() => setDetailCourse(course)}>
+                    <button type="button" className="schedule-course-detail" onClick={() => setDetailCourseId(course.id)}>
                       <span className="schedule-course-timing">
                         <time className="schedule-course-time" dateTime={course.start}>{course.start}</time>
                         <time hidden className="schedule-course-duration" dateTime={`PT${duration}M`}>{duration}分钟</time>
@@ -1323,7 +1265,7 @@ export function SchedulePage({
                         </span>
                       </span>
                       <Tag size="sm" className="schedule-status-tag"
-                        tone={course.phase === 'upcoming' ? 'warning' : 'neutral'}>
+                        tone={phaseTone[course.phase]}>
                         {phaseLabel[course.phase]}
                       </Tag>
                     </button>
@@ -1340,7 +1282,7 @@ export function SchedulePage({
               })}
             </ul>
           )}
-          <button type="button" className="schedule-day-add-row" onClick={showQuickScheduleFeedback}>新增排课…</button>
+          <button type="button" className="schedule-day-add-row" onClick={() => setScheduleFormOpen(true)}>新增排课…</button>
         </section>
       ) : (
         <div className="schedule-week-wrap">
@@ -1469,7 +1411,8 @@ export function SchedulePage({
                               type="button"
                               className="schedule-week-lesson"
                               data-tone={courseColorTone(course, colorDimension)}
-                              onClick={() => setDetailCourse(course)}
+                              data-phase={course.phase}
+                              onClick={() => setDetailCourseId(course.id)}
                             >
                               <b>
                                 {course.start}–{course.end}
@@ -1477,7 +1420,7 @@ export function SchedulePage({
                               <strong>{course.title}</strong>
                               {scope === 'all' && <span>{course.instructor}</span>}
                               <span>{isResourceScope && scope === 'room' ? course.instructor : course.room}</span>
-                              <span className="schedule-week-status" data-phase={course.phase}>
+                              <span className="schedule-week-status">
                                 {phaseLabel[course.phase]}
                               </span>
                             </button>
@@ -1698,9 +1641,8 @@ export function SchedulePage({
       {/* 周选择器 */}
       <WeekPickerSheet
         open={weekPickerOpen}
+        today={todayIso}
         onOpenChange={setWeekPickerOpen}
-        month={weekPickerMonth}
-        onMonthChange={setWeekPickerMonth}
         draft={weekPickerDraft}
         onDraftChange={setWeekPickerDraft}
         onConfirm={() => {
@@ -1745,7 +1687,7 @@ export function SchedulePage({
         open={detailCourse !== null}
         onOpenChange={open => {
           if (!open) {
-            setDetailCourse(null);
+            setDetailCourseId(null);
             setDetailMetaExpanded(false);
           }
         }}
@@ -1769,11 +1711,11 @@ export function SchedulePage({
                 ]}
               />
               {hasRecordedAttendance
-                ? <Button variant="text" tone="danger" icon="schedule-cancel" onClick={() => showToast({ message: '撤销上课暂未接入' })}>撤销上课</Button>
+                ? <Button variant="text" tone="danger" icon="schedule-cancel" onClick={() => undoAttendance(detailCourse)}>撤销上课</Button>
                 : <Button variant="text" icon="schedule-edit" onClick={() => showToast({ message: '编辑排课暂未接入' })}>编辑排课</Button>}
               <Button className={hasRecordedAttendance ? undefined : 'schedule-detail-rollcall-btn'} variant="text" icon="schedule-roll-call" onClick={() => {
-                setDetailCourse(null);
-                setRollCallOpen(true);
+                setDetailCourseId(null);
+                setRollCall(hasRecordedAttendance ? {} : { date: detailCourse.date });
               }}>{hasRecordedAttendance ? '修改点名' : '点名'}</Button>
             </div>
           ) : undefined
@@ -1785,7 +1727,7 @@ export function SchedulePage({
               <h3>{detailCourse.title}</h3>
               <Tag
                 size="sm"
-                tone={detailCourse.phase === 'upcoming' ? 'warning' : 'neutral'}
+                tone={phaseTone[detailCourse.phase]}
               >
                 {phaseLabel[detailCourse.phase]}
               </Tag>

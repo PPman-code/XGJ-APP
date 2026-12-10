@@ -120,9 +120,9 @@ export function MobilePreview() {
       case 'dialog': return <DialogExamples />;
       case 'loading': return <LoadingExamples />;
       case 'toast': return <ToastExamples />;
-      case businessPreviewKey: return <BusinessComponentExamples preview={previewStatus} />;
-      case 'student-picker': return <BusinessComponentExamples key={key} preview={previewStatus} only="student" />;
-      case 'campus-picker': return <BusinessComponentExamples key={key} preview={previewStatus} only="campus" />;
+      case businessPreviewKey: return <BusinessComponentExamples preview={previewStatus} initialAvailability={params.get('availability') !== '0'} initialCampusLocation={params.get('campusLocation') !== '0'} />;
+      case 'student-picker': return <BusinessComponentExamples key={key} preview={previewStatus} only="student" initialAvailability={params.get('availability') !== '0'} />;
+      case 'campus-picker': return <BusinessComponentExamples key={key} preview={previewStatus} only="campus" initialCampusLocation={params.get('campusLocation') !== '0'} />;
       default: return null;
     }
   }

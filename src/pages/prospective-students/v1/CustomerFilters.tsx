@@ -6,8 +6,8 @@ import { Cell, CellGroup } from '../../../components/ui/Cell';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Icon } from '../../../components/ui/Icon';
 import { Input } from '../../../components/ui/Input';
-import { DateRangeFields } from '../../../components/ui/DateRangeFields';
-import { dateRangeLabel, periodForRange, type DateRange, type DateRangePeriod } from '../../../lib/date-range';
+import { DateRangePickerSheet } from '../../../components/ui/DateRangePickerSheet';
+import { dateRangeLabel } from '../../../lib/date-range';
 import { Search } from '../../../components/ui/Search';
 import { SheetActions, SheetChoiceGroup, SheetSelectionList } from '../../../components/ui/SheetContent';
 import { campuses, customFields as previewCustomFields, emptyFilters, invalidDateRange, localDay, owners, statuses } from './model';
@@ -38,27 +38,12 @@ export function CustomerFilters({ value, onApply, open, onOpenChange, finalFocus
   const [today] = useState(localDay);
   const [dateOpen, setDateOpen] = useState(false);
   const [dateKey, setDateKey] = useState<DateCondition>('nextDate');
-  const [dateDraft, setDateDraft] = useState<DateRange>(['', '']);
-  const [datePeriod, setDatePeriod] = useState<DateRangePeriod | null>(null);
-  const [dateError, setDateError] = useState('');
-  const [dateResetKey, setDateResetKey] = useState(0);
   const dateRows = useRef<HTMLDivElement>(null);
   const dateTrigger = useRef<HTMLButtonElement>(null);
   const dateLabel = dateConditions.find(([key]) => key === dateKey)![1];
   function openDate(key: DateCondition) {
     dateTrigger.current = dateRows.current?.querySelectorAll('button')[dateConditions.findIndex(([item]) => item === key)] ?? null;
-    setDateKey(key); setDateDraft([...draft[key]]); setDatePeriod(periodForRange(draft[key], today));
-    setDateError(''); setDateResetKey(current => current + 1); setDateOpen(true);
-  }
-  function resetDate() {
-    setDateDraft(['', '']); setDatePeriod(null); setDateError(''); setDateResetKey(current => current + 1);
-  }
-  function confirmDate() {
-    if (dateDraft[0] && dateDraft[1] && dateDraft[0] > dateDraft[1]) {
-      setDateError('开始日期不能晚于结束日期'); return;
-    }
-    setDraft(previous => ({ ...previous, [dateKey]: [...dateDraft] }));
-    setError(''); setDateOpen(false);
+    setDateKey(key); setDateOpen(true);
   }
   const selectionRows = useRef<HTMLDivElement>(null);
   const selectionTrigger = useRef<HTMLButtonElement>(null);
@@ -113,12 +98,18 @@ export function CustomerFilters({ value, onApply, open, onOpenChange, finalFocus
       {renderSearchEntry(`搜索${fieldSelection?.label ?? ''}`, fieldQuery, setFieldQuery, renderFieldOptions)}
       {renderFieldOptions(appSearchPreview === undefined ? fieldQuery.trim() : '')}
     </BottomSheet>
-    <BottomSheet open={dateOpen} onOpenChange={setDateOpen} title={dateLabel} finalFocus={dateTrigger}
-      footer={<SheetActions secondary={{ label: '重置', onClick: resetDate }} primary={{ label: '确认', onClick: confirmDate }} />}>
-      <DateRangeFields key={dateResetKey} today={today} period={datePeriod} value={dateDraft}
-        onChange={(period, value) => { setDatePeriod(period); setDateDraft(value); setDateError(''); }} />
-      {dateError && <p className="prospect-error" role="alert">{dateError}</p>}
-    </BottomSheet>
+    <DateRangePickerSheet
+      open={dateOpen}
+      onOpenChange={setDateOpen}
+      title={dateLabel}
+      today={today}
+      value={draft[dateKey]}
+      finalFocus={dateTrigger}
+      onConfirm={nextValue => {
+        setDraft(previous => ({ ...previous, [dateKey]: nextValue }));
+        setError('');
+      }}
+    />
     <BottomSheet className="prospect-ownership-selector" open={selectionOpen} onOpenChange={setSelectionOpen} title={`选择${selectionLabel}`} finalFocus={selectionTrigger} footer={<SheetActions secondary={{ label: '取消', onClick: () => setSelectionOpen(false) }} primary={{ label: '确定', onClick: () => { setDraft(previous => ({ ...previous, [selection]: selected })); setSelectionOpen(false); } }} />}>
       {renderSearchEntry(`搜索${selectionLabel}`, keyword, setKeyword, renderOwnershipOptions)}
       {renderOwnershipOptions(appSearchPreview === undefined ? keyword.trim() : '')}

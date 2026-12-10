@@ -30,3 +30,10 @@
   color: var(--color-text-subtlest);
   font-size: var(--typography-font-size-secondary);
 }
+
+.campus-picker-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-subtlest);
+}

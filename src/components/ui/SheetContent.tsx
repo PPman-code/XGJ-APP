@@ -1,9 +1,9 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import { Radio, RadioGroup } from './Radio';
 
-type Option = { value: string; label: string; disabled?: boolean };
+type Option = { value: string; label: string; description?: ReactNode; trailing?: ReactNode; disabled?: boolean };
 type SelectionProps = {
   label: string;
   options: Option[];
@@ -29,7 +29,7 @@ export function SheetSelectionList(props: SelectionProps) {
     </div>;
   }
   return <RadioGroup className="sheet-selection-list" label={props.label} value={props.value} onChange={props.onChange}>
-    {props.options.map(option => <Radio key={option.value} value={option.value} label={option.label} disabled={option.disabled} variant={props.indicator ?? 'list'} onSelect={option.value === props.value ? () => props.onReselect?.(option.value) : undefined} />)}
+    {props.options.map(option => <Radio key={option.value} value={option.value} label={option.label} description={option.description} trailing={option.trailing} disabled={option.disabled} variant={props.indicator ?? 'list'} onSelect={option.value === props.value ? () => props.onReselect?.(option.value) : undefined} />)}
   </RadioGroup>;
 }
 
@@ -66,8 +66,10 @@ export function SheetChoiceGroup({ label, options, value, onToggle, onUnavailabl
 
 type Action = { label: string; onClick: () => void; disabled?: boolean };
 type PrimaryAction = Action & { tone?: 'brand' | 'danger' | 'warning' };
-export function SheetActions({ primary, secondary }: { primary: PrimaryAction; secondary?: Action }) {
-  return <div className={`sheet-actions ${secondary ? '' : 'sheet-actions--single'}`}>
+export function SheetActions({ primary, secondary, note }: { primary: PrimaryAction; secondary?: Action; note?: ReactNode }) {
+  // 有 note 时按钮不再均分整行，改为靠右、左侧留给说明文字（如已选区间）。
+  return <div className={`sheet-actions ${secondary ? '' : 'sheet-actions--single'}${note === undefined ? '' : ' sheet-actions--with-note'}`}>
+    {note !== undefined && <span className="sheet-actions-note">{note}</span>}
     {secondary && <Button variant="soft" disabled={secondary.disabled} onClick={secondary.onClick}>{secondary.label}</Button>}
     <Button tone={primary.tone} disabled={primary.disabled} onClick={primary.onClick}>{primary.label}</Button>
   </div>;

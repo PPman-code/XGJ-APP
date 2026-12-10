@@ -1,5 +1,6 @@
 import { Drawer } from '@base-ui/react/drawer';
-import type { ReactNode, RefObject } from 'react';
+import { useDrawerOpen } from './useDrawerOpen';
+import type { ComponentProps, ReactNode, RefObject } from 'react';
 import { Icon } from './Icon';
 import { Button } from './Button';
 
@@ -9,30 +10,34 @@ interface Props {
   onCloseRequest?: () => void;
   open: boolean;
   onOpenChange: (value: boolean) => void;
+  onOpenChangeComplete?: (open: boolean) => void;
   title: string;
   /** Node rendered after the title text, e.g. a promotional badge. Kept out of the accessible name by callers when decorative. */
   titleAddon?: ReactNode;
+  /** Shortcut rendered in the heading's trailing slot, left of the close button. */
+  headerEnd?: ReactNode;
   description?: ReactNode;
   descriptionPlacement?: 'below-header' | 'under-title';
   children: ReactNode;
   footer?: ReactNode;
   header?: ReactNode;
   className?: string;
-  finalFocus?: RefObject<HTMLElement | null>;
+  finalFocus?: ComponentProps<typeof Drawer.Popup>['finalFocus'];
   initialFocus?: RefObject<HTMLElement | null>;
   stacked?: boolean;
 }
-export function BottomSheet({ open, onOpenChange, title, titleAddon, description, descriptionPlacement = 'below-header', children, footer, header, className = '', finalFocus, initialFocus, mode = 'selection', onCloseRequest, onBack, stacked = false }: Props) {
+export function BottomSheet({ open, onOpenChange, onOpenChangeComplete, title, titleAddon, headerEnd, description, descriptionPlacement = 'below-header', children, footer, header, className = '', finalFocus, initialFocus, mode = 'selection', onCloseRequest, onBack, stacked = false }: Props) {
+  const drawerOpen = useDrawerOpen(open);
   const descriptionElement = description ? <Drawer.Description data-base-ui-swipe-ignore="" className="sheet-description">{description}</Drawer.Description> : null;
   const descriptionUnderTitle = header == null && descriptionPlacement === 'under-title' && descriptionElement !== null;
   const titleElement = <Drawer.Title>{title}{titleAddon && <span className="sheet-title-addon">{titleAddon}</span>}</Drawer.Title>;
 
   return (
-    <Drawer.Root open={open} onOpenChange={(next, details) => {
+    <Drawer.Root open={drawerOpen} onOpenChange={(next, details) => {
       if (!next && mode === 'editor' && details.reason === 'swipe') { details.cancel(); return; }
       if (!next && onCloseRequest) { details.cancel(); onCloseRequest(); return; }
       onOpenChange(next);
-    }} swipeDirection="down">
+    }} onOpenChangeComplete={onOpenChangeComplete} swipeDirection="down">
       <Drawer.Portal>
         <Drawer.Backdrop className={`sheet-backdrop${stacked ? ' sheet-backdrop--stacked' : ''}`} />
         <Drawer.VirtualKeyboardProvider>
@@ -43,10 +48,15 @@ export function BottomSheet({ open, onOpenChange, title, titleAddon, description
                 {header}
               </> : <>
                 {mode === 'selection' && <div className="sheet-handle" aria-hidden="true" />}
-                <div className={`sheet-heading${onBack ? ' sheet-heading--back' : ''}${descriptionUnderTitle ? ' sheet-heading--with-description' : ''}`}>
+                <div className={`sheet-heading${onBack ? ' sheet-heading--back' : ''}${descriptionUnderTitle ? ' sheet-heading--with-description' : ''}${headerEnd ? ' sheet-heading--end' : ''}`}>
                   {onBack && <Button className="sheet-nav-back" variant="text" icon="left" onClick={onBack}>返回</Button>}
                   {titleElement}
-                  {!onBack && <Drawer.Close className="icon-button" aria-label="关闭弹层"><Icon name="close" size="md" className="sheet-close-icon" /></Drawer.Close>}
+                  {headerEnd
+                    ? <div className="sheet-heading-actions">
+                      {headerEnd}
+                      {!onBack && <Drawer.Close className="icon-button" aria-label="关闭弹层"><Icon name="close" size="md" className="sheet-close-icon" /></Drawer.Close>}
+                    </div>
+                    : !onBack && <Drawer.Close className="icon-button" aria-label="关闭弹层"><Icon name="close" size="md" className="sheet-close-icon" /></Drawer.Close>}
                   {descriptionUnderTitle && descriptionElement}
                 </div>
               </>}

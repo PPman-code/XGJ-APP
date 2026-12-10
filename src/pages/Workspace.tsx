@@ -36,6 +36,8 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
   const componentPreview = !selectedPage && !handoff && !tokenLayer;
   const themeQuery = previewThemeQuery(mode, brand);
   const [phoneOpen, setPhoneOpen] = useState(false);
+  const [showAvailability, setShowAvailability] = useState(() => params.get('availability') !== '0');
+  const [showCampusLocation, setShowCampusLocation] = useState(() => params.get('campusLocation') !== '0');
   const [previewLocation, setPreviewLocation] = useState<{ pathname: string; search: string } | null>(null);
   const previewPage = previewLocation ? [...businessPages, ...archivedBusinessPages].find((page) => page.route === previewLocation.pathname) : undefined;
   const matchesPage = !!selectedPage && !!previewPage && previewPage.id === selectedPage.id;
@@ -51,7 +53,9 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
   directParams.delete('chrome');
   directParams.set('theme', mode);
   if (brand) directParams.set('brand', brand.light.name); else directParams.delete('brand');
-  const activeDirectRoute = matchesPage && currentPage && previewLocation ? `${currentPage.route}?${directParams}` : directRoute;
+  const activeDirectRoute = matchesPage && currentPage && previewLocation
+    ? `${currentPage.route}?${directParams}`
+    : `${directRoute}${businessPreview && !showAvailability ? '&availability=0' : ''}${businessPreview && !showCampusLocation ? '&campusLocation=0' : ''}`;
   function updatePreviewConfig(key: 'workbenchReport' | 'workbenchVersion', value: string) {
     document.querySelector('iframe')?.contentWindow?.postMessage({ type: 'ssx-preview-config', key, value }, window.location.origin);
   }
@@ -147,14 +151,30 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
               <div className="device-scroll"><DevicePreview key={selectedPage?.id ?? 'components'} title={selectedPage ? `移动端${selectedPage.name}页面预览` : '移动端组件预览'} src={`./#${iframeRoute}`} width={width} height={selectedPage ? 858 : 700} shell={true} /></div>
             </div>
           </section>
-          {selectedPage && currentPage && <aside className="page-config-panel" aria-label="当前页面配置"><WorkspaceConfig
-            key={currentPage.id}
-            pageId={currentPage.id}
-            pageName={`${currentPageName} ${currentPage.version}`}
+          {(selectedPage && currentPage || businessPreview) && <aside className="page-config-panel" aria-label="当前页面配置"><WorkspaceConfig
+            key={selectedPage && currentPage ? currentPage.id : 'business-components'}
+            pageId={selectedPage && currentPage ? currentPage.id : 'business-components'}
+            pageName={selectedPage && currentPage ? `${currentPageName} ${currentPage.version}` : (businessPreviewLabels[component!] ?? '业务组件')}
             showWorkbenchReport={currentParams.get('workbenchReport') !== 'hidden'}
             onShowWorkbenchReportChange={enabled => updatePreviewConfig('workbenchReport', enabled ? '' : 'hidden')}
             workbenchVersion={resolveWorkbenchVersion(currentParams.get('workbenchVersion'))}
             onWorkbenchVersionChange={version => updatePreviewConfig('workbenchVersion', version)}
+            showAvailability={showAvailability}
+            onShowAvailabilityChange={enabled => {
+              setShowAvailability(enabled);
+              document.querySelector('iframe')?.contentWindow?.postMessage(
+                { type: 'ssx-business-availability', value: enabled },
+                window.location.origin,
+              );
+            }}
+            showCampusLocation={showCampusLocation}
+            onShowCampusLocationChange={enabled => {
+              setShowCampusLocation(enabled);
+              document.querySelector('iframe')?.contentWindow?.postMessage(
+                { type: 'ssx-business-campus-location', value: enabled },
+                window.location.origin,
+              );
+            }}
           /></aside>}
         </div>
       </main>

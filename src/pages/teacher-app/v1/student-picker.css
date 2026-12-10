@@ -10,6 +10,16 @@
   height: 40px;
   padding: 0 16px;
   box-sizing: border-box;
+  background: var(--color-background-page);
+}
+
+.sheet-content:has(> .student-picker-filter-bar:first-child) {
+  padding-top: 0;
+}
+
+.sheet-content > .student-picker-filter-bar {
+  margin-inline: -16px;
+  padding-inline: 16px;
 }
 
 .student-picker-filters {
@@ -34,7 +44,7 @@
 }
 
 .student-picker-filter-btn[data-active='true'] {
-  color: var(--color-text-info);
+  color: var(--color-text-brand);
   font-weight: 500;
 }
 
@@ -79,6 +89,12 @@
   height: 100%;
   object-fit: cover;
   border-radius: inherit;
+}
+
+.person-picker-avatar-flight {
+  position: fixed;
+  z-index: var(--z-index-toast);
+  pointer-events: none;
 }
 
 .student-picker-main {
@@ -131,6 +147,91 @@
 .student-picker-check {
   flex-shrink: 0;
   color: var(--color-text-brand);
+}
+
+.person-picker-check-space {
+  flex: 0 0 var(--component-icon-size-md);
+}
+
+.person-picker-availability-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  color: var(--color-text-success);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+}
+
+.person-picker-availability-status[data-conflict] {
+  color: var(--color-text-danger);
+}
+
+.person-picker-availability-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+.person-picker-nav-title {
+  display: grid;
+  min-width: 0;
+  text-align: center;
+}
+
+.person-picker-nav-title .person-picker-availability-time {
+  padding: 0;
+  background: transparent;
+}
+
+.person-picker-availability-time {
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--color-background-page);
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-micro);
+  line-height: var(--typography-line-height-micro);
+}
+
+/* 选择弹层里标题下方的小字提示，沿用「选择老师」那条提示的字号与颜色。 */
+.sheet-title-hint {
+  font-size: var(--typography-font-size-micro);
+  line-height: var(--typography-line-height-micro);
+  color: var(--color-text-subtle);
+}
+
+/* 选项列表上方的一整格提示（左对齐），与下方选项共用同一套左右内边距。 */
+.sheet-list-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--sheet-list-inset, 16px));
+  padding: 8px var(--sheet-list-inset, 16px);
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+  text-align: start;
+}
+
+.sheet-list-hint-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 提示行右端的开关，例如教室弹层的「显示闲忙」；文字与提示同为灰色小字。 */
+.sheet-list-hint-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.sheet-list-hint-toggle-text {
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+  white-space: nowrap;
 }
 
 .student-picker-empty {

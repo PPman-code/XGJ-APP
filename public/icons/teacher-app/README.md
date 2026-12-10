@@ -25,3 +25,5 @@ Figma `6418:11705`：`tab-home.svg`（子节点6418:11708，原18.4286×19.7146�
 用户提供的「学员收费.svg」「快速收费.svg」「仅收款.svg」分别保存为 `charge-hub-student.svg`、`charge-hub-quick.svg`、`charge-hub-collection.svg`。保留 32 × 32 原始 SVG，卡片通过 Icon 的 alpha 遮罩呈现白色图标。
 
 「订单管理」入口使用用户提供的 `todo-line.svg`，本地文件为 `charge-hub-orders.svg`。保留 24 × 24 原始 SVG，通过 Icon 遮罩以 18 px 单元格图标规格显示。
+
+老师选择的校区和部门行使用用户提供的 `organization-chart.svg`。保留 24 × 24 原稿，通过 Icon 遮罩以 18px 显示，外层沿用 40 × 40 的方形头像规格。

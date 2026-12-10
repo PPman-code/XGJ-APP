@@ -551,6 +551,7 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(page.getByRole('button', { name: '切换课表范围：我的课表', exact: true })).toHaveCSS('color', bodyColor);
   await expect(page.getByRole('button', { name: '选择月份', exact: true })).toHaveCSS('color', subtleColor);
   const dateRow = page.locator('.schedule-period-nav');
+  await expect(dateRow.getByText('共 16 节课', { exact: true })).toBeVisible();
   const scheduleTools = page.locator('.schedule-top-tools');
   const returnToToday = scheduleTools.getByRole('button', { name: '回到今天', exact: true });
   await expect(returnToToday).toHaveCount(0);
@@ -559,7 +560,7 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await returnToToday.click();
   await expect(returnToToday).toHaveCount(0);
   const daySchedule = page.getByRole('region', { name: '当天课程安排', exact: true });
-  await expect(daySchedule.getByRole('heading')).toContainText('11-25 周三');
+  await expect(daySchedule.getByRole('heading')).toHaveText('11-25 周三 · 今天（共5节课）');
   const firstLesson = daySchedule.getByRole('listitem').first();
   await expect(firstLesson.locator('.schedule-course-time')).toHaveText('08:30');
   const canceledAccent = await daySchedule.locator('.schedule-card[data-phase="canceled"] .schedule-course-info').first()
@@ -626,12 +627,35 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(dateRow.getByRole('button')).toHaveCount(1);
   await weekDropdown.click();
   const weekPicker = page.getByRole('dialog', { name: '选择周', exact: true });
-  await weekPicker.getByRole('button', { name: '18', exact: true }).click();
+  // 周选择复用公共日历：日期按钮用 ISO 命名，点任意一天选中整周。
+  await weekPicker.getByRole('button', { name: '2026-11-18', exact: true }).click();
   await weekPicker.getByRole('button', { name: '确定', exact: true }).click();
   await expect(weekDropdown).toHaveText('11/16–11/22');
   await returnToToday.click();
   await expect(weekDropdown).toHaveText('11/23–11/29');
   await expect(returnToToday).toHaveCount(0);
+
+  let scopeLabel = '我的课表';
+  for (const nextScope of ['老师课表', '教室课表']) {
+    await page.getByRole('button', { name: `切换课表范围：${scopeLabel}`, exact: true }).click();
+    await scopePicker.getByRole('radio', { name: nextScope, exact: true }).click();
+    scopeLabel = nextScope;
+    await weekDropdown.click();
+    const currentWeek = weekPicker.getByRole('button', { name: '回到本周', exact: true });
+    await expect(currentWeek).toHaveCount(0);
+    await weekPicker.getByRole('button', { name: '2026-11-18', exact: true }).click();
+    await expect(currentWeek).toBeVisible();
+    await weekPicker.getByRole('button', { name: '确定', exact: true }).click();
+    await expect(weekDropdown).toHaveText('11/16–11/22');
+    await weekDropdown.click();
+    await currentWeek.click();
+    await expect(currentWeek).toHaveCount(0);
+    await weekPicker.getByRole('button', { name: '确定', exact: true }).click();
+    await expect(weekDropdown).toHaveText('11/23–11/29');
+  }
+  await page.getByRole('button', { name: `切换课表范围：${scopeLabel}`, exact: true }).click();
+  await scopePicker.getByRole('radio', { name: '我的课表', exact: true }).click();
+
   const colorButton = scheduleTools.getByRole('button', { name: '配色', exact: true });
   const lookupButton = scheduleTools.getByRole('button', { name: '查忙闲', exact: true });
   await expect(colorButton).toHaveText('');
@@ -656,7 +680,8 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await campusSearch.getByRole('button', { name: '取消', exact: true }).click();
   await campus.getByRole('button', { name: '取消', exact: true }).click();
   await filterSheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
-  await page.locator('.schedule-week-lesson').first().click();
+  const firstWeekLesson = page.locator('.schedule-week-lesson').first();
+  await firstWeekLesson.click();
   const details = page.getByRole('dialog', { name: '排课详情' });
   await expect(details.getByRole('list', { name: '上课学员名单' }).locator('.ssx-avatar').first()).toBeVisible();
   const more = details.getByRole('button', { name: '更多', exact: true });
@@ -666,8 +691,6 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(details.getByRole('button', { name: '修改点名', exact: true })).toHaveCSS('color', bodyColor);
   const undoClass = details.getByRole('button', { name: '撤销上课', exact: true });
   await expect(undoClass).toHaveClass(/button--danger/);
-  await undoClass.click();
-  await expect(page.getByText('撤销上课暂未接入', { exact: true })).toBeVisible();
   await expect(details.getByRole('button', { name: /^(添加|移出)学员$/ })).toHaveCount(0);
   await more.click();
   await expect(operations.getByRole('menuitem')).toHaveText(['已调出学员']);
@@ -675,6 +698,11 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   const removed = page.getByRole('dialog', { name: '已调出学员', exact: true });
   await expect(removed.getByText('暂无已调出学员', { exact: true })).toBeVisible();
   await removed.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await undoClass.click();
+  await expect(page.getByText('已撤销上课，恢复为未点名', { exact: true })).toBeVisible();
+  await expect(detailActions).toHaveText(['更多', '编辑排课', '点名']);
+  await expect(details.getByRole('list', { name: '上课学员名单' }).locator('.ssx-avatar')).toHaveCount(6);
+  await expect(firstWeekLesson.locator('.schedule-week-status')).toHaveText('未上课');
   await details.getByRole('button', { name: '关闭弹层', exact: true }).click();
   await page.locator('.schedule-week-lesson').filter({ hasText: '少儿水彩 · B 班' }).click();
   await expect(detailActions).toHaveText(['更多', '编辑排课', '点名']);
@@ -690,6 +718,8 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await addStudent.click();
   await page.getByRole('dialog', { name: '加入学员', exact: true }).getByRole('button', { name: '仅加入这节课', exact: true }).click();
   const addRoster = page.getByRole('main', { name: '添加学员', exact: true });
+  const addRosterTitle = page.locator('.person-picker-nav-title').filter({ hasText: '添加学员' });
+  await expect(addRosterTitle.locator('.person-picker-availability-time')).toHaveCSS('font-size', '10px');
   async function showAllRosterCampuses() {
     await addRoster.getByRole('button', { name: '城东校区', exact: true }).click();
     await page.getByRole('dialog', { name: '选择校区' }).getByRole('radio', { name: '全部校区' }).click();
@@ -739,9 +769,13 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   const returningStudent = rosterList.getByRole('listitem').filter({ hasText: '杨宁' });
   await expect(returningStudent.locator('.schedule-detail-student-tag')).toHaveText('临加');
   await details.getByRole('button', { name: '关闭弹层', exact: true }).click();
-  await page.locator('.schedule-week-lesson').first().click();
-  await details.getByRole('button', { name: '修改点名', exact: true }).click();
+  await firstWeekLesson.click();
+  await expect(detailActions).toHaveText(['更多', '编辑排课', '点名']);
+  await details.getByRole('button', { name: '点名', exact: true }).click();
   await expect(page.getByRole('main', { name: '上课点名', exact: true })).toBeVisible();
+  const revokedCourse = page.locator('.roll-call-card').filter({ hasText: '少儿水彩 · A 班' });
+  await expect(revokedCourse).toHaveAttribute('data-attendance', 'pending');
+  await expect(revokedCourse).toContainText('0/6');
   await expect(page.locator('.roll-call-date-trigger')).toHaveCSS('color', bodyColor);
   const rollCallAira = page.getByRole('button', { name: 'AIRA', exact: true });
   await rollCallAira.click();
@@ -855,4 +889,175 @@ test('v4 workbench groups modules below the overview and returns from its tools'
 
   await modules.getByRole('button', { name: '上课点评' }).click();
   await expect(page.getByText('功能暂未接入', { exact: true })).toBeVisible();
+});
+
+test('new scheduling form selects a course before its class and saves weekly lessons', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学' }).getByRole('button', { name: '课表', exact: true }).click();
+
+  const form = page.getByRole('main', { name: '新增排课' });
+  const repeatField = form.getByRole('button', { name: /重复规则/ });
+  await page.getByRole('grid', { name: '本周日期' }).getByRole('button', { name: /^24/ }).click();
+  await page.getByRole('button', { name: '添加排课', exact: true }).click();
+  await expect(repeatField).toContainText('只排一次');
+  await expect(repeatField).toContainText('2026-11-24');
+  await expect(repeatField).toContainText('排课 1 节');
+  await page.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '返回', exact: true }).click();
+  await expect(form).toHaveCount(0);
+  await page.getByRole('button', { name: '回到今天', exact: true }).click();
+  await page.getByRole('button', { name: '快速排课', exact: true }).click();
+  await expect(repeatField).toContainText('只排一次');
+  await expect(repeatField).toContainText('2026-11-25');
+  await expect(repeatField).toContainText('排课 1 节');
+  const save = page.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '保存', exact: true });
+  const groups = form.getByRole('group');
+  await expect(groups).toHaveCount(3);
+  await expect(groups.nth(0)).toHaveAccessibleName('课程信息');
+  await expect(groups.nth(1)).toHaveAccessibleName('上课时间');
+  const other = groups.nth(2);
+  await expect(other).toHaveAccessibleName('其他');
+  for (const [index, label] of ['上课教室', '任课老师', '助教'].entries()) {
+    await expect(other.getByRole('button').nth(index)).toHaveAccessibleName(new RegExp(label));
+  }
+  const courseField = form.getByRole('button', { name: /上课课程/ });
+  const roomField = form.getByRole('button', { name: /上课教室/ });
+  const roomPicker = page.getByRole('dialog', { name: '选择上课教室', exact: true });
+  const classField = form.getByRole('button', { name: /上课班级/ });
+  await save.click();
+  await expect(page.getByText('请选择上课课程', { exact: true })).toBeVisible();
+  await expect(form.getByRole('group', { name: '课程信息' }).getByRole('button').first()).toHaveAccessibleName(/上课课程/);
+  await classField.click();
+  await expect(page.getByText('请先选择上课课程', { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: '选择上课班级' })).toHaveCount(0);
+
+  await roomField.click();
+  await expect(page.getByText('请先选择上课班级', { exact: true })).toBeVisible();
+  await expect(roomPicker).toHaveCount(0);
+
+  const chooseCourse = async (name: string) => {
+    await courseField.click();
+    await page.getByRole('dialog', { name: '选择上课课程', exact: true }).getByText(name, { exact: true }).click();
+  };
+  const classPicker = page.getByRole('dialog', { name: '选择上课班级' });
+  await chooseCourse('创意手工');
+  await classField.click();
+  await classPicker.getByText('创意手工 · A 班', { exact: true }).click();
+  await roomField.click();
+  const availabilityHint = '选择上课时段后，自动显示忙闲';
+  // 时段没选时，标题下用小字提示会按所选时段算忙闲；校区限制单独占选项上方一格。
+  await expect(roomPicker).toHaveAccessibleDescription(availabilityHint);
+  await expect(roomPicker.getByText('班级所在校区：城西校区', { exact: true })).toBeVisible();
+  await expect(roomPicker.getByRole('button', { name: /校区/ })).toHaveCount(0);
+  await expect(roomPicker.getByText('教室 01', { exact: true })).toHaveCount(0);
+  await expect(roomPicker.locator('.person-picker-availability-status')).toHaveCount(0);
+  // 还没选时段，算不出教室忙闲，这时候不给开关（给了点了也没反应）。
+  await expect(roomPicker.getByRole('switch', { name: '显示教室忙闲' })).toHaveCount(0);
+  await roomPicker.getByText('教室 04', { exact: true }).click();
+  await chooseCourse('少儿水彩');
+  await expect(classField).toContainText('请选择');
+  await expect(roomField).toContainText('请先选择班级');
+  await classField.click();
+  await expect(classPicker.getByText('创意手工 · A 班', { exact: true })).toHaveCount(0);
+  await classPicker.getByText('少儿水彩 · A 班', { exact: true }).click();
+  await expect(courseField).toContainText('少儿水彩');
+  await expect(form.getByRole('button', { name: /任课老师/ })).toContainText('李老师');
+  await expect(form.getByRole('button', { name: /助教/ })).toContainText('已选 2 人');
+  const teacherNav = page.getByRole('navigation', { name: 'App 顶部导航' });
+  await form.getByRole('button', { name: /任课老师/ }).click();
+  await expect(teacherNav.getByText(availabilityHint, { exact: true })).toBeVisible();
+  await page.getByRole('main', { name: '选择老师' }).getByRole('button', { name: '李老师', exact: true }).click();
+  await form.getByRole('button', { name: /助教/ }).click();
+  await expect(teacherNav.getByText(availabilityHint, { exact: true })).toBeVisible();
+  await page.getByRole('main', { name: '选择老师' }).getByRole('button', { name: '周老师', exact: true }).click();
+  await page.getByRole('button', { name: '确定', exact: true }).click();
+  await expect(form.getByRole('button', { name: /助教/ })).toContainText('已选 3 人');
+
+  await form.getByRole('button', { name: /重复规则/ }).click();
+  const repeat = page.getByRole('dialog', { name: '设置重复规则', exact: true });
+  // 只排一次就一节课，跳过节假日会把它整节跳掉，所以不出现这个操作；换成其它规则才出现。
+  await expect(repeat.getByText('跳过节假日', { exact: true })).toHaveCount(0);
+  await repeat.getByText('自由排课', { exact: true }).click();
+  await expect(repeat.getByText('跳过节假日', { exact: true })).toBeVisible();
+  await repeat.getByText('只排一次', { exact: true }).click();
+  await expect(repeat.getByText('跳过节假日', { exact: true })).toHaveCount(0);
+  await repeat.getByText('自由排课', { exact: true }).click();
+  await repeat.getByRole('button', { name: /上课日期/ }).click();
+  const dateSheet = page.getByRole('dialog', { name: '添加上课日期' });
+  await dateSheet.getByRole('button', { name: '2026-11-25', exact: true }).click();
+  await dateSheet.getByRole('button', { name: '确定' }).click();
+  await expect(repeat.getByRole('button', { name: /上课日期/ })).toContainText('已选 1 天');
+  await repeat.getByRole('button', { name: '确定', exact: true }).click();
+  await expect(repeatField).toContainText('自由排课');
+  await expect(repeatField).toContainText('2026-11-25');
+  await expect(repeatField).toContainText('预计排课：1 节');
+  await repeatField.click();
+
+  await repeat.getByText('按周排课', { exact: true }).click();
+  await repeat.getByRole('button', { name: '每周三', exact: true }).click();
+  // 起止日期已合并成一个字段，点开用区间日历连选两天。
+  await repeat.getByRole('button', { name: /^排课起始日期/ }).click();
+  const rangeSheet = page.getByRole('dialog', { name: '选择排课起始日期' });
+  await rangeSheet.getByRole('button', { name: '2026-11-18', exact: true }).click();
+  await rangeSheet.getByRole('button', { name: '2026-11-25', exact: true }).click();
+  await expect(rangeSheet.locator('.sheet-actions-note')).toHaveText('2026-11-18 至 2026-11-25');
+  await rangeSheet.getByRole('button', { name: '确定', exact: true }).click();
+  await expect(repeat.getByRole('button', { name: /^排课起始日期/ })).toContainText('2026-11-18 至 2026-11-25');
+  await repeat.getByRole('button', { name: '确定', exact: true }).click();
+
+  await form.getByRole('button', { name: /上课时段/ }).click();
+  const presets = page.getByRole('dialog', { name: '上课时段', exact: true });
+  await expect(presets.getByRole('radio')).toHaveCount(9);
+  await presets.getByRole('radio', { name: '自定义时段', exact: true }).click();
+  const time = page.getByRole('dialog', { name: '自定义时段', exact: true });
+  await time.getByRole('button', { name: /^开始时间/ }).click();
+  await time.getByRole('option', { name: '08时', exact: true }).click();
+  await time.getByRole('option', { name: '30分', exact: true }).click();
+  // 时长由滚轮给出（左时右分），结束时间自动推导，不接受单独选择。
+  await time.getByRole('button', { name: /^时长/ }).click();
+  await time.getByRole('option', { name: '00时', exact: true }).click();
+  await time.getByRole('option', { name: '50分', exact: true }).click();
+  await expect(time.getByText('09:20', { exact: true })).toBeVisible();
+  await time.getByRole('button', { name: '确定' }).click();
+  await expect(form.getByRole('button', { name: /上课时段/ }).getByText('50 分钟', { exact: true })).toBeVisible();
+  await expect(roomField).toHaveAccessibleName(/必填/);
+  await save.click();
+  await expect(page.getByText('请选择上课教室', { exact: true })).toBeVisible();
+  const closePicker = page.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '关闭', exact: true });
+  const teacherPicker = page.getByRole('main', { name: '选择老师' });
+  await form.getByRole('button', { name: /任课老师/ }).click();
+  await expect(teacherNav.getByText(availabilityHint, { exact: true })).toHaveCount(0);
+  await expect(teacherNav.getByText(/课节时段.*08:30–09:20/)).toBeVisible();
+  await expect(teacherPicker.getByRole('button', { name: /^李老师/ })).toContainText('冲突');
+  await expect(teacherPicker.getByRole('button', { name: '方雨晴', exact: true }).locator('.person-picker-availability-status')).toHaveCount(0);
+  await closePicker.click();
+  await form.getByRole('button', { name: /助教/ }).click();
+  await expect(teacherPicker.getByRole('button', { name: /^王老师/ })).toContainText('冲突');
+  await closePicker.click();
+  await roomField.click();
+  await expect(roomPicker.getByText('班级所在校区：城东校区', { exact: true })).toBeVisible();
+  const bookedRoom = roomPicker.locator('.ssx-radio-label').filter({ hasText: /^教室 01/ });
+  await expect(bookedRoom).toContainText('冲突');
+  await expect(roomPicker.locator('.ssx-radio-label').filter({ hasText: /^教室 02/ })).toContainText('空闲');
+  // 选了时段就有忙闲，弹层右上角可以关掉，关掉后所有冲突/空闲都不再显示，再打开回来。
+  const roomAvailability = roomPicker.getByRole('switch', { name: '显示教室忙闲' });
+  await expect(roomAvailability).toBeChecked();
+  await roomAvailability.click();
+  await expect(roomPicker.locator('.person-picker-availability-status')).toHaveCount(0);
+  await roomAvailability.click();
+  await expect(bookedRoom).toContainText('冲突');
+  await bookedRoom.click();
+  await save.click();
+  const warning = page.getByRole('dialog', { name: '发现上课冲突' });
+  await expect(warning).toContainText('有 1 节课');
+  await warning.getByRole('button', { name: '仍然保存' }).click();
+  await expect(page.getByText('已新增 2 节课', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '回到今天', exact: true }).click();
+  const day = page.getByRole('region', { name: '当天课程安排' });
+  await expect(day.getByText('少儿水彩 · A 班', { exact: true })).toHaveCount(2);
 });

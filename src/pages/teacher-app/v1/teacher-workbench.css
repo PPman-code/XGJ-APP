@@ -152,6 +152,11 @@
 .teacher-workbench .workbench-heading-action { --button-tone-text: var(--color-text-subtlest); gap: 4px; min-height: 40px; padding: 0; font-size: 14px; line-height: 24px; }
 .teacher-workbench .workbench-todo-help { --button-tone-text: var(--color-text-subtlest); min-height: 14px; padding: 0; }
 .teacher-workbench .workbench-todo-help > svg { width: 14px; height: 14px; }
+.popover--dark:has(.workbench-todo-definitions) {
+  --popover-surface: var(--color-popover-menu-dark-surface);
+  border-radius: var(--radius-md);
+}
+.workbench-todo-definitions { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .teacher-workbench .workbench-course-list { margin: 0; padding: 8px; list-style: none; gap: 16px; }
 .workbench-course { min-width: 0; }
 .workbench-course-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 24px; padding: 0 8px; }

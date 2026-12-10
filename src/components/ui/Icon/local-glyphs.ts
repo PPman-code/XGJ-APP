@@ -50,4 +50,5 @@ export const localGlyphs = {
   'home-report-badge': { path: 'teacher-app/report-badge.svg', size: 18, mode: 'original' },
   'teacher-settings': { path: 'teacher-app/settings.svg', size: 24, mode: 'original' },
   'school-chevron': { path: 'teacher-app/school-chevron.svg', size: 16, mode: 'mask' },
+  'organization-chart': { path: 'teacher-app/organization-chart.svg', size: 24, mode: 'mask' },
 } as const;

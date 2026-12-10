@@ -107,3 +107,16 @@ body:has(.app-page:not(.app-page--preview) .product-scroll > :is(.teacher-workbe
 }
 .course-attendance-status[data-attendance='overdue'] { color: var(--color-text-danger); }
 .course-attendance-status[data-attendance='pending'] { color: var(--color-text-warning); }
+
+
+@keyframes app-page-enter-from-right {
+  from { translate: 100% 0; }
+  to { translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.app-page--preview[data-enter-from-right]) { overflow-x: clip; }
+  .app-page[data-enter-from-right] {
+    animation: app-page-enter-from-right var(--motion-duration-slow) var(--motion-easing-standard);
+  }
+}

@@ -483,14 +483,13 @@
 }
 
 .schedule-card {
-  --schedule-row-accent: var(--color-fill-warning-bold);
+  --schedule-row-accent: var(--color-border-bold);
   position: relative;
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
-.schedule-card[data-phase='finished'],
-.schedule-card[data-phase='canceled'] {
-  --schedule-row-accent: var(--color-border-bold);
+.schedule-card[data-phase='upcoming'] {
+  --schedule-row-accent: var(--color-border-brand-bold);
 }
 
 .schedule-course-detail {
@@ -554,12 +553,14 @@
   justify-self: end;
 }
 
-[data-color-mode='light'] .schedule-card[data-phase='upcoming'] .schedule-status-tag {
-  --tag-text: color-mix(in srgb, var(--color-text-warning) 80%, var(--color-fill-warning-bold));
+/* 已取消的课程整体退成禁用态文字色，和「不在本月」的日期用同一个 token。 */
+.schedule-card[data-phase='canceled'] :is(.schedule-course-time, .schedule-course-name, .schedule-course-desc, .schedule-course-duration, .schedule-students-trigger) {
+  color: var(--color-text-disabled);
 }
 
-.schedule-card[data-phase='canceled'] :is(.schedule-course-time, .schedule-course-name, .schedule-course-desc) {
-  color: var(--color-text-subtlest);
+/* 状态标签自带 --tag-text，需要单独覆盖，否则会停在「次要文字」的灰色上。 */
+.schedule-card[data-phase='canceled'] .schedule-status-tag {
+  --tag-text: var(--color-text-disabled);
 }
 
 .schedule-students-trigger {
@@ -868,13 +869,11 @@
   color: var(--color-text-subtle);
 }
 
-.schedule-week-lesson[data-tone='tone-finished'],
-.schedule-week-lesson[data-tone='tone-canceled'] {
+.schedule-week-lesson[data-tone='tone-neutral'] {
   border-left-color: var(--color-border);
   background: var(--color-fill-neutral-subtle);
 }
 
-.schedule-week-lesson[data-tone='tone-ongoing'],
 .schedule-week-lesson[data-tone='tone-b'] {
   border-left-color: var(--color-text-success);
   background: var(--color-fill-success-subtle);
@@ -895,13 +894,14 @@
   background: var(--color-fill-brand-subtle);
 }
 
-.schedule-week-status[data-phase='finished'],
-.schedule-week-status[data-phase='canceled'] {
-  color: var(--color-text-subtlest);
+/* 周视图的已取消课程同样退成禁用态；三个子元素的颜色是各自写死的，需要一起覆盖。 */
+.schedule-week-lesson[data-phase='canceled'],
+.schedule-week-lesson[data-phase='canceled'] :is(b, strong, span) {
+  color: var(--color-text-disabled);
 }
 
-.schedule-week-status[data-phase='upcoming'] {
-  color: var(--color-text-warning);
+.schedule-week-lesson[data-phase='upcoming'] .schedule-week-status {
+  color: var(--color-text-brand);
 }
 
 .schedule-week-hint {
@@ -1033,18 +1033,6 @@
   background: var(--color-fill-brand-subtle);
   color: var(--color-text-brand);
   font-weight: var(--typography-font-weight-medium);
-}
-
-.schedule-week-picker-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 0 8px;
-}
-
-.schedule-week-picker-head strong {
-  font-size: var(--typography-font-size-body);
-  color: var(--color-text);
 }
 
 .sheet.schedule-detail-drawer {

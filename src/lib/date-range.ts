@@ -26,10 +26,15 @@ export function periodForRange(value: DateRange, today: string, presets: readonl
   }) ?? '自定义';
 }
 
+/** 区间日期的统一展示：`2026-11-16 至 2026-11-30`；只有一端时是「X 起」「截至 X」。 */
+export function formatDateRange(start: string, end: string): string {
+  if (!start && !end) return '';
+  if (!end) return `${start} 起`;
+  if (!start) return `截至 ${end}`;
+  return `${start} 至 ${end}`;
+}
+
 export function dateRangeLabel([start, end]: DateRange): string {
-  const format = (date: string) => date.replaceAll('-', '/');
   if (!start && !end) return '不限';
-  if (!end) return `${format(start)} 起`;
-  if (!start) return `截至 ${format(end)}`;
-  return `${format(start)}–${format(end)}`;
+  return formatDateRange(start, end);
 }

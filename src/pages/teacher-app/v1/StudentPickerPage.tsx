@@ -1,17 +1,19 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { CellGroup } from '../../../components/ui/Cell';
 import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { Icon } from '../../../components/ui/Icon';
 import { SheetSelectionList } from '../../../components/ui/SheetContent';
-import { Avatar } from '../../../components/ui/Avatar';
 import { studentStatuses } from './student-statuses';
 import { AppPage } from './AppPage';
 import { AppSearch } from './AppSearch';
+import { PersonPickerRow } from './PersonPickerRow';
+import { PersonAvailabilityTime, PersonPickerTitle, type PersonPickerAvailability } from './PersonPickerAvailability';
 import { CampusPickerSheet } from './CampusPickerSheet';
 import { SearchHistoryPanel } from './SearchHistoryPanel';
 import { useSearchHistory } from './useSearchHistory';
+import { usePersonPickerLocation } from './usePersonPickerLocation';
 import { ENROLLMENT_CAMPUSES, campusLabel, type EnrollmentStudent } from './enrollment/enrollment-model';
 import './student-status.css';
 import './student-picker.css';
@@ -34,58 +36,41 @@ function highlightKeyword(text: string, keyword: string) {
 
 export function StudentPickerRow({
   student,
+  campusName = campusLabel(student.campus),
   selected,
   multiple = false,
   highlight = '',
   subtitle,
   trailing,
+  availability,
   onSelect,
+  buttonRef,
 }: {
   student: EnrollmentStudent;
+  campusName?: string;
   selected: boolean;
   multiple?: boolean;
   highlight?: string;
   subtitle?: ReactNode;
   trailing?: ReactNode;
+  availability?: PersonPickerAvailability;
   onSelect: (student: EnrollmentStudent) => void;
+  buttonRef?: Ref<HTMLButtonElement>;
 }) {
-  const content = (
-    <>
-      <Avatar className="student-picker-avatar" name={student.name} identity={student.id} src={student.avatar ? `${import.meta.env.BASE_URL}${student.avatar.replace(/^\//, '')}` : undefined} />
-      <span className="student-picker-main">
-        <span className="student-picker-top">
-          <strong>{highlightKeyword(student.name, highlight)}</strong>
-          <span className="student-status student-status-colors" data-status={student.status}>
-            {student.status}
-          </span>
-        </span>
-        <small>
-          {subtitle ?? (
-            <>
-              {highlightKeyword(student.phone, highlight)} · {campusLabel(student.campus)}
-            </>
-          )}
-        </small>
-      </span>
-      {trailing ?? (selected && <Icon name="check" size="md" className="student-picker-check" />)}
-    </>
-  );
-
-  if (trailing) {
-    return <div className="student-picker-row field-divider">{content}</div>;
-  }
-
-  return (
-    <button
-      type="button"
-      className="student-picker-row field-divider"
-      aria-selected={!multiple ? selected : undefined}
-      aria-pressed={multiple ? selected : undefined}
-      onClick={() => onSelect(student)}
-    >
-      {content}
-    </button>
-  );
+  return <PersonPickerRow
+    name={student.name}
+    identity={student.id}
+    photo={student.avatar ? `${import.meta.env.BASE_URL}${student.avatar.replace(/^\//, '')}` : undefined}
+    label={highlightKeyword(student.name, highlight)}
+    badge={<span className="student-status student-status-colors" data-status={student.status}>{student.status}</span>}
+    subtitle={subtitle ?? <>{highlightKeyword(student.phone, highlight)} · {campusName}</>}
+    trailing={trailing}
+    availability={availability}
+    selected={selected}
+    multiple={multiple}
+    buttonRef={buttonRef}
+    onSelect={() => onSelect(student)}
+  />;
 }
 
 /** Shared single- or multi-select student picker page for Teacher App flows. */
@@ -93,6 +78,8 @@ export function StudentPickerPage({
   preview = false,
   title = '选择学员',
   students,
+  availability,
+  campuses = ENROLLMENT_CAMPUSES,
   selectedStudentId,
   selectedStudentIds,
   multiple = false,
@@ -107,6 +94,8 @@ export function StudentPickerPage({
   preview?: boolean;
   title?: string;
   students: readonly EnrollmentStudent[];
+  availability?: PersonPickerAvailability;
+  campuses?: typeof ENROLLMENT_CAMPUSES;
   selectedStudentId?: string | null;
   selectedStudentIds?: readonly string[];
   multiple?: boolean;
@@ -124,9 +113,10 @@ export function StudentPickerPage({
   const [statusOpen, setStatusOpen] = useState(false);
   const [selectedSheetOpen, setSelectedSheetOpen] = useState(false);
   const [draftIds, setDraftIds] = useState<string[]>(() => [...(selectedStudentIds ?? [])]);
+  const selectedSheetButton = useRef<HTMLButtonElement>(null);
+  const { row, targetId, pendingArrival, locate, getReturnFocus, playArrival } = usePersonPickerLocation(selectedSheetButton);
   const campusButton = useRef<HTMLButtonElement>(null);
   const statusButton = useRef<HTMLButtonElement>(null);
-  const selectedSheetButton = useRef<HTMLButtonElement>(null);
   const selectedStudentsList = students.filter((s) => draftIds.includes(s.id));
   const { history, record, remove, clear } = useSearchHistory();
 
@@ -144,7 +134,7 @@ export function StudentPickerPage({
 
   const campusPickerOptions = [
     { id: 'all', label: '全部校区' },
-    ...ENROLLMENT_CAMPUSES,
+    ...campuses,
   ];
   const statusOptions = [
     { value: 'all', label: '全部状态' },
@@ -153,6 +143,7 @@ export function StudentPickerPage({
 
   const selectedCampusLabel = campusPickerOptions.find((o) => o.id === campusFilter)?.label ?? '全部校区';
   const selectedStatusLabel = statusOptions.find((o) => o.value === statusFilter)?.label ?? '全部状态';
+  const campusNames = new Map(campuses.map(campus => [campus.id, campus.label]));
 
   const filteredStudents = students.filter(
     (s) =>
@@ -168,10 +159,12 @@ export function StudentPickerPage({
   return (
     <AppPage
       title={title}
+      navTitle={<PersonPickerTitle title={title} availability={availability} />}
       className="student-picker-page"
+      enterFromRight
       preview={preview}
-      backIcon="left"
-      backLabel="返回"
+      backIcon="close"
+      backLabel="关闭"
       onBack={onBack}
       scrollKey="student-picker"
       actions={
@@ -193,7 +186,7 @@ export function StudentPickerPage({
               aria-expanded={selectedSheetOpen}
               onClick={() => setSelectedSheetOpen(true)}
             >
-              <span>已选 {draftIds.length} 人</span>
+              <span>已选 {Math.max(0, draftIds.length - Number(pendingArrival))} 人</span>
               <Icon name={selectedSheetOpen ? 'down' : 'up'} size="sm" />
             </button>
             <div className="student-picker-footer-actions">
@@ -208,7 +201,7 @@ export function StudentPickerPage({
         ) : undefined
       }
     >
-      <AppSearch label="搜索学员" placeholder="搜索姓名、手机号" preview={preview}>
+      <AppSearch label="搜索学员" placeholder="搜索姓名、手机号" preview={preview} getReturnFocus={multiple ? getReturnFocus : undefined} onAfterClose={multiple ? playArrival : undefined}>
         {(query, close, setQuery) => {
           if (!query) {
             return (
@@ -221,29 +214,43 @@ export function StudentPickerPage({
             );
           }
           const matched = students.filter((s) => `${s.name}${s.phone}`.includes(query));
-          return matched.length ? (
-            <CellGroup variant="block">
-              {matched.map((u) => (
-                <StudentPickerRow
-                  key={u.id}
-                  student={u}
-                  selected={isSelected(u)}
-                  multiple={multiple}
-                  highlight={query}
-                  onSelect={(picked) => {
-                    record(picked.name);
-                    if (!multiple) close();
-                    handlePick(picked);
-                  }}
-                />
-              ))}
-            </CellGroup>
-          ) : (
-            <div className="app-search-empty" role="status">
-              <EmptyStateIllustration />
-              未找到匹配的学员
-            </div>
-          );
+          return <>
+            <PersonAvailabilityTime availability={availability} />
+            {matched.length ? (
+              <CellGroup variant="block">
+                {matched.map((u) => (
+                  <StudentPickerRow
+                    key={u.id}
+                    student={u}
+                    availability={availability}
+                    campusName={campusNames.get(u.campus)}
+                    selected={isSelected(u)}
+                    multiple={multiple}
+                    highlight={query}
+                    onSelect={(picked) => {
+                      record(picked.name);
+                      if (multiple && isSelected(picked)) {
+                        handlePick(picked);
+                        return;
+                      }
+                      if (multiple) {
+                        if (campusFilter !== 'all' && campusFilter !== picked.campus) setCampusFilter('all');
+                        if (statusFilter !== 'all' && statusFilter !== picked.status) setStatusFilter('all');
+                        locate(picked.id);
+                      }
+                      close();
+                      handlePick(picked);
+                    }}
+                  />
+                ))}
+              </CellGroup>
+            ) : (
+              <div className="app-search-empty" role="status">
+                <EmptyStateIllustration />
+                未找到匹配的学员
+              </div>
+            )}
+          </>;
         }}
       </AppSearch>
 
@@ -285,8 +292,11 @@ export function StudentPickerPage({
             <StudentPickerRow
               key={u.id}
               student={u}
+              availability={availability}
+              campusName={campusNames.get(u.campus)}
               selected={isSelected(u)}
               multiple={multiple}
+              buttonRef={u.id === targetId ? row : undefined}
               onSelect={handlePick}
             />
           ))}
@@ -339,6 +349,8 @@ export function StudentPickerPage({
                 <StudentPickerRow
                   key={student.id}
                   student={student}
+                  availability={availability}
+                  campusName={campusNames.get(student.campus)}
                   selected={false}
                   onSelect={() => {}}
                   trailing={

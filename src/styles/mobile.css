@@ -21,6 +21,9 @@
 .preview-category + .preview-category { margin-top: var(--layout-section-gap); }
 .preview-category-heading { margin: 0 0 12px; color: var(--color-text); font-size: 18px; }
 .demo-section + .demo-section { margin-top: var(--layout-section-gap); }
+/* 业务组件列表的设计进度标记：紧贴标签左侧，不占用整块 24px 图标位。 */
+.business-component-status { font-size: 14px; line-height: 1; }
+.base-cell-leading:has(> .business-component-status) { width: auto; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .section-heading h2 { font-size: 16px; }
 .section-heading > span { font-size: 12px; color: var(--color-text-subtlest); }

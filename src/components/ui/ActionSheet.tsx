@@ -1,4 +1,5 @@
 import { Drawer } from '@base-ui/react/drawer';
+import { useDrawerOpen } from './useDrawerOpen';
 import type { RefObject } from 'react';
 
 export type ActionSheetAction = {
@@ -19,7 +20,8 @@ interface Props {
 }
 
 export function ActionSheet({ open, onOpenChange, title, description, actions, finalFocus, cancelText = '取消', stacked = false }: Props) {
-  return <Drawer.Root open={open} onOpenChange={onOpenChange} swipeDirection="down">
+  const drawerOpen = useDrawerOpen(open);
+  return <Drawer.Root open={drawerOpen} onOpenChange={onOpenChange} swipeDirection="down">
     <Drawer.Portal>
       <Drawer.Backdrop className={`sheet-backdrop${stacked ? ' sheet-backdrop--stacked' : ''}`} />
       <Drawer.Viewport className={`sheet-viewport${stacked ? ' sheet-viewport--stacked' : ''}`}>
