@@ -24,7 +24,7 @@ export function SheetSelectionList(props: SelectionProps) {
   if (props.multiple) {
     return <div className="sheet-selection-list" role="group" aria-label={props.label}>
       {props.options.map(option => <button className="sheet-selection-option" type="button" key={option.value} disabled={option.disabled} aria-pressed={props.value.includes(option.value)} onClick={() => props.onToggle(option.value)}>
-        <span>{option.label}</span><span className="sheet-selection-mark" aria-hidden="true"><Icon name="check" size="sm" /></span>
+        <span>{option.label}</span><span className="sheet-selection-mark" aria-hidden="true"><Icon name="check" size="md" /></span>
       </button>)}
     </div>;
   }
