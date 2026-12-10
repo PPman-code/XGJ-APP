@@ -17,8 +17,6 @@ export interface SearchSelectionSheetProps {
   description?: ReactNode;
   /** 选项列表上方的一行提示（左对齐、占一整格），例如「班级所在校区：城东校区」。 */
   hint?: ReactNode;
-  /** 跟在提示行右端的开关等控件，例如教室弹层里的「显示闲忙」。 */
-  hintAccessory?: ReactNode;
   /** 搜索行里、搜索框右侧的入口，例如班级弹层的「筛选」。 */
   searchAccessory?: ReactNode;
   searchLabel?: string;
@@ -42,7 +40,6 @@ export function SearchSelectionSheet({
   title,
   description,
   hint,
-  hintAccessory,
   searchAccessory,
   searchLabel,
   searchPlaceholder,
@@ -143,12 +140,7 @@ export function SearchSelectionSheet({
           }}
         </AppSearch>
       ) : null}
-      {hint != null || hintAccessory != null ? (
-        <div className="sheet-list-hint">
-          <span className="sheet-list-hint-text">{hint}</span>
-          {hintAccessory}
-        </div>
-      ) : null}
+      {hint != null ? <p className="sheet-list-hint">{hint}</p> : null}
       {hasCampusFilter ? (
         <div className="student-picker-filter-bar">
           <div className="student-picker-filters">

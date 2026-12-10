@@ -14,7 +14,7 @@ import { WeekPickerSheet } from '../pages/teacher-app/v1/WeekPickerSheet';
 import { PersonAvailabilityStatus, type PersonPickerAvailability } from '../pages/teacher-app/v1/PersonPickerAvailability';
 import { createSeedStudents, type EnrollmentStudent } from '../pages/teacher-app/v1/enrollment/enrollment-model';
 import { HUNAN_CAMPUS_OPTIONS } from '../mocks/campuses';
-import { formatShortDate, getMonday, shiftDays, toIso } from '../pages/teacher-app/v1/schedule-date';
+import { getMonday, shiftDays, toIso } from '../pages/teacher-app/v1/schedule-date';
 import { demoTeacherSchool } from '../mocks/teacher-organization';
 import { dateRangeLabel, type DateRange } from '../lib/date-range';
 import { Cell, CellGroup } from './ui/Cell';
@@ -109,7 +109,9 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   const [showCampusLocation, setShowCampusLocation] = useState(initialCampusLocation);
   const [sheet, setSheet] = useState<'campus' | 'course' | 'class' | 'room' | 'week' | 'repeat' | 'time' | 'dateRange' | null>(null);
   useEffect(() => {
-    const context = sheet === 'campus' ? 'campus' : picker;
+    // 右侧「页面配置」按这个上下文决定显示哪个开关：校区弹层给「显示地区定位」，
+    // 教室弹层和老师/学员弹层给「显示闲忙」。
+    const context = sheet === 'campus' ? 'campus' : sheet === 'room' ? 'room' : picker;
     window.parent.postMessage({ type: 'ssx-business-picker-context', picker: context }, window.location.origin);
   }, [picker, sheet]);
   useEffect(() => {
@@ -201,7 +203,7 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
         {!only && <>
           <Cell leading={<ComponentStatus label="选择老师" />} label="选择老师" value={demoTeachers.find(teacher => teacher.id === teacherId)?.name ?? '请选择'} arrow onClick={() => setPicker('teacher')} />
           <Cell leading={<ComponentStatus label="选择老师（多选）" />} label="选择老师（多选）" value={teacherIds.length ? `已选 ${teacherIds.length} 人` : '请选择'} arrow onClick={() => setPicker('teachers')} />
-          <Cell leading={<ComponentStatus label="选择一周" />} label="选择一周" value={`${formatShortDate(weekStart)}–${formatShortDate(shiftDays(weekStart, 6))}`} arrow onClick={() => {
+          <Cell leading={<ComponentStatus label="选择一周" />} label="选择一周" value={`${weekStart} 至 ${shiftDays(weekStart, 6)}`} arrow onClick={() => {
             setWeekDraft(week);
             setSheet('week');
           }} />
@@ -251,7 +253,6 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
         {sheet === 'room' && classCampus && <ScheduleChoiceSheet kind="room"
           title="选择教室"
           showTimeHint={showAvailability && !scheduleAvailability && !time}
-          hasAvailability={Boolean(showAvailability && scheduleAvailability)}
           options={demoRooms.map(room => ({
             ...room,
             trailing: showAvailability && scheduleAvailability ? <PersonAvailabilityStatus availability={scheduleAvailability} identity={room.value} /> : undefined,

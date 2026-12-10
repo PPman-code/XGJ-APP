@@ -6,9 +6,10 @@ import { Icon } from './ui/Icon';
 import { Toggle } from './ui/Toggle';
 
 type TeacherAppContext = 'login' | 'workbench' | 'other';
-type BusinessPickerContext = 'campus' | 'student' | 'students' | 'teacher' | 'teachers' | null;
+type BusinessPickerContext = 'campus' | 'room' | 'student' | 'students' | 'teacher' | 'teachers' | null;
 const businessPickerLabels: Record<Exclude<BusinessPickerContext, null>, string> = {
   campus: '选择校区',
+  room: '选择教室',
   student: '选择学员',
   students: '选择学员（多选）',
   teacher: '选择老师',
@@ -37,7 +38,7 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
       if (event.origin !== window.location.origin) return;
       if (event.data?.type === 'ssx-business-picker-context') {
         const next = event.data.picker;
-        setBusinessPicker(next === 'campus' || next === 'student' || next === 'students' || next === 'teacher' || next === 'teachers' ? next : null);
+        setBusinessPicker(next === 'campus' || next === 'room' || next === 'student' || next === 'students' || next === 'teacher' || next === 'teachers' ? next : null);
         return;
       }
       if (event.data?.type !== 'ssx-teacher-app-context') return;

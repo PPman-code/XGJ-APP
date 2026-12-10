@@ -560,7 +560,7 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await returnToToday.click();
   await expect(returnToToday).toHaveCount(0);
   const daySchedule = page.getByRole('region', { name: '当天课程安排', exact: true });
-  await expect(daySchedule.getByRole('heading')).toHaveText('11-25 周三 · 今天（共5节课）');
+  await expect(daySchedule.getByRole('heading')).toHaveText('2026-11-25 周三 · 今天（共5节课）');
   const firstLesson = daySchedule.getByRole('listitem').first();
   await expect(firstLesson.locator('.schedule-course-time')).toHaveText('08:30');
   const canceledAccent = await daySchedule.locator('.schedule-card[data-phase="canceled"] .schedule-course-info').first()
@@ -630,9 +630,9 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   // 周选择复用公共日历：日期按钮用 ISO 命名，点任意一天选中整周。
   await weekPicker.getByRole('button', { name: '2026-11-18', exact: true }).click();
   await weekPicker.getByRole('button', { name: '确定', exact: true }).click();
-  await expect(weekDropdown).toHaveText('11/16–11/22');
+  await expect(weekDropdown).toHaveText('11-16 至 11-22');
   await returnToToday.click();
-  await expect(weekDropdown).toHaveText('11/23–11/29');
+  await expect(weekDropdown).toHaveText('11-23 至 11-29');
   await expect(returnToToday).toHaveCount(0);
 
   let scopeLabel = '我的课表';
@@ -646,12 +646,12 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
     await weekPicker.getByRole('button', { name: '2026-11-18', exact: true }).click();
     await expect(currentWeek).toBeVisible();
     await weekPicker.getByRole('button', { name: '确定', exact: true }).click();
-    await expect(weekDropdown).toHaveText('11/16–11/22');
+    await expect(weekDropdown).toHaveText('11-16 至 11-22');
     await weekDropdown.click();
     await currentWeek.click();
     await expect(currentWeek).toHaveCount(0);
     await weekPicker.getByRole('button', { name: '确定', exact: true }).click();
-    await expect(weekDropdown).toHaveText('11/23–11/29');
+    await expect(weekDropdown).toHaveText('11-23 至 11-29');
   }
   await page.getByRole('button', { name: `切换课表范围：${scopeLabel}`, exact: true }).click();
   await scopePicker.getByRole('radio', { name: '我的课表', exact: true }).click();
@@ -785,7 +785,7 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(chat).toBeHidden();
   await expect(page.getByRole('main', { name: '上课点名', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '返回课表', exact: true }).click();
-  await expect(weekDropdown).toHaveText('11/23–11/29');
+  await expect(weekDropdown).toHaveText('11-23 至 11-29');
   await expect(page.locator('.schedule-week-lesson').first()).toBeVisible();
   await back.click();
   await expect(features.getByRole('button', { name: '点名', exact: true })).toHaveCount(0);
@@ -956,8 +956,6 @@ test('new scheduling form selects a course before its class and saves weekly les
   await expect(roomPicker.getByRole('button', { name: /校区/ })).toHaveCount(0);
   await expect(roomPicker.getByText('教室 01', { exact: true })).toHaveCount(0);
   await expect(roomPicker.locator('.person-picker-availability-status')).toHaveCount(0);
-  // 还没选时段，算不出教室忙闲，这时候不给开关（给了点了也没反应）。
-  await expect(roomPicker.getByRole('switch', { name: '显示教室忙闲' })).toHaveCount(0);
   await roomPicker.getByText('教室 04', { exact: true }).click();
   await chooseCourse('少儿水彩');
   await expect(classField).toContainText('请选择');
@@ -1044,13 +1042,8 @@ test('new scheduling form selects a course before its class and saves weekly les
   const bookedRoom = roomPicker.locator('.ssx-radio-label').filter({ hasText: /^教室 01/ });
   await expect(bookedRoom).toContainText('冲突');
   await expect(roomPicker.locator('.ssx-radio-label').filter({ hasText: /^教室 02/ })).toContainText('空闲');
-  // 选了时段就有忙闲，弹层右上角可以关掉，关掉后所有冲突/空闲都不再显示，再打开回来。
-  const roomAvailability = roomPicker.getByRole('switch', { name: '显示教室忙闲' });
-  await expect(roomAvailability).toBeChecked();
-  await roomAvailability.click();
-  await expect(roomPicker.locator('.person-picker-availability-status')).toHaveCount(0);
-  await roomAvailability.click();
-  await expect(bookedRoom).toContainText('冲突');
+  // 忙闲开关不在弹层里：正式业务按上课时段自动判断，预览里放右侧「页面配置」。
+  await expect(roomPicker.getByRole('switch', { name: '显示教室忙闲' })).toHaveCount(0);
   await bookedRoom.click();
   await save.click();
   const warning = page.getByRole('dialog', { name: '发现上课冲突' });

@@ -138,11 +138,8 @@ test('business pickers show schedule availability only with a lesson time', asyn
   await page.goto('/#/?component=business-components&theme=light');
   const preview = page.frameLocator('iframe');
   const entries = preview.getByRole('group', { name: '业务选择' });
+  const config = page.getByRole('region', { name: '页面配置' });
   const teacherEntry = entries.getByRole('button', { name: /选择老师（多选）/ });
-  await teacherEntry.click();
-  await expect(preview.getByText(/课节时段/)).toHaveCount(0);
-  await preview.getByRole('button', { name: '关闭', exact: true }).click();
-  await entries.getByRole('switch', { name: '模拟排课时段' }).click();
 
   await teacherEntry.click();
   const teacher = preview.getByRole('main', { name: '选择老师' });
@@ -156,6 +153,18 @@ test('business pickers show schedule availability only with a lesson time', asyn
   await expect(teacher.getByRole('button', { name: /谢文静/ })).toContainText('空闲');
   await teacher.getByRole('button', { name: /何老师.*冲突/ }).click();
   await expect(teacher.getByRole('button', { name: /何老师/ })).toHaveAttribute('aria-pressed', 'true');
+
+  // 忙闲开关不在弹层里：正式业务按上课时段自动判断，预览里放右侧「页面配置」。
+  await expect(config.getByText('选择老师（多选）', { exact: true })).toBeVisible();
+  await expect(teacher.getByRole('switch', { name: '显示闲忙' })).toHaveCount(0);
+  const availability = config.getByRole('switch', { name: '显示闲忙' });
+  await expect(availability).toBeChecked();
+  await availability.click();
+  await expect(slot).toHaveCount(0);
+  await expect(teacher.locator('.person-picker-availability-status')).toHaveCount(0);
+  await availability.click();
+  await expect(slot).toBeVisible();
+  await expect(teacher.getByRole('button', { name: /何老师/ })).toContainText('冲突');
   await preview.getByRole('button', { name: '关闭', exact: true }).click();
 
   await entries.getByRole('button', { name: /选择学员（多选）/ }).click();
@@ -342,7 +351,7 @@ test('business examples confirm teachers, a week, and schedule settings', async 
   await expect(currentWeek).toBeVisible();
   await expect(weekSheet.getByRole('button', { pressed: true })).toHaveCount(7);
   await weekSheet.getByRole('button', { name: '确定', exact: true }).click();
-  await expect(week).toContainText('12/14–12/20');
+  await expect(week).toContainText('2026-12-14 至 2026-12-20');
   await week.click();
   // 顶部只切年；月份靠上下滚动。
   await weekSheet.getByRole('button', { name: '下一年', exact: true }).click();
@@ -357,7 +366,7 @@ test('business examples confirm teachers, a week, and schedule settings', async 
   await expect(weekSheet.locator('.sheet-actions-note')).toHaveText('2026-12-07 至 2026-12-13');
   await page.keyboard.press('Escape');
   await expect(weekSheet).toHaveCount(0);
-  await expect(week).toContainText('12/14–12/20');
+  await expect(week).toContainText('2026-12-14 至 2026-12-20');
 
   const repeat = entries.getByRole('button', { name: /重复规则/ });
   await repeat.click();

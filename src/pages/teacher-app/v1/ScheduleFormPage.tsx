@@ -6,12 +6,12 @@ import { Dialog } from '../../../components/ui/Dialog';
 import { useToast } from '../../../components/ui/useToast';
 import { demoTeacherSchool } from '../../../mocks/teacher-organization';
 import { AppPage } from './AppPage';
+import { ClassChoiceSheet } from './ClassChoiceSheet';
 import { PersonAvailabilityStatus, type PersonPickerAvailability } from './PersonPickerAvailability';
 import { ScheduleChoiceSheet } from './ScheduleChoiceSheet';
 import { TeacherPickerPage } from './TeacherPickerPage';
 import { getOrganizationTeachers } from './teacher-organization';
 import { timeOverlaps, type CourseTimeSlot } from './course-time';
-import { formatShortDate } from './schedule-date';
 import { ScheduleRepeatSheet } from './ScheduleRepeatSheet';
 import { ScheduleRepeatSummary } from './ScheduleRepeatSummary';
 import { ScheduleTimeSheet, ScheduleTimeSummary } from './ScheduleTimeSheet';
@@ -208,14 +208,15 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
       options={[...new Set(classes.map(item => item.course))]} value={course}
       onSelect={chooseOption} preview={preview} />}
 
-    {field === 'group' && <ScheduleChoiceSheet kind="group" title="选择上课班级"
+    {field === 'group' && <ClassChoiceSheet title="选择上课班级"
       open onOpenChange={open => { if (!open) setField(null); }}
-      options={filteredClasses.map(item => item.title)} value={group?.title ?? ''}
+      classes={filteredClasses.map(item => ({ title: item.title, course: item.course, campus: item.campus, type: item.type, graduated: item.graduated }))}
+      value={group?.title ?? ''}
       onSelect={chooseOption} preview={preview} />}
 
     {field === 'room' && group && <ScheduleChoiceSheet kind="room" title="选择上课教室"
       open onOpenChange={open => { if (!open) setField(null); }}
-      campus={{ id: group.campus, label: group.campus }} showTimeHint={!time} hasAvailability={!!roomAvailability}
+      campus={{ id: group.campus, label: group.campus }} showTimeHint={!time}
       options={availableRooms} value={room}
       onSelect={chooseOption} preview={preview} />}
 
@@ -235,7 +236,7 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
       { label: '返回修改' }, { label: '仍然保存', onSelect: () => { const submission = buildSubmission(); if (submission) onSave(submission); } },
     ]}>
       <p>有 {conflicts.length} 节课与现有班级、教室或授课人员的时段重叠。</p>
-      <p>{conflicts.slice(0, 3).map(slot => `${formatShortDate(slot.date)} ${slot.start}–${slot.end}`).join('、')}{conflicts.length > 3 ? '等' : ''}</p>
+      <p>{conflicts.slice(0, 3).map(slot => `${slot.date} ${slot.start}–${slot.end}`).join('、')}{conflicts.length > 3 ? '等' : ''}</p>
     </Dialog>
   </AppPage>;
 }

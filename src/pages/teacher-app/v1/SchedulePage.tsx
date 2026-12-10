@@ -220,6 +220,10 @@ const extraScheduleClasses: readonly ScheduleClass[] = [
   { title: '语文提升 · B 班', course: '语文课', campus: '城东校区', students: makeStudents(8, 2), head: '周老师', instructor: '李老师', assistants: [] },
   { title: '钢琴启蒙 · A 班', course: '钢琴启蒙', campus: '城东校区', students: makeStudents(6, 1), head: '刘老师', instructor: '陈老师', assistants: ['王老师'] },
   { title: '漫画创作 · B 班', course: '漫画创作', campus: '城东校区', students: makeStudents(7, 4), head: '周老师', instructor: '王老师', assistants: ['李老师'] },
+  // 这三条专门覆盖班级弹层的筛选：补课班、试听班、结业班各一条。
+  { title: '少儿水彩 · 补课班', course: '少儿水彩', campus: '城东校区', students: makeStudents(4, 2), head: '周老师', instructor: '李老师', assistants: [], type: '补课班级' },
+  { title: '阅读写作 · 试听班', course: '阅读写作', campus: '城东校区', students: makeStudents(3, 5), head: '刘老师', instructor: '周老师', assistants: [], type: '试听班级' },
+  { title: '素描基础 · 结业 A 班', course: '素描基础', campus: '城东校区', students: makeStudents(8, 3), head: '刘老师', instructor: '王老师', assistants: [], graduated: true },
 ];
 const scheduleClasses = [...new Map([...sampleCourses, ...extraScheduleClasses].map(course => [course.title, course])).values()];
 const scheduleAvailabilitySamples: readonly ScheduleBookings[] = [
@@ -233,7 +237,7 @@ const scheduleRooms = [...new Map([...sampleCourses, ...scheduleAvailabilitySamp
 function formatSelectedDateLabel(iso: string) {
   const d = parseIso(iso);
   const weekdayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
-  return `${formatShortDate(iso)} ${weekdayNames[d.getDay()]}${iso === todayIso ? ' · 今天' : ''}`;
+  return `${iso} ${weekdayNames[d.getDay()]}${iso === todayIso ? ' · 今天' : ''}`;
 }
 
 const autoColorTones = ['tone-a', 'tone-b', 'tone-c', 'tone-d', 'tone-e'] as const;
@@ -745,7 +749,7 @@ export function SchedulePage({
                 }}
               >
                 <span>
-                  {formatShortDate(busyMonday)}–{formatShortDate(busySunday)}
+                  {formatShortDate(busyMonday)} 至 {formatShortDate(busySunday)}
                 </span>
                 <Icon name="down" size="xs" />
               </Button>
@@ -784,7 +788,7 @@ export function SchedulePage({
                       周{day.weekday}
                       {day.iso === todayIso ? ' · 今' : ''}
                     </span>
-                    <strong>{formatShortDate(day.iso)}</strong>
+                    <strong>{day.iso}</strong>
                   </div>
                 ))}
 
@@ -978,7 +982,7 @@ export function SchedulePage({
                   }}
                 >
                   <span>
-                    {formatShortDate(mondayIso)}–{formatShortDate(sundayIso)}
+                    {formatShortDate(mondayIso)} 至 {formatShortDate(sundayIso)}
                   </span>
                   <Icon name="down" size="xs" />
                 </Button>
@@ -1222,7 +1226,7 @@ export function SchedulePage({
         <section className="schedule-day-section" aria-label="当天课程安排">
           <header className="schedule-day-head">
             <h2>
-              {formatSelectedDateLabel(selectedDate).replace('/', '-')}
+              {formatSelectedDateLabel(selectedDate)}
               <span>（共{dayCourses.length}节课）</span>
             </h2>
             <button type="button" className="schedule-day-add-btn" aria-label="添加排课" onClick={() => setScheduleFormOpen(true)}>
@@ -1341,7 +1345,7 @@ export function SchedulePage({
                     周{day.weekday}
                     {day.iso === todayIso ? ' · 今' : ''}
                   </span>
-                  <strong>{formatShortDate(day.iso)}</strong>
+                  <strong>{day.iso}</strong>
                 </div>
               ))}
 

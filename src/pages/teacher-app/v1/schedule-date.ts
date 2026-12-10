@@ -74,6 +74,10 @@ export function formatMonthHeading(iso: string) {
   return `${d.getFullYear()}年${d.getMonth() + 1}月`;
 }
 
+/**
+ * 日期展示以完整 ISO（`2026-11-23`）为标准，只有宽度实在放不下时才退到这里：
+ * 省略年份、保留连字符，输出 `11-23`。目前仅用于顶部周切换条。
+ */
 export function formatShortDate(iso: string) {
-  return iso.slice(5).replace('-', '/');
+  return `${iso.slice(5, 7)}-${iso.slice(8, 10)}`;
 }

@@ -1,5 +1,6 @@
 import { parseIso, shiftDays, weekdayHeaders } from './schedule-date';
 import type { CourseTimeSlot } from './course-time';
+import type { ClassType } from './class-choice-model';
 
 export type ScheduleClass = {
   title: string;
@@ -9,6 +10,9 @@ export type ScheduleClass = {
   head: string;
   instructor?: string;
   assistants?: readonly string[];
+  /** 班级类型与结业状态，供班级弹层的筛选使用；不填按「常规班级、未结业」处理。 */
+  type?: ClassType;
+  graduated?: boolean;
 };
 
 export type ScheduleBookings = CourseTimeSlot & {
