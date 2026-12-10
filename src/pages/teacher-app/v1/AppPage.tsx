@@ -11,8 +11,11 @@ export function AppPreviewStatus() {
 }
 
 /** Candidate shell. Navigation geometry awaits the App component design. */
-export function AppPage({ enterFromRight = false, title, navTitle, navLeading, headerExtra, solidNavOnScroll = false, navFadeDistance, showNavTitle = true, preview = false, previewStatus, background = 'surface', backIcon = 'left', backLabel = 'App 返回', onBack, actions, footer, onRefresh, scrollKey, className, children }: {
+export function AppPage({ enterFromRight = false, exiting = false, onExitComplete, title, navTitle, navLeading, headerExtra, solidNavOnScroll = false, navFadeDistance, showNavTitle = true, preview = false, previewStatus, background = 'surface', backIcon = 'left', backLabel = 'App 返回', onBack, actions, footer, onRefresh, scrollKey, className, children }: {
   enterFromRight?: boolean;
+  /** 从右侧进入的页面正在滑出，动画结束后交给 `onExitComplete` 真正卸载。 */
+  exiting?: boolean;
+  onExitComplete?: () => void;
   title: string; preview?: boolean; background?: 'surface' | 'brand' | 'transparent';
   previewStatus?: ReactNode;
   showNavTitle?: boolean; navTitle?: ReactNode; navLeading?: ReactNode; headerExtra?: ReactNode; solidNavOnScroll?: boolean;
@@ -30,7 +33,11 @@ export function AppPage({ enterFromRight = false, title, navTitle, navLeading, h
     headerRef.current?.style.removeProperty('--app-nav-fade-progress');
   }, [scrollKey]);
   useEffect(() => { const previous = document.title; document.title = title; return () => { document.title = previous; }; }, [title]);
-  return <div data-enter-from-right={enterFromRight || undefined} className={`product-page app-page ${preview ? 'app-page--preview' : ''} ${className ?? ''}`}>
+  return <div data-enter-from-right={enterFromRight || undefined} data-exiting={exiting || undefined} className={`product-page app-page ${preview ? 'app-page--preview' : ''} ${className ?? ''}`} onAnimationEnd={onExitComplete ? event => {
+    // 只认自己身上那条退场动画，子元素的动画会冒泡上来。
+    if (event.target !== event.currentTarget || event.animationName !== 'app-page-exit-to-right') return;
+    onExitComplete();
+  } : undefined}>
     <header ref={headerRef} className="app-page-top" data-background={background} data-scrolled={solidNavOnScroll && scrolled || undefined}>
       {preview && (previewStatus ?? <AppPreviewStatus />)}
       {(showNavTitle || navLeading || backIcon || actions) && <nav className={`app-page-nav ${navLeading ? 'app-page-nav--leading' : ''}`} aria-label="App 顶部导航">

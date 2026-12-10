@@ -966,6 +966,7 @@ export function EnrollmentFlowPage({
             setNewStudent({ name: '', phone: '', account: '', more: false, gender: '', birthday: '', address: '', school: '' });
             setView('newStudent');
           }}
+          shouldExitOnSelect={(u) => u.status !== '试听'}
           onSelect={(u) => {
             if (u.status === '试听') {
               setIntentStudentConfirm(u);

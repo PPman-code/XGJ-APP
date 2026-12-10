@@ -114,9 +114,20 @@ body:has(.app-page:not(.app-page--preview) .product-scroll > :is(.teacher-workbe
   to { translate: 0 0; }
 }
 
+/* 退场：原路滑回右边。fill 用 forwards，等父级真的卸载它。 */
+@keyframes app-page-exit-to-right {
+  from { translate: 0 0; }
+  to { translate: 100% 0; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  html:has(.app-page--preview[data-enter-from-right]) { overflow-x: clip; }
+  html:has(.app-page--preview[data-enter-from-right]),
+  html:has(.app-page--preview[data-exiting]) { overflow-x: clip; }
   .app-page[data-enter-from-right] {
     animation: app-page-enter-from-right var(--motion-duration-slow) var(--motion-easing-standard);
+  }
+  .app-page[data-exiting] {
+    animation: app-page-exit-to-right var(--motion-duration-slow) var(--motion-easing-standard) forwards;
+    pointer-events: none;
   }
 }

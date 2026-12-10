@@ -11,6 +11,7 @@ import { PersonAvailabilityTime, PersonPickerTitle, type PersonPickerAvailabilit
 import { SearchHistoryPanel } from './SearchHistoryPanel';
 import { useSearchHistory } from './useSearchHistory';
 import { usePersonPickerLocation } from './usePersonPickerLocation';
+import { useSlidePageExit } from './useSlidePageExit';
 import { getOrganizationTeachers, type TeacherOrganization, type TeacherPickerOption } from './teacher-organization';
 import './teacher-picker.css';
 
@@ -36,6 +37,7 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
   const selectedTeachers = allTeachers.filter(teacher => draft.includes(teacher.id))
     .sort((a, b) => Number(Boolean(b.avatar)) - Number(Boolean(a.avatar)));
   const { history, record, remove, clear } = useSearchHistory();
+  const { exiting, exit, complete } = useSlidePageExit();
   const current = path?.[path.length - 1];
   const visibleTeachers = current ? current.teachers ?? [] : allTeachers;
   const organizationIcon = <span className="student-picker-avatar teacher-picker-organization-icon">
@@ -50,8 +52,22 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
     if (multiple) {
       setDraft(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]);
     } else {
-      onConfirm([id]);
+      // 单选完就退出这一页，让页面从右侧滑回去而不是直接消失。
+      exit(() => onConfirm([id]));
     }
+  }
+
+  function handleBack() {
+    // 还在组织架构里就只回上一级，不退出整页。
+    if (path) {
+      goUpOrganization();
+      return;
+    }
+    exit(onBack);
+  }
+
+  function handleConfirm() {
+    exit(() => onConfirm(draft));
   }
 
   function removeTeacher(id: string) {
@@ -82,10 +98,12 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
     navTitle={<PersonPickerTitle title={path?.length === 1 ? '选择校区' : current?.label ?? '选择老师'} availability={availability} showTimeHint={showTimeHint} />}
     className="student-picker-page"
     enterFromRight
+    exiting={exiting}
+    onExitComplete={complete}
     preview={preview}
     backIcon={path ? 'left' : 'close'}
     backLabel={path ? '返回' : '关闭'}
-    onBack={path ? goUpOrganization : onBack}
+    onBack={handleBack}
     scrollKey={path?.map(node => node.id).join('/') ?? 'all-teachers'}
     footer={multiple && <div className="student-picker-footer product-footer product-footer--row">
       <button
@@ -101,8 +119,8 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
         <Icon name={selectedOpen ? 'down' : 'up'} size="sm" />
       </button>
       <div className="student-picker-footer-actions">
-        <Button variant="soft" onClick={onBack}>取消</Button>
-        <Button ref={confirmButton} onClick={() => onConfirm(draft)}>确定</Button>
+        <Button variant="soft" onClick={() => exit(onBack)}>取消</Button>
+        <Button ref={confirmButton} onClick={handleConfirm}>确定</Button>
       </div>
     </div>}
   >

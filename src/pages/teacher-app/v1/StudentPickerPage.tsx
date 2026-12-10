@@ -14,6 +14,7 @@ import { CampusPickerSheet } from './CampusPickerSheet';
 import { SearchHistoryPanel } from './SearchHistoryPanel';
 import { useSearchHistory } from './useSearchHistory';
 import { usePersonPickerLocation } from './usePersonPickerLocation';
+import { useSlidePageExit } from './useSlidePageExit';
 import { ENROLLMENT_CAMPUSES, campusLabel, type EnrollmentStudent } from './enrollment/enrollment-model';
 import './student-status.css';
 import './student-picker.css';
@@ -87,6 +88,7 @@ export function StudentPickerPage({
   defaultCampus = 'all',
   confirmLabel = '确定',
   onSelect,
+  shouldExitOnSelect = () => true,
   onConfirmMultiple,
   onBack,
   onAddStudent,
@@ -103,6 +105,8 @@ export function StudentPickerPage({
   defaultCampus?: string;
   confirmLabel?: string;
   onSelect?: (student: EnrollmentStudent) => void;
+  /** 单选命中某位学员时，这一页是否真的会离开。返回 false 就不做右滑退场。 */
+  shouldExitOnSelect?: (student: EnrollmentStudent) => boolean;
   onConfirmMultiple?: (students: EnrollmentStudent[]) => void;
   onBack: () => void;
   onAddStudent?: () => void;
@@ -119,6 +123,7 @@ export function StudentPickerPage({
   const statusButton = useRef<HTMLButtonElement>(null);
   const selectedStudentsList = students.filter((s) => draftIds.includes(s.id));
   const { history, record, remove, clear } = useSearchHistory();
+  const { exiting, exit, complete } = useSlidePageExit();
 
   function isSelected(student: EnrollmentStudent) {
     return multiple ? draftIds.includes(student.id) : student.id === selectedStudentId;
@@ -129,7 +134,18 @@ export function StudentPickerPage({
       setDraftIds((prev) => (prev.includes(student.id) ? prev.filter((id) => id !== student.id) : [...prev, student.id]));
       return;
     }
-    onSelect?.(student);
+    // 单选完就退出这一页，让页面从右侧滑回去而不是直接消失。
+    if (!onSelect) return;
+    if (!shouldExitOnSelect(student)) {
+      onSelect(student);
+      return;
+    }
+    exit(() => onSelect(student));
+  }
+
+  function handleConfirmMultiple() {
+    const picked = students.filter((s) => draftIds.includes(s.id));
+    exit(() => onConfirmMultiple?.(picked));
   }
 
   const campusPickerOptions = [
@@ -162,10 +178,12 @@ export function StudentPickerPage({
       navTitle={<PersonPickerTitle title={title} availability={availability} />}
       className="student-picker-page"
       enterFromRight
+      exiting={exiting}
+      onExitComplete={complete}
       preview={preview}
       backIcon="close"
       backLabel="关闭"
-      onBack={onBack}
+      onBack={() => exit(onBack)}
       scrollKey="student-picker"
       actions={
         onAddStudent ? (
@@ -190,12 +208,10 @@ export function StudentPickerPage({
               <Icon name={selectedSheetOpen ? 'down' : 'up'} size="sm" />
             </button>
             <div className="student-picker-footer-actions">
-              <Button variant="soft" onClick={onBack}>
+              <Button variant="soft" onClick={() => exit(onBack)}>
                 取消
               </Button>
-              <Button onClick={() => onConfirmMultiple?.(students.filter((s) => draftIds.includes(s.id)))}>
-                {confirmLabel}
-              </Button>
+              <Button onClick={handleConfirmMultiple}>{confirmLabel}</Button>
             </div>
           </div>
         ) : undefined
