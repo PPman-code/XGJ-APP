@@ -19,6 +19,8 @@ interface Props {
   description?: ReactNode;
   descriptionPlacement?: 'below-header' | 'under-title';
   children: ReactNode;
+  /** 常驻在标题与滚动区之间的一行，不随内容滚动，例如弹层内的搜索框。 */
+  subHeader?: ReactNode;
   footer?: ReactNode;
   header?: ReactNode;
   className?: string;
@@ -26,7 +28,7 @@ interface Props {
   initialFocus?: RefObject<HTMLElement | null>;
   stacked?: boolean;
 }
-export function BottomSheet({ open, onOpenChange, onOpenChangeComplete, title, titleAddon, headerEnd, description, descriptionPlacement = 'below-header', children, footer, header, className = '', finalFocus, initialFocus, mode = 'selection', onCloseRequest, onBack, stacked = false }: Props) {
+export function BottomSheet({ open, onOpenChange, onOpenChangeComplete, title, titleAddon, headerEnd, description, descriptionPlacement = 'below-header', children, subHeader, footer, header, className = '', finalFocus, initialFocus, mode = 'selection', onCloseRequest, onBack, stacked = false }: Props) {
   const drawerOpen = useDrawerOpen(open);
   const descriptionElement = description ? <Drawer.Description data-base-ui-swipe-ignore="" className="sheet-description">{description}</Drawer.Description> : null;
   const descriptionUnderTitle = header == null && descriptionPlacement === 'under-title' && descriptionElement !== null;
@@ -61,6 +63,7 @@ export function BottomSheet({ open, onOpenChange, onOpenChangeComplete, title, t
                 </div>
               </>}
               {!descriptionUnderTitle && descriptionElement}
+              {subHeader != null && <div data-base-ui-swipe-ignore="" className="sheet-subheader">{subHeader}</div>}
               <Drawer.Content data-base-ui-swipe-ignore="" className="sheet-content">{children}</Drawer.Content>
               {footer != null && <div data-base-ui-swipe-ignore="" className="sheet-footer">{footer}</div>}
             </Drawer.Popup>

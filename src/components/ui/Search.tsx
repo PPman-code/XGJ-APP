@@ -12,9 +12,11 @@ export interface SearchProps {
   actionsPlacement?: 'outside' | 'inside';
   className?: string;
   inputRef?: RefObject<HTMLInputElement | null>;
+  /** 输入框获得焦点时回调，供「聚焦即进入搜索态」这类交互使用。 */
+  onFocus?: () => void;
 }
 
-export function Search({ value, onValueChange, label, placeholder, clearLabel = '清除搜索', actions, actionsPlacement = 'outside', className, inputRef }: SearchProps) {
+export function Search({ value, onValueChange, label, placeholder, clearLabel = '清除搜索', actions, actionsPlacement = 'outside', className, inputRef, onFocus }: SearchProps) {
   const localRef = useRef<HTMLInputElement>(null);
   const fieldRef = inputRef ?? localRef;
   const actionGroup = actions && <div className="search-actions">{actions}</div>;
@@ -29,6 +31,7 @@ export function Search({ value, onValueChange, label, placeholder, clearLabel = 
         placeholder={placeholder}
         value={value}
         onChange={event => onValueChange(event.target.value)}
+        onFocus={onFocus}
         onBlur={() => {
           if (window.scrollX !== 0) {
             window.scrollTo(0, window.scrollY);

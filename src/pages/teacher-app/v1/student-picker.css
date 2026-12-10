@@ -13,7 +13,8 @@
   background: var(--color-background-page);
 }
 
-.sheet-content:has(> .student-picker-filter-bar:first-child) {
+/* 滚动区第一行是筛选条或搜索内容时，不要再叠一层上内边距。 */
+.sheet-content:has(> :is(.student-picker-filter-bar, .sheet-search-body):first-child) {
   padding-top: 0;
 }
 
@@ -209,6 +210,132 @@
   font-size: var(--typography-font-size-caption);
   line-height: var(--typography-line-height-caption);
   text-align: start;
+}
+
+/* 搜索行常驻在标题与列表之间（不在滚动区里，所以列表滚动时它不动）。
+   左右 16px 就是弹层边缘到文字的距离，与下方列表项完全对齐；下方不留额外间距，
+   列表紧跟着开始。 */
+.sheet-search-row {
+  padding: 0 16px;
+}
+
+.sheet-search-row .search {
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  background: transparent;
+}
+
+.sheet-search-row .search-actions {
+  margin: 0;
+}
+
+.sheet-search-row .search-actions .button {
+  min-width: auto;
+  padding-inline: 0;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-secondary);
+}
+
+/* 带常驻搜索行的弹层：形态切换只在这一层内部发生。
+   高度过渡由组件用像素值驱动（Web Animations），这里只给出搜索态的目标高度，
+   不用 CSS 的 height: auto 插值——那个特性浏览器支持面太窄，手机上会直接跳变。 */
+
+/* 进入搜索态：整条标题（含关闭）渐隐，高度由组件用像素动画收掉，
+   搜索行随之缓动顶到最上面——观感是这一层自己变成了搜索，而不是又弹了一个。 */
+.sheet:has(> .sheet-subheader) > .sheet-heading {
+  overflow: hidden;
+  transition: opacity var(--motion-duration-normal) var(--motion-easing-standard);
+}
+
+.sheet--searching > .sheet-heading {
+  height: 0;
+  padding-block: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 搜索态：高度一律拉到最高高度（原本不够高的就缓动长上来，本来够高的原地不动），
+   底色保持弹窗本身的颜色，不换成页面底色。 */
+.sheet.sheet--searching {
+  /* 目标高度就是这一层自己的最高高度（85dvh 与可用高度的较小值）。 */
+  --sheet-search-height: min(var(--component-sheet-max-height), calc(100dvh - var(--preview-overlay-top, 0px) - var(--preview-overlay-bottom, 0px) - 16px));
+  height: var(--sheet-search-height);
+  max-height: none;
+}
+
+/* 取消从右侧滑入，替换掉原来的筛选入口。 */
+.sheet--searching .sheet-search-row .search-actions {
+  animation: sheet-search-cancel-in var(--motion-duration-slow) var(--motion-easing-standard) both;
+}
+
+@keyframes sheet-search-cancel-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 键盘叠在弹层上面，不把弹层顶上去（否则会有一次「先缩再长」的跳动）。
+   内容底部留出键盘高度，最后几项仍然能滚出来。 */
+.sheet-viewport:has(> .sheet--searching) {
+  padding-bottom: 0;
+}
+
+.sheet--searching > .sheet-content {
+  padding: 0 16px calc(max(16px, var(--product-bottom-safe-area, env(safe-area-inset-bottom))) + var(--drawer-keyboard-inset, 0px));
+  transition: padding-bottom var(--motion-duration-normal) var(--motion-easing-standard);
+}
+
+/* 搜索历史自带一层 16px 内边距，这里已经给过了，去掉避免二次缩进。 */
+.sheet--searching .app-search-history {
+  padding-inline: 0;
+}
+
+/* 浏览层和搜索层叠在同一个滚动区里：进搜索时选项原地渐隐（同时不再参与布局），
+   搜索内容渐显，两者交叉过渡，看起来是同一块内容在替换。 */
+.sheet-search-body {
+  position: relative;
+}
+
+.sheet-search-pane {
+  transition: opacity var(--motion-duration-slow) var(--motion-easing-standard);
+}
+
+.sheet-search-body[data-searching] > .sheet-search-pane--browse {
+  position: absolute;
+  inset: 0 0 auto;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 搜索层每次进搜索都是新挂载的，用 keyframes 淡入最稳（@starting-style 老 Safari 没有）。 */
+.sheet-search-pane--search {
+  animation: sheet-search-pane-in var(--motion-duration-slow) var(--motion-easing-standard) both;
+}
+
+@keyframes sheet-search-pane-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet:has(> .sheet-subheader),
+  .sheet:has(> .sheet-subheader) > .sheet-heading,
+  .sheet-search-pane,
+  .sheet-search-pane--search,
+  .sheet--searching .sheet-search-row .search-actions {
+    transition: none;
+    animation: none;
+  }
 }
 
 .student-picker-empty {

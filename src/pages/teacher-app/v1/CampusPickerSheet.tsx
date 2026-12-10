@@ -1,10 +1,6 @@
 import type { RefObject } from 'react';
-import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Icon } from '../../../components/ui/Icon';
-import { SheetSelectionList } from '../../../components/ui/SheetContent';
-import { AppSearch } from './AppSearch';
-import { SearchHistoryPanel } from './SearchHistoryPanel';
-import { useSearchHistory } from './useSearchHistory';
+import { SearchSelectionSheet } from './SearchSelectionSheet';
 import { ENROLLMENT_CAMPUSES } from './enrollment/enrollment-model';
 import './CampusPickerSheet.css';
 
@@ -27,7 +23,10 @@ export interface CampusPickerSheetProps {
   finalFocus?: RefObject<HTMLElement | null>;
 }
 
-/** 通用业务组件：校区选择弹层，首行嵌入整页搜索入口（右侧带「取消」按钮，空搜索时展示搜索历史）。 */
+/**
+ * 通用业务组件：校区选择弹层。搜索交互与课程 / 班级选择完全一致——
+ * 搜索就在弹层里完成，不跳全屏搜索页。
+ */
 export function CampusPickerSheet({
   open,
   onOpenChange,
@@ -40,10 +39,12 @@ export function CampusPickerSheet({
   stacked,
   finalFocus,
 }: CampusPickerSheetProps) {
-  const { history, record, remove, clear } = useSearchHistory();
-
-  function toSelectionOption(campus: CampusOption) {
-    return {
+  return <SearchSelectionSheet
+    open={open}
+    onOpenChange={onOpenChange}
+    title={title}
+    stacked={stacked}
+    options={options.map(campus => ({
       value: campus.id,
       label: campus.label,
       description: showLocation && campus.location ? (
@@ -52,72 +53,13 @@ export function CampusPickerSheet({
           <span>{campus.location}</span>
         </span>
       ) : undefined,
-    };
-  }
-
-  function recordHistory(campusId: string) {
-    const label = options.find(c => c.id === campusId)?.label;
-    if (label) record(label);
-  }
-
-  return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title={title} mode="selection" stacked={stacked} finalFocus={finalFocus}>
-      <AppSearch
-        label={`搜索${title}`}
-        placeholder="请输入校区名称搜索"
-        preview={preview}
-      >
-        {(query, closeSearch, setQuery) => {
-          if (!query) {
-            return (
-              <SearchHistoryPanel
-                history={history}
-                onSelectQuery={setQuery}
-                onRemove={remove}
-                onClear={clear}
-              />
-            );
-          }
-
-          const filtered = options.filter(c => c.label.includes(query) || (showLocation && c.location?.includes(query)));
-          return filtered.length ? (
-            <SheetSelectionList
-              label={title}
-              options={filtered.map(toSelectionOption)}
-              value={currentCampus}
-              onChange={val => {
-                recordHistory(val);
-                onSelect(val);
-                closeSearch();
-                onOpenChange(false);
-              }}
-              onReselect={() => {
-                recordHistory(currentCampus);
-                onSelect(currentCampus);
-                closeSearch();
-                onOpenChange(false);
-              }}
-            />
-          ) : (
-            <p className="campus-picker-empty" role="status">
-              没有匹配的校区
-            </p>
-          );
-        }}
-      </AppSearch>
-      <SheetSelectionList
-        label={title}
-        options={options.map(toSelectionOption)}
-        value={currentCampus}
-        onChange={val => {
-          onSelect(val);
-          onOpenChange(false);
-        }}
-        onReselect={() => {
-          onSelect(currentCampus);
-          onOpenChange(false);
-        }}
-      />
-    </BottomSheet>
-  );
+    }))}
+    value={currentCampus}
+    onSelect={onSelect}
+    searchLabel={`搜索${title}`}
+    searchPlaceholder="请输入校区名称搜索"
+    emptyText="没有匹配的校区"
+    preview={preview}
+    finalFocus={finalFocus}
+  />;
 }

@@ -79,10 +79,11 @@ test('component browser groups by category and navigates to a single component',
   await closeCourse.click();
   await expect(courseField).toContainText('请选择');
   await courseField.click();
+  // 搜索在弹层内部完成：点搜索框原地切到搜索态，不跳独立的全屏搜索页。
   await courseDialog.getByRole('button', { name: '搜索课程', exact: true }).click();
-  const courseSearch = preview.getByRole('dialog', { name: '搜索课程', exact: true });
-  await courseSearch.getByRole('textbox').fill('水彩');
-  await courseSearch.getByRole('radio', { name: '少儿水彩', exact: true }).click();
+  await expect(preview.getByRole('dialog', { name: '搜索课程', exact: true })).toHaveCount(0);
+  await courseDialog.getByRole('textbox').fill('水彩');
+  await courseDialog.getByRole('radio', { name: '少儿水彩', exact: true }).click();
   await expect(courseField).toContainText('少儿水彩');
   await classField.click();
   await expect(classDialog.getByText('创意手工 · A 班', { exact: true })).toHaveCount(0);
