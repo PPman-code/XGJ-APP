@@ -229,7 +229,7 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
       onConfirm={value => { setTime(value); setField(null); }} />}
 
     <Dialog open={leaveOpen} onOpenChange={setLeaveOpen} title="放弃排课修改？" actions={[
-      { label: '继续编辑' }, { label: '放弃修改', danger: true, onSelect: onBack },
+      { label: '确定' }, { label: '放弃编辑', danger: true, onSelect: onBack },
     ]}>退出后，本次填写的排课信息会清空。</Dialog>
 
     <Dialog open={conflicts.length > 0} onOpenChange={open => { if (!open) setConflicts([]); }} title="发现上课冲突" actions={[
