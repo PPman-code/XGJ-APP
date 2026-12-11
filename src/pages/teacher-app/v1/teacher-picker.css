@@ -10,6 +10,76 @@
   margin-block-start: 8px;
 }
 
+/* 名单上方的人数：贴着左边、和列表文字同一列，说明这一层名单一共有多少人。 */
+.teacher-picker-count {
+  justify-self: start;
+  padding: 8px 16px;
+  color: var(--color-text-subtlest);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* 组织架构的路径条：和下面「共 N 人」同一档小字，安静地说明现在在第几层。 */
+.teacher-picker-breadcrumb {
+  padding: 8px 16px;
+  color: var(--color-text-subtlest);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.teacher-picker-breadcrumb > ol {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.teacher-picker-breadcrumb > ol::-webkit-scrollbar {
+  display: none;
+}
+
+.teacher-picker-breadcrumb li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.teacher-picker-breadcrumb-sep {
+  color: var(--color-icon-placeholder);
+}
+
+.teacher-picker-breadcrumb-link {
+  max-width: 120px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.teacher-picker-breadcrumb-link:active {
+  color: var(--color-text-brand);
+}
+
+/* 当前这一层比上面几层实一档，一眼知道自己在哪儿。 */
+.teacher-picker-breadcrumb-current {
+  max-width: 160px;
+  overflow: hidden;
+  color: var(--color-text-subtle);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .base-cell-leading:has(> .teacher-picker-organization-icon) {
   width: auto;
   height: auto;

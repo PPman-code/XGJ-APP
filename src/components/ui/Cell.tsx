@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Icon } from './Icon';
 import './CellIcons.css';
 import './FieldDivider.css';
@@ -13,13 +13,15 @@ interface ContentProps {
   multiline?: boolean;
   required?: boolean;
   media?: 'avatar' | 'image';
+  /** 可点的那一行是个 button：二级页面收回来时，焦点得还给调用方指的这一行。 */
+  buttonRef?: Ref<HTMLButtonElement>;
 }
 type Props = ContentProps & (
   | { control: ReactNode; onClick?: never; disabled?: never }
   | { control?: never; onClick?: () => void; disabled?: boolean }
 );
 
-export function Cell({ label, description, overline, leading, value, arrow = false, multiline = false, required = false, media = 'avatar', control, onClick, disabled = false }: Props) {
+export function Cell({ label, description, overline, leading, value, arrow = false, multiline = false, required = false, media = 'avatar', control, onClick, disabled = false, buttonRef }: Props) {
   const className = `base-cell field-divider ${description ? 'base-cell--description' : ''} ${multiline || overline ? 'base-cell--multiline' : ''} ${media === 'image' ? 'base-cell--image' : ''}`;
   const content = <span className="base-cell-inner">
     {leading && <span className="base-cell-leading">{leading}</span>}
@@ -28,7 +30,7 @@ export function Cell({ label, description, overline, leading, value, arrow = fal
     {control != null && <span className="base-cell-control">{control}</span>}
     {arrow && <span className="base-cell-arrow"><Icon name="right" size="md" /></span>}
   </span>;
-  return onClick ? <button type="button" className={className} onClick={onClick} disabled={disabled}>{content}</button> : <div className={className}>{content}</div>;
+  return onClick ? <button ref={buttonRef} type="button" className={className} onClick={onClick} disabled={disabled}>{content}</button> : <div className={className}>{content}</div>;
 }
 
 export function CellGroup({ children, label, variant = 'card' }: { children: ReactNode; label?: string; variant?: 'card' | 'block' }) {

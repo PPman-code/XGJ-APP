@@ -2,6 +2,12 @@
   background: var(--color-background-page);
 }
 
+/* 没有搜索也没有筛选的名单（如「已调出学员」）：列表直接顶在导航下，补一点上间距，
+   否则第一行会贴着导航线，看着像被切掉一条。 */
+.student-picker-page--bare > .product-scroll {
+  padding-top: 8px;
+}
+
 .student-picker-filter-bar {
   display: flex;
   align-items: center;
@@ -195,7 +201,9 @@
   line-height: var(--typography-line-height-micro);
 }
 
-/* 选择弹层里标题下方的小字提示，沿用「选择老师」那条提示的字号与颜色。 */
+/* 选择弹层里标题下方的小字提示，沿用「选择老师」那条提示的字号与颜色。
+   段落容器按 14px 正文给 20px 行高时，10px 的字上下各多出 5px 空白，
+   在 components.css 里让容器跟着这条提示的行高排（见 .sheet-description:has）。 */
 .sheet-title-hint {
   font-size: var(--typography-font-size-micro);
   line-height: var(--typography-line-height-micro);
@@ -359,6 +367,53 @@
   padding-inline: 16px;
 }
 
+/* 单选没有底部工具栏时，安全区自己补一层底：白底一路延到屏幕下沿，
+   home 指示条才是落在工具栏那种白面上，而不是透出页面灰底。 */
+.person-picker-safe-area {
+  flex-shrink: 0;
+  height: var(--product-bottom-safe-area, env(safe-area-inset-bottom));
+  background: var(--color-background-surface);
+}
+
+/* 底部区的外壳：上面一条附加选项，下面是原本那条工具栏，两者各自成型。 */
+.student-picker-footer-stack {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-background-surface);
+}
+
+/* 工具栏上面这条：只放「确认前的一个选项」，用一条细线跟上面的列表分开。
+   定高 32 并填页面底色：它是一条附注，不是列表里的行，别跟着勾选高度飘。 */
+.student-picker-conflict-bar {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 16px;
+  background: var(--color-background-page);
+  box-shadow: inset 0 1px var(--color-border-subtle);
+}
+
+/* 勾选收成紧凑尺寸：整页最底下的一个附加选项，不该按 56px 的表单行占高度。
+   勾选框与文字在这 32px 里垂直居中：默认 flex-start 会让它们贴顶，
+   勾选框自带的 margin-block 也要清零，否则一边多 2px。 */
+.student-picker-conflict-check {
+  align-items: center;
+  min-height: 32px;
+  padding: 0;
+  background: transparent;
+}
+
+.student-picker-conflict-check .ssx-checkbox-mark {
+  margin-block: 0;
+}
+
+.student-picker-conflict-check .ssx-checkbox-label {
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
+  color: var(--color-text-subtle);
+}
+
 .student-picker-footer-count {
   display: inline-flex;
   align-items: center;
@@ -384,6 +439,11 @@
 }
 
 .student-picker-selected-list {
+  margin: 0 -16px;
+}
+
+/* 冲突名单跟「已选学员」一样贴边：卡片分组自带左右留白，这里把外层 padding 抵掉。 */
+.student-picker-conflict-list {
   margin: 0 -16px;
 }
 

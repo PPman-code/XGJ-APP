@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CampusPickerSheet } from '../pages/teacher-app/v1/CampusPickerSheet';
-import { ClassChoiceSheet, type ClassChoiceOption } from '../pages/teacher-app/v1/ClassChoiceSheet';
+import { ClassPickerPage, type ClassChoiceOption, type ClassForm } from '../pages/teacher-app/v1/ClassPickerPage';
 import { ScheduleChoiceSheet } from '../pages/teacher-app/v1/ScheduleChoiceSheet';
 import { courseOption } from '../pages/teacher-app/v1/course-choice-model';
 import { ScheduleRepeatSheet } from '../pages/teacher-app/v1/ScheduleRepeatSheet';
@@ -20,8 +20,26 @@ import { demoTeacherSchool } from '../mocks/teacher-organization';
 import { dateRangeLabel, type DateRange } from '../lib/date-range';
 import { Cell, CellGroup } from './ui/Cell';
 import { DateRangePickerSheet } from './ui/DateRangePickerSheet';
+import { FilterPage, FilterSheet } from './ui/FilterPage';
+import { FilterSection, FilterSectionChips, FilterSectionCollapse, FilterSectionRow, FilterSectionRows } from './ui/FilterSection';
 
 const DEMO_STUDENTS = createSeedStudents();
+
+/** 筛选演示用的条件值：归属单选，状态与级别可多选（空数组 = 全部）。 */
+type DemoFilter = {
+  scope: 'all' | 'self' | 'subordinates';
+  statuses: string[];
+  levels: string[];
+  /** 复杂筛选里走下拉的两个条件：校区和来源。 */
+  campus: string;
+  sources: string[];
+};
+/** 复杂筛选里平铺的那几组维度。 */
+type DemoDimensionKey = 'statuses' | 'levels' | 'sources';
+const DEMO_FILTER_STATUSES = ['待跟进', '已联系', '已到访', '已成交', '已流失'];
+const DEMO_FILTER_LEVELS = ['A 高意向', 'B 中意向', 'C 低意向'];
+const DEMO_FILTER_SOURCES = ['地推', '转介绍', '线上投放', '门店自然客流'];
+const EMPTY_DEMO_FILTER: DemoFilter = { scope: 'all', statuses: [], levels: [], campus: '', sources: [] };
 
 /** 业务组件的设计进度：done = 🟢 已完成，wip = 🔴 仍在修改。改状态只动这张表。 */
 const COMPONENT_STATUS = {
@@ -38,6 +56,8 @@ const COMPONENT_STATUS = {
   选择日期区间: 'done',
   重复规则: 'done',
   上课时段: 'done',
+  '筛选（复杂）': 'done',
+  '筛选（简单）': 'done',
 } as const satisfies Record<string, 'done' | 'wip'>;
 
 /** 标记只是进度提示，用 aria-hidden 让它不进入读屏的可访问名。 */
@@ -56,27 +76,40 @@ const demoRooms = [
   { value: '综合教室A', campus: 'north' },
   { value: '综合教室B', campus: 'north' },
 ] as const;
-// 班级模拟数据：覆盖每个课程与各个校区，并带上班级类型与结业状态，用来演示筛选。
+// 班级模拟数据：覆盖每个课程与各个校区，并带上班级类型、结业状态、任课老师和在读人数，
+// 用来演示筛选和列表里那一屏字段。容量为 0 表示这个班没设上限。
 const demoClasses: readonly ClassChoiceOption[] = [
-  { title: '少儿水彩 · A 班', course: '少儿水彩', campus: 'east', type: '常规班级' },
-  { title: '少儿水彩 · B 班', course: '少儿水彩', campus: 'west', type: '常规班级' },
-  { title: '少儿水彩 · 启蒙班', course: '少儿水彩', campus: 'east', type: '试听班级' },
-  { title: '素描基础 · A 班', course: '素描基础', campus: 'east', type: '常规班级' },
-  { title: '素描基础 · C 班', course: '素描基础', campus: 'east', type: '常规班级' },
-  { title: '素描基础 · 冲刺班', course: '素描基础', campus: 'center', type: '补课班级' },
-  { title: '素描基础 · 结业 A 班', course: '素描基础', campus: 'east', type: '常规班级', graduated: true },
-  { title: '阅读写作 · B 班', course: '阅读写作', campus: 'east', type: '常规班级' },
-  { title: '阅读写作 · 提升班', course: '阅读写作', campus: 'binjiang', type: '补课班级' },
-  { title: '语文提升 · B 班', course: '语文课', campus: 'east', type: '常规班级' },
-  { title: '语文提升 · 试听班', course: '语文课', campus: 'east', type: '试听班级' },
-  { title: '创意手工 · A 班', course: '创意手工', campus: 'north', type: '常规班级' },
-  { title: '创意手工 · 周末班', course: '创意手工', campus: 'north', type: '常规班级' },
-  { title: '创意手工 · 结业班', course: '创意手工', campus: 'north', type: '常规班级', graduated: true },
-  { title: '钢琴启蒙 · A 班', course: '钢琴启蒙', campus: 'south', type: '常规班级' },
-  { title: '钢琴启蒙 · 补课班', course: '钢琴启蒙', campus: 'south', type: '补课班级' },
-  { title: '漫画创作 · A 班', course: '漫画创作', campus: 'west', type: '常规班级' },
-  { title: '漫画创作 · 试听班', course: '漫画创作', campus: 'west', type: '试听班级' },
+  { title: '少儿水彩 · A 班', course: '少儿水彩', campus: 'east', type: '常规班级', teacher: '李老师', students: { enrolled: 6, capacity: 10 } },
+  { title: '少儿水彩 · B 班', course: '少儿水彩', campus: 'west', type: '常规班级', teacher: '李老师', students: { enrolled: 4, capacity: 10 } },
+  { title: '少儿水彩 · 启蒙班', course: '少儿水彩', campus: 'east', type: '试听班级', teacher: '王老师', students: { enrolled: 3, capacity: 8 } },
+  { title: '素描基础 · A 班', course: '素描基础', campus: 'east', type: '常规班级', teacher: '王老师', students: { enrolled: 8, capacity: 8 } },
+  { title: '素描基础 · C 班', course: '素描基础', campus: 'east', type: '常规班级', teacher: '王老师', students: { enrolled: 5, capacity: 8 } },
+  { title: '素描基础 · 冲刺班', course: '素描基础', campus: 'center', type: '补课班级', teacher: '陈老师', students: { enrolled: 2, capacity: 6 } },
+  { title: '素描基础 · 结业 A 班', course: '素描基础', campus: 'east', type: '常规班级', graduated: true, teacher: '王老师', students: { enrolled: 8, capacity: 8 } },
+  { title: '阅读写作 · B 班', course: '阅读写作', campus: 'east', type: '常规班级', teacher: '周老师', students: { enrolled: 7, capacity: 12 } },
+  { title: '阅读写作 · 提升班', course: '阅读写作', campus: 'binjiang', type: '补课班级', teacher: '周老师', students: { enrolled: 3, capacity: 8 } },
+  { title: '语文提升 · B 班', course: '语文课', campus: 'east', type: '常规班级', teacher: '李老师', students: { enrolled: 8, capacity: 10 } },
+  { title: '语文提升 · 试听班', course: '语文课', campus: 'east', type: '试听班级', teacher: '周老师', students: { enrolled: 1, capacity: 6 } },
+  { title: '创意手工 · A 班', course: '创意手工', campus: 'north', type: '常规班级', teacher: '李老师', students: { enrolled: 9, capacity: 10 } },
+  { title: '创意手工 · 周末班', course: '创意手工', campus: 'north', type: '常规班级', teacher: '李老师', students: { enrolled: 8, capacity: 10 } },
+  { title: '创意手工 · 结业班', course: '创意手工', campus: 'north', type: '常规班级', graduated: true, teacher: '周老师', students: { enrolled: 9, capacity: 9 } },
+  { title: '钢琴启蒙 · A 班', course: '钢琴启蒙', campus: 'south', type: '常规班级', teacher: '陈老师', students: { enrolled: 6, capacity: 6 } },
+  { title: '钢琴启蒙 · 补课班', course: '钢琴启蒙', campus: 'south', type: '补课班级', teacher: '陈老师', students: { enrolled: 2, capacity: 4 } },
+  { title: '漫画创作 · A 班', course: '漫画创作', campus: 'west', type: '常规班级', teacher: '王老师', students: { enrolled: 7, capacity: 8 } },
+  { title: '漫画创作 · 试听班', course: '漫画创作', campus: 'west', type: '试听班级', teacher: '王老师', students: { enrolled: 0, capacity: 6 } },
 ];
+// 班级的授课形式：正式环境随班级档案一起下来，演示数据按班级一个对一个标，剩下的大班课都算集体班。
+const demoClassForms: Record<string, ClassForm> = {
+  '素描基础 · A 班': '一对多',
+  '素描基础 · C 班': '一对多',
+  '素描基础 · 冲刺班': '一对一',
+  '阅读写作 · 提升班': '一对多',
+  '语文提升 · 试听班': '一对一',
+  '钢琴启蒙 · A 班': '一对一',
+  '钢琴启蒙 · 补课班': '一对一',
+  '漫画创作 · A 班': '一对多',
+  '漫画创作 · 试听班': '一对一',
+};
 const demoTeachers = getOrganizationTeachers(demoTeacherSchool);
 const availabilitySlot = { date: '2026-12-09', start: '14:00', end: '15:00' };
 const overlappingLesson = { date: availabilitySlot.date, start: '14:30', end: '15:30' };
@@ -110,6 +143,13 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   const [showAvailability, setShowAvailability] = useState(initialAvailability);
   const [showCampusLocation, setShowCampusLocation] = useState(initialCampusLocation);
   const [sheet, setSheet] = useState<'campus' | 'course' | 'class' | 'room' | 'rooms' | 'week' | 'repeat' | 'time' | 'dateRange' | null>(null);
+  // 筛选两个形态的演示：同一份条件，一个整屏、一个底部弹层。
+  const [filterDemo, setFilterDemo] = useState<'page' | 'sheet' | null>(null);
+  const [filterValue, setFilterValue] = useState<DemoFilter>(EMPTY_DEMO_FILTER);
+  // 弹层里的草稿，点「确定」才写回 filterValue。
+  const [filterDraft, setFilterDraft] = useState<DemoFilter>(filterValue);
+  // 复杂筛选里那两个下拉条件：点开一行，就地补一个二选一/单选的小弹层。
+  const [complexPicker, setComplexPicker] = useState<'scope' | 'campus' | null>(null);
   useEffect(() => {
     // 右侧「页面配置」按这个上下文决定显示哪个开关：校区弹层给「显示地区定位」，
     // 教室弹层和老师/学员弹层给「显示闲忙」。
@@ -157,6 +197,125 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   const weekStart = getMonday(week);
   const closePicker = () => setPicker(null);
   const closeSheet = () => setSheet(null);
+
+  // 同一份筛选内容，交给全屏页或底部弹层都能用——这就是两个组件同签名换形态的意义。
+  function toggleFilterArray(key: 'statuses' | 'levels', value: string) {
+    setFilterDraft(current => ({
+      ...current,
+      [key]: value === '全部' ? [] : current[key].includes(value)
+        ? current[key].filter(item => item !== value)
+        : [...current[key], value],
+    }));
+  }
+  // 简单的筛选就是两三个平铺组：不套分类框，条件直接铺出来，靠组标题分段。
+  const demoFilterBody = <div className="sheet-filter-plain">
+    <FilterSectionChips
+      label="客户归属"
+      options={[{ value: 'all', label: '全部客户' }, { value: 'self', label: '自己负责' }, { value: 'subordinates', label: '包含下属' }]}
+      value={[filterDraft.scope]}
+      onToggle={scope => setFilterDraft(current => ({ ...current, scope: scope as DemoFilter['scope'] }))}
+    />
+    <FilterSectionChips
+      label="客户状态"
+      options={['全部', ...DEMO_FILTER_STATUSES].map(value => ({ value, label: value }))}
+      value={filterDraft.statuses.length ? filterDraft.statuses : ['全部']}
+      onToggle={value => toggleFilterArray('statuses', value)}
+    />
+  </div>;
+
+  // 复杂的筛选是混搭：有的条件靠下拉（选项多、要一层弹层慢慢挑），有的就地平铺。
+  function toggleDemoDimension(key: DemoDimensionKey, value: string) {
+    setFilterDraft(current => {
+      const picked = current[key];
+      const next = value === '全部' ? [] : picked.includes(value) ? picked.filter(item => item !== value) : [...picked, value];
+      return { ...current, [key]: next };
+    });
+  }
+  const demoComplexFilterBody = <>
+    <FilterSection title="客户">
+      <FilterSectionRows label="客户">
+        <FilterSectionRow
+          label="归属人"
+          summary={filterDraft.scope === 'self' ? '自己负责' : filterDraft.scope === 'subordinates' ? '包含下属' : ''}
+          onClick={() => setComplexPicker('scope')}
+        />
+        <FilterSectionRow
+          label="所属校区"
+          summary={filterDraft.campus}
+          onClick={() => setComplexPicker('campus')}
+        />
+      </FilterSectionRows>
+    </FilterSection>
+    <FilterSection title="状态与级别" className="sheet-filter-card--choices">
+      <FilterSectionChips
+        label="客户状态"
+        options={['全部', ...DEMO_FILTER_STATUSES].map(value => ({ value, label: value }))}
+        value={filterDraft.statuses.length ? filterDraft.statuses : ['全部']}
+        onToggle={value => toggleFilterArray('statuses', value)}
+      />
+      <FilterSectionChips
+        label="意向级别"
+        options={['全部', ...DEMO_FILTER_LEVELS].map(value => ({ value, label: value }))}
+        value={filterDraft.levels.length ? filterDraft.levels : ['全部']}
+        onToggle={value => toggleFilterArray('levels', value)}
+      />
+    </FilterSection>
+    <FilterSection title="来源" className="sheet-filter-card--choices">
+      {/* 平铺也能收起：来源有五六项，默认只露一行标题，点开才铺标签。
+          收起时标题后面挂着「已选 N 项」，条件藏在里面也看得见。 */}
+      <FilterSectionCollapse
+        label="客户来源"
+        options={['全部', ...DEMO_FILTER_SOURCES].map(value => ({ value, label: value }))}
+        value={filterDraft.sources.length ? filterDraft.sources : ['全部']}
+        onToggle={value => toggleDemoDimension('sources', value)}
+      />
+    </FilterSection>
+  </>;
+  // 摘要报的是「几项条件」：平铺的三组各算条数，下拉的校区有值就算一条。
+  const filterCount = filterValue.statuses.length + filterValue.levels.length + filterValue.sources.length
+    + (filterValue.campus ? 1 : 0);
+  const filterSummary = filterCount > 0
+    ? `已选 ${filterCount} 项条件`
+    : filterValue.scope === 'self' ? '自己负责' : filterValue.scope === 'subordinates' ? '包含下属' : '全部客户';
+  function openFilterDemo(kind: 'page' | 'sheet') {
+    setFilterDraft(structuredClone(filterValue));
+    setFilterDemo(kind);
+  }
+  const filterShellProps = {
+    title: '筛选客户',
+    preview,
+    onReset: () => setFilterDraft({ ...EMPTY_DEMO_FILTER }),
+    onConfirm: () => { setFilterValue(filterDraft); setFilterDemo(null); },
+  };
+
+  // 班级选择是整屏页，和选人一样把示例页顶掉。
+  if (sheet === 'class') {
+    return (
+      <div style={{ position: 'fixed', inset: 0, zIndex: 'calc(var(--z-index-overlay) - 1)' }}>
+        <ClassPickerPage
+          title="选择班级"
+          classes={demoClasses.map(item => ({
+            ...item,
+            campusLabel: demoCampusLabel(item.campus ?? ''),
+            form: demoClassForms[item.title] ?? '集体班',
+          }))}
+          value={className}
+          onSelect={next => {
+            const picked = demoClasses.find(item => item.title === next);
+            // 班级自带课程与校区：选中后回填课程，校区变了就清空教室。
+            if (picked) {
+              if (picked.campus !== classCampus) setRoomName('');
+              if (picked.course && picked.course !== courseName) setCourseName(picked.course);
+            }
+            setClassName(next);
+            closeSheet();
+          }}
+          onBack={closeSheet}
+          preview={preview}
+        />
+      </div>
+    );
+  }
 
   if (picker) {
     return (
@@ -220,6 +379,55 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
           <Cell leading={<ComponentStatus label="上课时段" />} label="上课时段" value={time ? <ScheduleTimeSummary value={time} /> : '请选择'} arrow onClick={() => setSheet('time')} />
         </>}
       </CellGroup>
+      <CellGroup label="筛选">
+        {/* 两个是同签名组件：条件多就走整屏页（和「选择班级」一样右侧滑入），
+            只有一两组就用跟着内容长高的弹层。复杂的那个是混搭——选项多的走下拉、少的就地平铺。 */}
+        <Cell leading={<ComponentStatus label="筛选（复杂）" />} label="筛选（复杂）" value={filterSummary} arrow onClick={() => openFilterDemo('page')} />
+        <Cell leading={<ComponentStatus label="筛选（简单）" />} label="筛选（简单）" value={filterSummary} arrow onClick={() => openFilterDemo('sheet')} />
+      </CellGroup>
+      <FilterPage
+        {...filterShellProps}
+        open={filterDemo === 'page'}
+        onOpenChange={open => { if (!open) setFilterDemo(null); }}
+      >{demoComplexFilterBody}</FilterPage>
+      <FilterSheet
+        {...filterShellProps}
+        open={filterDemo === 'sheet'}
+        onOpenChange={open => { if (!open) setFilterDemo(null); }}
+      >{demoFilterBody}</FilterSheet>
+      {/* 复杂筛选里那两个下拉条件各自的二级弹层：都是单选，选完直接落回草稿。 */}
+      <FilterSheet
+        open={complexPicker === 'scope'}
+        onOpenChange={open => { if (!open) setComplexPicker(null); }}
+        title="选择归属人"
+        onReset={() => setFilterDraft(current => ({ ...current, scope: 'all' }))}
+        onConfirm={() => setComplexPicker(null)}
+      >
+        <FilterSection title="归属人" className="sheet-filter-card--choices">
+          <FilterSectionChips
+            label="归属人"
+            options={[{ value: 'all', label: '全部客户' }, { value: 'self', label: '自己负责' }, { value: 'subordinates', label: '包含下属' }]}
+            value={[filterDraft.scope]}
+            onToggle={scope => setFilterDraft(current => ({ ...current, scope: scope as DemoFilter['scope'] }))}
+          />
+        </FilterSection>
+      </FilterSheet>
+      <FilterSheet
+        open={complexPicker === 'campus'}
+        onOpenChange={open => { if (!open) setComplexPicker(null); }}
+        title="选择所属校区"
+        onReset={() => setFilterDraft(current => ({ ...current, campus: '' }))}
+        onConfirm={() => setComplexPicker(null)}
+      >
+        <FilterSection title="所属校区" className="sheet-filter-card--choices">
+          <FilterSectionChips
+            label="所属校区"
+            options={[{ value: '', label: '全部校区' }, ...HUNAN_CAMPUS_OPTIONS.map(campus => ({ value: campus.label, label: campus.label }))]}
+            value={[filterDraft.campus]}
+            onToggle={campus => setFilterDraft(current => ({ ...current, campus }))}
+          />
+        </FilterSection>
+      </FilterSheet>
       <CampusPickerSheet
         options={HUNAN_CAMPUS_OPTIONS}
         open={sheet === 'campus'}
@@ -241,25 +449,9 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
             }
             setCourseName(next);
           }} />}
-        {sheet === 'class' && <ClassChoiceSheet
-          title="选择班级"
-          classes={demoClasses}
-          value={className}
-          open
-          onOpenChange={open => { if (!open) closeSheet(); }}
-          onSelect={next => {
-            const picked = demoClasses.find(item => item.title === next);
-            // 班级自带课程与校区：选中后回填课程，校区变了就清空教室。
-            if (picked) {
-              if (picked.campus !== classCampus) setRoomName('');
-              if (picked.course && picked.course !== courseName) setCourseName(picked.course);
-            }
-            setClassName(next);
-          }}
-          preview={preview}
-        />}
         {sheet === 'room' && classCampus && <ScheduleChoiceSheet kind="room"
           title="选择教室"
+          availability={showAvailability ? scheduleAvailability : undefined}
           showTimeHint={showAvailability && !scheduleAvailability && !time}
           options={demoRooms.map(room => ({
             ...room,

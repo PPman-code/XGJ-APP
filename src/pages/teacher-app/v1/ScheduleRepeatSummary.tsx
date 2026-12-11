@@ -13,7 +13,12 @@ export function ScheduleRepeatSummary({ value }: { value: ScheduleRepeat }) {
   const count = <>{description.expected ? '预计排课：' : '排课 '}<span className="schedule-repeat-count">{description.count} 节</span></>;
   const lines: ReactNode[][] = [
     [description.prefix, count],
-    [description.weekdaySummary, description.skipHolidays ? '跳过节假日' : undefined],
+    [
+      description.weekdaySummary,
+      // 只有真的被上限截掉时才多说一句；上限大于区间节数时这句话是废话。
+      description.limited ? `最多 ${description.maxCount} 节` : undefined,
+      description.skipHolidays ? '跳过节假日' : undefined,
+    ],
   ].map(line => line.filter(Boolean) as ReactNode[]).filter(line => line.length > 0);
   return <span className="schedule-repeat-value">
     <span className="schedule-repeat-value-title">{description.title}</span>

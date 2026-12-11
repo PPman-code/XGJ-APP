@@ -35,6 +35,59 @@
   padding: 0 16px 8px;
 }
 
+/* 「最多排课数量」：和上面的日期字段同一套排版——14px 灰标签在上，40px 浅底输入框在下，
+   右侧「节」只是单位，没填数字时不出现。 */
+.schedule-repeat-max-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--color-text-subtle);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.schedule-repeat-max-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding-inline: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-fill-neutral);
+}
+
+.schedule-repeat-max-box:focus-within {
+  border-color: var(--color-border-brand-bold);
+  background: var(--color-fill-brand-subtle);
+}
+
+.schedule-repeat-max-input {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.schedule-repeat-max-input::placeholder {
+  color: var(--color-text-placeholder);
+  opacity: 1;
+}
+
+.schedule-repeat-max-unit {
+  flex: none;
+  color: var(--color-text-subtle);
+  font-size: 16px;
+  line-height: 24px;
+}
+
 /* 选完选项后的结果预览：无底色，只是一段灰色小字说明（左侧图标 + 右侧两行）。 */
 .schedule-repeat-hint {
   display: flex;

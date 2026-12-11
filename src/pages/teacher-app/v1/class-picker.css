@@ -1,0 +1,115 @@
+/* 班级选择整屏页：搜索行常驻在导航下面，列表是一列卡片。 */
+
+/* 搜索行只在这一层给 16px，里面的 .search 归零——两层各给一遍就是 32px，
+   会跟下面的筛选条、列表全部对不齐。这也是 .sheet-search-row 的老写法。 */
+.class-picker-search {
+  padding: 6px 16px 10px;
+  box-sizing: border-box;
+  background: var(--color-background-surface);
+}
+
+.class-picker-search .search {
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+}
+
+.class-picker-search .search-actions {
+  margin-right: 0;
+}
+
+.class-picker-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 一行班级：竖着三行（班级名 + 勾 / 老师·校区 / 课程 + 人数），明细由 ClassDetailLines 渲染。 */
+.class-picker-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 14px 16px;
+  box-sizing: border-box;
+  border: 0;
+  background: var(--color-background-surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.class-picker-row + .class-picker-row {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* 选中只靠右侧的勾表达，不给整行底色——这一列是列表不是卡片。 */
+.class-picker-row[aria-checked='true'] .class-picker-row-title {
+  color: var(--color-text-brand);
+}
+
+/* 标题行：班级名吃掉剩余宽度，勾固定在右端、与标题同一行居中。 */
+.class-picker-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 标题保持 16px，和其它单选行的主文案一致。 */
+.class-picker-row-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  line-height: 24px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 明细两行整体铺满行宽，课程与人数才能排到同一条右边界。 */
+.class-picker-row-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* 列表里课程和老师、校区一样是灰的：这一列全是辅助信息，课程不该单独加深。
+   加深只用在排课表单的班级卡片上（那里课程是唯一能点的地方）。 */
+.class-picker-row .class-detail-course,
+.class-picker-row .class-detail-course[data-switchable] {
+  color: var(--color-text-placeholder);
+}
+
+/* 勾只占图标宽，未选中时留白但不塌陷，选中后标题不会被挤窄。 */
+.class-picker-row-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--component-icon-size-md);
+  height: 24px;
+  color: var(--color-text-brand);
+}
+
+.class-picker-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 16px;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  text-align: center;
+}
+
+/* 筛选里的「任课老师」开的是「选择老师」整屏页，压在筛选页上面。
+   z-index 取 overlay 那一档：高于筛选页（overlay - 1），又低于它自己弹的二级弹层。
+   不 portal 到 body——预览设备框靠祖先的 transform 建立包含块，fixed 才会贴在框里。 */
+.class-picker-teacher-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-index-overlay);
+}

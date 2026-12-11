@@ -56,9 +56,9 @@ export function SamplesPage() {
       <section className="samples-section" aria-labelledby="samples-filter-title">
         <div className="samples-section-head">
           <h2 id="samples-filter-title">筛选面板</h2>
-          <span className="samples-badge">SideDrawer</span>
+          <span className="samples-badge">FilterPage</span>
         </div>
-        <p className="samples-desc">侧边抽屉承载多分组条件：分组多选、单元格进入二级选择弹层、日期区间与数值区间。适用于学员、客户、订单等列表筛选。</p>
+        <p className="samples-desc">复杂筛选用整屏页承载（从右侧进出，左上角关闭）：分组多选、单元格进入二级选择弹层、日期区间与数值区间。适用于学员、客户、订单等列表筛选。</p>
         <ul className="samples-points">
           <li>校区 / 班级 / 任课老师：单元格进入二级弹层，支持搜索与多选</li>
           <li>状态、期段、类型：面板内直接多选</li>

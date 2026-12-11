@@ -201,49 +201,23 @@
 .schedule-filter-drawer {
   display: grid;
   gap: 12px;
-  padding-bottom: 16px;
 }
 
-.schedule-filter-card {
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 12px;
-  background: var(--color-background-surface);
-  overflow: hidden;
-}
-
-.schedule-filter-card--choices {
+/* 课表筛选的卡片壳子、标题与下拉单元格都走共享的 .sheet-filter-card（见 components.css），
+   这里只留这一页特有的两处：纯标签卡的内部间距、以及两列标签网格。 */
+.sheet-filter-card--choices {
   padding: 12px 14px 14px;
 }
 
-.schedule-filter-card-title {
-  margin: 0;
-  padding: 12px 16px 4px;
-  font-size: var(--typography-font-size-caption);
-  line-height: 18px;
-  font-weight: var(--typography-font-weight-medium);
-  color: var(--color-text-subtle);
-}
-
-.schedule-filter-card--choices .schedule-filter-card-title {
+.sheet-filter-card--choices .sheet-filter-card-title {
   padding: 0 0 10px;
-}
-
-.schedule-filter-card .cell-group {
-  border-top: 0;
-  border-bottom: 0;
 }
 
 .schedule-filter-drawer .sheet-choice-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.schedule-filter-card .base-cell-label,
-.schedule-filter-drawer .sheet-choice-section h3 {
-  font-size: var(--typography-font-size-regular);
-  line-height: var(--typography-line-height-regular);
-  font-weight: var(--typography-font-weight-regular);
-  color: var(--color-text);
-}
+/* 值长到一行放不下时降一档 14 并允许换行——要的是「看得全」，不是截成省略号。 */
 
 .schedule-filter-value {
   display: inline-block;
@@ -252,6 +226,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: bottom;
+}
+
+/* 长值：字号退到 14、放开换行，整句话都留着。 */
+.schedule-filter-value[data-long] {
+  max-width: 55%;
+  overflow: visible;
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .schedule-filter-placeholder {
@@ -492,6 +477,12 @@
   --schedule-row-accent: var(--color-border-brand-bold);
 }
 
+/* 日程混在同一条时间轴上：它不是排课，用警示橙把左侧竖杠和「日程」标签绑成一种类型。 */
+.schedule-card--event {
+  --schedule-row-accent: var(--color-border-warning-bold);
+}
+
+/* 日程卡和课程卡一样可以点开详情，网格排版权在下面共用。 */
 .schedule-course-detail {
   display: grid;
   grid-template-columns: 46px minmax(0, 1fr) 60px;
@@ -1039,6 +1030,11 @@
   min-height: min(calc(520px + var(--product-bottom-safe-area, env(safe-area-inset-bottom))), var(--component-sheet-max-height));
 }
 
+/* 日程详情只有「是什么、什么时候、在哪」三行信息，别跟着排课详情撑到 520，多高就多高。 */
+.sheet.schedule-detail-drawer.schedule-event-detail {
+  min-height: auto;
+}
+
 .schedule-detail-drawer > .sheet-footer .button {
   min-height: var(--component-button-height-md);
 }
@@ -1106,8 +1102,28 @@
   cursor: pointer;
 }
 
+/* 日程的详情没有可展开的长文本，灰底区就是静态两行，不做成按钮。 */
+.schedule-detail-meta--static {
+  cursor: default;
+}
+
+/* 日程只有「老师」「校区」两项，一排摆下即可，不用各占一行。 */
+.schedule-detail-meta--inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+.schedule-detail-meta--inline .schedule-detail-meta-row {
+  flex: 0 1 auto;
+}
+
 .schedule-detail-meta:active {
   box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+}
+
+.schedule-detail-meta--static:active {
+  box-shadow: none;
 }
 
 .schedule-detail-meta-row {
@@ -1216,10 +1232,6 @@
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
   color: var(--color-text-subtle);
-}
-
-.schedule-detail-removed-students {
-  margin: 0 -16px;
 }
 
 .schedule-detail-empty {

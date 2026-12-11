@@ -1,0 +1,90 @@
+/* 两个筛选壳子的共用外壳：内容区的排版与留白完全一致，只有承载方式不同。 */
+
+/* 复杂筛选是整屏页（和「选择班级」同一套）：从右侧滑进来盖住原来那一屏。
+   不 portal 到 body——预览设备框靠祖先的 transform 建立包含块，fixed 才会贴在框里。
+   z-index 比弹层低一层，二级弹层（选老师、选校区）才能压在筛选页上面。 */
+.filter-page-layer {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-index-overlay) - 1);
+}
+
+/* 筛选页的内容区：左右 16px 与列表页对齐，上下留一点呼吸。
+   卡片的间距交给下面那条「相邻卡片 8px」，这里别再用 gap——内容可能是 Fragment，也可能是自带的 grid 容器。 */
+.filter-page-body {
+  padding: 8px 16px 16px;
+}
+
+/* 分组之间用页面底色分隔，和列表页的「整块卡片」节奏一致。两种壳子同一套，
+   间距与 `.sheet-filter-panel` 的 gap 对齐（12px）。 */
+.filter-sheet-body > * + *,
+.filter-page-body > * + * {
+  margin-block-start: 12px;
+}
+
+.filter-sheet-body {
+  padding: 0 0 8px;
+}
+
+/* 一组条件：白底卡片，标题小字，下面接单元格或标签组。 */
+.filter-group {
+  padding: 12px 16px 14px;
+  background: var(--color-background-surface);
+}
+
+.filter-group > h3 {
+  margin: 0 0 8px;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-caption);
+  line-height: 18px;
+  font-weight: var(--typography-font-weight-medium);
+}
+
+/* 组里的单元格自己贴边，别被卡片内边距再缩一圈。 */
+.filter-group > .cell-group,
+.filter-group > .filter-group-cells {
+  margin-inline: -16px;
+}
+
+.filter-group > :last-child {
+  margin-block-end: 0;
+}
+
+.filter-group .sheet-choice-section + .sheet-choice-section {
+  margin-block-start: 16px;
+}
+
+/* 校验提示：贴在操作区上方，和按钮同侧。 */
+.filter-error {
+  margin: 0 0 8px;
+  color: var(--color-text-danger);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+}
+
+/* 下拉选择行的右侧值：和左边标题同为 16px。
+   一行放不下时退到 14px 并放开换行——要「看得全」，不要省略号。 */
+.sheet-filter-row-value,
+.sheet-filter-row-placeholder {
+  display: inline-block;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.sheet-filter-row-placeholder {
+  color: var(--color-text-subtlest);
+}
+
+.sheet-filter-row-value[data-long] {
+  max-width: 55%;
+  overflow: visible;
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  text-align: right;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

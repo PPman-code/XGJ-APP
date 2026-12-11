@@ -1,4 +1,5 @@
 import { Fragment, useRef, useState } from 'react';
+import { FilterSheet } from '../../../components/ui/FilterPage';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Icon } from '../../../components/ui/Icon';
@@ -7,19 +8,31 @@ import {
   COURSE_FILTER_GROUPS, courseAttrsOf, hasCourseFilter, matchesCourseFilter,
   type CourseChoiceOption, type CourseFilterKey, type CourseFilterState,
 } from './course-choice-model';
-import { scheduleAvailabilityHint } from './PersonPickerAvailability';
+import { scheduleAvailabilityHint, AvailabilityTimeText, type PersonPickerAvailability } from './PersonPickerAvailability';
 import { SearchSelectionSheet, type SearchSelectionOption, type SearchSelectionSheetProps } from './SearchSelectionSheet';
 
 type BaseProps = Omit<SearchSelectionSheetProps, 'searchPlaceholder' | 'emptyText' | 'countUnit' | 'hideSearch' |
   'showCampusFilter' | 'description' | 'campuses' | 'defaultCampus' | 'options'>;
 
-type CourseProps = BaseProps & { kind: 'course'; options: readonly CourseChoiceOption[]; campus?: never; showTimeHint?: never };
+type CourseProps = BaseProps & {
+  kind: 'course';
+  options: readonly CourseChoiceOption[];
+  campus?: never;
+  showTimeHint?: never;
+  /**
+   * 只在少数几门课之间挑（比如一个班挂的课程）时用：不出现搜索和六维筛选，
+   * 标题下面直接就是那一小串课程。
+   */
+  compact?: boolean;
+};
 
 type RoomProps = BaseProps & {
   kind: 'room';
   options: readonly SearchSelectionOption[];
   /** 教室受班级校区限制时才传：传了就只列这个校区的教室，并在列表上方写清约束。 */
   campus?: { id: string; label: string };
+  /** 选好上课时段后的忙闲依据：传了就把时段写在标题下面，和选择老师那条提示一样。 */
+  availability?: PersonPickerAvailability;
   showTimeHint?: boolean;
   /** 多选：教室课表那类一次要看好几间教室的场景。 */
   multiple?: boolean;
@@ -38,10 +51,10 @@ export function ScheduleChoiceSheet(props: Props) {
   return props.kind === 'course' ? <CourseChoiceSheet {...props} /> : <RoomChoiceSheet {...props} />;
 }
 
-function RoomChoiceSheet({ title, options, campus, showTimeHint, multiple, values, onToggle, onOpenChange, ...props }: RoomProps) {
+function RoomChoiceSheet({ title, options, campus, availability, showTimeHint, multiple, values, onToggle, onOpenChange, ...props }: RoomProps) {
   const [selectedOpen, setSelectedOpen] = useState(false);
   const countButton = useRef<HTMLButtonElement>(null);
-  // 不带校区约束时（课表里的教室课表）就列全部教室，并且把搜索放开——跨校区的教室一眼看不完。
+  // 不带校区约束时（课表里的教室课表）列全部教室；带约束只列这个校区的，搜索两种都保留。
   const scoped = campus
     ? options.filter(option => typeof option !== 'string' && option.campus === campus.id)
     : options;
@@ -53,14 +66,16 @@ function RoomChoiceSheet({ title, options, campus, showTimeHint, multiple, value
     title={title}
     options={scoped}
     onOpenChange={onOpenChange}
-    // 时段没选时，标题下面用小字提示「会按所选时段算忙闲」，和选择老师的提示同一规格。
-    description={showTimeHint ? <span className="sheet-title-hint">{scheduleAvailabilityHint}</span> : undefined}
+    // 时段定了就把时段写出来（和选择老师页同一句），没定就提示「选了才会显示忙闲」。
+    description={availability
+      ? <span className="sheet-title-hint"><AvailabilityTimeText availability={availability} /></span>
+      : showTimeHint ? <span className="sheet-title-hint">{scheduleAvailabilityHint}</span> : undefined}
     // 教室受班级校区限制，这条约束单独占选项上方一整格，左对齐。
     hint={campus ? `班级所在校区：${campus.label}` : undefined}
     searchLabel="搜索教室"
     searchPlaceholder="搜索教室名称"
-    emptyText={campus ? '该校区暂无教室' : '没有匹配的教室'}
-    hideSearch={Boolean(campus)}
+    // 有校区约束时也留搜索：一个校区也可能几十间教室，靠翻列表找太慢。
+    emptyText={campus ? '该校区没有匹配的教室' : '没有匹配的教室'}
     {...(multiple ? {
       multiple: true,
       values: picked,
@@ -114,7 +129,7 @@ function RoomChoiceSheet({ title, options, campus, showTimeHint, multiple, value
   </>;
 }
 
-function CourseChoiceSheet({ title, options, ...props }: CourseProps) {
+function CourseChoiceSheet({ title, options, compact, ...props }: CourseProps) {
   // 已应用的筛选与筛选弹层里的草稿分开：点「重置」只清草稿，取消整个弹层不影响列表。
   // 每个维度都是多选，空数组表示「全部」；维度之间取交集。
   const [filter, setFilter] = useState<CourseFilterState>({});
@@ -122,6 +137,18 @@ function CourseChoiceSheet({ title, options, ...props }: CourseProps) {
   const [filterOpen, setFilterOpen] = useState(false);
   const filtered = hasCourseFilter(filter);
   const visible = options.filter(option => matchesCourseFilter(courseAttrsOf(option), filter));
+
+  // 只在这个班自己的几门课里换：课少到一眼能看完，搜索和筛选都是多余的门槛。
+  if (compact) {
+    return <SearchSelectionSheet
+      {...props}
+      title={title}
+      options={options}
+      hideSearch
+      searchPlaceholder="搜索课程名称"
+      emptyText="这个班级没有关联课程"
+    />;
+  }
 
   function openFilter() {
     const next: CourseFilterState = {};
@@ -160,11 +187,15 @@ function CourseChoiceSheet({ title, options, ...props }: CourseProps) {
         <Icon name="list-filter" size="base" />
       </button>}
     />
-    <BottomSheet stacked open={filterOpen} onOpenChange={setFilterOpen} title="筛选课程"
-      footer={<SheetActions
-        secondary={{ label: '重置', onClick: () => setDraft({}) }}
-        primary={{ label: '确定', onClick: () => { setFilter(draft); setFilterOpen(false); } }}
-      />}>
+    <FilterSheet
+      stacked
+      open={filterOpen}
+      onOpenChange={setFilterOpen}
+      title="筛选课程"
+      // 重置只清草稿，列表等「确定」才变。
+      onReset={() => setDraft({})}
+      onConfirm={() => { setFilter(draft); setFilterOpen(false); }}
+    >
       <div className="sheet-filter-panel">
         {COURSE_FILTER_GROUPS.map(group => (
           <Fragment key={group.key}>
@@ -196,6 +227,6 @@ function CourseChoiceSheet({ title, options, ...props }: CourseProps) {
           </Fragment>
         ))}
       </div>
-    </BottomSheet>
+    </FilterSheet>
   </>;
 }

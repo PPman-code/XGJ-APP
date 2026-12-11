@@ -3,6 +3,8 @@ import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Cell, CellGroup } from '../../../components/ui/Cell';
 import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
+import { FilterSheet } from '../../../components/ui/FilterPage';
+import { FilterSectionCollapse } from '../../../components/ui/FilterSection';
 import { Icon } from '../../../components/ui/Icon';
 import { SheetSelectionList } from '../../../components/ui/SheetContent';
 import { AppPage } from './AppPage';
@@ -13,8 +15,12 @@ import { SearchHistoryPanel } from './SearchHistoryPanel';
 import { useSearchHistory } from './useSearchHistory';
 import { usePersonPickerLocation } from './usePersonPickerLocation';
 import { useSlidePageExit } from './useSlidePageExit';
-import { getOrganizationTeachers, type TeacherOrganization, type TeacherPickerOption } from './teacher-organization';
+import { getOrganizationTeacherCount, getOrganizationTeachers, type TeacherOrganization, type TeacherPickerOption } from './teacher-organization';
 import { teacherPickerRoles } from './teacher-picker-roles';
+import {
+  TEACHER_GRADE_OPTIONS, TEACHER_SUBJECT_OPTIONS, emptyTeacherFilter, hasTeacherFilter, matchesTeacherFilter,
+  type TeacherFilter,
+} from './teacher-picker-filters';
 import './teacher-picker.css';
 
 type TeacherListOption = TeacherPickerOption & { organizationPath?: readonly TeacherOrganization[] };
@@ -58,8 +64,15 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
   // 多选时每位老师的角色：id → 角色。没有这个 key 就是还没问过；空字符串是「暂不设置」。
   const [roles, setRoles] = useState<Record<string, string>>({});
   const [rolePicker, setRolePicker] = useState<TeacherListOption | null>(null);
+  // 科目 / 年级筛选：已应用的与弹层里的草稿分开，点「重置」只清草稿，取消不影响列表。
+  const [filter, setFilter] = useState<TeacherFilter>(emptyTeacherFilter);
+  const [draftFilter, setDraftFilter] = useState<TeacherFilter>(emptyTeacherFilter);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterButton = useRef<HTMLButtonElement>(null);
+  const filtered = hasTeacherFilter(filter);
   const current = path?.[path.length - 1];
-  const visibleTeachers = current ? current.teachers ?? [] : allTeachers;
+  const visibleTeachers = (current ? current.teachers ?? [] : allTeachers)
+    .filter(teacher => matchesTeacherFilter(teacher, filter));
   // 从搜索页点进来时，头像是等搜索页收完再飞的，别在搜索面板底下就起飞。
   const flightOnClose = useRef(false);
   useEffect(() => {
@@ -74,6 +87,14 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
   const organizationIcon = <span className="student-picker-avatar teacher-picker-organization-icon">
     <Icon name="organization-chart" />
   </span>;
+
+  /** 组织架构的路径条：从学校一级一级到当前这一层，点前面任意一层直接跳回去。 */
+  const breadcrumbRef = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    // 层级变深时把最后一段滚进视野，路径长了也不会看不到自己现在在哪。
+    const list = breadcrumbRef.current;
+    if (list) list.scrollLeft = list.scrollWidth;
+  }, [path?.length]);
 
   function goUpOrganization() {
     setPath(previous => previous && previous.length > 1 ? previous.slice(0, -1) : null);
@@ -191,7 +212,7 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
     backLabel={path ? '返回' : '关闭'}
     onBack={handleBack}
     scrollKey={path?.map(node => node.id).join('/') ?? 'all-teachers'}
-    footer={multiple && <div className="student-picker-footer product-footer product-footer--row">
+    footer={multiple ? <div className="student-picker-footer product-footer product-footer--row">
       <button
         ref={selectedButton}
         type="button"
@@ -208,17 +229,38 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
         <Button variant="soft" onClick={() => exit(onBack)}>取消</Button>
         <Button ref={confirmButton} onClick={handleConfirm}>确定</Button>
       </div>
-    </div>}
+    </div> : (
+      // 单选同样要一层安全区衬底，和学员选择页保持一致：不然 home 条下面是灰色 page 底。
+      <div className="person-picker-safe-area" aria-hidden="true" />
+    )}
   >
     <div className="teacher-picker-content">
       <AppSearch label="搜索老师" placeholder="搜索老师姓名" preview={preview} getReturnFocus={multiple ? getReturnFocus : undefined}
+        // 搜索框右边挂筛选入口：科目 / 年级两个维度，在弹层里当场选，选中即收窄列表。
+        actions={<button
+          ref={filterButton}
+          type="button"
+          className="sheet-filter-trigger touch-target"
+          data-active={filtered || undefined}
+          aria-label="筛选老师"
+          aria-haspopup="dialog"
+          aria-expanded={filterOpen}
+          onClick={() => {
+            setDraftFilter(filter);
+            setFilterOpen(true);
+          }}
+        >
+          <Icon name="list-filter" size="base" />
+        </button>}
         onAfterClose={multiple ? () => {
           flightOnClose.current = false;
           playArrival({ delay: 90, duration: 420 });
         } : undefined}>
         {(query, close, setQuery) => {
           if (!query) return <SearchHistoryPanel history={history} onSelectQuery={setQuery} onRemove={remove} onClear={clear} />;
-          const matched = allTeachers.filter(teacher => teacher.name.toLowerCase().includes(query.toLowerCase()));
+          const matched = allTeachers
+            .filter(teacher => matchesTeacherFilter(teacher, filter))
+            .filter(teacher => teacher.name.toLowerCase().includes(query.toLowerCase()));
           return <>
             <PersonAvailabilityTime availability={availability} />
             {matched.length ? teacherRows(matched, teacher => {
@@ -244,6 +286,22 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
           </>;
         }}
       </AppSearch>
+
+      {/* 组织架构的路径条：样式和下面的「共 N 人」一致，一行小字，点前面任意一层直接跳回去。 */}
+      {path && <nav className="teacher-picker-breadcrumb" aria-label="组织路径">
+        <ol ref={breadcrumbRef}>
+          {path.map((node, index) => {
+            const last = index === path.length - 1;
+            return <li key={node.id}>
+              {index > 0 && <span className="teacher-picker-breadcrumb-sep" aria-hidden="true">›</span>}
+              {last
+                ? <span className="teacher-picker-breadcrumb-current" aria-current="page">{node.label}</span>
+                : <button type="button" className="teacher-picker-breadcrumb-link" onClick={() => setPath(path.slice(0, index + 1))}>{node.label}</button>}
+            </li>;
+          })}
+        </ol>
+      </nav>}
+
       {!path && <CellGroup variant="block">
         <Cell label="组织架构" leading={organizationIcon} arrow onClick={() => setPath([school])} />
       </CellGroup>}
@@ -253,21 +311,67 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
           key={child.id}
           label={child.label}
           leading={organizationIcon}
-          value={`${getOrganizationTeachers(child).length} 人`}
+          // 数的是这个架构下的所有人，含各级下级架构。
+          value={`${getOrganizationTeacherCount(child)} 人`}
           arrow
           onClick={() => setPath([...path, child])}
         />)}
       </CellGroup>}
+
+      {!!visibleTeachers.length && <div className="teacher-picker-count">共 {visibleTeachers.length} 人</div>}
 
       {!!visibleTeachers.length && teacherRows(visibleTeachers, teacher => pickTeacher(teacher))}
 
       {!current?.children?.length && !visibleTeachers.length &&
         <div className="app-search-empty">
           <EmptyStateIllustration />
-          <div role="status">{current ? '该组织暂无部门或老师' : '暂无老师'}</div>
-          {current && <Button className="teacher-picker-empty-back" variant="text" size="sm" onClick={goUpOrganization}>上一级</Button>}
+          <div role="status">{filtered ? '没有符合筛选条件的老师' : current ? '该组织暂无部门或老师' : '暂无老师'}</div>
+          {filtered
+            ? <Button className="teacher-picker-empty-back" variant="text" size="sm" onClick={() => setFilter(emptyTeacherFilter)}>清空筛选</Button>
+            : current && <Button className="teacher-picker-empty-back" variant="text" size="sm" onClick={goUpOrganization}>上一级</Button>}
         </div>}
     </div>
+    {/* 简单筛选：只有科目、年级两组，就地切标签就能定，不用整屏页。
+        两组都可展开收起，默认摊开——两行标签看全了才知道有哪些条件。
+        草稿在这里改，点「确定」才写回列表；「重置」只清草稿。 */}
+    <FilterSheet
+      open={filterOpen}
+      onOpenChange={setFilterOpen}
+      title="筛选老师"
+      finalFocus={filterButton}
+      onReset={() => setDraftFilter(emptyTeacherFilter)}
+      onConfirm={() => {
+        setFilter(hasTeacherFilter(draftFilter) ? draftFilter : emptyTeacherFilter);
+        setFilterOpen(false);
+      }}
+    >
+      <div className="sheet-filter-plain">
+        <FilterSectionCollapse
+          label="科目"
+          defaultOpen
+          options={['全部', ...TEACHER_SUBJECT_OPTIONS].map(value => ({ value, label: value }))}
+          value={draftFilter.subjects.length ? draftFilter.subjects : ['全部']}
+          onToggle={value => setDraftFilter(current => ({
+            ...current,
+            subjects: value === '全部' ? [] : current.subjects.includes(value)
+              ? current.subjects.filter(item => item !== value)
+              : [...current.subjects, value],
+          }))}
+        />
+        <FilterSectionCollapse
+          label="年级"
+          defaultOpen
+          options={['全部', ...TEACHER_GRADE_OPTIONS].map(value => ({ value, label: value }))}
+          value={draftFilter.grades.length ? draftFilter.grades : ['全部']}
+          onToggle={value => setDraftFilter(current => ({
+            ...current,
+            grades: value === '全部' ? [] : current.grades.includes(value)
+              ? current.grades.filter(item => item !== value)
+              : [...current.grades, value],
+          }))}
+        />
+      </div>
+    </FilterSheet>
     {multiple && <BottomSheet
       open={selectedOpen}
       onOpenChange={setSelectedOpen}

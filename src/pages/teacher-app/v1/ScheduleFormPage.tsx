@@ -6,7 +6,8 @@ import { Dialog } from '../../../components/ui/Dialog';
 import { useToast } from '../../../components/ui/useToast';
 import { demoTeacherSchool } from '../../../mocks/teacher-organization';
 import { AppPage } from './AppPage';
-import { ClassChoiceSheet } from './ClassChoiceSheet';
+import { ClassPickerPage } from './ClassPickerPage';
+import { ClassDetailLines } from './ClassDetailLines';
 import { courseOption } from './course-choice-model';
 import { PersonAvailabilityStatus, type PersonPickerAvailability } from './PersonPickerAvailability';
 import { ScheduleChoiceSheet } from './ScheduleChoiceSheet';
@@ -16,7 +17,7 @@ import { timeOverlaps, type CourseTimeSlot } from './course-time';
 import { ScheduleRepeatSheet } from './ScheduleRepeatSheet';
 import { ScheduleRepeatSummary } from './ScheduleRepeatSummary';
 import { ScheduleTimeSheet, ScheduleTimeSummary } from './ScheduleTimeSheet';
-import { emptyScheduleRepeat, describeScheduleRepeat, getScheduleDates, type ScheduleBookings, type ScheduleClass, type ScheduleRepeat, type ScheduleSubmission } from './schedule-form-model';
+import { emptyScheduleRepeat, describeScheduleRepeat, getClassCourses, getScheduleDates, type ScheduleBookings, type ScheduleClass, type ScheduleRepeat, type ScheduleSubmission } from './schedule-form-model';
 import './schedule-form.css';
 
 function fieldValue(value: string | undefined, placeholder = '请选择') {
@@ -54,7 +55,9 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
   const availableDates = getScheduleDates(repeat);
   const selectedTeacher = teachers.find(teacher => teacher.id === instructor);
   const assistantNames = teachers.filter(teacher => assistants.includes(teacher.id)).map(teacher => teacher.name);
-  const filteredClasses = classes.filter(item => item.course === course);
+  // 课程由班级带出来：这个班在课程管理里只挂一门就没什么可选的，挂了多门才给切。
+  const linkedCourses = group ? getClassCourses(classes, group.title) : [];
+  const canSwitchCourse = linkedCourses.length > 1;
   const roomOptions = rooms.filter(item => item.campus === group?.campus);
   const repeatEdited = repeat.rule !== 'once' || repeat.onceDate !== initialDate || repeat.skipHolidays;
   const edited = !!(group || course || instructor || assistants.length || repeatEdited
@@ -62,10 +65,8 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
   const repeatSummary = describeScheduleRepeat(repeat);
 
   function openField(next: Field) {
-    if (next === 'group' && !course) {
-      showToast({ message: '请先选择上课课程' });
-      return;
-    }
+    // 班级是第一个要定的：课程、校区、任课老师都跟着它来。
+    if (next === 'course' && !canSwitchCourse) return;
     if (next === 'room' && !group) {
       showToast({ message: '请先选择上课班级' });
       return;
@@ -75,10 +76,12 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
 
   function chooseOption(value: string) {
     if (field === 'group') {
-      const next = filteredClasses.find(item => item.title === value);
+      const next = classes.find(item => item.title === value);
       if (!next) return;
       if (next.campus !== group?.campus) setRoom('');
       setGroup(next);
+      // 课程跟着班级走：换班级就重新带出这个班自己的课程。
+      setCourse(next.course);
       if (next.instructor) {
         const nextInstructorId = teachers.find(t => t.name === next.instructor)?.id ?? '';
         if (nextInstructorId) {
@@ -95,11 +98,8 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
         setAssistants(teachers.filter(t => next.assistants?.includes(t.name)).map(t => t.id));
       }
     } else if (field === 'course') {
+      // 只有挂了多门课程才切得到这里：班级不动，教室也不受影响。
       setCourse(value);
-      if (course !== value) {
-        setGroup(undefined);
-        setRoom('');
-      }
     } else {
       setRoom(value);
     }
@@ -107,8 +107,8 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
   }
 
   function buildSubmission(): ScheduleSubmission | null {
-    if (!course) showToast({ message: '请选择上课课程' });
-    else if (!group) showToast({ message: '请选择上课班级' });
+    if (!group) showToast({ message: '请选择上课班级' });
+    else if (!course) showToast({ message: '请选择上课课程' });
     else if (!time) showToast({ message: '请选择上课时段' });
     else if (!repeatSummary) showToast({ message: '请设置重复规则' });
     else if (!availableDates.length) showToast({ message: '所选条件下没有可排课日期' });
@@ -149,6 +149,26 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
     availability = { slot, dates, schedules };
   }
 
+  // 选班级是整屏页，和选老师一样把这一页顶掉；选中后带着班级回来。
+  if (field === 'group') {
+    return <ClassPickerPage title="选择上课班级" preview={preview}
+      classes={classes.map(item => ({
+        title: item.title,
+        course: item.course,
+        campus: item.campus,
+        // 班级只有一个老师——任课老师；助教是排课表单里的临时安排，不进班级行。
+        teacher: item.instructor,
+        // 在读人数取班级自己的名单，容量没设上限时按 0 传，列表只报人数。
+        students: { enrolled: item.students.length, capacity: item.capacity ?? 0 },
+        type: item.type,
+        form: item.form,
+        graduated: item.graduated,
+      }))}
+      value={group?.title ?? ''}
+      onSelect={chooseOption}
+      onBack={() => setField(null)} />;
+  }
+
   if (field === 'instructor' || field === 'assistants') {
     const pickingAssistants = field === 'assistants';
     return <TeacherPickerPage school={demoTeacherSchool} preview={preview} multiple={pickingAssistants}
@@ -185,8 +205,20 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
     <div className="schedule-form-content">
       <CellGroup label="课程信息">
         <h2>课程信息</h2>
-        <Cell label="上课课程" required value={fieldValue(course)} arrow onClick={() => openField('course')} />
-        <Cell label="上课班级" required value={fieldValue(group?.title, course ? '请选择' : '请先选择课程')} arrow onClick={() => openField('group')} />
+        {/* 默认只让人选班级；选完班级，下面用一块底色把班级的基本信息和课程一起交代清楚。 */}
+        <Cell label="上课班级" required value={fieldValue(group?.title)} arrow onClick={() => openField('group')} />
+        {group && <div className="schedule-form-class-card">
+          {/* 明细排布和「选择班级」列表行一致：任课老师与校区一行，课程与人数一行。 */}
+          <ClassDetailLines
+            teacher={group.instructor}
+            campus={group.campus}
+            course={course}
+            enrolled={group.students.length}
+            capacity={group.capacity}
+            onSwitchCourse={canSwitchCourse ? () => openField('course') : undefined}
+            courseExpanded={field === 'course'}
+          />
+        </div>}
       </CellGroup>
       <CellGroup label="上课时间">
         <h2>上课时间</h2>
@@ -204,20 +236,14 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
       </CellGroup>
     </div>
 
-    {field === 'course' && <ScheduleChoiceSheet kind="course" title="选择上课课程"
+    {field === 'course' && <ScheduleChoiceSheet kind="course" title="切换课程" compact
       open onOpenChange={open => { if (!open) setField(null); }}
-      options={[...new Set(classes.map(item => item.course))].map(courseOption)} value={course}
-      onSelect={chooseOption} preview={preview} />}
-
-    {field === 'group' && <ClassChoiceSheet title="选择上课班级"
-      open onOpenChange={open => { if (!open) setField(null); }}
-      classes={filteredClasses.map(item => ({ title: item.title, course: item.course, campus: item.campus, type: item.type, graduated: item.graduated }))}
-      value={group?.title ?? ''}
+      options={linkedCourses.map(courseOption)} value={course}
       onSelect={chooseOption} preview={preview} />}
 
     {field === 'room' && group && <ScheduleChoiceSheet kind="room" title="选择上课教室"
       open onOpenChange={open => { if (!open) setField(null); }}
-      campus={{ id: group.campus, label: group.campus }} showTimeHint={!time}
+      campus={{ id: group.campus, label: group.campus }} availability={roomAvailability} showTimeHint={!time}
       options={availableRooms} value={room}
       onSelect={chooseOption} preview={preview} />}
 

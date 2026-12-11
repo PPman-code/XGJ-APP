@@ -551,12 +551,14 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(page.getByRole('button', { name: '切换课表范围：我的课表', exact: true })).toHaveCSS('color', bodyColor);
   await expect(page.getByRole('button', { name: '选择月份', exact: true })).toHaveCSS('color', subtleColor);
   const dateRow = page.locator('.schedule-period-nav');
-  await expect(dateRow.getByText('共 16 节课', { exact: true })).toBeVisible();
+  await expect(dateRow.getByText('共 17 节课', { exact: true })).toBeVisible();
   const scheduleTools = page.locator('.schedule-top-tools');
   const returnToToday = scheduleTools.getByRole('button', { name: '回到今天', exact: true });
   await expect(returnToToday).toHaveCount(0);
   await page.getByRole('grid', { name: '本周日期' }).getByRole('button', { name: /^24/ }).click();
   await expect(returnToToday).toBeVisible();
+  // 日程只混在「今日」，切到别的日期就没有了。
+  await expect(page.locator('.schedule-card--event')).toHaveCount(0);
   await returnToToday.click();
   await expect(returnToToday).toHaveCount(0);
   const daySchedule = page.getByRole('region', { name: '当天课程安排', exact: true });
@@ -568,6 +570,36 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(firstLesson.locator('.schedule-course-info')).toHaveCSS('border-inline-start-color', canceledAccent);
   await expect(firstLesson.locator('.schedule-course-name')).toHaveCSS('color', bodyColor);
   await expect(firstLesson.locator('.schedule-course-duration')).toBeHidden();
+  // 今日列表按时间混排一条日程：时间和排课一样落在左侧时间位，并按 14:00 排在 13:00 与 14:30 之间。
+  const dayEvent = daySchedule.locator('.schedule-card--event');
+  await expect(dayEvent).toHaveCount(1);
+  await expect(daySchedule.getByRole('listitem').nth(4)).toHaveClass(/schedule-card--event/);
+  await expect(dayEvent.locator('.schedule-course-time')).toHaveText('14:00');
+  await expect(dayEvent.locator('.schedule-course-name')).toHaveText('公开课');
+  await expect(dayEvent.locator('.schedule-course-desc')).toHaveText('李老师 · 校区名称');
+  await expect(dayEvent.locator('.ssx-tag')).toHaveText('日程');
+  const eventAccent = await dayEvent.locator('.ssx-tag').evaluate(tag => getComputedStyle(tag).color);
+  await expect(dayEvent.locator('.schedule-course-info')).toHaveCSS('border-inline-start-color', eventAccent);
+  // 时间位的字号与课程卡一致，不像小字附注那样缩水。
+  await expect(dayEvent.locator('.schedule-course-time')).toHaveCSS('font-size', '18px');
+
+  // 日程也能点开详情：只有「是什么 / 什么时候 / 在哪个校区」，没有名单、没有底部操作。
+  await dayEvent.locator('.schedule-course-detail').click();
+  const eventDetail = page.getByRole('dialog', { name: '日程详情', exact: true });
+  await expect(eventDetail).toBeVisible();
+  await expect(eventDetail.getByRole('heading', { name: '公开课', exact: true })).toBeVisible();
+  await expect(eventDetail).toContainText('2026-11-25 周三 · 今天 · 14:00–15:00');
+  const eventMeta = eventDetail.locator('.schedule-detail-meta');
+  // 灰底一行并排：图标 + 老师，图标 + 校区。日程是什么不再重复（标题已经有了），也没有教室。
+  const eventMetaRows = eventMeta.locator('.schedule-detail-meta-row');
+  await expect(eventMetaRows).toHaveCount(2);
+  await expect(eventMetaRows.nth(0)).toHaveText('李老师');
+  await expect(eventMetaRows.nth(1)).toHaveText('校区名称');
+  await expect(eventMeta.locator('svg')).toHaveCount(2);
+  await expect(eventDetail.getByRole('list', { name: '上课学员名单' })).toHaveCount(0);
+  await expect(eventDetail.locator('.sheet-footer')).toHaveCount(0);
+  await eventDetail.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await expect(eventDetail).toHaveCount(0);
   const lessonSubtitle = firstLesson.locator('.schedule-course-desc');
   // 我的课表和全部课表都带任课老师，副标题形态一致。
   await expect(lessonSubtitle).toHaveText('李老师 · 教室 01');
@@ -613,6 +645,14 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(dayStudents.getByRole('listitem').nth(4).locator('img')).toBeVisible();
   await expect(dayStudents.getByRole('listitem').nth(5).locator('.ssx-avatar')).toHaveText('宋');
   await dayDetails.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  // 取消不是删：这节仍留在当天列表里，整条转成灰色「已取消」——它本身就是「这节没上成」的记录。
+  await daySchedule.getByRole('button', { name: /创意手工 · A 班.*未上课/ }).click();
+  await dayDetails.getByRole('button', { name: '更多', exact: true }).click();
+  const dayOperations = page.getByRole('menu', { name: '排课操作', exact: true });
+  await dayOperations.getByRole('menuitem', { name: '取消排课', exact: true }).click();
+  await expect(page.getByText('已取消排课', { exact: true })).toBeVisible();
+  await expect(dayDetails).toHaveCount(0);
+  await expect(daySchedule.getByRole('button', { name: /创意手工 · A 班.*已取消/ })).toBeVisible();
   await daySchedule.getByRole('button', { name: /语文提升班.*已取消/ }).click();
   const canceledActions = dayDetails.locator('.sheet-footer').getByRole('button');
   await expect(dayDetails.locator('.sheet-footer')).toHaveCSS('height', '56px');
@@ -620,7 +660,12 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(canceledActions).toHaveText('删除排课');
   await expect(canceledActions).toHaveClass(/button--danger/);
   await expect(dayDetails.getByRole('button', { name: /^(添加|移出)学员$/ })).toHaveCount(0);
-  await dayDetails.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  // 删除是真删：点了这节课就从当天列表消失，详情也不留在那儿看一节已经不在的课。
+  await canceledActions.click();
+  await expect(page.getByText('已删除排课', { exact: true })).toBeVisible();
+  await expect(dayDetails).toHaveCount(0);
+  await expect(daySchedule.getByRole('button', { name: /语文提升班/ })).toHaveCount(0);
+  await expect(daySchedule.getByRole('heading')).toHaveText('2026-11-25 周三 · 今天（共4节课）');
   await expect(daySchedule.getByRole('button', { name: '新增排课…', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '周', exact: true }).click();
   const weekDropdown = dateRow.getByRole('button', { name: '选择周', exact: true });
@@ -670,9 +715,64 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await page.getByRole('button', { name: '返回课表', exact: true }).click();
   const filter = page.getByRole('button', { name: '筛选排课', exact: true });
   await filter.click();
-  const filterSheet = page.getByRole('dialog', { name: '筛选排课', exact: true });
+  // 复杂筛选是整屏页（和「选择班级」同一套承载），不是弹层；标题跟着课表范围走。
+  const filterSheet = page.getByRole('main', { name: '我的课表筛选', exact: true });
   await expect(filterSheet).toBeVisible();
-  await filterSheet.getByRole('button', { name: /上课校区/ }).click();
+  // 最上面一组是我在这节课里担任的角色：默认「全部」，四位选项。
+  const roleGroup = filterSheet.getByRole('group', { name: '我担任的角色' });
+  const roleOptions = roleGroup.getByRole('button');
+  await expect(roleOptions).toHaveText(['全部', '任课老师', '班主任', '助教']);
+  await expect(roleOptions.first()).toHaveAttribute('aria-pressed', 'true');
+  // 没有学管师：老师不会以学管师身份出现在自己的课表里。
+  await expect(filterSheet.getByRole('button', { name: /学管师/ })).toHaveCount(0);
+  // 下拉行按所属分组取：角色那一组里也有「任课老师」这几个字，全局匹配会撞上。
+  const placeRows = filterSheet.getByRole('group', { name: '上课地点' });
+  const peopleRows = filterSheet.getByRole('group', { name: '人员' });
+  // 条件不选就是「全部」，不是「请选择」——这些维度都不是必填。
+  await expect(placeRows.getByRole('button', { name: /^上课校区/ })).toContainText('全部');
+  await expect(peopleRows.getByRole('button', { name: /^任课老师/ })).toContainText('全部');
+  await expect(peopleRows.getByRole('button', { name: /^班主任/ })).toContainText('全部');
+  // 校区留着（老师可能同时在两个校区），候选只列我的课里出现过的校区。
+  await placeRows.getByRole('button', { name: /^上课校区/ }).click();
+  const campusSheet = page.getByRole('dialog', { name: '选择上课校区', exact: true });
+  const campusOptions = campusSheet.getByRole('group', { name: '上课校区选项' }).first().getByRole('button');
+  await expect(campusOptions).toHaveText(['全部', '城东校区', '城西校区']);
+  await campusSheet.getByRole('button', { name: '取消', exact: true }).click();
+  // 任课老师 / 助教 / 班主任只列我的课里出现过的人：我的课里主讲是李老师，
+  // 另外周老师的那节阅读写作我当助教、也算我的课，所以她也在这份名单里；从没和我搭过班的老师不会出现。
+  await peopleRows.getByRole('button', { name: /^任课老师/ }).click();
+  const instructorSheet = page.getByRole('dialog', { name: '选择任课老师', exact: true });
+  const instructorOptions = instructorSheet.getByRole('group', { name: '任课老师选项' }).first().getByRole('button');
+  await expect(instructorOptions).toHaveText(['全部', '李老师', '周老师']);
+  await instructorSheet.getByRole('button', { name: '取消', exact: true }).click();
+  // 角色是单选：选「助教」再确定，列表只剩我当助教的课（11-24 的阅读写作是周老师主讲、我搭班）。
+  // 课次基线看当下是月视图还是周视图，别写死数字。
+  const periodCount = page.locator('.schedule-period-count');
+  const baselineCount = await periodCount.innerText();
+  await roleGroup.getByRole('button', { name: '助教', exact: true }).click();
+  await expect(roleGroup.getByRole('button', { name: '助教', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(roleGroup.getByRole('button', { name: '全部', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('.filter-page > .product-footer').getByRole('button', { name: '确定', exact: true }).click();
+  await expect(filterSheet).toHaveCount(0);
+  await expect(periodCount).toHaveText('共 1 节课');
+  // 页面上那条「助教 ×」能就地摘掉，和别的条件标签一致，课次回到没筛之前。
+  const roleChip = page.locator('.schedule-filter-chips').getByRole('button', { name: '助教 ×', exact: true });
+  await expect(roleChip).toBeVisible();
+  await roleChip.click();
+  await expect(periodCount).toHaveText(baselineCount);
+
+  // 左上角的「×」和「确定」都能关；这里走 ×，退场动画结束后整页消失。
+  await filter.click();
+  await page.getByRole('button', { name: '关闭', exact: true }).click();
+  await expect(filterSheet).toHaveCount(0);
+
+  // 换到「全部课表」：标题跟着变，条件也回到全量可选的范围。
+  await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
+  await scopePicker.getByRole('radio', { name: '全部课表', exact: true }).click();
+  await filter.click();
+  const allScopeFilter = page.getByRole('main', { name: '全部课表筛选', exact: true });
+  await expect(allScopeFilter).toBeVisible();
+  await allScopeFilter.getByRole('button', { name: /^上课校区/ }).click();
   const campus = page.getByRole('dialog', { name: '选择上课校区', exact: true });
   await campus.getByRole('button', { name: '搜索上课校区', exact: true }).click();
   const campusSearch = page.getByRole('dialog', { name: '搜索上课校区', exact: true });
@@ -680,7 +780,38 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(campusSearch.getByText('没有匹配的选项')).toBeVisible();
   await campusSearch.getByRole('button', { name: '取消', exact: true }).click();
   await campus.getByRole('button', { name: '取消', exact: true }).click();
-  await filterSheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await page.getByRole('button', { name: '关闭', exact: true }).click();
+  await expect(allScopeFilter).toHaveCount(0);
+
+  // 老师课表已经是在看选中的老师，不再摆「任课老师」这一维；同组其它人还在。
+  await page.getByRole('button', { name: '切换课表范围：全部课表', exact: true }).click();
+  await scopePicker.getByRole('radio', { name: '老师课表', exact: true }).click();
+  await filter.click();
+  const teacherScopeFilter = page.getByRole('main', { name: '老师课表筛选', exact: true });
+  const teacherPeopleRows = teacherScopeFilter.getByRole('group', { name: '人员' });
+  await expect(teacherPeopleRows.getByRole('button')).toHaveCount(3);
+  await expect(teacherScopeFilter.getByRole('button', { name: /^任课老师/ })).toHaveCount(0);
+  await expect(teacherPeopleRows.getByRole('button', { name: /^上课学员/ })).toBeVisible();
+  await expect(teacherPeopleRows.getByRole('button', { name: /^班主任/ })).toBeVisible();
+  await page.getByRole('button', { name: '关闭', exact: true }).click();
+  await expect(teacherScopeFilter).toHaveCount(0);
+
+  // 教室课表在看教室：教室和它所在的校区都不必再筛，「上课地点」整组不画。
+  await page.getByRole('button', { name: '切换课表范围：老师课表', exact: true }).click();
+  await scopePicker.getByRole('radio', { name: '教室课表', exact: true }).click();
+  await filter.click();
+  const roomScopeFilter = page.getByRole('main', { name: '教室课表筛选', exact: true });
+  await expect(roomScopeFilter.getByRole('group', { name: '上课地点' })).toHaveCount(0);
+  await expect(roomScopeFilter.getByRole('button', { name: /^上课校区/ })).toHaveCount(0);
+  await expect(roomScopeFilter.getByRole('button', { name: /^教室/ })).toHaveCount(0);
+  // 其它两维照旧。
+  await expect(roomScopeFilter.getByRole('group', { name: '课程与班级' })).toBeVisible();
+  await expect(roomScopeFilter.getByRole('group', { name: '人员' })).toBeVisible();
+  await page.getByRole('button', { name: '关闭', exact: true }).click();
+  await expect(roomScopeFilter).toHaveCount(0);
+
+  await page.getByRole('button', { name: '切换课表范围：教室课表', exact: true }).click();
+  await scopePicker.getByRole('radio', { name: '我的课表', exact: true }).click();
   const firstWeekLesson = page.locator('.schedule-week-lesson').first();
   await firstWeekLesson.click();
   const details = page.getByRole('dialog', { name: '排课详情' });
@@ -696,9 +827,15 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await more.click();
   await expect(operations.getByRole('menuitem')).toHaveText(['已调出学员']);
   await operations.getByRole('menuitem', { name: '已调出学员', exact: true }).click();
-  const removed = page.getByRole('dialog', { name: '已调出学员', exact: true });
+  // 已调出学员现在是和「添加学员」同一个整页：列表在 main 里，底部操作栏是 main 的兄弟，
+  // 所以整页取容器，别只取 main，否则勾选和按钮都落在外面。
+  const removed = page.locator('.student-picker-page');
   await expect(removed.getByText('暂无已调出学员', { exact: true })).toBeVisible();
-  await removed.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  // 没人可撤销时不摆那句提示，也不摆勾选和操作栏：没有可撤销的对象，留着反而误导。
+  await expect(removed.locator('.sheet-description')).toHaveCount(0);
+  await expect(removed.getByRole('checkbox')).toHaveCount(0);
+  await expect(removed.getByRole('button', { name: '撤销调出', exact: true })).toHaveCount(0);
+  await removed.getByRole('button', { name: '关闭', exact: true }).click();
   await undoClass.click();
   await expect(page.getByText('已撤销上课，恢复为未点名', { exact: true })).toBeVisible();
   await expect(detailActions).toHaveText(['更多', '编辑排课', '点名']);
@@ -717,10 +854,13 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(addStudent).toHaveCSS('border-top-style', 'dashed');
   await expect(removeStudent).toHaveCSS('border-top-style', 'dashed');
   await addStudent.click();
-  await page.getByRole('dialog', { name: '加入学员', exact: true }).getByRole('button', { name: '仅加入这节课', exact: true }).click();
-  const addRoster = page.getByRole('main', { name: '添加学员', exact: true });
-  const addRosterTitle = page.locator('.person-picker-nav-title').filter({ hasText: '添加学员' });
-  await expect(addRosterTitle.locator('.person-picker-availability-time')).toHaveCSS('font-size', '10px');
+  // 入口直接进选人页：先挑人，点确定之后才问「怎么加」。
+  // 面板叠上来时选人页整块 inert，role 查询取不到，只能按结构取。
+  const addRoster = page.locator('main[aria-label="添加学员"]');
+  // 标题下不再压一行课节时段：忙闲长在每一行右侧，标题就只留标题。
+  await expect(addRoster.locator('.person-picker-availability-time')).toHaveCount(0);
+  const addModeSheet = page.getByRole('dialog', { name: '加入学员', exact: true });
+  await expect(addModeSheet).toHaveCount(0);
   async function showAllRosterCampuses() {
     await addRoster.getByRole('button', { name: '城东校区', exact: true }).click();
     await page.getByRole('dialog', { name: '选择校区' }).getByRole('radio', { name: '全部校区' }).click();
@@ -729,22 +869,29 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await showAllRosterCampuses();
   await addRoster.getByRole('button', { name: /林晓晴/ }).click();
   await page.getByRole('button', { name: '确定', exact: true }).click();
+  // 动作面板压在选人页上：这一页不收起，点了动作才回排课详情。
+  await expect(addModeSheet).toBeVisible();
+  await expect(addModeSheet).toContainText('已选 1 位学员');
+  await expect(addRoster).toBeVisible();
+  await addModeSheet.getByRole('button', { name: '仅加入这节课', exact: true }).click();
+  await expect(page.getByText(/已加入 1 位学员/)).toBeVisible();
+  await expect(addRoster).toHaveCount(0);
   const rosterList = details.getByRole('list', { name: '上课学员名单' });
   const temporaryStudent = rosterList.getByRole('listitem').filter({ hasText: '林晓晴' });
   await expect(temporaryStudent.locator('.schedule-detail-student-tag')).toHaveText('临加');
   await expect(temporaryStudent.locator('.schedule-detail-student-tag')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.45)');
   await expect(temporaryStudent.locator('.ssx-avatar img')).toBeVisible();
   await addStudent.click();
-  await page.getByRole('dialog', { name: '加入学员', exact: true }).getByRole('button', { name: '跟班试听', exact: true }).click();
   await showAllRosterCampuses();
   await addRoster.getByRole('button', { name: /林可欣/ }).click();
   await page.getByRole('button', { name: '确定', exact: true }).click();
+  await addModeSheet.getByRole('button', { name: '跟班试听', exact: true }).click();
   await expect(rosterList.getByRole('listitem').filter({ hasText: '林可欣' }).locator('.schedule-detail-student-tag')).toHaveText('试听');
   await addStudent.click();
-  await page.getByRole('dialog', { name: '加入学员', exact: true }).getByRole('button', { name: '加入此班', exact: true }).click();
   await showAllRosterCampuses();
   await addRoster.getByRole('button', { name: /李沐阳/ }).click();
   await page.getByRole('button', { name: '确定', exact: true }).click();
+  await addModeSheet.getByRole('button', { name: '加入此班', exact: true }).click();
   const regularStudent = rosterList.getByRole('listitem').filter({ hasText: '李沐阳' });
   await expect(regularStudent).toBeVisible();
   await expect(regularStudent.locator('.schedule-detail-student-tag')).toHaveCount(0);
@@ -761,12 +908,36 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await operations.getByRole('menuitem', { name: '已调出学员', exact: true }).click();
   await expect(removed.getByText('杨宁', { exact: true })).toBeVisible();
   await expect(removed.getByText(/调出时间：/)).toBeVisible();
-  await expect(removed.getByRole('button', { name: '撤销调出', exact: true })).toBeDisabled();
-  await removed.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  // 名单是固定的一批人：不摆搜索，也不按校区 / 状态筛。
+  await expect(removed.getByRole('button', { name: '搜索学员', exact: true })).toHaveCount(0);
+  await expect(removed.locator('.student-picker-filter-bar')).toHaveCount(0);
+  // 标题下也不报课节时段：这一页只讲「谁被调出了」，忙闲长在行上。
+  await expect(removed.locator('.person-picker-availability-time')).toHaveCount(0);
+  // 底部和「添加学员」同一条勾选横条：默认勾上，撤销前先查一遍冲突。
+  const removedConflictCheck = removed.getByRole('checkbox', { name: '检查上课冲突', exact: true });
+  await expect(removedConflictCheck).toBeChecked();
+  const removedConflictBar = removed.locator('.student-picker-conflict-bar');
+  const removedBarBox = (await removedConflictBar.boundingBox())!;
+  expect(Math.round(removedBarBox.height)).toBe(32);
+  await expect(removedConflictBar).toHaveCSS('background-color', 'rgb(247, 248, 250)');
+  // 底部左边报已选人数，右边按钮一直可点：没选人时给提示，不给一个按不动的灰按钮。
+  const removedNote = removed.locator('.student-picker-footer-count');
+  const undoRemove = removed.getByRole('button', { name: '撤销调出', exact: true });
+  await expect(removedNote).toContainText('已选 0 人');
+  await expect(undoRemove).toBeEnabled();
+  await undoRemove.click();
+  await expect(page.getByText('请先选中学员', { exact: true })).toBeVisible();
+  // 勾一个名额：左侧计数跟着走，名单不因为点了按钮就少人。
+  await removed.getByRole('button', { name: /杨宁/ }).click();
+  await expect(removedNote).toContainText('已选 1 人');
+  await removed.getByRole('button', { name: /杨宁/ }).click();
+  await expect(removedNote).toContainText('已选 0 人');
+  await expect(removed.getByText('杨宁', { exact: true })).toBeVisible();
+  await removed.getByRole('button', { name: '关闭', exact: true }).click();
   await addStudent.click();
-  await page.getByRole('dialog', { name: '加入学员', exact: true }).getByRole('button', { name: '仅加入这节课', exact: true }).click();
   await addRoster.getByRole('button', { name: /杨宁/ }).click();
   await page.getByRole('button', { name: '确定', exact: true }).click();
+  await addModeSheet.getByRole('button', { name: '仅加入这节课', exact: true }).click();
   const returningStudent = rosterList.getByRole('listitem').filter({ hasText: '杨宁' });
   await expect(returningStudent.locator('.schedule-detail-student-tag')).toHaveText('临加');
   await details.getByRole('button', { name: '关闭弹层', exact: true }).click();
@@ -892,7 +1063,7 @@ test('v4 workbench groups modules below the overview and returns from its tools'
   await expect(page.getByText('功能暂未接入', { exact: true })).toBeVisible();
 });
 
-test('new scheduling form selects a course before its class and saves weekly lessons', async ({ page }) => {
+test('new scheduling form takes the class first and saves weekly lessons', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/pages/teacher-app/v1?theme=light');
   await page.getByRole('button', { name: '账号登录', exact: true }).click();
@@ -926,29 +1097,35 @@ test('new scheduling form selects a course before its class and saves weekly les
   for (const [index, label] of ['上课教室', '任课老师', '助教'].entries()) {
     await expect(other.getByRole('button').nth(index)).toHaveAccessibleName(new RegExp(label));
   }
-  const courseField = form.getByRole('button', { name: /上课课程/ });
   const roomField = form.getByRole('button', { name: /上课教室/ });
   const roomPicker = page.getByRole('dialog', { name: '选择上课教室', exact: true });
   const classField = form.getByRole('button', { name: /上课班级/ });
+  const classPicker = page.getByRole('main', { name: '选择上课班级', exact: true });
+  // 选完班级后，课程和班级基本信息收在同一块底色里。
+  const classCard = form.locator('.schedule-form-class-card');
+  // 默认只让人选班级：没定班级之前，课程信息里就这一行。
+  await expect(classCard).toHaveCount(0);
+  await expect(form.getByRole('group', { name: '课程信息' }).getByRole('button')).toHaveCount(1);
+  await expect(form.getByRole('group', { name: '课程信息' }).getByRole('button')).toHaveAccessibleName(/上课班级/);
   await save.click();
-  await expect(page.getByText('请选择上课课程', { exact: true })).toBeVisible();
-  await expect(form.getByRole('group', { name: '课程信息' }).getByRole('button').first()).toHaveAccessibleName(/上课课程/);
-  await classField.click();
-  await expect(page.getByText('请先选择上课课程', { exact: true })).toBeVisible();
-  await expect(page.getByRole('dialog', { name: '选择上课班级' })).toHaveCount(0);
+  await expect(page.getByText('请选择上课班级', { exact: true })).toBeVisible();
 
   await roomField.click();
   await expect(page.getByText('请先选择上课班级', { exact: true })).toBeVisible();
   await expect(roomPicker).toHaveCount(0);
 
-  const chooseCourse = async (name: string) => {
-    await courseField.click();
-    await page.getByRole('dialog', { name: '选择上课课程', exact: true }).getByText(name, { exact: true }).click();
-  };
-  const classPicker = page.getByRole('dialog', { name: '选择上课班级' });
-  await chooseCourse('创意手工');
   await classField.click();
-  await classPicker.getByText('创意手工 · A 班', { exact: true }).click();
+  await classPicker.getByRole('radio', { name: '创意手工 · A 班', exact: true }).click();
+  await expect(classField).toContainText('创意手工 · A 班');
+  // 这个班只挂一门课：课程名带出来，没有下拉箭头、点不开选择层。
+  await expect(classCard).toContainText('创意手工');
+  await expect(classCard).toContainText('城西校区');
+  // 人数按「在读/容量」报，容量没设上限时才只报人数。
+  await expect(classCard).toContainText('9/12');
+  // 老师、校区、课程各带一个图标，挤在同一行：老师 + 校区两个，课程一个。
+  await expect(classCard.locator('.class-detail-item svg')).toHaveCount(2);
+  await expect(classCard.locator('.class-detail-course svg')).toHaveCount(1);
+  await expect(form.getByRole('button', { name: /上课课程/ })).toHaveCount(0);
   await roomField.click();
   const availabilityHint = '选择上课时段后，自动显示忙闲';
   // 时段没选时，标题下用小字提示会按所选时段算忙闲；校区限制单独占选项上方一格。
@@ -958,18 +1135,23 @@ test('new scheduling form selects a course before its class and saves weekly les
   await expect(roomPicker.getByText('教室 01', { exact: true })).toHaveCount(0);
   await expect(roomPicker.locator('.person-picker-availability-status')).toHaveCount(0);
   await roomPicker.getByText('教室 04', { exact: true }).click();
-  await chooseCourse('少儿水彩');
-  await expect(classField).toContainText('请选择');
-  await expect(roomField).toContainText('请先选择班级');
+  // 换班级：课程、校区一起跟着换，跨校区时原教室被清掉。班级列表不再按课程收窄。
   await classField.click();
-  await expect(classPicker.getByText('创意手工 · A 班', { exact: true })).toHaveCount(0);
-  await classPicker.getByText('少儿水彩 · A 班', { exact: true }).click();
-  await expect(courseField).toContainText('少儿水彩');
+  await expect(classPicker.getByText('创意手工 · A 班', { exact: true })).toHaveCount(1);
+  await classPicker.getByRole('radio', { name: '少儿水彩 · A 班', exact: true }).click();
+  await expect(classCard).toContainText('少儿水彩');
+  await expect(classCard).toContainText('城东校区');
+  await expect(roomField).toContainText('请选择');
   await expect(form.getByRole('button', { name: /任课老师/ })).toContainText('李老师');
   await expect(form.getByRole('button', { name: /助教/ })).toContainText('已选 2 人');
   const teacherNav = page.getByRole('navigation', { name: 'App 顶部导航' });
   await form.getByRole('button', { name: /任课老师/ }).click();
   await expect(teacherNav.getByText(availabilityHint, { exact: true })).toBeVisible();
+  // 任课老师是单选、底部没有工具栏，但安全区得有一层 surface 衬底：
+  // 不然 home 指示条会落在页面灰底上，看着像指示条背景透明。
+  const teacherSafeArea = page.locator('.person-picker-safe-area');
+  await expect(teacherSafeArea).toHaveCount(1);
+  await expect(teacherSafeArea).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await page.getByRole('main', { name: '选择老师' }).getByRole('button', { name: '李老师', exact: true }).click();
   await form.getByRole('button', { name: /助教/ }).click();
   await expect(teacherNav.getByText(availabilityHint, { exact: true })).toBeVisible();
@@ -994,6 +1176,8 @@ test('new scheduling form selects a course before its class and saves weekly les
   await repeat.getByText('只排一次', { exact: true }).click();
   await expect(repeat.getByText('跳过节假日', { exact: true })).toHaveCount(0);
   await repeat.getByText('自由排课', { exact: true }).click();
+  // 「最多排课数量」只属于按周排课：自由排课手点出来的日期本身就是最终结果。
+  await expect(repeat.getByRole('textbox', { name: '最多排课数量' })).toHaveCount(0);
   await repeat.getByRole('button', { name: /上课日期/ }).click();
   const dateSheet = page.getByRole('dialog', { name: '添加上课日期' });
   await dateSheet.getByRole('button', { name: '2026-11-25', exact: true }).click();
@@ -1015,6 +1199,15 @@ test('new scheduling form selects a course before its class and saves weekly les
   await expect(rangeSheet.locator('.sheet-actions-note')).toHaveText('2026-11-18 至 2026-11-25');
   await rangeSheet.getByRole('button', { name: '确定', exact: true }).click();
   await expect(repeat.getByRole('button', { name: /^排课起始日期/ })).toContainText('2026-11-18 至 2026-11-25');
+  // 区间里能排 2 节；填了上限就只排前 1 节，并说明截断前后各几节。
+  const maxCount = repeat.getByRole('textbox', { name: '最多排课数量', exact: true });
+  await expect(maxCount).toHaveValue('');
+  await maxCount.fill('1');
+  await expect(repeat.locator('.schedule-repeat-count')).toHaveText('1 节');
+  await expect(repeat.getByText('已按上限取前 1 节，区间内共 2 节', { exact: true })).toBeVisible();
+  // 清空就回到按区间排满，后面照旧排两节。
+  await maxCount.fill('');
+  await expect(repeat.locator('.schedule-repeat-count')).toHaveText('2 节');
   await repeat.getByRole('button', { name: '确定', exact: true }).click();
 
   await form.getByRole('button', { name: /上课时段/ }).click();
@@ -1042,12 +1235,16 @@ test('new scheduling form selects a course before its class and saves weekly les
   await expect(teacherNav.getByText(/课节时段.*08:30–09:20/)).toBeVisible();
   await expect(teacherPicker.getByRole('button', { name: /^李老师/ })).toContainText('冲突');
   await expect(teacherPicker.getByRole('button', { name: '方雨晴', exact: true }).locator('.person-picker-availability-status')).toHaveCount(0);
+  // 单选、多选用的是同一页：名单上方报全部老师人数，组织架构里每一行只报自己直属的人。
+  await expect(teacherPicker.locator('.teacher-picker-count')).toHaveText(/^共 \d+ 人$/);
   await closePicker.click();
   await form.getByRole('button', { name: /助教/ }).click();
   await expect(teacherPicker.getByRole('button', { name: /^王老师/ })).toContainText('冲突');
   await closePicker.click();
   await roomField.click();
   await expect(roomPicker.getByText('班级所在校区：城东校区', { exact: true })).toBeVisible();
+  // 时段定了：标题下面改成报这个时段，和选择老师页同一句，不再提示「先选时段」。
+  await expect(roomPicker).toHaveAccessibleDescription(/课节时段.*08:30–09:20/);
   const bookedRoom = roomPicker.locator('.ssx-radio-label').filter({ hasText: /^教室 01/ });
   await expect(bookedRoom).toContainText('冲突');
   await expect(roomPicker.locator('.ssx-radio-label').filter({ hasText: /^教室 02/ })).toContainText('空闲');
@@ -1062,6 +1259,124 @@ test('new scheduling form selects a course before its class and saves weekly les
   await page.getByRole('button', { name: '回到今天', exact: true }).click();
   const day = page.getByRole('region', { name: '当天课程安排' });
   await expect(day.getByText('少儿水彩 · A 班', { exact: true })).toHaveCount(2);
+});
+
+test('scheduling form only offers course switching when the class has several courses', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学' }).getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '快速排课', exact: true }).click();
+
+  const form = page.getByRole('main', { name: '新增排课' });
+  const classField = form.getByRole('button', { name: /上课班级/ });
+  const classPicker = page.getByRole('main', { name: '选择上课班级', exact: true });
+  const classCard = form.locator('.schedule-form-class-card');
+
+  // 只挂一门课的班级：课程名是死的，没有下拉。
+  await classField.click();
+  await classPicker.getByRole('radio', { name: '创意手工 · A 班', exact: true }).click();
+  await expect(classCard).toContainText('创意手工');
+  await expect(form.getByRole('button', { name: /上课课程/ })).toHaveCount(0);
+
+  // 挂了多门课的班级：课程名变成一个带书本图标和下拉箭头的按钮，弹层只列这个班自己的课程，切换不动班级。
+  await classField.click();
+  await classPicker.getByRole('radio', { name: '语文提升 · B 班', exact: true }).click();
+  const courseButton = form.getByRole('button', { name: /切换课程：当前 语文课/ });
+  await expect(courseButton).toBeVisible();
+  // 书本图标 + 右侧下拉箭头；可切换时文字比其它明细深一档。
+  await expect(courseButton.locator('svg')).toHaveCount(2);
+  await expect(courseButton).toHaveAttribute('data-switchable', 'true');
+  await expect(courseButton).toHaveCSS('color', 'rgb(78, 89, 105)');
+  await courseButton.click();
+  const coursePicker = page.getByRole('dialog', { name: '切换课程', exact: true });
+  // 一个班就挂这么几门课，弹层里不再给搜索和筛选，标题下面直接是列表。
+  await expect(coursePicker.getByRole('radio')).toHaveCount(2);
+  await expect(coursePicker.getByRole('textbox')).toHaveCount(0);
+  await expect(coursePicker.getByRole('button', { name: '筛选课程', exact: true })).toHaveCount(0);
+  await coursePicker.getByText('阅读写作', { exact: true }).click();
+  await expect(classCard).toContainText('阅读写作');
+  await expect(classField).toContainText('语文提升 · B 班');
+});
+
+test('teacher picker narrows the list by subject and grade from the search row', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
+  await page.getByRole('dialog', { name: '选择课表范围', exact: true }).getByRole('radio', { name: '老师课表', exact: true }).click();
+  await page.getByRole('button', { name: '添加或设置时段', exact: true }).click();
+  await page.getByRole('menuitem', { name: /选择老师/ }).click();
+
+  const picker = page.getByRole('main', { name: '选择老师' });
+  const filter = picker.getByRole('button', { name: '筛选老师', exact: true });
+  const count = picker.locator('.teacher-picker-count');
+
+  // 入口挂在搜索框右边：搜索行里最后一个元素，和搜索框并排、贴行尾。
+  await expect(picker.locator('.search-actions > .sheet-filter-trigger')).toHaveCount(1);
+  const entryBox = (await picker.locator('.app-search-trigger').boundingBox())!;
+  const filterBox = (await filter.boundingBox())!;
+  expect(filterBox.x).toBeGreaterThan(entryBox.x + entryBox.width);
+  expect(filterBox.width).toBe(36);
+  // 没设条件时按钮是灰的（data-active 只在筛选中时出现）。
+  expect(await filter.getAttribute('data-active')).toBeNull();
+  await expect(count).toHaveText('共 30 人');
+
+  await filter.click();
+  const sheet = page.getByRole('dialog', { name: '筛选老师', exact: true });
+  // 组标题本身是按钮：选中项之后名字里会多一句「已选 N 项」，所以按前缀找。
+  const subjectToggle = sheet.getByRole('button', { name: /^科目/ });
+  const gradeToggle = sheet.getByRole('button', { name: /^年级/ });
+  const subjectGroup = sheet.getByRole('group', { name: '科目' });
+  const gradeGroup = sheet.getByRole('group', { name: '年级' });
+  // 两组默认摊开、「全部」默认选中：一进来就看得到有哪些条件，也知道当前是不限。
+  await expect(subjectToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(gradeToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(subjectGroup.getByRole('button', { name: '全部', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(gradeGroup.getByRole('button', { name: '全部', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  // 组能收起：收起来只剩组标题，展开恢复标签。
+  await subjectToggle.click();
+  await expect(subjectToggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(subjectGroup).toBeHidden();
+  await subjectToggle.click();
+  await expect(subjectGroup.getByRole('button', { name: '美术', exact: true })).toBeVisible();
+
+  // 选了科目，「全部」自动让位，不再同时亮着。
+  await subjectGroup.getByRole('button', { name: '美术', exact: true }).click();
+  await expect(subjectGroup.getByRole('button', { name: '全部', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await sheet.getByRole('button', { name: '确定', exact: true }).click();
+  // 确定后列表当场收窄，按钮转主色。
+  await expect(count).toHaveText('共 8 人');
+  await expect(filter).toHaveAttribute('data-active', 'true');
+  await expect(picker.locator('.student-picker-row')).toHaveCount(8);
+
+  // 再叠加年级：两个维度是同一次筛选，交集比单科更窄。
+  await filter.click();
+  await expect(subjectGroup.getByRole('button', { name: '美术', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await gradeGroup.getByRole('button', { name: '初中', exact: true }).click();
+  await expect(subjectToggle).toContainText('已选 1 项');
+  await expect(gradeToggle).toContainText('已选 1 项');
+  await sheet.getByRole('button', { name: '确定', exact: true }).click();
+  await expect(count).toHaveText('共 1 人');
+  await expect(picker.locator('.student-picker-row')).toHaveCount(1);
+
+  // 重置只清弹层草稿，点确定后回到全量，按钮也跟着褪回灰色。
+  await filter.click();
+  await sheet.getByRole('button', { name: '重置', exact: true }).click();
+  await expect(subjectGroup.getByRole('button', { name: '全部', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(gradeGroup.getByRole('button', { name: '全部', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByRole('button', { name: '确定', exact: true }).click();
+  await expect(count).toHaveText('共 30 人');
+  expect(await filter.getAttribute('data-active')).toBeNull();
 });
 
 test('picking a visible teacher keeps the multi-select list scroll still', async ({ page }) => {
@@ -1141,4 +1456,215 @@ test('coming back from the teacher picker keeps the schedule scroll position', a
 
   await expect(page.getByRole('main', { name: /老师课表/ })).toBeVisible();
   await expect.poll(() => page.locator('main.product-scroll').evaluate(el => el.scrollTop)).toBe(before);
+});
+
+test('adding students can check the slot conflict before confirming', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '周', exact: true }).click();
+
+  // 11-24 10:00 的阅读写作：这个时段有别的班的课，名单里能同时看到冲突和空闲。
+  const lesson = page.locator('.schedule-week-lesson').filter({ hasText: '阅读写作' }).first();
+  await lesson.click();
+  const details = page.getByRole('dialog', { name: '排课详情', exact: true });
+  const roster = details.getByRole('list', { name: '上课学员名单' });
+  const beforeCount = await roster.getByRole('listitem').count();
+
+  async function openAddStudent() {
+    await details.getByRole('button', { name: '更多', exact: true }).click();
+    await page.getByRole('menu', { name: '排课操作', exact: true }).getByRole('menuitem', { name: '加入学员', exact: true }).click();
+    // 「怎么加」的面板会叠在选人页上，叠着的时候整页 inert，role 查询取不到。
+    const picker = page.locator('main[aria-label="添加学员"]');
+    await expect(picker).toBeVisible();
+    return picker;
+  }
+
+  const studentRow = (picker: ReturnType<typeof page.locator>, name: string) =>
+    picker.locator('.student-picker-row').filter({ hasText: name });
+  const confirm = () => page.locator('.student-picker-footer').getByRole('button', { name: '确定', exact: true });
+  const conflictCheck = page.getByRole('checkbox', { name: '检查时段冲突', exact: true });
+  const conflictSheet = page.getByRole('dialog', { name: /^时段冲突/ });
+
+  // 勾选摆在工具栏上边单独一条，不动工具栏本身。
+  let picker = await openAddStudent();
+  await expect(conflictCheck).toBeVisible();
+  const stripBox = (await page.locator('.student-picker-conflict-bar').boundingBox())!;
+  const footerBox = (await page.locator('.student-picker-footer').boundingBox())!;
+  expect(Math.round(stripBox.y + stripBox.height)).toBeLessThanOrEqual(Math.round(footerBox.y));
+  await expect(conflictCheck).not.toBeChecked();
+
+  // 名单里同时给出冲突和空闲：这两种状态本来就是这一列的读法。
+  await expect(picker.locator('.person-picker-availability-status').filter({ hasText: '冲突' }).first()).toBeVisible();
+  await expect(picker.locator('.person-picker-availability-status').filter({ hasText: '空闲' }).first()).toBeVisible();
+  // 演示数据在这个时段故意排了 5 个人：默认校区一屏就能数到五条冲突。
+  await expect(picker.locator('.person-picker-availability-status').filter({ hasText: '冲突' })).toHaveCount(5);
+
+  // 不勾就直接加：选一个冲突的、一个空闲的，点确定不该弹冲突层。
+  await studentRow(picker, '何沐').click();
+  await studentRow(picker, '陈小宇').click();
+  await confirm().click();
+  await expect(conflictSheet).toHaveCount(0);
+  // 选完人才问怎么加：面板压在选人页上，点了动作才回详情。
+  const addModeSheet = page.getByRole('dialog', { name: '加入学员', exact: true });
+  await expect(addModeSheet).toBeVisible();
+  await expect(addModeSheet).toContainText('已选 2 位学员');
+  await expect(picker).toBeVisible();
+  await addModeSheet.getByRole('button', { name: '仅加入这节课', exact: true }).click();
+  await expect(details).toBeVisible();
+  await expect(roster.getByRole('listitem')).toHaveCount(beforeCount + 2);
+  await expect(roster.getByRole('listitem').filter({ hasText: '何沐' })).toBeVisible();
+
+  // 勾上再确认：冲突的先列出来，选择移除还是取消。
+  picker = await openAddStudent();
+  await studentRow(picker, '许乐').click();
+  await conflictCheck.click();
+  await expect(conflictCheck).toBeChecked();
+  await confirm().click();
+
+  await expect(conflictSheet).toBeVisible();
+  await expect(conflictSheet).toContainText('这些学员在这个课节时段已排了别的课');
+  const conflictRows = conflictSheet.locator('.student-picker-row');
+  await expect(conflictRows).toHaveCount(1);
+  await expect(conflictRows.first()).toContainText('许乐');
+  await expect(conflictSheet.getByRole('button', { name: '取消', exact: true })).toBeVisible();
+
+  // 先点取消：留在这一页，人还选着，什么都没加。
+  await conflictSheet.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(conflictSheet).toHaveCount(0);
+  await expect(picker).toBeVisible();
+  await expect(studentRow(picker, '许乐')).toHaveAttribute('aria-pressed', 'true');
+
+  // 全都冲突时点移除：人从选中里剔掉，留在列表让他重选，课也不变。
+  await confirm().click();
+  await conflictSheet.getByRole('button', { name: '弃选冲突学员', exact: true }).click();
+  await expect(conflictSheet).toHaveCount(0);
+  await expect(picker).toBeVisible();
+  await expect(addModeSheet).toHaveCount(0);
+  await expect(studentRow(picker, '许乐')).toHaveAttribute('aria-pressed', 'false');
+
+  // 再选一个冲突 + 一个别校区的空闲：移除冲突后，空闲的留在选中里，等人再点确定。
+  await studentRow(picker, '许乐').click();
+  await picker.getByRole('button', { name: '城东校区', exact: true }).click();
+  await page.getByRole('dialog', { name: '选择校区' }).getByRole('radio', { name: '全部校区' }).click();
+  await studentRow(picker, '王欣然').click();
+  await confirm().click();
+  await expect(conflictSheet).toBeVisible();
+  await expect(conflictSheet.locator('.student-picker-row')).toHaveCount(1);
+  await conflictSheet.getByRole('button', { name: '弃选冲突学员', exact: true }).click();
+  await expect(conflictSheet).toHaveCount(0);
+  // 移除只把撞课的剔掉，不替他决定「就这么加」：动作面板要等他自己再点一次确定。
+  await expect(picker).toBeVisible();
+  await expect(addModeSheet).toHaveCount(0);
+  await expect(studentRow(picker, '许乐')).toHaveAttribute('aria-pressed', 'false');
+  await expect(studentRow(picker, '王欣然')).toHaveAttribute('aria-pressed', 'true');
+  await confirm().click();
+  await expect(addModeSheet).toContainText('已选 1 位学员');
+  await addModeSheet.getByRole('button', { name: '仅加入这节课', exact: true }).click();
+  await expect(details).toBeVisible();
+  await expect(roster.getByRole('listitem')).toHaveCount(beforeCount + 3);
+  await expect(roster.getByRole('listitem').filter({ hasText: '王欣然' })).toBeVisible();
+  await expect(roster.getByRole('listitem').filter({ hasText: '许乐' })).toHaveCount(0);
+});
+
+test('undoing a removal can check the slot conflict first', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '周', exact: true }).click();
+
+  // 11-24 10:00 的阅读写作本来就有三位已调出的学员：两个人这个时段有别的课，一个人空着。
+  const details = page.getByRole('dialog', { name: '排课详情', exact: true });
+  // 上面叠了一层弹层时，详情整块被标成 inert，role 查询连外层 dialog 都拿不到，只能按结构取。
+  const roster = page.locator('ul[aria-label="上课学员名单"] > li');
+  // 已调出学员现在是和「添加学员」同一个整页：列表在 main 里，底部操作栏是 main 的兄弟，
+  // 所以整页取容器，别只取 main，否则勾选和按钮都落在外面。
+  const removed = page.locator('.student-picker-page');
+  const conflictSheet = page.getByRole('dialog', { name: /^时段冲突/ });
+  const rowOf = (name: string) => removed.locator('.student-picker-row').filter({ hasText: name });
+  const note = removed.locator('.student-picker-footer-count');
+  const undo = removed.getByRole('button', { name: '撤销调出', exact: true });
+
+  async function openRemoved() {
+    await details.getByRole('button', { name: '更多', exact: true }).click();
+    await page.getByRole('menu', { name: '排课操作', exact: true }).getByRole('menuitem', { name: '已调出学员', exact: true }).click();
+    await expect(removed).toBeVisible();
+  }
+
+  await page.locator('.schedule-week-lesson').filter({ hasText: '阅读写作' }).first().click();
+  const beforeCount = await roster.count();
+  await openRemoved();
+
+  // 调回来会不会撞课，列表行自己就说了：这是撤销之前最该知道的事。
+  await expect(removed.locator('.person-picker-availability-time')).toHaveCount(0);
+  await expect(rowOf('何沐')).toContainText('冲突');
+  await expect(rowOf('王梓涵')).toContainText('冲突');
+  await expect(rowOf('陈小宇')).toContainText('空闲');
+  // 固定名单不摆搜索与筛选，页面只留标题、名单和底部操作。
+  await expect(removed.getByRole('button', { name: '搜索学员', exact: true })).toHaveCount(0);
+  await expect(removed.locator('.student-picker-filter-bar')).toHaveCount(0);
+  // 底部一条勾选横条，和「添加学员」同一套：默认勾上，撤销前先查一遍。
+  const conflictCheck = removed.getByRole('checkbox', { name: '检查上课冲突', exact: true });
+  await expect(conflictCheck).toBeChecked();
+
+  // 选一个撞课的 + 一个空闲的，点撤销：先把撞课的摆出来。
+  await rowOf('何沐').click();
+  await rowOf('陈小宇').click();
+  await expect(note).toContainText('已选 2 人');
+  await undo.click();
+  await expect(conflictSheet).toBeVisible();
+  await expect(conflictSheet.locator('.student-picker-row')).toHaveCount(1);
+  await expect(conflictSheet.locator('.student-picker-row').first()).toContainText('何沐');
+
+  // 先点取消：留在这一页，人还选着，名单没动。
+  await conflictSheet.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(conflictSheet).toHaveCount(0);
+  await expect(removed).toBeVisible();
+  await expect(note).toContainText('已选 2 人');
+  // 整页顶掉了详情，这一层看不到上课名单；回到详情后才会有。
+  await expect(roster).toHaveCount(0);
+
+  // 再点弃选冲突学员：只把撞课的从选中里剔掉、收起弹层，人还留在这一页。
+  await undo.click();
+  await conflictSheet.getByRole('button', { name: '弃选冲突学员', exact: true }).click();
+  await expect(conflictSheet).toHaveCount(0);
+  await expect(removed).toBeVisible();
+  await expect(roster).toHaveCount(0);
+  // 不替他决定「就这么调回来」：空闲的那位还选着，得自己再点一次撤销。
+  await expect(note).toContainText('已选 1 人');
+  await expect(rowOf('陈小宇')).toHaveAttribute('aria-pressed', 'true');
+  await expect(rowOf('何沐')).toHaveAttribute('aria-pressed', 'false');
+  await undo.click();
+  await expect(conflictSheet).toHaveCount(0);
+  await expect(removed).toHaveCount(0);
+  await expect(roster).toHaveCount(beforeCount + 1);
+  await expect(roster.filter({ hasText: '陈小宇' })).toBeVisible();
+
+  // 全员都不撞课时不弹层：只选一个空闲的人，一次调回。
+  await openRemoved();
+  await rowOf('宋语桐').click();
+  await undo.click();
+  await expect(conflictSheet).toHaveCount(0);
+  await expect(roster).toHaveCount(beforeCount + 2);
+  await expect(roster.filter({ hasText: '宋语桐' })).toBeVisible();
+
+  // 取消勾选就照调不拦：这条横条是个开关，不是摆设。
+  await openRemoved();
+  await removed.getByRole('checkbox', { name: '检查上课冲突', exact: true }).click();
+  await expect(removed.getByRole('checkbox', { name: '检查上课冲突', exact: true })).not.toBeChecked();
+  await rowOf('王梓涵').click();
+  await undo.click();
+  await expect(conflictSheet).toHaveCount(0);
+  await expect(roster).toHaveCount(beforeCount + 3);
+  await expect(roster.filter({ hasText: '王梓涵' })).toBeVisible();
 });

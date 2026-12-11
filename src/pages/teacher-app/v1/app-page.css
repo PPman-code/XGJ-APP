@@ -12,7 +12,12 @@ html:has(.app-page--preview .ios-status-bar) {
   padding-bottom: var(--product-bottom-safe-area, env(safe-area-inset-bottom));
 }
 .app-page:has(> .product-tabbar),
-.app-page:has(> .product-footer) { padding-bottom: 0; }
+.app-page:has(> .product-footer),
+/* 底部多一条附加选项时，那一层是外壳、真正的工具栏在它里面：安全区由工具栏自己补，
+   外层别再补一遍——否则底部会多出一条 34px 空白，home 条正好落在空里。 */
+.app-page:has(> .student-picker-footer-stack),
+/* 选人页单选时没有工具栏，只摆一层安全区衬底，同样别让外层再补一遍。 */
+.app-page:has(> .person-picker-safe-area) { padding-bottom: 0; }
 .app-page {
   --color-app-glow-cyan: color-mix(in srgb, var(--color-app-ambient-cyan-base) 78%, var(--color-tag-category-cyan-border));
 }

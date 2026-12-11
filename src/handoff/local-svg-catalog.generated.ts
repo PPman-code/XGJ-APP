@@ -7,6 +7,7 @@ export const localSvgPaths = [
   "icons/loading/ring-mask.svg",
   "icons/selection/check.svg",
   "icons/selection/close.svg",
+  "icons/selection/course-book.svg",
   "icons/selection/filter.svg",
   "icons/teacher-app/aira-chat-mark.svg",
   "icons/teacher-app/aira-chat-mic.svg",

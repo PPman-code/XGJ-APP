@@ -1,5 +1,6 @@
-import { timeOverlaps, type CourseTimeSlot } from './course-time';
+import { personHasConflict } from './person-conflict';
 import { parseIso } from './schedule-date';
+import type { CourseTimeSlot } from './course-time';
 
 export type PersonPickerAvailability = {
   slot: CourseTimeSlot;
@@ -11,13 +12,21 @@ export const scheduleAvailabilityHint = '选择上课时段后，自动显示忙
 
 const timeFormat = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' });
 
-export function PersonAvailabilityTime({ availability }: { availability?: PersonPickerAvailability }) {
-  if (!availability) return null;
+/**
+ * 「课节时段 12月9日 14:00–15:00」这句本身，不给外层标签：
+ * 选择老师页把它放在导航标题下面（<p>），选择教室弹层放在标题下面的描述位（<span>）。
+ */
+export function AvailabilityTimeText({ availability }: { availability: PersonPickerAvailability }) {
   const { date, start, end } = availability.slot;
   const dateCount = availability.dates?.size ?? 1;
-  return <p className="person-picker-availability-time">
+  return <>
     课节时段 {dateCount > 1 ? `共 ${dateCount} 天` : <time dateTime={date}>{timeFormat.format(parseIso(date))}</time>} {start}–{end}
-  </p>;
+  </>;
+}
+
+export function PersonAvailabilityTime({ availability }: { availability?: PersonPickerAvailability }) {
+  if (!availability) return null;
+  return <p className="person-picker-availability-time"><AvailabilityTimeText availability={availability} /></p>;
 }
 
 export function PersonPickerTitle({ title, availability, showTimeHint = false }: {
@@ -34,11 +43,8 @@ export function PersonPickerTitle({ title, availability, showTimeHint = false }:
 }
 
 export function PersonAvailabilityStatus({ availability, identity }: { availability: PersonPickerAvailability; identity: string }) {
-  const { slot, dates, schedules } = availability;
-  const courseTimes = schedules.get(identity);
-  if (!courseTimes) return null;
-  const conflict = courseTimes.some(course => (dates ? dates.has(course.date) : course.date === slot.date)
-    && timeOverlaps(course.start, course.end, slot.start, slot.end));
+  // 查不到这个人的排课就是没课：这个时段空着，能排。只有「有课且时段撞上」才叫冲突。
+  const conflict = personHasConflict(availability, identity);
   return <span className="person-picker-availability-status" data-conflict={conflict || undefined}>
     <span className="person-picker-availability-dot" aria-hidden="true" />
     {conflict ? '冲突' : '空闲'}

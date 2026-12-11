@@ -2,14 +2,16 @@ import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { CellGroup } from '../../../components/ui/Cell';
+import { Checkbox } from '../../../components/ui/Checkbox';
 import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { Icon } from '../../../components/ui/Icon';
-import { SheetSelectionList } from '../../../components/ui/SheetContent';
+import { SheetActions, SheetSelectionList } from '../../../components/ui/SheetContent';
 import { studentStatuses } from './student-statuses';
 import { AppPage } from './AppPage';
 import { AppSearch } from './AppSearch';
 import { PersonPickerRow } from './PersonPickerRow';
-import { PersonAvailabilityTime, PersonPickerTitle, type PersonPickerAvailability } from './PersonPickerAvailability';
+import type { PersonPickerAvailability } from './PersonPickerAvailability';
+import { personHasConflict } from './person-conflict';
 import { CampusPickerSheet } from './CampusPickerSheet';
 import { SearchHistoryPanel } from './SearchHistoryPanel';
 import { useSearchHistory } from './useSearchHistory';
@@ -84,9 +86,19 @@ export function StudentPickerPage({
   selectedStudentId,
   selectedStudentIds,
   multiple = false,
+  showSearch = true,
+  showFilters = true,
   showCampusFilter = true,
   defaultCampus = 'all',
   confirmLabel = '确定',
+  checkConflicts = false,
+  defaultCheckConflicts = false,
+  conflictCheckLabel = '检查时段冲突',
+  conflictDescription = '这些学员在这个课节时段已排了别的课',
+  emptyText = '暂无符合条件的学员',
+  rowSubtitle,
+  hideFooterWhenEmpty = false,
+  confirmInPlace = false,
   onSelect,
   shouldExitOnSelect = () => true,
   onConfirmMultiple,
@@ -101,9 +113,29 @@ export function StudentPickerPage({
   selectedStudentId?: string | null;
   selectedStudentIds?: readonly string[];
   multiple?: boolean;
+  /** 顶部搜索：名单固定时（例如「已调出学员」）不用摆。 */
+  showSearch?: boolean;
+  /** 搜索下面那条筛选栏（校区 / 状态）。传 false 就整条不出现。 */
+  showFilters?: boolean;
   showCampusFilter?: boolean;
   defaultCampus?: string;
   confirmLabel?: string;
+  /** 底部给一个「检查时段冲突」的勾选：勾了才在确认时拦一下冲突学员。 */
+  checkConflicts?: boolean;
+  /** 这条勾选默认是否勾上。加学员默认不勾；已调出学员要默认勾上再问一次。 */
+  defaultCheckConflicts?: boolean;
+  conflictCheckLabel?: string;
+  conflictDescription?: string;
+  /** 列表行副标题的替代文案，例如「已调出学员」要显示调出时间而不是手机号。 */
+  rowSubtitle?: (student: EnrollmentStudent) => ReactNode;
+  emptyText?: string;
+  /** 名单空了就把底部工具栏收掉：没有可操作的对象，留着勾选和按钮只是误导。 */
+  hideFooterWhenEmpty?: boolean;
+  /**
+   * 点确认后这一页不自己退出：交给调用方在这页上面接着问下一步
+   * （比如「这批人只进这一节 / 进班 / 试听」），问完了才由调用方收起。
+   */
+  confirmInPlace?: boolean;
   onSelect?: (student: EnrollmentStudent) => void;
   /** 单选命中某位学员时，这一页是否真的会离开。返回 false 就不做右滑退场。 */
   shouldExitOnSelect?: (student: EnrollmentStudent) => boolean;
@@ -117,6 +149,9 @@ export function StudentPickerPage({
   const [statusOpen, setStatusOpen] = useState(false);
   const [selectedSheetOpen, setSelectedSheetOpen] = useState(false);
   const [draftIds, setDraftIds] = useState<string[]>(() => [...(selectedStudentIds ?? [])]);
+  // 默认不勾：确认就直接加入。勾上才在确认时先查一遍这些人的时段冲突。
+  const [checkConflictOnConfirm, setCheckConflictOnConfirm] = useState(defaultCheckConflicts);
+  const [conflictSheetOpen, setConflictSheetOpen] = useState(false);
   const selectedSheetButton = useRef<HTMLButtonElement>(null);
   const { row, targetId, targetTick, pendingArrival, locate, getReturnFocus, playArrival } = usePersonPickerLocation(selectedSheetButton);
   // 从搜索页点进来时，头像是等搜索页收完再飞的，别在搜索面板底下就起飞。
@@ -164,9 +199,37 @@ export function StudentPickerPage({
     exit(() => onSelect(student));
   }
 
+  /** 确认多选：默认右滑退场后再回调；`confirmInPlace` 时原地回调，页面留着。 */
+  function commitMultiple(picked: EnrollmentStudent[]) {
+    if (confirmInPlace) {
+      onConfirmMultiple?.(picked);
+      return;
+    }
+    exit(() => onConfirmMultiple?.(picked));
+  }
+
   function handleConfirmMultiple() {
     const picked = students.filter((s) => draftIds.includes(s.id));
-    exit(() => onConfirmMultiple?.(picked));
+    // 勾了「检查时段冲突」就先拦一下：有冲突不直接加，摆出来让人决定。
+    if (checkConflictOnConfirm && availability && picked.some(s => personHasConflict(availability, s.id))) {
+      setConflictSheetOpen(true);
+      return;
+    }
+    commitMultiple(picked);
+  }
+
+  const conflictingStudents = availability
+    ? students.filter(s => draftIds.includes(s.id) && personHasConflict(availability, s.id))
+    : [];
+
+  /**
+   * 移除冲突的那几位：只把撞课的从选中里剔掉，人留在这一页。
+   * 剩下的还留在选中里，等人自己再点一次「确定」——别替他决定「就这么加」。
+   */
+  function confirmAfterRemovingConflicts() {
+    const safeIds = draftIds.filter(id => !conflictingStudents.some(s => s.id === id));
+    setConflictSheetOpen(false);
+    setDraftIds(safeIds);
   }
 
   const campusPickerOptions = [
@@ -193,11 +256,37 @@ export function StudentPickerPage({
     setStatusFilter('all');
   }
 
+  // 只有「加学员」这类带时段的场景才摆这条勾选，别处调这一页时底部保持原样。
+  const conflictCheckVisible = checkConflicts && availability != null;
+  const emptyFooterHidden = hideFooterWhenEmpty && students.length === 0;
+
+  const footerBar = (
+    <div className="student-picker-footer product-footer product-footer--row">
+      <button
+        ref={selectedSheetButton}
+        type="button"
+        className="student-picker-footer-count"
+        disabled={draftIds.length === 0}
+        aria-haspopup="dialog"
+        aria-expanded={selectedSheetOpen}
+        onClick={() => setSelectedSheetOpen(true)}
+      >
+        <span>已选 {Math.max(0, draftIds.length - Number(pendingArrival))} 人</span>
+        <Icon name={selectedSheetOpen ? 'down' : 'up'} size="sm" />
+      </button>
+      <div className="student-picker-footer-actions">
+        <Button variant="soft" onClick={() => exit(onBack)}>
+          取消
+        </Button>
+        <Button onClick={handleConfirmMultiple}>{confirmLabel}</Button>
+      </div>
+    </div>
+  );
+
   return (
     <AppPage
       title={title}
-      navTitle={<PersonPickerTitle title={title} availability={availability} />}
-      className="student-picker-page"
+      className={`student-picker-page${showSearch || showFilters ? '' : ' student-picker-page--bare'}`}
       enterFromRight
       exiting={exiting}
       onExitComplete={complete}
@@ -214,31 +303,34 @@ export function StudentPickerPage({
         ) : undefined
       }
       footer={
-        multiple ? (
-          <div className="student-picker-footer product-footer product-footer--row">
-            <button
-              ref={selectedSheetButton}
-              type="button"
-              className="student-picker-footer-count"
-              disabled={draftIds.length === 0}
-              aria-haspopup="dialog"
-              aria-expanded={selectedSheetOpen}
-              onClick={() => setSelectedSheetOpen(true)}
-            >
-              <span>已选 {Math.max(0, draftIds.length - Number(pendingArrival))} 人</span>
-              <Icon name={selectedSheetOpen ? 'down' : 'up'} size="sm" />
-            </button>
-            <div className="student-picker-footer-actions">
-              <Button variant="soft" onClick={() => exit(onBack)}>
-                取消
-              </Button>
-              <Button onClick={handleConfirmMultiple}>{confirmLabel}</Button>
+        multiple && emptyFooterHidden ? (
+          // 名单空着：工具栏整条收掉，只留安全区白底。
+          <div className="person-picker-safe-area" aria-hidden="true" />
+        ) : multiple ? (
+          // 没开冲突检查时，这里必须是改动前那一条工具栏：选老师、选学员组件都复用这一页，
+          // 不能让它们跟着多出一层外壳。
+          conflictCheckVisible ? (
+            <div className="student-picker-footer-stack">
+              <div className="student-picker-conflict-bar">
+                <Checkbox
+                  className="student-picker-conflict-check"
+                  variant="square"
+                  label={conflictCheckLabel}
+                  checked={checkConflictOnConfirm}
+                  onChange={setCheckConflictOnConfirm}
+                />
+              </div>
+              {footerBar}
             </div>
-          </div>
-        ) : undefined
+          ) : footerBar
+        ) : (
+          // 单选没有工具栏，但底部那 34px 安全区也得是白的：否则 home 条落在一片灰色 page 底上，
+          // 看着像指示条背景透明。这条只补安全区，不占内容高度。
+          <div className="person-picker-safe-area" aria-hidden="true" />
+        )
       }
     >
-      <AppSearch label="搜索学员" placeholder="搜索姓名、手机号" preview={preview} getReturnFocus={multiple ? getReturnFocus : undefined} onAfterClose={multiple ? () => {
+      {showSearch && <AppSearch label="搜索学员" placeholder="搜索姓名、手机号" preview={preview} getReturnFocus={multiple ? getReturnFocus : undefined} onAfterClose={multiple ? () => {
         flightOnClose.current = false;
         playArrival({ delay: 90, duration: 420 });
       } : undefined}>
@@ -255,7 +347,6 @@ export function StudentPickerPage({
           }
           const matched = students.filter((s) => `${s.name}${s.phone}`.includes(query));
           return <>
-            <PersonAvailabilityTime availability={availability} />
             {matched.length ? (
               <CellGroup variant="block">
                 {matched.map((u) => (
@@ -264,6 +355,7 @@ export function StudentPickerPage({
                     student={u}
                     availability={availability}
                     campusName={campusNames.get(u.campus)}
+                    subtitle={rowSubtitle?.(u)}
                     selected={isSelected(u)}
                     multiple={multiple}
                     highlight={query}
@@ -294,9 +386,9 @@ export function StudentPickerPage({
             )}
           </>;
         }}
-      </AppSearch>
+      </AppSearch>}
 
-      <div className="student-picker-filter-bar">
+      {showFilters && <div className="student-picker-filter-bar">
         <div className="student-picker-filters">
           {showCampusFilter && (
             <button
@@ -326,7 +418,7 @@ export function StudentPickerPage({
           </button>
         </div>
         <span className="student-picker-count">共 {filteredStudents.length} 位</span>
-      </div>
+      </div>}
 
       {filteredStudents.length ? (
         <CellGroup variant="block">
@@ -336,6 +428,7 @@ export function StudentPickerPage({
               student={u}
               availability={availability}
               campusName={campusNames.get(u.campus)}
+              subtitle={rowSubtitle?.(u)}
               selected={isSelected(u)}
               multiple={multiple}
               buttonRef={u.id === targetId ? row : undefined}
@@ -346,7 +439,7 @@ export function StudentPickerPage({
       ) : (
         <div className="student-picker-empty">
           <EmptyStateIllustration />
-          <p>暂无符合条件的学员</p>
+          <p>{emptyText}</p>
           {(campusFilter !== 'all' || statusFilter !== 'all') && (
             <Button variant="soft" onClick={resetFilters}>
               重置筛选
@@ -412,6 +505,38 @@ export function StudentPickerPage({
         ) : (
           <p className="student-picker-selected-empty">暂未选择学员</p>
         )}
+      </BottomSheet>
+
+      {/* 勾了「检查时段冲突」才会走到这里：先把冲突的人摆出来，再问是移掉还是算了。 */}
+      <BottomSheet
+        open={conflictSheetOpen}
+        onOpenChange={setConflictSheetOpen}
+        title={`时段冲突（${conflictingStudents.length} 人）`}
+        description={conflictDescription}
+        descriptionPlacement="under-title"
+        stacked
+        footer={
+          <SheetActions
+            secondary={{ label: '取消', onClick: () => setConflictSheetOpen(false) }}
+            primary={{ label: '弃选冲突学员', onClick: confirmAfterRemovingConflicts }}
+          />
+        }
+      >
+        <div className="student-picker-conflict-list" aria-label="冲突学员列表">
+          <CellGroup variant="block">
+            {conflictingStudents.map(student => (
+              <StudentPickerRow
+                key={student.id}
+                student={student}
+                campusName={campusNames.get(student.campus)}
+                subtitle={rowSubtitle?.(student)}
+                selected={false}
+                availability={availability}
+                onSelect={() => {}}
+              />
+            ))}
+          </CellGroup>
+        </div>
       </BottomSheet>
     </AppPage>
   );

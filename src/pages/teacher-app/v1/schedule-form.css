@@ -26,6 +26,23 @@
   color: var(--color-text);
 }
 
+/* 选完班级后那块底色：里面是两行明细——老师·校区、课程·人数，
+   排布与「选择班级」列表行完全一致（ClassDetailLines）。左右各缩进 12px，落在单元格 16px 的内边距里。 */
+.schedule-form-class-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 12px 12px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-fill-neutral-subtle);
+}
+
+/* 班级行和下面这块信息是同一件事，中间不要分割线。 */
+.base-cell:has(+ .schedule-form-class-card)::after {
+  content: none;
+}
+
 .schedule-form-search-empty {
   margin: 32px 16px;
   text-align: center;
