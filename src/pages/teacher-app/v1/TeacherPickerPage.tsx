@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Cell, CellGroup } from '../../../components/ui/Cell';
 import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { Icon } from '../../../components/ui/Icon';
+import { SheetSelectionList } from '../../../components/ui/SheetContent';
 import { AppPage } from './AppPage';
 import { AppSearch } from './AppSearch';
 import { PersonPickerRow } from './PersonPickerRow';
@@ -13,24 +14,40 @@ import { useSearchHistory } from './useSearchHistory';
 import { usePersonPickerLocation } from './usePersonPickerLocation';
 import { useSlidePageExit } from './useSlidePageExit';
 import { getOrganizationTeachers, type TeacherOrganization, type TeacherPickerOption } from './teacher-organization';
+import { teacherPickerRoles } from './teacher-picker-roles';
 import './teacher-picker.css';
 
 type TeacherListOption = TeacherPickerOption & { organizationPath?: readonly TeacherOrganization[] };
 
-export function TeacherPickerPage({ school, availability, showTimeHint, selectedIds, multiple = false, preview, onConfirm, onBack }: {
+/** 提交给调用方的角色表：老师 id → 角色名。没定角色的人不会出现在这里。 */
+export type TeacherRoleMap = Record<string, string>;
+
+/** 「暂不设置角色」这一项的内部取值：它不是角色，只是用来表达「先不定」。 */
+const skipRoleValue = '__skip__';
+
+/** 没问过就是「选择角色」；明确选了「暂不设置」也说实话；设过就显示角色名。 */
+function roleLabel(role: string | undefined) {
+  if (role === undefined) return '选择角色';
+  return role || '暂不设置角色';
+}
+
+export function TeacherPickerPage({ school, availability, showTimeHint, selectedIds, multiple = false, withRoles = true, preview, onConfirm, onBack }: {
   school: TeacherOrganization;
   availability?: PersonPickerAvailability;
   showTimeHint?: boolean;
   selectedIds: string[];
   multiple?: boolean;
+  /** 多选时是否给每位老师定个角色（主讲/助教…）。查老师忙闲这类场景不需要，关掉。 */
+  withRoles?: boolean;
   preview: boolean;
-  onConfirm: (ids: string[]) => void;
+  /** 角色表只有真的定了角色才有内容：`{ 老师 id: '主讲' }`。没定 / 暂不设置都不出现。 */
+  onConfirm: (ids: string[], roles: TeacherRoleMap) => void;
   onBack: () => void;
 }) {
   const [draft, setDraft] = useState(selectedIds);
   const [selectedOpen, setSelectedOpen] = useState(false);
   const selectedButton = useRef<HTMLButtonElement>(null);
-  const { row, targetId, pendingArrival, locate, getReturnFocus, playArrival } = usePersonPickerLocation(selectedButton);
+  const { row, targetId, targetTick, pendingArrival, locate, getReturnFocus, playArrival } = usePersonPickerLocation(selectedButton);
   const confirmButton = useRef<HTMLButtonElement>(null);
   const [path, setPath] = useState<TeacherOrganization[] | null>(null);
   const allTeachers = getOrganizationTeachers(school);
@@ -38,8 +55,22 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
     .sort((a, b) => Number(Boolean(b.avatar)) - Number(Boolean(a.avatar)));
   const { history, record, remove, clear } = useSearchHistory();
   const { exiting, exit, complete } = useSlidePageExit();
+  // 多选时每位老师的角色：id → 角色。没有这个 key 就是还没问过；空字符串是「暂不设置」。
+  const [roles, setRoles] = useState<Record<string, string>>({});
+  const [rolePicker, setRolePicker] = useState<TeacherListOption | null>(null);
   const current = path?.[path.length - 1];
   const visibleTeachers = current ? current.teachers ?? [] : allTeachers;
+  // 从搜索页点进来时，头像是等搜索页收完再飞的，别在搜索面板底下就起飞。
+  const flightOnClose = useRef(false);
+  useEffect(() => {
+    // 直接在列表里点选时不经过搜索页，飞行动画在这里自己收尾。
+    if (!multiple || !targetTick || flightOnClose.current) return;
+    playArrival({ delay: 90, duration: 420 });
+  }, [targetTick, multiple, playArrival]);
+
+  /** 从已选弹窗里点「确定」时，等弹窗收完再让页面滑出去，两段动画不叠在一起。 */
+  const confirmAfterSheetClose = useRef(false);
+
   const organizationIcon = <span className="student-picker-avatar teacher-picker-organization-icon">
     <Icon name="organization-chart" />
   </span>;
@@ -48,13 +79,37 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
     setPath(previous => previous && previous.length > 1 ? previous.slice(0, -1) : null);
   }
 
-  function pickTeacher(id: string) {
-    if (multiple) {
-      setDraft(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]);
-    } else {
+  function openRolePicker(teacher: TeacherListOption) {
+    setRolePicker(teacher);
+  }
+
+  function pickTeacher(teacher: TeacherListOption) {
+    if (!multiple) {
       // 单选完就退出这一页，让页面从右侧滑回去而不是直接消失。
-      exit(() => onConfirm([id]));
+      submit([teacher.id]);
+      return;
     }
+    // 已选的人再点一下就是取消。
+    if (draft.includes(teacher.id)) {
+      removeTeacher(teacher.id);
+      return;
+    }
+    // 多选一律直接进「已选」，不再一个人一个人问角色；角色留到点「确定」时在已选里设。
+    setDraft(ids => [...ids, teacher.id]);
+    locate(teacher.id);
+  }
+
+  function chooseRole(value: string) {
+    const teacher = rolePicker;
+    if (!teacher) return;
+    // 选「暂不设置角色」是明确表态：记一个空字符串，别再当成「还没问过」。
+    const next = value === skipRoleValue ? '' : value;
+    setRoles(previous => ({ ...previous, [teacher.id]: next }));
+    if (!draft.includes(teacher.id)) {
+      setDraft(ids => [...ids, teacher.id]);
+      locate(teacher.id);
+    }
+    setRolePicker(null);
   }
 
   function handleBack() {
@@ -67,13 +122,44 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
   }
 
   function handleConfirm() {
-    exit(() => onConfirm(draft));
+    // 多选要分工：还有人没定角色就先弹已选，让他在那儿一次设完，弹窗里再点确定才提交。
+    if (multiple && withRoles && draft.length > 0 && draft.some(id => roles[id] === undefined)) {
+      setSelectedOpen(true);
+      return;
+    }
+    submit(draft);
+  }
+
+  function confirmFromSelectedSheet() {
+    confirmAfterSheetClose.current = true;
+    setSelectedOpen(false);
   }
 
   function removeTeacher(id: string) {
     const remaining = draft.filter(item => item !== id);
     setDraft(remaining);
+    setRoles(previous => {
+      if (!(id in previous)) return previous;
+      const next = { ...previous };
+      delete next[id];
+      return next;
+    });
     if (remaining.length === 0) setSelectedOpen(false);
+  }
+
+  /** 把当前角色定稿成调用方能直接用的表：只留真定了角色的人，`''`（暂不设置）不占位。 */
+  function rolesFor(ids: string[]) {
+    const picked: TeacherRoleMap = {};
+    if (!withRoles) return picked;
+    for (const id of ids) {
+      const role = roles[id];
+      if (role) picked[id] = role;
+    }
+    return picked;
+  }
+
+  function submit(ids: string[]) {
+    exit(() => onConfirm(ids, rolesFor(ids)));
   }
 
   function teacherRows(teachers: readonly TeacherListOption[], onPick: (teacher: TeacherListOption) => void, searchResults = false) {
@@ -125,7 +211,11 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
     </div>}
   >
     <div className="teacher-picker-content">
-      <AppSearch label="搜索老师" placeholder="搜索老师姓名" preview={preview} getReturnFocus={multiple ? getReturnFocus : undefined} onAfterClose={multiple ? playArrival : undefined}>
+      <AppSearch label="搜索老师" placeholder="搜索老师姓名" preview={preview} getReturnFocus={multiple ? getReturnFocus : undefined}
+        onAfterClose={multiple ? () => {
+          flightOnClose.current = false;
+          playArrival({ delay: 90, duration: 420 });
+        } : undefined}>
         {(query, close, setQuery) => {
           if (!query) return <SearchHistoryPanel history={history} onSelectQuery={setQuery} onRemove={remove} onClear={clear} />;
           const matched = allTeachers.filter(teacher => teacher.name.toLowerCase().includes(query.toLowerCase()));
@@ -133,16 +223,23 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
             <PersonAvailabilityTime availability={availability} />
             {matched.length ? teacherRows(matched, teacher => {
               record(teacher.name);
-              if (multiple && draft.includes(teacher.id)) {
-                pickTeacher(teacher.id);
+              if (multiple) {
+                // 搜索结果里点一下也是直接进「已选」，角色留到确认那一步。
+                if (draft.includes(teacher.id)) {
+                  // 在搜索页里取消已选：留在搜索页继续挑，不关。
+                  removeTeacher(teacher.id);
+                  return;
+                }
+                if (path && teacher.organizationPath) setPath([school, ...teacher.organizationPath]);
+                // 先定位（搜索页收完头像从这一行起飞），飞行等 onAfterClose 再起。
+                flightOnClose.current = true;
+                setDraft(ids => [...ids, teacher.id]);
+                locate(teacher.id);
+                close();
                 return;
               }
-              if (multiple) {
-                if (path && teacher.organizationPath) setPath([school, ...teacher.organizationPath]);
-                locate(teacher.id);
-              }
               close();
-              pickTeacher(teacher.id);
+              pickTeacher(teacher);
             }, true) : <div className="app-search-empty" role="status"><EmptyStateIllustration />未找到匹配的老师</div>}
           </>;
         }}
@@ -162,7 +259,7 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
         />)}
       </CellGroup>}
 
-      {!!visibleTeachers.length && teacherRows(visibleTeachers, teacher => pickTeacher(teacher.id))}
+      {!!visibleTeachers.length && teacherRows(visibleTeachers, teacher => pickTeacher(teacher))}
 
       {!current?.children?.length && !visibleTeachers.length &&
         <div className="app-search-empty">
@@ -174,8 +271,19 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
     {multiple && <BottomSheet
       open={selectedOpen}
       onOpenChange={setSelectedOpen}
+      onOpenChangeComplete={open => {
+        // 从弹窗里点的确定：等它彻底收完再让页面滑出去，两段动画不叠。
+        if (open || !confirmAfterSheetClose.current) return;
+        confirmAfterSheetClose.current = false;
+        submit(draft);
+      }}
       title={`已选老师（${selectedTeachers.length} 人）`}
+      description={withRoles ? '为老师设置角色，也可以不设置' : undefined}
+      descriptionPlacement="under-title"
       finalFocus={draft.length ? selectedButton : confirmButton}
+      footer={withRoles ? <div className="product-footer-actions product-footer-actions--single">
+        <Button onClick={confirmFromSelectedSheet}>确定</Button>
+      </div> : undefined}
     >
       <div className="student-picker-selected-list">
         <CellGroup variant="block" label="已选老师列表">
@@ -187,15 +295,50 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
             availability={availability}
             selected={false}
             onSelect={() => removeTeacher(teacher.id)}
-            trailing={<button
-              type="button"
-              className="student-picker-remove-btn touch-target"
-              aria-label={`移除 ${teacher.name}`}
-              onClick={() => removeTeacher(teacher.id)}
-            ><Icon name="close-circle-fill" size="md" /></button>}
+            trailing={<div className="teacher-picker-row-actions">
+              {withRoles && <button
+                type="button"
+                className="teacher-picker-role"
+                data-empty={roles[teacher.id] ? undefined : 'true'}
+                aria-label={`${teacher.name}的角色：${roleLabel(roles[teacher.id])}，点击设置`}
+                onClick={() => openRolePicker(teacher)}
+              >
+                <span>{roleLabel(roles[teacher.id])}</span>
+                <Icon name="down" size="xs" />
+              </button>}
+              <button
+                type="button"
+                className="student-picker-remove-btn touch-target"
+                aria-label={`移除 ${teacher.name}`}
+                onClick={() => removeTeacher(teacher.id)}
+              ><Icon name="close-circle-fill" size="md" /></button>
+            </div>}
           />)}
         </CellGroup>
       </div>
+    </BottomSheet>}
+    {multiple && withRoles && <BottomSheet
+      open={rolePicker !== null}
+      onOpenChange={open => { if (!open) setRolePicker(null); }}
+      title={rolePicker?.name ?? '选择角色'}
+      description="为老师设置角色，也可以不设置"
+      descriptionPlacement="under-title"
+      stacked={selectedOpen}
+      // 角色弹层只从「已选」里打开，收完把焦点还给那一行的角色按钮（BottomSheet 默认回到 trigger）。
+      finalFocus={undefined}
+    >
+      <SheetSelectionList
+        label="老师角色"
+        options={[
+          { value: skipRoleValue, label: '暂不设置角色' },
+          ...teacherPickerRoles.map(role => ({ value: role, label: role })),
+        ]}
+        // 没定过角色就不预选任何一项，让人自己挑。
+        value={rolePicker ? roles[rolePicker.id] ?? '' : ''}
+        onChange={chooseRole}
+        // 再点一次已选项不会触发 onChange，用它当「保持当前值并收起」。
+        onReselect={value => chooseRole(value)}
+      />
     </BottomSheet>}
   </AppPage>;
 }

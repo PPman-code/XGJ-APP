@@ -569,14 +569,15 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(firstLesson.locator('.schedule-course-name')).toHaveCSS('color', bodyColor);
   await expect(firstLesson.locator('.schedule-course-duration')).toBeHidden();
   const lessonSubtitle = firstLesson.locator('.schedule-course-desc');
-  await expect(lessonSubtitle).toHaveText('教室 01');
+  // 我的课表和全部课表都带任课老师，副标题形态一致。
+  await expect(lessonSubtitle).toHaveText('李老师 · 教室 01');
   await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
   const scopePicker = page.getByRole('dialog', { name: '选择课表范围', exact: true });
   await scopePicker.getByRole('radio', { name: '全部课表', exact: true }).click();
   await expect(lessonSubtitle).toHaveText('李老师 · 教室 01');
   await page.getByRole('button', { name: '切换课表范围：全部课表', exact: true }).click();
   await scopePicker.getByRole('radio', { name: '我的课表', exact: true }).click();
-  await expect(lessonSubtitle).toHaveText('教室 01');
+  await expect(lessonSubtitle).toHaveText('李老师 · 教室 01');
   await firstLesson.getByRole('button', { name: /查看上课学员/ }).click();
   const dayRoster = page.getByRole('dialog', { name: /^上课学员/ });
   await expect(dayRoster).toBeVisible();
@@ -915,7 +916,7 @@ test('new scheduling form selects a course before its class and saves weekly les
   await expect(repeatField).toContainText('只排一次');
   await expect(repeatField).toContainText('2026-11-25');
   await expect(repeatField).toContainText('排课 1 节');
-  const save = page.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '保存', exact: true });
+  const save = page.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '确定', exact: true });
   const groups = form.getByRole('group');
   await expect(groups).toHaveCount(3);
   await expect(groups.nth(0)).toHaveAccessibleName('课程信息');
@@ -973,7 +974,15 @@ test('new scheduling form selects a course before its class and saves weekly les
   await form.getByRole('button', { name: /助教/ }).click();
   await expect(teacherNav.getByText(availabilityHint, { exact: true })).toBeVisible();
   await page.getByRole('main', { name: '选择老师' }).getByRole('button', { name: '周老师', exact: true }).click();
-  await page.getByRole('button', { name: '确定', exact: true }).click();
+  // 多选点人直接进「已选」；点「确定」先弹已选让人设角色，弹窗里再点确定才提交。
+  const teacherFooter = page.locator('.student-picker-footer');
+  await teacherFooter.getByRole('button', { name: '确定', exact: true }).click();
+  const selectedTeachers = page.getByRole('dialog', { name: /^已选老师/ });
+  await expect(selectedTeachers.getByRole('button', { name: /周老师的角色/ })).toHaveText('选择角色');
+  await selectedTeachers.getByRole('button', { name: /周老师的角色/ }).click();
+  await page.getByRole('dialog', { name: '周老师', exact: true }).getByRole('radio', { name: '助教', exact: true }).click();
+  await expect(selectedTeachers.getByRole('button', { name: /周老师的角色/ })).toHaveText('助教');
+  await page.locator('.sheet-footer').getByRole('button', { name: '确定', exact: true }).click();
   await expect(form.getByRole('button', { name: /助教/ })).toContainText('已选 3 人');
 
   await form.getByRole('button', { name: /重复规则/ }).click();
@@ -1053,4 +1062,83 @@ test('new scheduling form selects a course before its class and saves weekly les
   await page.getByRole('button', { name: '回到今天', exact: true }).click();
   const day = page.getByRole('region', { name: '当天课程安排' });
   await expect(day.getByText('少儿水彩 · A 班', { exact: true })).toHaveCount(2);
+});
+
+test('picking a visible teacher keeps the multi-select list scroll still', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
+  await page.getByRole('dialog', { name: '选择课表范围', exact: true }).getByRole('radio', { name: '老师课表', exact: true }).click();
+  await page.getByRole('button', { name: '添加或设置时段', exact: true }).click();
+  await page.getByRole('menuitem', { name: /选择老师/ }).click();
+
+  const picker = page.getByRole('main', { name: '选择老师' });
+  const rows = picker.locator('.student-picker-row');
+  // 先把列表滚到中间，再点一个本来就完整可见的老师：定位只在看不全时才补滚动，这里一点都不该动。
+  // 用脚本点：Playwright 的 click() 自己会把元素滚进视野，测不出这个。
+  await picker.evaluate(el => { el.scrollTop = 260; });
+  const before = await picker.evaluate(el => el.scrollTop);
+  const row = rows.nth(6);
+  // 点头像飞进「已选」：和学生多选共用同一套动效，别只留计数变化。
+  const flight = picker.evaluate(el => new Promise<number>(resolve => {
+    let seen = 0;
+    let frames = 0;
+    const tick = () => {
+      if (el.ownerDocument.querySelector('.person-picker-avatar-flight')) seen += 1;
+      frames += 1;
+      if (frames < 80) requestAnimationFrame(tick); else resolve(seen);
+    };
+    requestAnimationFrame(tick);
+  }));
+  await row.evaluate(el => (el as HTMLElement).click());
+  // 老师课表选老师不分角色，点一下就直接进「已选」。
+  await expect(row).toHaveAttribute('aria-pressed', 'true');
+  expect(await flight).toBeGreaterThan(0);
+  await expect.poll(() => picker.evaluate(el => el.scrollTop)).toBe(before);
+
+  // 反过来：点一个看不全的行，只补最少的一段把它带进视野，不会拉到居中。
+  await picker.evaluate(el => { el.scrollTop = 500; });
+  const hidden = rows.nth(2);
+  await hidden.evaluate(el => (el as HTMLElement).click());
+  const geometry = await picker.evaluate(el => {
+    const row = el.querySelectorAll('.student-picker-row')[2].getBoundingClientRect();
+    const list = el.getBoundingClientRect();
+    return { rowTop: row.top, listTop: list.top, scrollTop: el.scrollTop };
+  });
+  expect(geometry.rowTop).toBeCloseTo(geometry.listTop, 0);
+});
+
+test('coming back from the teacher picker keeps the schedule scroll position', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
+  await page.getByRole('dialog', { name: '选择课表范围', exact: true }).getByRole('radio', { name: '老师课表', exact: true }).click();
+
+  const scroller = page.locator('main.product-scroll');
+  await scroller.evaluate(el => { el.scrollTop = 60; });
+  const before = await scroller.evaluate(el => el.scrollTop);
+  expect(before).toBeGreaterThan(0);
+
+  // 选择老师会把课表整页顶掉（DOM 卸载），回来时位置得还回去。
+  // 用脚本点：Playwright 的 click 会把目标滚进视野，顺手把课表滚回顶部，测不出这件事。
+  await page.getByRole('button', { name: '添加或设置时段', exact: true }).evaluate(el => (el as HTMLElement).click());
+  await page.getByRole('menuitem', { name: /选择老师/ }).click();
+  const picker = page.getByRole('main', { name: '选择老师' });
+  await picker.getByRole('button', { name: /周老师/ }).click();
+  await page.locator('.student-picker-footer').getByRole('button', { name: '确定', exact: true }).click();
+
+  await expect(page.getByRole('main', { name: /老师课表/ })).toBeVisible();
+  await expect.poll(() => page.locator('main.product-scroll').evaluate(el => el.scrollTop)).toBe(before);
 });

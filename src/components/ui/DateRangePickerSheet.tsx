@@ -1,5 +1,5 @@
 import { useState, type RefObject } from 'react';
-import { periodForRange, type DateRange, type DateRangePeriod, type DateRangePreset } from '../../lib/date-range';
+import { dateRangePresets, periodForRange, type DateRange, type DateRangePeriod, type DateRangePreset } from '../../lib/date-range';
 import { BottomSheet } from './BottomSheet';
 import { DateRangeFields } from './DateRangeFields';
 import { SheetActions } from './SheetContent';
@@ -41,7 +41,7 @@ export function DateRangePickerSheet({
   const [error, setError] = useState('');
 
   const draft = draftState?.value ?? value;
-  const period = draftState ? draftState.period : periodForRange(value, today);
+  const period = draftState ? draftState.period : periodForRange(value, today, presets);
   const resetKey = draftState?.resetKey ?? 0;
 
   function handleOpenChange(nextOpen: boolean) {
@@ -55,18 +55,22 @@ export function DateRangePickerSheet({
   function reset() {
     setDraftState(current => ({
       value: ['', ''],
-      period: null,
+      // 清空即回到「全部」，快捷时段里那一项保持高亮。
+      period: (presets ?? dateRangePresets).includes('全部') ? '全部' : null,
       resetKey: (current?.resetKey ?? 0) + 1,
     }));
     setError('');
   }
 
   function confirm() {
-    if (draft[0] && draft[1] && draft[0] > draft[1]) {
+    // 只选了一天就算单天：补成同一天，别留成没头没尾的开放区间。
+    const [start, end] = draft;
+    const next: DateRange = start && !end ? [start, start] : !start && end ? [end, end] : [start, end];
+    if (next[0] && next[1] && next[0] > next[1]) {
       setError('开始日期不能晚于结束日期');
       return;
     }
-    onConfirm([...draft]);
+    onConfirm(next);
     handleOpenChange(false);
   }
 

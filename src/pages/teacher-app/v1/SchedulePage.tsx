@@ -20,7 +20,11 @@ import { StudentPickerPage, StudentPickerRow } from './StudentPickerPage';
 import { ENROLLMENT_CAMPUSES, createSeedStudents, type EnrollmentStudent } from './enrollment/enrollment-model';
 import { courseDurationMinutes, timeOverlaps, type CourseTimeSlot } from './course-time';
 import { WeekPickerSheet } from './WeekPickerSheet';
+import { ScheduleChoiceSheet } from './ScheduleChoiceSheet';
 import { ScheduleFormPage } from './ScheduleFormPage';
+import { TeacherPickerPage } from './TeacherPickerPage';
+import { getOrganizationTeachers } from './teacher-organization';
+import { demoTeacherSchool } from '../../../mocks/teacher-organization';
 import type { ScheduleBookings, ScheduleClass, ScheduleSubmission } from './schedule-form-model';
 import { parseIso, shiftDays, shiftMonths, getMonday, getWeekDays, getMonthGrid, formatMonthHeading, formatShortDate, weekdayHeaders } from './schedule-date';
 import './schedule.css';
@@ -86,12 +90,12 @@ const stateFilterOptions = [
 type FilterFieldKey = 'campus' | 'room' | 'course' | 'className' | 'instructor' | 'student' | 'assistant' | 'head' | 'counselor';
 
 const filterFieldMeta: Record<FilterFieldKey, { label: string; emptyText: string }> = {
-  campus: { label: '上课校区', emptyText: '不限' },
-  room: { label: '教室', emptyText: '不限' },
-  course: { label: '课程', emptyText: '不限' },
-  className: { label: '班级', emptyText: '不限' },
+  campus: { label: '上课校区', emptyText: '全部' },
+  room: { label: '教室', emptyText: '全部' },
+  course: { label: '课程', emptyText: '全部' },
+  className: { label: '班级', emptyText: '全部' },
   instructor: { label: '任课老师', emptyText: '请选择' },
-  student: { label: '上课学员', emptyText: '不限' },
+  student: { label: '上课学员', emptyText: '全部' },
   assistant: { label: '助教', emptyText: '请选择' },
   head: { label: '班主任', emptyText: '请选择' },
   counselor: { label: '学管师', emptyText: '请选择' },
@@ -285,6 +289,12 @@ export function SchedulePage({
   const [selectedTeachers, setSelectedTeachers] = useState<string[]>(['李老师', '王老师']);
   const [selectedRooms, setSelectedRooms] = useState<string[]>(['城东校区 · 教室 01', '城东校区 · 教室 02']);
   const [resourcePickerOpen, setResourcePickerOpen] = useState(false);
+  // 老师课表选人走全屏老师多选页，教室课表选教室复用业务组件的「选择教室」。
+  const [teacherPickerOpen, setTeacherPickerOpen] = useState(false);
+  // 选老师、加学员这类子页面会把课表整页顶掉（DOM 卸载），滚动位置跟着丢；
+  // 这里顺手记一份，等课表回来时让 AppPage 还回去。
+  const calendarScrollTop = useRef(0);
+  const organizationTeachers = useMemo(() => getOrganizationTeachers(demoTeacherSchool), []);
 
   // 筛选条件
   const [filters, setFilters] = useState<ScheduleFilters>(emptyScheduleFilters);
@@ -586,6 +596,20 @@ export function SchedulePage({
     return values.join('、');
   }
 
+  // 老师课表里存的是姓名（表格按名字配对课程），老师选择页用的是 id，两头转一下。
+  function teacherIdOf(name: string) {
+    return organizationTeachers.find(teacher => teacher.name === name)?.id ?? name;
+  }
+
+  function openResourcePicker() {
+    if (scope === 'teacher') setTeacherPickerOpen(true);
+    else setResourcePickerOpen(true);
+  }
+
+  function toggleRoom(room: string) {
+    setSelectedRooms(prev => (prev.includes(room) ? prev.filter(item => item !== room) : [...prev, room]));
+  }
+
   function toggleResourceItem(item: string) {
     if (scope === 'teacher') {
       setSelectedTeachers(prev => (prev.includes(item) ? prev.filter(x => x !== item) : [...prev, item]));
@@ -598,7 +622,7 @@ export function SchedulePage({
     const options = filterFieldOptions[field].filter(item => item.includes(keyword));
     return <>
       <SheetSelectionList multiple label={`${filterFieldMeta[field].label}选项`}
-        options={[{ value: '__all__', label: '不限' }, ...options.map(item => ({ value: item, label: item }))]}
+        options={[{ value: '__all__', label: '全部' }, ...options.map(item => ({ value: item, label: item }))]}
         value={pickerDraft.length ? pickerDraft : ['__all__']}
         onToggle={value => setPickerDraft(prev =>
           value === '__all__' ? [] : prev.includes(value) ? prev.filter(item => item !== value) : [...prev, value]
@@ -620,6 +644,17 @@ export function SchedulePage({
     return <ScheduleFormPage preview={preview === true} initialDate={selectedDate} today={todayIso}
       classes={scheduleClasses} rooms={scheduleRooms} bookings={[...courses.filter(course => course.phase !== 'canceled'), ...scheduleAvailabilitySamples]}
       onBack={() => setScheduleFormOpen(false)} onSave={saveSchedule} />;
+  }
+
+  if (teacherPickerOpen && scope === 'teacher') {
+    // 老师课表选老师：复用老师多选页，只是不在这里分「主讲 / 助教」。
+    return <TeacherPickerPage school={demoTeacherSchool} preview={preview === true} multiple withRoles={false}
+      selectedIds={selectedTeachers.map(teacherIdOf)}
+      onBack={() => setTeacherPickerOpen(false)}
+      onConfirm={ids => {
+        setSelectedTeachers(ids.map(id => organizationTeachers.find(teacher => teacher.id === id)?.name ?? id));
+        setTeacherPickerOpen(false);
+      }} />;
   }
 
   if (rollCall) {
@@ -922,6 +957,7 @@ export function SchedulePage({
       onBack={onBack}
       className="schedule-page schedule-page--calendar"
       scrollKey="schedule"
+      scrollTopRef={calendarScrollTop}
       navTitle={
         <>
           <h1 className="sr-only">课表</h1>
@@ -1265,7 +1301,7 @@ export function SchedulePage({
                       <span className="schedule-course-info">
                         <strong className="schedule-course-name">{course.title}</strong>
                         <span className="schedule-course-desc">
-                          {scope === 'mine' ? course.room : scope === 'all' ? `${course.instructor} · ${course.room}` : course.instructor}
+                          {isResourceScope ? course.instructor : `${course.instructor} · ${course.room}`}
                         </span>
                       </span>
                       <Tag size="sm" className="schedule-status-tag"
@@ -1312,7 +1348,7 @@ export function SchedulePage({
                         label: scope === 'teacher' ? '选择老师' : '选择教室',
                         icon: scope === 'teacher' ? 'user-group' : 'home',
                         count: scope === 'teacher' ? selectedTeachers.length : selectedRooms.length,
-                        onSelect: () => setResourcePickerOpen(true),
+                        onSelect: openResourcePicker,
                       },
                       {
                         key: 'layout',
@@ -1422,8 +1458,12 @@ export function SchedulePage({
                                 {course.start}–{course.end}
                               </b>
                               <strong>{course.title}</strong>
-                              {scope === 'all' && <span>{course.instructor}</span>}
-                              <span>{isResourceScope && scope === 'room' ? course.instructor : course.room}</span>
+                              {/* 「我的课表」和「全部课表」都要带任课老师；老师/教室课表里这一项已经在行头，这里补另一个。 */}
+                              <span>
+                                {isResourceScope
+                                  ? scope === 'room' ? course.instructor : course.room
+                                  : `${course.instructor} · ${course.room}`}
+                              </span>
                               <span className="schedule-week-status">
                                 {phaseLabel[course.phase]}
                               </span>
@@ -1441,7 +1481,7 @@ export function SchedulePage({
             <div className="schedule-empty">
               <EmptyStateIllustration className="schedule-empty-image" />
               <p>请选择要查看的{scope === 'teacher' ? '老师' : '教室'}</p>
-              <Button variant="soft" size="sm" onClick={() => setResourcePickerOpen(true)}>
+              <Button variant="soft" size="sm" onClick={openResourcePicker}>
                 添加{scope === 'teacher' ? '老师' : '教室'}
               </Button>
             </div>
@@ -1465,26 +1505,17 @@ export function SchedulePage({
         />
       </BottomSheet>
 
-      {/* 老师 / 教室多选弹层 */}
-      <BottomSheet
+      {/* 选教室复用业务组件：跨校区列出全部教室、可搜索，多选后「完成」收起 */}
+      <ScheduleChoiceSheet
+        kind="room"
+        title="选择教室"
         open={resourcePickerOpen}
-        onOpenChange={setResourcePickerOpen}
-        title={scope === 'teacher' ? '选择老师' : '选择教室'}
-        footer={<SheetActions primary={{ label: '完成', onClick: () => setResourcePickerOpen(false) }} />}
-      >
-        <div className="schedule-sheet-section">
-          <div className="schedule-check-chips">
-            {(scope === 'teacher' ? teacherPool : roomPool).map(item => {
-              const active = scope === 'teacher' ? selectedTeachers.includes(item) : selectedRooms.includes(item);
-              return (
-                <button key={item} type="button" className="schedule-chip" aria-pressed={active} onClick={() => toggleResourceItem(item)}>
-                  {item}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </BottomSheet>
+        onOpenChange={open => { if (!open) setResourcePickerOpen(false); }}
+        options={roomPool}
+        multiple
+        values={selectedRooms}
+        onToggle={toggleRoom}
+      />
 
       {/* 筛选条件弹层 */}
       <BottomSheet

@@ -1415,7 +1415,7 @@ export function PickerFilterSheet({
   const categories = [...new Set(entries.map((x) => x.category).filter(Boolean))];
 
   const withUnlimited = (vals: string[], format?: (v: string) => string) => [
-    { value: '', label: '不限' },
+    { value: '', label: '全部' },
     ...vals.map((v) => ({ value: v, label: format ? format(v) : v })),
   ];
 

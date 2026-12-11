@@ -5,7 +5,6 @@ import { Icon } from '../../../components/ui/Icon';
 import { SheetActions } from '../../../components/ui/SheetContent';
 import { SearchSelectionSheet } from './SearchSelectionSheet';
 import { CLASS_TYPES, type ClassChoiceOption, type ClassType } from './class-choice-model';
-import './class-choice.css';
 
 export type { ClassChoiceOption, ClassType } from './class-choice-model';
 
@@ -24,7 +23,7 @@ export function ClassChoiceSheet({ open, onOpenChange, title = '选择班级', c
   finalFocus?: RefObject<HTMLElement | null>;
 }) {
   // 已应用的筛选与筛选弹层里的草稿分开，弹层取消时不影响列表。
-  // 班级类型是多选，空数组表示「不限」；「不限」与具体类型互斥，选中它等于清空其余选项。
+  // 班级类型是多选，空数组表示「全部」；「全部」与具体类型互斥，选中它等于清空其余选项。
   const [includeGraduated, setIncludeGraduated] = useState(false);
   const [types, setTypes] = useState<ClassType[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -63,7 +62,7 @@ export function ClassChoiceSheet({ open, onOpenChange, title = '选择班级', c
       finalFocus={finalFocus}
       searchAccessory={<button
         type="button"
-        className="class-filter-trigger touch-target"
+        className="sheet-filter-trigger touch-target"
         data-active={filtered || undefined}
         aria-label="筛选班级"
         aria-haspopup="dialog"
@@ -78,10 +77,10 @@ export function ClassChoiceSheet({ open, onOpenChange, title = '选择班级', c
         secondary={{ label: '重置', onClick: () => { setDraftGraduated(false); setDraftTypes([]); } }}
         primary={{ label: '确定', onClick: () => { setIncludeGraduated(draftGraduated); setTypes([...draftTypes]); setFilterOpen(false); } }}
       />}>
-      <div className="class-filter-panel">
-        {/* 两组都用「排课方式」那套标签规格；班级类型可多选，「不限」= 一个都不选。 */}
-        <p className="class-filter-label">班级状态</p>
-        <div className="class-filter-status" role="group" aria-label="班级状态">
+      <div className="sheet-filter-panel">
+        {/* 两组都用「排课方式」那套标签规格；班级类型可多选，「全部」= 一个都不选。 */}
+        <p className="sheet-filter-label">班级状态</p>
+        <div className="sheet-filter-chips" data-columns="2" role="group" aria-label="班级状态">
           {[false, true].map(graduated => (
             <Button
               key={String(graduated)}
@@ -94,14 +93,14 @@ export function ClassChoiceSheet({ open, onOpenChange, title = '选择班级', c
             </Button>
           ))}
         </div>
-        <p className="class-filter-label">班级类型</p>
-        <div className="class-filter-types" role="group" aria-label="班级类型">
+        <p className="sheet-filter-label">班级类型</p>
+        <div className="sheet-filter-chips" data-columns="4" role="group" aria-label="班级类型">
           <Button
             className="sheet-choice-option"
             variant="soft"
             aria-pressed={draftTypes.length === 0}
             onClick={() => setDraftTypes([])}
-          >不限</Button>
+          >全部</Button>
           {CLASS_TYPES.map(option => (
             <Button
               key={option}

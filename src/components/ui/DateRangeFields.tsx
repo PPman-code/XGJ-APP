@@ -23,6 +23,8 @@ interface Props {
   calendarTitle?: string;
 }
 const defaultLabels = ['开始日期', '结束日期'] as const;
+/** 起止同一天时那一个字段的标题。 */
+const singleDayLabel = '日期';
 const pad = (value: number) => String(value).padStart(2, '0');
 const shiftYears = (today: string, delta: number) => `${Number(today.slice(0, 4)) + delta}-${today.slice(5)}`;
 // 区间文案统一走 formatDateRange，避免各页各写一套分隔符（`2026-11-16 至 2026-11-30`）。
@@ -47,14 +49,22 @@ export function DateRangeFields({ today, period, value, onChange, presets = date
     { key: 'day', label: '日', options: Array.from({ length: days }, (_, index) => ({ value: String(index + 1), label: `${index + 1}日` })) },
   ];
   const useCalendar = fieldMode === 'calendar' && !monthDayOnly;
+  // 起止同一天就只摆一个日期字段，不要并排显示两个一样的日期。
+  const singleDay = Boolean(value[0]) && value[0] === value[1];
   function displayDate(date: string) {
     return date ? monthDayOnly ? `${date.slice(5, 7)}月${date.slice(8, 10)}日` : date : '';
   }
   function updateDate(parts: string[]) {
     const [nextYear, nextMonth, nextDay] = (monthDayOnly ? ['2000', ...parts] : parts).map(Number);
     const clampedDay = Math.min(nextDay, new Date(Date.UTC(nextYear, nextMonth, 0)).getUTCDate());
+    const iso = `${nextYear}-${pad(nextMonth)}-${pad(clampedDay)}`;
+    // 单天时改的就是「那一天」，两端一起走；否则只改当前聚焦的那一端。
+    if (singleDay) {
+      onChange('自定义', [iso, iso]);
+      return;
+    }
     const next: DateRange = [...value];
-    next[activeIndex] = `${nextYear}-${pad(nextMonth)}-${pad(clampedDay)}`;
+    next[activeIndex] = iso;
     onChange('自定义', next);
   }
   return <div className="date-range-fields">
@@ -68,7 +78,7 @@ export function DateRangeFields({ today, period, value, onChange, presets = date
     {useCalendar
       ? <RangeEndpoints labels={[mergedLabel]} values={[formatRange(value)]} active={null} icon="calendar"
         onSelect={() => setCalendarDraft([value[0], value[1]].filter(Boolean))} />
-      : <RangeEndpoints labels={labels} values={[displayDate(value[0]), displayDate(value[1])]} active={active} icon="calendar"
+      : <RangeEndpoints labels={singleDay ? [singleDayLabel] : labels} values={singleDay ? [displayDate(value[0])] : [displayDate(value[0]), displayDate(value[1])]} active={active} icon="calendar"
         onSelect={index => {
           const nextActive = active === index ? null : index;
           setActive(nextActive);
@@ -78,7 +88,7 @@ export function DateRangeFields({ today, period, value, onChange, presets = date
             onChange('自定义', next);
           }
         }} />}
-    {!useCalendar && active !== null && <WheelPicker label={`选择${labels[activeIndex]}`} columns={monthDayOnly ? columns.slice(1) : columns}
+    {!useCalendar && active !== null && <WheelPicker label={`选择${(singleDay ? [singleDayLabel] : labels)[activeIndex]}`} columns={monthDayOnly ? columns.slice(1) : columns}
       value={monthDayOnly ? [String(month), String(day)] : [String(year), String(month), String(day)]} onChange={updateDate} />}
     {useCalendar && calendarDraft && <Calendar open stacked title={calendarTitle}
       onOpenChange={open => { if (!open) setCalendarDraft(null); }}
@@ -87,7 +97,8 @@ export function DateRangeFields({ today, period, value, onChange, presets = date
       onValuesChange={setCalendarDraft}
       onConfirm={() => {
         const [start = '', end = ''] = calendarDraft;
-        onChange('自定义', [start, end]);
+        // 只选了一天就是那一天，不要留成「X 起」这种没收口的区间。
+        onChange('自定义', start && !end ? [start, start] : !start && end ? [end, end] : [start, end]);
         setCalendarDraft(null);
       }}
       minDate={shiftYears(today, -5)}

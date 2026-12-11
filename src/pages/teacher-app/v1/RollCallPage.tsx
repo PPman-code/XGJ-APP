@@ -60,7 +60,7 @@ const sampleCourses: readonly RollCallCourse[] = [
 ];
 
 const teacherOptions = [
-  { value: '__all__', label: '不限' },
+  { value: '__all__', label: '全部' },
   { value: '李老师', label: '李老师' },
   { value: '王老师', label: '王老师' },
   { value: '周老师', label: '周老师' },
@@ -272,7 +272,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
           <CellGroup label="任课老师筛选">
             <Cell
               label="任课老师"
-              value={draftTeachers.length > 1 ? `已选 ${draftTeachers.length} 位老师` : draftTeachers[0] || '不限'}
+              value={draftTeachers.length > 1 ? `已选 ${draftTeachers.length} 位老师` : draftTeachers[0] || '全部'}
               arrow
               onClick={() => {
                 setTeacherPickerDraft(draftTeachers);

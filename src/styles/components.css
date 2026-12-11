@@ -138,6 +138,11 @@ button.base-cell:not(:disabled):active { box-shadow: inset 0 0 0 999px var(--col
 /* 按钮左侧带说明文字（已选区间等）：按钮不再均分整行，左侧留给文本，过长省略。 */
 .sheet-actions--with-note { display: flex; align-items: center; gap: 12px; }
 .sheet-actions-note { flex: 1; min-width: 0; color: var(--color-text); font-size: var(--typography-font-size-secondary); line-height: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 说明位放成按钮（如「已选 3 间」点开看已选）：外观与纯文字一致，只是能点。 */
+.sheet-selected-trigger { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 4px 0; border: 0; background: transparent; color: var(--color-text); font-size: var(--typography-font-size-secondary); line-height: 20px; cursor: pointer; }
+.sheet-selected-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-selected-trigger > svg { flex: none; color: var(--color-icon-subtlest); }
+.sheet-selected-trigger:disabled { color: var(--color-text-subtlest); cursor: default; }
 .sheet-actions--with-note > .button { flex: none; min-width: 72px; }
 /* 只剩一个「确定」时给它更宽一点，配上一行说明才不显得孤零零。 */
 .sheet-actions--with-note.sheet-actions--single > .button { min-width: 120px; }
@@ -261,13 +266,32 @@ html:has(.mobile-page)::-webkit-scrollbar { display: none; }
 .sheet-selection-option[aria-pressed="false"] .sheet-selection-mark { visibility: hidden; }
 .sheet-choice-section + .sheet-choice-section { margin-top: 16px; }
 .sheet-choice-section h3 { margin: 0 0 12px; font-size: var(--typography-font-size-regular); line-height: var(--typography-line-height-regular); font-weight: var(--typography-font-weight-medium); }
-:is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .class-filter-types, .class-filter-status) .sheet-choice-option { position: relative; min-width: 0; min-height: 36px; padding: 6px 4px; border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--typography-font-size-body); line-height: var(--typography-line-height-body); font-weight: var(--typography-font-weight-regular); background: var(--color-fill-neutral); color: var(--color-text-subtle); overflow-wrap: anywhere; }
-:is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .class-filter-types, .class-filter-status) .sheet-choice-option::after { content: ''; position: absolute; inset: -2px 0; min-height: 40px; }
-:is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .class-filter-types, .class-filter-status) .sheet-choice-option[aria-pressed="true"] { border-color: var(--color-border-brand-subtle); background: var(--color-fill-brand-subtle); color: var(--color-text-brand); }
+:is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .sheet-filter-chips) .sheet-choice-option { position: relative; min-width: 0; min-height: 36px; padding: 6px 4px; border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--typography-font-size-body); line-height: var(--typography-line-height-body); font-weight: var(--typography-font-weight-regular); background: var(--color-fill-neutral); color: var(--color-text-subtle); overflow-wrap: anywhere; }
+:is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .sheet-filter-chips) .sheet-choice-option::after { content: ''; position: absolute; inset: -2px 0; min-height: 40px; }
+:is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .sheet-filter-chips) .sheet-choice-option[aria-pressed="true"] { border-color: var(--color-border-brand-subtle); background: var(--color-fill-brand-subtle); color: var(--color-text-brand); }
 .sheet-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .sheet-choice-hint, .sheet-choice-error { margin: 10px 0 0; font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-caption); color: var(--color-text-subtle); }
 .sheet-choice-error { color: var(--color-text-danger); }
-.sheet-selection-option:disabled, :is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .class-filter-types, .class-filter-status) button:disabled { color: var(--color-text-disabled); background: var(--color-fill-neutral-subtle); }
+.sheet-selection-option:disabled, :is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .sheet-filter-chips) button:disabled { color: var(--color-text-disabled); background: var(--color-fill-neutral-subtle); }
+
+/* 选择弹层里的筛选：搜索行右侧的图标入口 + 「分节标题 + 标签组」面板。
+   班级（筛选班级）与课程（筛选课程）两个弹层共用，样式放在这里而不是各自的页面 css。 */
+.sheet-filter-trigger { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 6px; background: var(--color-fill-neutral-subtle); color: var(--color-text-subtle); cursor: pointer; }
+/* 筛选生效时转成主色，一眼能看出列表被收窄了。 */
+.sheet-filter-trigger[data-active] { color: var(--color-text-brand); }
+.sheet-filter-trigger:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
+/* 按钮自带内边距，不再借用 icon-button 那条 -8px 贴边规则。 */
+.search-actions:has(> .sheet-filter-trigger) { margin-right: 0; }
+.sheet-filter-panel { display: grid; gap: 12px; padding-block: 4px 8px; }
+/* 与 .schedule-repeat-sublabel 同一规格：次要灰、14px。 */
+.sheet-filter-label { margin: 0; color: var(--color-text-subtle); font-size: var(--typography-font-size-secondary); line-height: var(--typography-line-height-secondary); }
+.sheet-filter-label:not(:first-child) { margin-top: 8px; }
+/* 默认三列，够放下五六个字的标签（期段、科目、类型都是这量级）。 */
+.sheet-filter-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sheet-filter-chips[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sheet-filter-chips[data-columns="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* 已停用的选项后面挂一句状态，文字本身仍读得出来。 */
+.sheet-filter-option-status { margin-left: 2px; font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-caption); }
 
 /* Five visible rows, 44px each. Native scrolling remains available without a scrollbar. */
 .wheel-picker { display: flex; min-width: 0; }

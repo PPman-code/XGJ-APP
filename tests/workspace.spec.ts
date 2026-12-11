@@ -58,7 +58,7 @@ test('component browser groups by category and navigates to a single component',
   await expect(page.getByRole('complementary', { name: '组件分类' })).toHaveCount(0);
   const preview = page.frameLocator('iframe');
   const rows = preview.getByRole('group', { name: '业务选择' });
-  await expect(rows.getByRole('button')).toHaveCount(12);
+  await expect(rows.getByRole('button')).toHaveCount(13);
   const dateRangeCell = rows.getByRole('button', { name: /^选择日期区间/ });
   await dateRangeCell.click();
   const dateRangeSheet = preview.getByRole('dialog', { name: '选择日期区间', exact: true });
@@ -153,6 +153,7 @@ test('business pickers show schedule availability only with a lesson time', asyn
   await expect(teacher.getByRole('button', { name: /方雨晴/ }).locator('.person-picker-availability-status')).toHaveCount(0);
   await expect(teacher.getByRole('button', { name: /谢文静/ })).toContainText('空闲');
   await teacher.getByRole('button', { name: /何老师.*冲突/ }).click();
+  // 多选点人直接进「已选」，角色留到点「确定」时在已选弹窗里设。
   await expect(teacher.getByRole('button', { name: /何老师/ })).toHaveAttribute('aria-pressed', 'true');
 
   // 忙闲开关不在弹层里：正式业务按上课时段自动判断，预览里放右侧「页面配置」。
@@ -280,8 +281,10 @@ test('business examples confirm teachers, a week, and schedule settings', async 
   await expect(teacherResult).toContainText('岳麓校区 · 教学教研部');
   await teacherResult.click();
   await expect(searchPage).toHaveCount(0);
+  // 多选点人直接进「已选」，不再一个人一个人问角色；角色留到点「确定」时在已选弹窗里设。
   await expect(breadcrumb).toHaveCount(0);
   await expect(teacherList.getByRole('button', { name: '王老师', exact: true })).toBeFocused();
+  await expect(teacherList.getByRole('button', { name: '王老师', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await preview.getByRole('button', { name: '搜索老师', exact: true }).click();
   await search.fill('王老师');
   await teacherResult.click();
@@ -293,16 +296,34 @@ test('business examples confirm teachers, a week, and schedule settings', async 
   await teacherList.getByRole('button', { name: '李老师', exact: true }).click();
   await preview.getByRole('button', { name: '已选 2 人', exact: true }).click();
   const selectedTeachers = preview.getByRole('dialog', { name: /^已选老师/ });
-  await expect(selectedTeachers.getByRole('button', { name: '移除 李老师' })).toBeVisible();
+  const roleSheet = (name: string) => preview.getByRole('dialog', { name, exact: true });
+  // 已选里每行默认是「选择角色」+ 下拉箭头，点开才问。
+  await expect(selectedTeachers.getByRole('button', { name: /李老师的角色/ })).toHaveText('选择角色');
+  await selectedTeachers.getByRole('button', { name: /李老师的角色/ }).click();
+  await roleSheet('李老师').getByRole('radio', { name: '主讲', exact: true }).click();
+  await expect(selectedTeachers.getByRole('button', { name: /李老师的角色/ })).toHaveText('主讲');
+  await selectedTeachers.getByRole('button', { name: /王老师的角色/ }).click();
+  await roleSheet('王老师').getByRole('radio', { name: /^暂不设置角色/ }).click();
+  await expect(selectedTeachers.getByRole('button', { name: /王老师的角色/ })).toHaveText('暂不设置角色');
+  await expect(selectedTeachers.getByRole('button', { name: '移除 王老师' })).toBeVisible();
   await selectedTeachers.getByRole('button', { name: '移除 王老师' }).click();
   await expect(selectedTeachers).toHaveAccessibleName('已选老师（1 人）');
   await selectedTeachers.getByRole('button', { name: '移除 李老师' }).click();
   await expect(selectedTeachers).toHaveCount(0);
   await expect(preview.getByRole('button', { name: '已选 0 人', exact: true })).toBeDisabled();
   await expect(teacherList.getByRole('button', { name: '王老师', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  // 选两人但都还没设角色，点「确定」先弹已选让人把角色定完，弹窗里再点确定才提交。
   await teacherList.getByRole('button', { name: '王老师', exact: true }).click();
   await teacherList.getByRole('button', { name: '李老师', exact: true }).click();
   await preview.getByRole('button', { name: '确定', exact: true }).click();
+  await expect(selectedTeachers).toBeVisible();
+  await expect(selectedTeachers.getByRole('button', { name: /王老师的角色/ })).toHaveText('选择角色');
+  await selectedTeachers.getByRole('button', { name: /王老师的角色/ }).click();
+  await roleSheet('王老师').getByRole('radio', { name: /^暂不设置角色/ }).click();
+  await selectedTeachers.getByRole('button', { name: /李老师的角色/ }).click();
+  await roleSheet('李老师').getByRole('radio', { name: '主讲', exact: true }).click();
+  await selectedTeachers.getByRole('button', { name: '确定', exact: true }).click();
+  await expect(selectedTeachers).toHaveCount(0);
   await expect(teachers).toContainText('已选 2 人');
   await teachers.click();
   await preview.getByRole('button', { name: '已选 2 人', exact: true }).click();
@@ -444,7 +465,7 @@ test('business class picker works without a course and filters by type', async (
   await expect(sheet.getByRole('radio', { name: '钢琴启蒙 · 补课班', exact: true })).toBeVisible();
   await expect(sheet.getByRole('radio', { name: '素描基础 · 结业 A 班', exact: true })).toHaveCount(0);
 
-  // 搜索框右侧的筛选（只有图标）：班级状态单选、默认「不含结业班级」；班级类型多选、默认「不限」。
+  // 搜索框右侧的筛选（只有图标）：班级状态单选、默认「不含结业班级」；班级类型多选、默认「全部」。
   const filter = sheet.getByRole('button', { name: '筛选班级', exact: true });
   await expect(filter).not.toContainText('筛选');
   await filter.click();
@@ -456,15 +477,15 @@ test('business class picker works without a course and filters by type', async (
   await expect(statuses).toHaveText(['不含结业班级', '含结业班级']);
   await expect(statuses.first()).toHaveAttribute('aria-pressed', 'true');
   const types = filterSheet.getByRole('group', { name: '班级类型' }).getByRole('button');
-  await expect(types).toHaveText(['不限', '常规班级', '补课班级', '试听班级']);
+  await expect(types).toHaveText(['全部', '常规班级', '补课班级', '试听班级']);
   await expect(types.first()).toHaveAttribute('aria-pressed', 'true');
-  // 选具体类型会取消「不限」，且可以多选。
+  // 选具体类型会取消「全部」，且可以多选。
   await types.nth(2).click();
   await expect(types.first()).toHaveAttribute('aria-pressed', 'false');
   await types.nth(1).click();
   await expect(types.nth(2)).toHaveAttribute('aria-pressed', 'true');
   await expect(types.nth(1)).toHaveAttribute('aria-pressed', 'true');
-  // 再点「不限」把所有具体类型清掉。
+  // 再点「全部」把所有具体类型清掉。
   await types.first().click();
   await expect(types.nth(1)).toHaveAttribute('aria-pressed', 'false');
   await expect(types.nth(2)).toHaveAttribute('aria-pressed', 'false');
@@ -476,7 +497,7 @@ test('business class picker works without a course and filters by type', async (
   await expect(sheet.getByRole('radio', { name: '钢琴启蒙 · A 班', exact: true })).toHaveCount(0);
   await expect(filter).toHaveAttribute('data-active', 'true');
 
-  // 切到「含结业班级」+「不限」能看到结业班，重置回到默认（不含结业 / 不限）。
+  // 切到「含结业班级」+「全部」能看到结业班，重置回到默认（不含结业 / 全部）。
   await filter.click();
   await statuses.nth(1).click();
   await types.first().click();
@@ -498,6 +519,158 @@ test('business class picker works without a course and filters by type', async (
   await courseCell.click();
   await preview.getByRole('dialog', { name: '选择课程', exact: true }).getByText('创意手工', { exact: true }).click();
   await expect(classCell).toContainText('请选择');
+});
+
+test('business room picker supports multi-select with a selected list', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/#/?component=business-components&theme=light');
+  const preview = page.frameLocator('iframe');
+  const entries = preview.getByRole('group', { name: '业务选择' });
+  const cell = entries.getByRole('button', { name: /^选择教室（多选）/ });
+  const sheet = preview.getByRole('dialog', { name: '选择教室', exact: true });
+  await expect(cell).toContainText('已选 2 间');
+
+  // 多选不挑校区：一次列出全部教室，已选的两间是勾上的。
+  await cell.click();
+  const list = sheet.getByRole('group', { name: '选择教室' });
+  await expect(list.getByRole('button')).toHaveCount(7);
+  await expect(sheet.getByText(/班级所在校区/)).toHaveCount(0);
+  await expect(list.getByRole('button', { name: '美术1教室', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(list.getByRole('button', { name: '钢琴室', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(list.getByRole('button', { name: '阅览室', exact: true })).toHaveAttribute('aria-pressed', 'false');
+
+  // 点一下只切勾选，弹层不关；底部计数据此变化。
+  await list.getByRole('button', { name: '阅览室', exact: true }).click();
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole('button', { name: /已选 3 间/ })).toBeVisible();
+
+  // 先量一下选择列表的行规格，等下和已选列表比。
+  const pickRow = await list.getByRole('button').first().evaluate(el => ({
+    height: el.getBoundingClientRect().height,
+    font: getComputedStyle(el).fontSize,
+  }));
+
+  // 点「已选 3 间」看已选列表：行规格与选择列表一致，右侧是移除。
+  await sheet.getByRole('button', { name: /已选 3 间/ }).click();
+  // 标题里的数量会随删除变化，用正则匹配。
+  const selected = preview.getByRole('dialog', { name: /已选教室/ });
+  await expect(selected).toBeVisible();
+  const selectedRows = selected.locator('.sheet-selection-option');
+  await expect(selectedRows).toHaveCount(3);
+  const selectedRow = await selectedRows.first().evaluate(el => ({
+    height: el.getBoundingClientRect().height,
+    font: getComputedStyle(el).fontSize,
+  }));
+  expect(selectedRow).toEqual(pickRow);
+  await expect(selected.getByRole('button', { name: '移除 阅览室', exact: true })).toBeVisible();
+
+  // 移除一行，已选与底部计数同步；删空时已选列表自己收起。
+  await selected.getByRole('button', { name: '移除 阅览室', exact: true }).click();
+  await expect(selectedRows).toHaveCount(2);
+  await expect(selected).toContainText('已选教室（2 间）');
+  await selected.getByRole('button', { name: '移除 美术1教室', exact: true }).click();
+  await selected.getByRole('button', { name: '移除 钢琴室', exact: true }).click();
+  await expect(selected).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: /已选 0 间/ })).toBeVisible();
+
+  await sheet.getByRole('button', { name: '完成', exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  // 全删完就回到未选态。
+  await expect(cell).toContainText('请选择');
+});
+
+test('business course picker filters by six dimensions', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/#/?component=business-components&theme=light');
+  const preview = page.frameLocator('iframe');
+  const entries = preview.getByRole('group', { name: '业务选择' });
+  const courseCell = entries.getByRole('button', { name: /^选择课程/ });
+  const sheet = preview.getByRole('dialog', { name: '选择课程', exact: true });
+  await courseCell.click();
+  await expect(sheet.getByRole('radio')).toHaveCount(7);
+
+  // 搜索框右侧的筛选入口（只有图标），与班级弹层同一个规格。
+  const trigger = sheet.getByRole('button', { name: '筛选课程', exact: true });
+  await expect(trigger).not.toContainText('筛选');
+  await trigger.click();
+  const filterSheet = preview.getByRole('dialog', { name: '筛选课程', exact: true });
+  const group = (label: string) => filterSheet.getByRole('group', { name: label, exact: true });
+  const years = group('年份').getByRole('button');
+  const terms = group('期段').getByRole('button');
+  const apply = () => filterSheet.getByRole('button', { name: '确定', exact: true }).click();
+  // 列表项的可访问名在单选控件上，文本内容在子节点里，按名字断言更稳。
+  const expectCourses = async (names: string[]) => {
+    await expect(sheet.getByRole('radio')).toHaveCount(names.length);
+    for (const name of names) await expect(sheet.getByRole('radio', { name, exact: true })).toBeVisible();
+  };
+  const reset = () => filterSheet.getByRole('button', { name: '重置', exact: true }).click();
+  const chip = (label: string, name: string) => group(label).getByRole('button', { name, exact: true });
+  const allOption = (label: string) => chip(label, '全部');
+
+  // 六个维度各一组，每组首项「全部」且默认选中。
+  for (const label of ['年份', '期段', '年级', '科目', '类型', '班型']) {
+    await expect(group(label)).toBeVisible();
+    await expect(allOption(label)).toHaveAttribute('aria-pressed', 'true');
+  }
+  await expect(years).toHaveText(['全部', '2021', '2022', '2023', '2024', '2025', '2026']);
+  await expect(group('班型').getByRole('button')).toHaveText(['全部', '常规', 'VIP', '常规班']);
+  // 已停用的期段照常展示，但点不动。「已停用」是单独的小字，可访问名里会断开。
+  await expect(terms).toHaveText(['全部', '寒', '春', '暑已停用', '秋', '临时新增', 'VTP']);
+  await expect(group('期段').getByRole('button', { name: /暑/ })).toBeDisabled();
+
+  // 选具体值会取消「全部」，列表收窄到那年有课的课程。
+  await chip('年份', '2026').click();
+  await expect(allOption('年份')).toHaveAttribute('aria-pressed', 'false');
+  await apply();
+  await expect(filterSheet).toHaveCount(0);
+  await expectCourses(['少儿水彩', '素描基础']);
+  await expect(trigger).toHaveAttribute('data-active', 'true');
+
+  // 同一维度多选取并集：思维（阅读写作）+ 情商（钢琴启蒙）。
+  await trigger.click();
+  await reset();
+  await chip('科目', '思维').click();
+  await chip('科目', '情商').click();
+  await apply();
+  await expectCourses(['阅读写作', '钢琴启蒙']);
+
+  // 维度之间取交集：2026 年的课里，没有一门是「思维」或「情商」。
+  await trigger.click();
+  await chip('年份', '2026').click();
+  await apply();
+  await expect(sheet.getByRole('radio')).toHaveCount(0);
+
+  // 选到没有课程的年份也给出同一句空结果文案。
+  await trigger.click();
+  await reset();
+  await chip('年份', '2021').click();
+  await apply();
+  await expect(sheet.getByText('没有符合筛选条件的课程', { exact: true })).toBeVisible();
+  await expect(sheet.getByRole('radio')).toHaveCount(0);
+
+  // 重置后每组都回「全部」，列表回全量，入口也不再高亮。
+  await trigger.click();
+  await reset();
+  for (const label of ['年份', '期段', '年级', '科目', '类型', '班型']) {
+    await expect(allOption(label)).toHaveAttribute('aria-pressed', 'true');
+  }
+  await apply();
+  await expect(sheet.getByRole('radio')).toHaveCount(7);
+  await expect(trigger).not.toHaveAttribute('data-active');
+
+  // 点「全部」也能单独清掉这一维；再取消具体值时自动回「全部」。
+  await trigger.click();
+  await chip('年份', '2025').click();
+  await allOption('年份').click();
+  await expect(chip('年份', '2025')).toHaveAttribute('aria-pressed', 'false');
+  await expect(allOption('年份')).toHaveAttribute('aria-pressed', 'true');
+
+  // 筛选生效时仍然可以直接选课。
+  await chip('年份', '2025').click();
+  await apply();
+  await sheet.getByRole('radio', { name: '阅读写作', exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(courseCell).toContainText('阅读写作');
 });
 
 test('desktop workspace synchronizes iframe width, brand and color mode', async ({ page }) => {

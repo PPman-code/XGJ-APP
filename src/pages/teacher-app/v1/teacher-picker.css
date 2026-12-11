@@ -19,3 +19,43 @@
   background: var(--color-fill-brand-subtle);
   color: var(--color-icon-brand);
 }
+
+/* 已选行右侧：角色选择器夹在「空闲」和时间之后、删除之前。选择器自带底色和 40px 高度，是这一行唯一可点的「表单」控件。 */
+.teacher-picker-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.teacher-picker-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  max-width: 132px;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-fill-neutral);
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.teacher-picker-role > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teacher-picker-role > svg {
+  flex: none;
+  color: var(--color-icon-subtle);
+}
+
+.teacher-picker-role[data-empty='true'] {
+  color: var(--color-text-subtlest);
+}

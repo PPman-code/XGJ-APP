@@ -7,6 +7,7 @@ import { useToast } from '../../../components/ui/useToast';
 import { demoTeacherSchool } from '../../../mocks/teacher-organization';
 import { AppPage } from './AppPage';
 import { ClassChoiceSheet } from './ClassChoiceSheet';
+import { courseOption } from './course-choice-model';
 import { PersonAvailabilityStatus, type PersonPickerAvailability } from './PersonPickerAvailability';
 import { ScheduleChoiceSheet } from './ScheduleChoiceSheet';
 import { TeacherPickerPage } from './TeacherPickerPage';
@@ -180,7 +181,7 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
 
   return <AppPage title="新增排课" preview={preview} className="schedule-form-page"
     backLabel="返回" onBack={() => edited ? setLeaveOpen(true) : onBack()}
-    actions={<Button variant="text" onClick={save}>保存</Button>}>
+    actions={<Button variant="text" onClick={save}>确定</Button>}>
     <div className="schedule-form-content">
       <CellGroup label="课程信息">
         <h2>课程信息</h2>
@@ -205,7 +206,7 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
 
     {field === 'course' && <ScheduleChoiceSheet kind="course" title="选择上课课程"
       open onOpenChange={open => { if (!open) setField(null); }}
-      options={[...new Set(classes.map(item => item.course))]} value={course}
+      options={[...new Set(classes.map(item => item.course))].map(courseOption)} value={course}
       onSelect={chooseOption} preview={preview} />}
 
     {field === 'group' && <ClassChoiceSheet title="选择上课班级"
@@ -229,7 +230,7 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
       onConfirm={value => { setTime(value); setField(null); }} />}
 
     <Dialog open={leaveOpen} onOpenChange={setLeaveOpen} title="放弃排课修改？" actions={[
-      { label: '确定' }, { label: '放弃编辑', danger: true, onSelect: onBack },
+      { label: '继续编辑' }, { label: '放弃编辑', danger: true, onSelect: onBack },
     ]}>退出后，本次填写的排课信息会清空。</Dialog>
 
     <Dialog open={conflicts.length > 0} onOpenChange={open => { if (!open) setConflicts([]); }} title="发现上课冲突" actions={[

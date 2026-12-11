@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { CampusPickerSheet } from '../pages/teacher-app/v1/CampusPickerSheet';
 import { ClassChoiceSheet, type ClassChoiceOption } from '../pages/teacher-app/v1/ClassChoiceSheet';
 import { ScheduleChoiceSheet } from '../pages/teacher-app/v1/ScheduleChoiceSheet';
+import { courseOption } from '../pages/teacher-app/v1/course-choice-model';
 import { ScheduleRepeatSheet } from '../pages/teacher-app/v1/ScheduleRepeatSheet';
 import { ScheduleTimeSheet, ScheduleTimeSummary } from '../pages/teacher-app/v1/ScheduleTimeSheet';
 import { emptyScheduleRepeat, getScheduleDates } from '../pages/teacher-app/v1/schedule-form-model';
 import { ScheduleRepeatSummary } from '../pages/teacher-app/v1/ScheduleRepeatSummary';
 import { useToast } from './ui/useToast';
 import { StudentPickerPage } from '../pages/teacher-app/v1/StudentPickerPage';
-import { TeacherPickerPage } from '../pages/teacher-app/v1/TeacherPickerPage';
+import { TeacherPickerPage, type TeacherRoleMap } from '../pages/teacher-app/v1/TeacherPickerPage';
 import { getOrganizationTeachers } from '../pages/teacher-app/v1/teacher-organization';
 import { WeekPickerSheet } from '../pages/teacher-app/v1/WeekPickerSheet';
 import { PersonAvailabilityStatus, type PersonPickerAvailability } from '../pages/teacher-app/v1/PersonPickerAvailability';
@@ -28,6 +29,7 @@ const COMPONENT_STATUS = {
   选择课程: 'done',
   选择班级: 'done',
   选择教室: 'done',
+  '选择教室（多选）': 'done',
   选择学员: 'done',
   '选择学员（多选）': 'done',
   选择老师: 'done',
@@ -107,7 +109,7 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   const [picker, setPicker] = useState<'student' | 'students' | 'teacher' | 'teachers' | null>(null);
   const [showAvailability, setShowAvailability] = useState(initialAvailability);
   const [showCampusLocation, setShowCampusLocation] = useState(initialCampusLocation);
-  const [sheet, setSheet] = useState<'campus' | 'course' | 'class' | 'room' | 'week' | 'repeat' | 'time' | 'dateRange' | null>(null);
+  const [sheet, setSheet] = useState<'campus' | 'course' | 'class' | 'room' | 'rooms' | 'week' | 'repeat' | 'time' | 'dateRange' | null>(null);
   useEffect(() => {
     // 右侧「页面配置」按这个上下文决定显示哪个开关：校区弹层给「显示地区定位」，
     // 教室弹层和老师/学员弹层给「显示闲忙」。
@@ -132,8 +134,12 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   const [courseName, setCourseName] = useState<string>('');
   const [className, setClassName] = useState<string>('');
   const [roomName, setRoomName] = useState<string>('');
+  const [roomNames, setRoomNames] = useState<string[]>(['美术1教室', '钢琴室']);
   const classCampus = demoClasses.find(item => item.title === className)?.campus;
   const [teacherIds, setTeacherIds] = useState<string[]>([]);
+  const [teacherRoles, setTeacherRoles] = useState<TeacherRoleMap>({});
+  // 角色是跟着 id 一起回传的，这里顺手露一眼，确认调用方真的拿到了。
+  const roleSummary = Object.keys(teacherRoles).length ? ` · ${[...new Set(Object.values(teacherRoles))].join('/')}` : '';
   const [teacherId, setTeacherId] = useState<string>();
   const [today] = useState(() => toIso(new Date()));
   const [week, setWeek] = useState(today);
@@ -162,8 +168,8 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
           showTimeHint={showAvailability && !scheduleAvailability && !time}
           multiple={picker === 'teachers'}
           selectedIds={picker === 'teachers' ? teacherIds : teacherId ? [teacherId] : []}
-          onConfirm={ids => {
-            if (picker === 'teachers') setTeacherIds(ids);
+          onConfirm={(ids, roles) => {
+            if (picker === 'teachers') { setTeacherIds(ids); setTeacherRoles(roles); }
             else setTeacherId(ids[0]);
             closePicker();
           }}
@@ -195,6 +201,8 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
             if (classCampus) setSheet('room');
             else showToast({ message: '请先选择上课班级' });
           }} />
+          {/* 多选不挑校区：跨校区一起看，底部「已选 N 间」可以点开查看。 */}
+          <Cell leading={<ComponentStatus label="选择教室（多选）" />} label="选择教室（多选）" value={roomNames.length ? `已选 ${roomNames.length} 间` : '请选择'} arrow onClick={() => setSheet('rooms')} />
         </>}
         {only !== 'campus' && <>
           <Cell leading={<ComponentStatus label="选择学员" />} label="选择学员" value={`${selected.name} · ${demoCampusLabel(selected.campus)}`} arrow onClick={() => setPicker('student')} />
@@ -202,12 +210,12 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
         </>}
         {!only && <>
           <Cell leading={<ComponentStatus label="选择老师" />} label="选择老师" value={demoTeachers.find(teacher => teacher.id === teacherId)?.name ?? '请选择'} arrow onClick={() => setPicker('teacher')} />
-          <Cell leading={<ComponentStatus label="选择老师（多选）" />} label="选择老师（多选）" value={teacherIds.length ? `已选 ${teacherIds.length} 人` : '请选择'} arrow onClick={() => setPicker('teachers')} />
+          <Cell leading={<ComponentStatus label="选择老师（多选）" />} label="选择老师（多选）" value={teacherIds.length ? `已选 ${teacherIds.length} 人${roleSummary}` : '请选择'} arrow onClick={() => setPicker('teachers')} />
           <Cell leading={<ComponentStatus label="选择一周" />} label="选择一周" value={`${weekStart} 至 ${shiftDays(weekStart, 6)}`} arrow onClick={() => {
             setWeekDraft(week);
             setSheet('week');
           }} />
-          <Cell leading={<ComponentStatus label="选择日期区间" />} label="选择日期区间" value={dateRange.some(Boolean) ? dateRangeLabel(dateRange) : '请选择'} arrow onClick={() => setSheet('dateRange')} />
+          <Cell leading={<ComponentStatus label="选择日期区间" />} label="选择日期区间" value={dateRangeLabel(dateRange)} arrow onClick={() => setSheet('dateRange')} />
           <Cell leading={<ComponentStatus label="重复规则" />} label="重复规则" value={<ScheduleRepeatSummary value={repeat} />} arrow onClick={() => setSheet('repeat')} />
           <Cell leading={<ComponentStatus label="上课时段" />} label="上课时段" value={time ? <ScheduleTimeSummary value={time} /> : '请选择'} arrow onClick={() => setSheet('time')} />
         </>}
@@ -224,7 +232,7 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
       {!only && <>
         {sheet === 'course' && <ScheduleChoiceSheet kind="course" title="选择课程"
           open onOpenChange={open => { if (!open) closeSheet(); }}
-          options={demoCourses} value={courseName} preview={preview}
+          options={demoCourses.map(courseOption)} value={courseName} preview={preview}
           onSelect={next => {
             // 换课程后，已选班级若不属于这门课就清掉，避免留下课程和班级对不上的组合。
             if (next !== courseName && demoClasses.find(item => item.title === className)?.course !== next) {
@@ -262,6 +270,18 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
           onOpenChange={open => { if (!open) closeSheet(); }}
           onSelect={setRoomName}
           campus={{ id: classCampus, label: demoCampusLabel(classCampus) ?? classCampus }}
+        />}
+        {sheet === 'rooms' && <ScheduleChoiceSheet kind="room"
+          title="选择教室"
+          open
+          onOpenChange={open => { if (!open) closeSheet(); }}
+          options={demoRooms.map(room => ({ ...room }))}
+          multiple
+          values={roomNames}
+          onToggle={room => setRoomNames(previous => previous.includes(room)
+            ? previous.filter(item => item !== room)
+            : [...previous, room])}
+          preview={preview}
         />}
         <WeekPickerSheet
           title="选择一周"

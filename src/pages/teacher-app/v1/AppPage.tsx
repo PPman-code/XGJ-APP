@@ -11,7 +11,7 @@ export function AppPreviewStatus() {
 }
 
 /** Candidate shell. Navigation geometry awaits the App component design. */
-export function AppPage({ enterFromRight = false, exiting = false, onExitComplete, title, navTitle, navLeading, headerExtra, solidNavOnScroll = false, navFadeDistance, showNavTitle = true, preview = false, previewStatus, background = 'surface', backIcon = 'left', backLabel = 'App 返回', onBack, actions, footer, onRefresh, scrollKey, className, children }: {
+export function AppPage({ enterFromRight = false, exiting = false, onExitComplete, title, navTitle, navLeading, headerExtra, solidNavOnScroll = false, navFadeDistance, showNavTitle = true, preview = false, previewStatus, background = 'surface', backIcon = 'left', backLabel = 'App 返回', onBack, actions, footer, onRefresh, scrollKey, scrollTopRef, className, children }: {
   enterFromRight?: boolean;
   /** 从右侧进入的页面正在滑出，动画结束后交给 `onExitComplete` 真正卸载。 */
   exiting?: boolean;
@@ -23,6 +23,11 @@ export function AppPage({ enterFromRight = false, exiting = false, onExitComplet
   backIcon?: IconName | null; backLabel?: string; onBack: () => void; actions?: ReactNode; footer?: ReactNode; children: ReactNode;
   onRefresh?: (signal: AbortSignal) => Promise<void>;
   scrollKey?: string;
+  /**
+   * 把这一页的滚动位置交给调用方保管：滚动时 AppPage 写进去，重新挂载时读回来还原。
+   * 子页面（选人、加学员…）会把上一页整页顶掉，DOM 卸载后位置就没了，得靠它记住。
+   */
+  scrollTopRef?: { current: number };
   className?: string;
 }) {
   const scrollRef = useRef<HTMLElement>(null);
@@ -32,6 +37,11 @@ export function AppPage({ enterFromRight = false, exiting = false, onExitComplet
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     headerRef.current?.style.removeProperty('--app-nav-fade-progress');
   }, [scrollKey]);
+  // 还原只做一次：同一个挂载里后面用户自己滚到哪儿就是哪儿，不再插手。
+  useLayoutEffect(() => {
+    if (!scrollTopRef || !scrollTopRef.current) return;
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollTopRef.current;
+  }, [scrollTopRef]);
   useEffect(() => { const previous = document.title; document.title = title; return () => { document.title = previous; }; }, [title]);
   return <div data-enter-from-right={enterFromRight || undefined} data-exiting={exiting || undefined} className={`product-page app-page ${preview ? 'app-page--preview' : ''} ${className ?? ''}`} onAnimationEnd={onExitComplete ? event => {
     // 只认自己身上那条退场动画，子元素的动画会冒泡上来。
@@ -49,6 +59,7 @@ export function AppPage({ enterFromRight = false, exiting = false, onExitComplet
     </header>
     <main ref={scrollRef} className="product-scroll" aria-label={title} onScroll={event => {
       const offset = Math.max(0, event.currentTarget.scrollTop);
+      if (scrollTopRef) scrollTopRef.current = offset;
       if (solidNavOnScroll) setScrolled(offset > 0);
       if (navFadeDistance) {
         headerRef.current?.style.setProperty('--app-nav-fade-progress', String(Math.min(1, offset / navFadeDistance)));

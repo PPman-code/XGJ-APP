@@ -48,7 +48,7 @@ export function StudentFilters({ value, onApply, open, onOpenChange, finalFocus 
   function row(key: SelectionKey) {
     const [, label] = selections.find(([value]) => value === key)!;
     const values = draft[key];
-    return <Cell key={key} label={label} value={values.length > 1 ? `已选 ${values.length} 项` : values[0] || '不限'} arrow onClick={() => openSelection(key)} />;
+    return <Cell key={key} label={label} value={values.length > 1 ? `已选 ${values.length} 项` : values[0] || '全部'} arrow onClick={() => openSelection(key)} />;
   }
   function openDate(key: DateKey) {
     dateTrigger.current = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
@@ -58,8 +58,8 @@ export function StudentFilters({ value, onApply, open, onOpenChange, finalFocus 
   function dateRow(key: DateKey) {
     const [, label] = dates.find(([value]) => value === key)!;
     const range = draft[key];
-    const summary = key === 'birthday' && range.some(Boolean) ? `${range[0]?.slice(5).replace('-', '/') || '不限'} 至 ${range[1]?.slice(5).replace('-', '/') || '不限'}` : dateRangeLabel(range);
-    return <Cell key={key} label={label} value={range.some(Boolean) ? <span className="student-filter-date-summary">{summary}</span> : '不限'} arrow onClick={() => openDate(key)} />;
+    const summary = key === 'birthday' && range.some(Boolean) ? `${range[0]?.slice(5).replace('-', '/') || '全部'} 至 ${range[1]?.slice(5).replace('-', '/') || '全部'}` : dateRangeLabel(range);
+    return <Cell key={key} label={label} value={range.some(Boolean) ? <span className="student-filter-date-summary">{summary}</span> : '全部'} arrow onClick={() => openDate(key)} />;
   }
   function apply() {
     for (const [key, label] of numbers) {
@@ -82,15 +82,15 @@ export function StudentFilters({ value, onApply, open, onOpenChange, finalFocus 
       <div className="student-filter-cells"><CellGroup label="学员归属筛选">{row('campuses')}{row('classes')}{row('teachers')}</CellGroup></div>
     </section>
     <section className="student-filter-group"><h3>学员信息</h3>
-      <SheetChoiceGroup label="学员性别" options={[{ value: '', label: '不限' }, { value: 'male', label: '男' }, { value: 'female', label: '女' }]} value={[draft.gender]} onToggle={gender => setDraft(previous => ({ ...previous, gender: gender as FilterValue['gender'] }))} />
-      <SheetChoiceGroup label="学员状态" options={['不限', ...studentStatuses].map(value => ({ value, label: value }))} value={draft.statuses.length ? draft.statuses : ['不限']} onToggle={value => setDraft(previous => ({ ...previous, statuses: value === '不限' ? [] : previous.statuses.includes(value) ? previous.statuses.filter(item => item !== value) : [...previous.statuses, value] }))} />
+      <SheetChoiceGroup label="学员性别" options={[{ value: '', label: '全部' }, { value: 'male', label: '男' }, { value: 'female', label: '女' }]} value={[draft.gender]} onToggle={gender => setDraft(previous => ({ ...previous, gender: gender as FilterValue['gender'] }))} />
+      <SheetChoiceGroup label="学员状态" options={['全部', ...studentStatuses].map(value => ({ value, label: value }))} value={draft.statuses.length ? draft.statuses : ['全部']} onToggle={value => setDraft(previous => ({ ...previous, statuses: value === '全部' ? [] : previous.statuses.includes(value) ? previous.statuses.filter(item => item !== value) : [...previous.statuses, value] }))} />
     </section>
     <section className="student-filter-group"><h3>数量与学费</h3>{numbers.map(([key, label]) => <fieldset className="student-filter-number" key={key}><legend>{label}</legend><div className="student-filter-number-fields">{(['最低值', '最高值'] as const).map((part, index) => <Input key={part} id={`student-filter-${key}-${index ? 'max' : 'min'}`} label={`${label}${part}`} hideLabel layout="external" inputMode="decimal" placeholder={part} value={draft[key][index]} status={invalidNumber === key ? 'error' : 'default'} onValueChange={value => { setDraft(previous => { const range: [string, string] = [...previous[key]]; range[index] = value; return { ...previous, [key]: range }; }); setError(''); setInvalidNumber(''); }} />)}<span aria-hidden="true">—</span></div></fieldset>)}</section>
-    <section className="student-filter-group"><h3>课程条件</h3>{([['periods', '期段'], ['courseTypes', '类型']] as const).map(([key, label]) => <SheetChoiceGroup key={key} label={label} options={['不限', ...studentFilterOptions[key]].map(value => ({ value, label: value }))} value={draft[key].length ? draft[key] : ['不限']} onToggle={value => setDraft(previous => ({ ...previous, [key]: value === '不限' ? [] : previous[key].includes(value) ? previous[key].filter(item => item !== value) : [...previous[key], value] }))} />)}</section>
+    <section className="student-filter-group"><h3>课程条件</h3>{([['periods', '期段'], ['courseTypes', '类型']] as const).map(([key, label]) => <SheetChoiceGroup key={key} label={label} options={['全部', ...studentFilterOptions[key]].map(value => ({ value, label: value }))} value={draft[key].length ? draft[key] : ['全部']} onToggle={value => setDraft(previous => ({ ...previous, [key]: value === '全部' ? [] : previous[key].includes(value) ? previous[key].filter(item => item !== value) : [...previous[key], value] }))} />)}</section>
     <section className="student-filter-group"><h3>时间条件</h3><div className="student-filter-cells"><CellGroup label="学员时间筛选">{dates.map(([key]) => dateRow(key))}</CellGroup></div></section>
     <BottomSheet className="student-filter-selector" open={selection !== null} onOpenChange={next => { if (!next) setSelection(null); }} title={`选择${field?.[1] ?? ''}`} finalFocus={trigger} footer={<SheetActions secondary={{ label: '取消', onClick: () => setSelection(null) }} primary={{ label: '确定', onClick: () => { if (selection) setDraft(previous => ({ ...previous, [selection]: [...selected] })); setSelection(null); } }} />}>
       <Search label={`搜索${field?.[1] ?? ''}`} placeholder={`搜索${field?.[1] ?? ''}`} value={query} onValueChange={setQuery} />
-      <SheetSelectionList multiple label={`${field?.[1] ?? ''}选项`} options={[{ value: '__all__', label: '不限' }, ...options.map(value => ({ value, label: value }))]} value={selected.length ? selected : ['__all__']} onToggle={value => setSelected(current => value === '__all__' ? [] : current.includes(value) ? current.filter(item => item !== value) : [...current, value])} />
+      <SheetSelectionList multiple label={`${field?.[1] ?? ''}选项`} options={[{ value: '__all__', label: '全部' }, ...options.map(value => ({ value, label: value }))]} value={selected.length ? selected : ['__all__']} onToggle={value => setSelected(current => value === '__all__' ? [] : current.includes(value) ? current.filter(item => item !== value) : [...current, value])} />
       {query.trim() && !options.length && <p className="student-filter-empty" role="status">没有匹配的选项</p>}
     </BottomSheet>
     <BottomSheet className={`student-filter-date-selector${dateKey === 'birthday' ? ' student-birthday-selector' : ''}`} open={dateKey !== null} onOpenChange={next => { if (!next) setDateKey(null); }} title={dates.find(([key]) => key === dateKey)?.[1] ?? ''} finalFocus={dateTrigger} footer={<SheetActions secondary={{ label: '重置', onClick: () => { setDateDraft(['', '']); setDatePeriod(null); setDateError(''); setDateResetKey(current => current + 1); } }} primary={{ label: '确认', onClick: confirmDate }} />}>

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { CellGroup } from '../../../components/ui/Cell';
@@ -118,7 +118,9 @@ export function StudentPickerPage({
   const [selectedSheetOpen, setSelectedSheetOpen] = useState(false);
   const [draftIds, setDraftIds] = useState<string[]>(() => [...(selectedStudentIds ?? [])]);
   const selectedSheetButton = useRef<HTMLButtonElement>(null);
-  const { row, targetId, pendingArrival, locate, getReturnFocus, playArrival } = usePersonPickerLocation(selectedSheetButton);
+  const { row, targetId, targetTick, pendingArrival, locate, getReturnFocus, playArrival } = usePersonPickerLocation(selectedSheetButton);
+  // 从搜索页点进来时，头像是等搜索页收完再飞的，别在搜索面板底下就起飞。
+  const flightOnClose = useRef(false);
   const campusButton = useRef<HTMLButtonElement>(null);
   const statusButton = useRef<HTMLButtonElement>(null);
   const selectedStudentsList = students.filter((s) => draftIds.includes(s.id));
@@ -129,9 +131,28 @@ export function StudentPickerPage({
     return multiple ? draftIds.includes(student.id) : student.id === selectedStudentId;
   }
 
+  useEffect(() => {
+    // 直接在列表里点选时不经过搜索页，飞行动画在这里自己收尾。
+    if (!multiple || !targetTick || flightOnClose.current) return;
+    playArrival({ delay: 90, duration: 420 });
+  }, [targetTick, multiple, playArrival]);
+
+  function removeStudent(id: string) {
+    const next = draftIds.filter(item => item !== id);
+    setDraftIds(next);
+    if (next.length === 0) setSelectedSheetOpen(false);
+  }
+
   function handlePick(student: EnrollmentStudent) {
     if (multiple) {
-      setDraftIds((prev) => (prev.includes(student.id) ? prev.filter((id) => id !== student.id) : [...prev, student.id]));
+      // 已选的人再点一下就是取消，不再飞。
+      if (draftIds.includes(student.id)) {
+        removeStudent(student.id);
+        return;
+      }
+      setDraftIds((prev) => [...prev, student.id]);
+      // 只定位、不滚动：点选时列表保持原位，头像自己去飞。
+      locate(student.id);
       return;
     }
     // 单选完就退出这一页，让页面从右侧滑回去而不是直接消失。
@@ -217,7 +238,10 @@ export function StudentPickerPage({
         ) : undefined
       }
     >
-      <AppSearch label="搜索学员" placeholder="搜索姓名、手机号" preview={preview} getReturnFocus={multiple ? getReturnFocus : undefined} onAfterClose={multiple ? playArrival : undefined}>
+      <AppSearch label="搜索学员" placeholder="搜索姓名、手机号" preview={preview} getReturnFocus={multiple ? getReturnFocus : undefined} onAfterClose={multiple ? () => {
+        flightOnClose.current = false;
+        playArrival({ delay: 90, duration: 420 });
+      } : undefined}>
         {(query, close, setQuery) => {
           if (!query) {
             return (
@@ -252,6 +276,8 @@ export function StudentPickerPage({
                       if (multiple) {
                         if (campusFilter !== 'all' && campusFilter !== picked.campus) setCampusFilter('all');
                         if (statusFilter !== 'all' && statusFilter !== picked.status) setStatusFilter('all');
+                        // 先定位（焦点、视野都在这一行），飞行等搜索页收完再起。
+                        flightOnClose.current = true;
                         locate(picked.id);
                       }
                       close();
@@ -374,11 +400,7 @@ export function StudentPickerPage({
                       type="button"
                       className="student-picker-remove-btn touch-target"
                       aria-label={`移除 ${student.name}`}
-                      onClick={() => {
-                        const next = draftIds.filter((id) => id !== student.id);
-                        setDraftIds(next);
-                        if (next.length === 0) setSelectedSheetOpen(false);
-                      }}
+                      onClick={() => removeStudent(student.id)}
                     >
                       <Icon name="close-circle-fill" size="md" />
                     </button>

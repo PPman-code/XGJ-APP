@@ -31,8 +31,14 @@ export interface SearchSelectionSheetProps {
   searchPlaceholder: string;
   emptyText: string;
   options: readonly SearchSelectionOption[];
-  value: string;
-  onSelect: (value: string) => void;
+  value?: string;
+  onSelect?: (value: string) => void;
+  /** 多选：点一下只切换勾选、不关弹层，由 footer 的按钮提交。 */
+  multiple?: boolean;
+  values?: readonly string[];
+  onToggle?: (value: string) => void;
+  /** 多选时的底部操作区（一般是「完成」）。 */
+  footer?: ReactNode;
   campuses?: readonly CampusOption[];
   defaultCampus?: string;
   showCampusFilter?: boolean;
@@ -59,8 +65,12 @@ export function SearchSelectionSheet({
   searchPlaceholder,
   emptyText,
   options,
-  value,
+  value = '',
   onSelect,
+  multiple = false,
+  values,
+  onToggle,
+  footer,
   campuses,
   defaultCampus = 'all',
   showCampusFilter = false,
@@ -189,7 +199,7 @@ export function SearchSelectionSheet({
   function selectOption(nextValue: string) {
     const label = normalizedOptions.find(item => item.value === nextValue)?.label ?? nextValue;
     if (label) record(label);
-    onSelect(nextValue);
+    onSelect?.(nextValue);
     onOpenChange(false);
   }
 
@@ -205,15 +215,24 @@ export function SearchSelectionSheet({
 
   // 列表在浏览态和搜索态共用一套渲染，只有取哪份数据和分组名不同。
   function renderList(items: typeof normalizedOptions) {
+    const listOptions = items.map(item => ({
+      value: item.value,
+      label: item.label,
+      description: item.description,
+      trailing: item.trailing,
+    }));
+    // 多选只切勾选，选完由 footer 的按钮统一提交。
+    if (multiple) return <SheetSelectionList
+      multiple
+      label={title}
+      value={[...(values ?? [])]}
+      options={listOptions}
+      onToggle={nextValue => onToggle?.(nextValue)}
+    />;
     return <SheetSelectionList
       label={title}
       value={value}
-      options={items.map(item => ({
-        value: item.value,
-        label: item.label,
-        description: item.description,
-        trailing: item.trailing,
-      }))}
+      options={listOptions}
       onChange={selectOption}
       onReselect={() => onOpenChange(false)}
     />;
@@ -259,6 +278,7 @@ export function SearchSelectionSheet({
       mode="selection"
       subHeader={searchRow}
       className={searching ? 'sheet--searching' : undefined}
+      footer={footer}
       finalFocus={finalFocus}
       stacked={stacked}
     >
