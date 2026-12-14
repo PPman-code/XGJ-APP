@@ -1190,9 +1190,14 @@
   position: relative;
   width: 42px;
   height: 42px;
+  padding: 0;
+  border: 0;
   border-radius: 6px;
+  background: transparent;
   overflow: hidden;
+  cursor: pointer;
 }
+.schedule-detail-student-avatar > .ssx-avatar { width: 100%; height: 100%; }
 
 .schedule-detail-student-list .schedule-detail-student {
   grid-template-columns: auto minmax(0, 1fr) auto;

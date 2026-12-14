@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { RollCallAbsenceSheet } from '../pages/teacher-app/v1/RollCallAbsenceSheet';
 import { CampusPickerSheet } from '../pages/teacher-app/v1/CampusPickerSheet';
 import { ClassPickerPage, type ClassChoiceOption, type ClassForm } from '../pages/teacher-app/v1/ClassPickerPage';
 import { ScheduleChoiceSheet } from '../pages/teacher-app/v1/ScheduleChoiceSheet';
@@ -26,6 +27,7 @@ import { FilterPage, FilterSheet } from './ui/FilterPage';
 import { FilterSection, FilterSectionChips, FilterSectionCollapse, FilterSectionRow, FilterSectionRows } from './ui/FilterSection';
 
 const DEMO_STUDENTS = createSeedStudents();
+const DEMO_ABSENT_STUDENTS = DEMO_STUDENTS.slice(0, 2).map(({ name, avatar }) => ({ name, photo: avatar }));
 
 /** 筛选演示用的条件值：归属单选，状态与级别可多选（空数组 = 全部）。 */
 type DemoFilter = {
@@ -57,6 +59,7 @@ const COMPONENT_STATUS = {
   选择一周: 'done',
   选择日期区间: 'done',
   重复规则: 'done',
+  缺勤原因: 'done',
   上课时段: 'done',
   课表显示方式: 'done',
   '筛选（复杂）': 'done',
@@ -145,7 +148,8 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   const [picker, setPicker] = useState<'student' | 'students' | 'teacher' | 'teachers' | null>(null);
   const [showAvailability, setShowAvailability] = useState(initialAvailability);
   const [showCampusLocation, setShowCampusLocation] = useState(initialCampusLocation);
-  const [sheet, setSheet] = useState<'campus' | 'course' | 'class' | 'room' | 'rooms' | 'week' | 'repeat' | 'time' | 'dateRange' | 'display' | null>(null);
+  const [sheet, setSheet] = useState<'campus' | 'course' | 'class' | 'room' | 'rooms' | 'week' | 'repeat' | 'time' | 'dateRange' | 'display' | 'absence' | null>(null);
+  const [absenceReasons, setAbsenceReasons] = useState<Record<string, string>>({});
   // 筛选两个形态的演示：同一份条件，一个整屏、一个底部弹层。
   const [filterDemo, setFilterDemo] = useState<'page' | 'sheet' | null>(null);
   const [filterValue, setFilterValue] = useState<DemoFilter>(EMPTY_DEMO_FILTER);
@@ -381,6 +385,8 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
           }} />
           <Cell leading={<ComponentStatus label="选择日期区间" />} label="选择日期区间" value={dateRangeLabel(dateRange)} arrow onClick={() => setSheet('dateRange')} />
           <Cell leading={<ComponentStatus label="重复规则" />} label="重复规则" value={<ScheduleRepeatSummary value={repeat} />} arrow onClick={() => setSheet('repeat')} />
+          <Cell leading={<ComponentStatus label="缺勤原因" />} label="缺勤原因"
+            value={Object.values(absenceReasons).join('、') || '请选择'} arrow onClick={() => setSheet('absence')} />
           <Cell leading={<ComponentStatus label="上课时段" />} label="上课时段" value={time ? <ScheduleTimeSummary value={time} /> : '请选择'} arrow onClick={() => setSheet('time')} />
           <Cell leading={<ComponentStatus label="课表显示方式" />} label="课表显示方式" value={<ScheduleDisplaySummary value={display} />} arrow onClick={() => setSheet('display')} />
         </>}
@@ -490,6 +496,17 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
           onDraftChange={setWeekDraft}
           onConfirm={() => { setWeek(weekDraft); closeSheet(); }}
         />
+        {sheet === 'absence' && <RollCallAbsenceSheet
+          students={DEMO_ABSENT_STUDENTS}
+          presentCount={5}
+          presentChargedCount={5}
+          absentChargedCount={1}
+          trialCount={0}
+          trialChargedCount={0}
+          initialReasons={absenceReasons}
+          onCancel={closeSheet}
+          onConfirm={reasons => { setAbsenceReasons(reasons); closeSheet(); }}
+        />}
         {sheet === 'repeat' && <ScheduleRepeatSheet value={repeat} initialDate={today} today={today}
           onOpenChange={open => { if (!open) closeSheet(); }}
           onConfirm={value => { setRepeat(value); closeSheet(); }} />}

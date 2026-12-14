@@ -144,7 +144,7 @@ function EditorExample({ mode, finalFocus, onClose, onSave }: {
       </>}
     </div>
     <Dialog stacked open={discard} onOpenChange={setDiscard} title="放弃本次修改？"
-      actions={[{ label: '继续编辑' }, { label: '放弃修改', danger: true, onSelect: leaveCurrentStep }]}>
+      actions={[{ label: '继续编辑' }, { label: '放弃编辑', danger: true, onSelect: leaveCurrentStep }]}>
       {noteOpen ? '本次未保存的备注将被丢弃。' : '本次填写的内容将被丢弃。'}
     </Dialog>
   </BottomSheet>;

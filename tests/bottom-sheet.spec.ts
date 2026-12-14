@@ -133,7 +133,7 @@ test('multi-step editing returns one level and preserves the parent draft', asyn
   expect((await child.boundingBox())!.height).toBeCloseTo(parentHeight);
   await child.getByRole('textbox', { name: '备注' }).fill('当前步骤的临时内容');
   await back.click();
-  await page.getByRole('dialog', { name: '放弃本次修改？' }).getByRole('button', { name: '放弃修改' }).click();
+  await page.getByRole('dialog', { name: '放弃本次修改？' }).getByRole('button', { name: '放弃编辑' }).click();
   await expect(name).toHaveValue('家长回访');
   await parent.getByRole('button', { name: '填写备注' }).click();
   const note = child.getByRole('textbox', { name: '备注' });

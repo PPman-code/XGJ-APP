@@ -115,7 +115,7 @@ export function PointsAdjustment({ open, onOpenChange, student, balance, rules, 
   }
   const discardDialog = (
     <Dialog stacked open={discardTarget !== null} onOpenChange={next => { if (!next) setDiscardTarget(null); }} title="放弃本次修改？"
-      actions={[{ label: '继续编辑' }, { label: '放弃修改', danger: true, onSelect: discard }]}>
+      actions={[{ label: '继续编辑' }, { label: '放弃编辑', danger: true, onSelect: discard }]}>
       {discardTarget === 'create' ? '已填写的规则名称、分值和备注将被丢弃。' : '已选择的积分项及填写的分值、原因将被丢弃。'}
     </Dialog>
   );

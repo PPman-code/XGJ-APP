@@ -1,5 +1,5 @@
 /* Figma compact stepper: 28 + 2 + 40 + 2 + 28 = 100px; unit sits outside. */
-.ssx-stepper .ssx-input-body { flex: 0 0 124px; margin-left: auto; height: 28px; gap: 2px; }
+.ssx-stepper .ssx-input-body { flex: 0 0 auto; margin-left: auto; height: 28px; gap: 2px; }
 .ssx-stepper .ssx-input-main { align-items: center; }
 .ssx-stepper .ssx-input-prefix, .ssx-stepper .ssx-input-suffix { gap: 8px; }
 .ssx-stepper .ssx-input-native { flex: 0 0 40px; width: 40px; height: 28px; text-align: center; background: var(--color-fill-neutral); font-size: var(--typography-font-size-regular); line-height: 20px; font-weight: var(--typography-font-weight-regular); }

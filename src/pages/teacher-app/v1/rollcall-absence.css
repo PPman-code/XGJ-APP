@@ -1,0 +1,89 @@
+.rollcall-confirm-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rollcall-confirm-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-background-page);
+  text-align: center;
+}
+
+.rollcall-confirm-stat--interactive {
+  cursor: pointer;
+}
+
+.rollcall-confirm-stat--interactive[aria-expanded='true'] {
+  border-color: var(--color-border-brand-bold);
+  background: var(--color-fill-brand-subtle);
+}
+
+.rollcall-confirm-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+  white-space: nowrap;
+}
+
+.rollcall-confirm-stat--interactive[aria-expanded='true'] .rollcall-confirm-stat-label,
+.rollcall-confirm-stat--interactive[aria-expanded='true'] .rollcall-confirm-stat-value {
+  color: var(--color-text-brand);
+}
+
+.rollcall-confirm-stat-arrow {
+  transition: transform 0.16s ease;
+}
+
+.rollcall-confirm-stat--interactive[aria-expanded='true'] .rollcall-confirm-stat-arrow {
+  transform: rotate(180deg);
+}
+
+.rollcall-confirm-stat-value {
+  color: var(--color-text);
+  font-family: var(--typography-font-family-numeric);
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: var(--typography-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.rollcall-confirm-stat-sub {
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.rollcall-absence-list {
+  margin-top: 12px;
+}
+
+.rollcall-absence-sheet .student-picker-row { padding-inline: 0; }
+.rollcall-absence-sheet .student-picker-row:active { box-shadow: none; }
+.rollcall-absence-sheet .student-picker-top strong {
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+}
+
+.rollcall-absence-sheet .rollcall-absence-trigger {
+  min-height: var(--layout-touch-target);
+  padding-inline: 8px 0;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-body);
+  white-space: nowrap;
+}
+
+.rollcall-absence-trigger::after { content: none; }
+.rollcall-absence-trigger[data-selected] { color: var(--color-text); }
+.rollcall-absence-trigger > svg { color: var(--color-icon-subtle); }

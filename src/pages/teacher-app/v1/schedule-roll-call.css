@@ -2,7 +2,7 @@
    名单就是排课详情那份，头像上的「临加 / 试听」标记也跟着带过来。
    只用到共享的 Checkbox（圆形出勤）、Avatar、Button、AppPage，不放课时勾选和试听勾选。 */
 
-/* 顶部统计条：左边一个圆形勾选当全选，右边「课消」是这一列的名字。 */
+/* 顶部统计条：左侧全选和人数，右侧展示单节课的计费课消量。 */
 .rollcall-stats {
   position: sticky;
   top: 0;
@@ -25,14 +25,13 @@
   font-size: var(--typography-font-size-secondary);
   white-space: nowrap;
 }
-.rollcall-stats-end { color: var(--color-text-subtle); font-size: var(--typography-font-size-secondary); }
+.rollcall-stats-end { color: var(--color-text-subtle); font-size: var(--typography-font-size-secondary); white-space: nowrap; }
 
 .rollcall-list { margin: 0; padding: 0; list-style: none; }
 .rollcall-row {
   display: grid;
-  grid-template-columns: 20px 42px minmax(0, 1fr) auto;
-  /* 一排摆完，勾选 / 头像 / 名字 / 课消同一条中线对齐，别把行撑成两排。 */
-  grid-template-areas: 'select avatar info balance';
+  grid-template-columns: 20px 44px minmax(0, 1fr) auto;
+  grid-template-areas: 'select avatar info charge';
   column-gap: 12px;
   align-items: center;
   padding: 12px 16px;
@@ -41,10 +40,10 @@
 }
 /* 出勤圈、头像、名字都在同一排垂直居中。 */
 .rollcall-select { grid-area: select; }
-.rollcall-avatar { grid-area: avatar; position: relative; width: 42px; height: 42px; border-radius: 6px; overflow: hidden; }
-.rollcall-info { grid-area: info; min-width: 0; }
+.rollcall-avatar { grid-area: avatar; position: relative; width: 44px; height: 44px; border-radius: 6px; overflow: hidden; }
+.rollcall-avatar > .ssx-avatar { width: 100%; height: 100%; }
+.rollcall-info { grid-area: info; display: grid; gap: 2px; min-width: 0; }
 .rollcall-name { font-size: var(--typography-font-size-body); font-weight: var(--typography-font-weight-medium); line-height: 24px; }
-.rollcall-balance { grid-area: balance; }
 /* 和排课详情头像上同一个角标：贴在头像底边，警示色字。 */
 .rollcall-avatar-tag {
   position: absolute;
@@ -77,22 +76,52 @@
 .rollcall-select.ssx-checkbox--icon { width: 20px; min-height: 20px; }
 
 .rollcall-balance {
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+}
+
+.rollcall-charge {
+  grid-area: charge;
   display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
   padding: 0;
   border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
   white-space: nowrap;
 }
-.rollcall-balance:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
+.rollcall-charge-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.rollcall-charge:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
+
+.rollcall-charge-icon { color: var(--color-icon-subtle); }
+.rollcall-balance [data-owed] { color: var(--color-text-warning); }
+
+.rollcall-course-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+}
+.rollcall-course-summary { min-width: 0; max-inline-size: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rollcall-course-units { flex-shrink: 0; white-space: nowrap; }
 
 /* 名单末尾的「添加学员」走详情页同一套选人与加入方式。 */
-.rollcall-add-row { padding: 8px 16px 20px; background: var(--color-background-surface); }
-.rollcall-add-row .button { justify-content: flex-start; }
+.rollcall-add-row { background: var(--color-background-surface); }
+.rollcall-add-row .button { padding: 14px 16px; }
+.rollcall-add-row .button::after { content: none; }
 
 .rollcall-footer { gap: 8px; }
 .rollcall-notify { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; }
@@ -119,3 +148,95 @@
 }
 .rollcall-footer-actions { display: flex; gap: 8px; margin-left: auto; }
 .rollcall-footer-actions .button { min-width: 96px; }
+
+.rollcall-allocation-sheet .ssx-input--horizontal { padding-inline: 0; }
+.rollcall-allocation-sheet .ssx-input--horizontal.field-divider::after { left: 0; right: 0; }
+.rollcall-allocation-courses { display: grid; gap: 8px; margin-block: 12px; }
+.rollcall-single-course {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0 4px;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+}
+.rollcall-allocation-course {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.rollcall-allocation-course > .ssx-checkbox {
+  border-radius: var(--radius-lg);
+}
+.rollcall-allocation-course > .rollcall-balance { margin-inline-end: 16px; }
+.rollcall-allocation-course > .ssx-input {
+  grid-column: 1 / -1;
+  margin-inline: 16px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+.rollcall-allocation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+}
+.rollcall-allocation-total { color: var(--color-text-subtlest); font-variant-numeric: tabular-nums; }
+.rollcall-allocation-total [data-mismatch] { color: var(--color-text-danger); }
+.rollcall-allocation-nonbillable {
+  margin: 16px 0 4px;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-secondary);
+  text-align: center;
+}
+
+button.rollcall-avatar { padding: 0; border: 0; background: transparent; }
+button.rollcall-avatar:active { opacity: 0.75; }
+.rollcall-student-popover {
+  display: block;
+  width: 218px;
+  padding: 0;
+  border-radius: var(--radius-lg);
+  --popover-surface: var(--color-popover-menu-dark-surface);
+  --student-popover-muted: color-mix(in srgb, var(--popover-text) 72%, transparent);
+  --student-popover-divider: color-mix(in srgb, var(--popover-text) 12%, transparent);
+}
+.rollcall-student-popover .popover-content {
+  max-height: var(--available-height);
+  overflow-y: auto;
+  border-radius: inherit;
+}
+.rollcall-student-profile { background: color-mix(in srgb, var(--popover-text) 4%, var(--popover-surface)); }
+.rollcall-student-profile-link,
+.rollcall-student-actions > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  font-size: var(--typography-font-size-secondary);
+}
+.rollcall-student-profile-link { padding: 12px; }
+.rollcall-student-profile-link > .ssx-avatar { width: 38px; height: 38px; flex: 0 0 38px; }
+.rollcall-student-profile-name { display: grid; flex: 1; min-width: 0; line-height: 18px; }
+.rollcall-student-profile-name > span { color: var(--student-popover-muted); font-size: var(--typography-font-size-caption); }
+.rollcall-student-metrics { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 0 4px 12px; text-align: center; }
+.rollcall-student-metrics > div { display: flex; flex-direction: column-reverse; gap: 2px; }
+.rollcall-student-metrics > div + div { border-inline-start: 1px solid var(--student-popover-divider); }
+.rollcall-student-metrics dd { margin: 0; font-size: var(--typography-font-size-caption); }
+.rollcall-student-metrics dt { color: var(--student-popover-muted); font-size: var(--typography-font-size-micro); }
+.rollcall-student-actions { padding: 0 16px 10px; }
+.rollcall-student-actions > button { padding: 0; }
+.rollcall-student-actions > button + button { border-block-start: 1px solid var(--student-popover-divider); }
+.rollcall-student-actions > button:last-child > svg { color: var(--color-icon-danger, var(--color-text-danger)); }
+.rollcall-student-profile-link:active,
+.rollcall-student-actions > button:active { background: color-mix(in srgb, var(--popover-text) 10%, transparent); }

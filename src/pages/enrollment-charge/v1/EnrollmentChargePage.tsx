@@ -124,7 +124,7 @@ export function EnrollmentChargePage({ appShell }: { appShell?: ChargeAppShell }
     </BottomSheet>
     <Dialog stacked open={discardAmount} onOpenChange={setDiscardAmount} title="放弃本次修改？" actions={[
       { label: '继续编辑' },
-      { label: '放弃修改', danger: true, onSelect: () => setAmountOpen(false) },
+      { label: '放弃编辑', danger: true, onSelect: () => setAmountOpen(false) },
     ]}><p>未保存的金额将被丢弃。</p></Dialog>
     <BottomSheet open={posterOpen} onOpenChange={setPosterOpen} title={posterTitle}
       description="正式收款后，经手人记录为当前老师。" descriptionPlacement="under-title"

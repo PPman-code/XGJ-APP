@@ -141,7 +141,7 @@ export function CustomerPage({ appShell }: { appShell?: CustomerAppShell } = {})
         </AppSearch> : <Search label={choosing === 'status' ? '搜索状态' : '搜索校区'} placeholder={choosing === 'status' ? '搜索状态' : '搜索校区'} value={optionQuery} onValueChange={setOptionQuery} />}
         {renderEditOptions(appShell ? '' : optionQuery)}
       </BottomSheet>
-      <Dialog stacked open={discardEdit} onOpenChange={setDiscardEdit} title="放弃本次修改？" actions={[{ label: '继续编辑' }, { label: '放弃修改', danger: true, onSelect: () => { setDiscardEdit(false); setEditOpen(false); } }]}>
+      <Dialog stacked open={discardEdit} onOpenChange={setDiscardEdit} title="放弃本次修改？" actions={[{ label: '继续编辑' }, { label: '放弃编辑', danger: true, onSelect: () => { setDiscardEdit(false); setEditOpen(false); } }]}>
         已选择的客户状态和校区尚未保存，放弃后将不应用这些修改。
       </Dialog>
     </BottomSheet>
