@@ -1,0 +1,121 @@
+/* ── 排课详情 → 点名：一节课的点名学员页 ──
+   名单就是排课详情那份，头像上的「临加 / 试听」标记也跟着带过来。
+   只用到共享的 Checkbox（圆形出勤）、Avatar、Button、AppPage，不放课时勾选和试听勾选。 */
+
+/* 顶部统计条：左边一个圆形勾选当全选，右边「课消」是这一列的名字。 */
+.rollcall-stats {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 16px;
+  /* 跟着页面底色，不做白色填充；滚起来时钉在导航下面。 */
+  background: var(--color-background-page);
+  box-shadow: inset 0 -1px var(--color-border-subtle);
+}
+.rollcall-stats-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  white-space: nowrap;
+}
+.rollcall-stats-end { color: var(--color-text-subtle); font-size: var(--typography-font-size-secondary); }
+
+.rollcall-list { margin: 0; padding: 0; list-style: none; }
+.rollcall-row {
+  display: grid;
+  grid-template-columns: 20px 42px minmax(0, 1fr) auto;
+  /* 一排摆完，勾选 / 头像 / 名字 / 课消同一条中线对齐，别把行撑成两排。 */
+  grid-template-areas: 'select avatar info balance';
+  column-gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--color-background-surface);
+  box-shadow: inset 0 -1px var(--color-border-subtle);
+}
+/* 出勤圈、头像、名字都在同一排垂直居中。 */
+.rollcall-select { grid-area: select; }
+.rollcall-avatar { grid-area: avatar; position: relative; width: 42px; height: 42px; border-radius: 6px; overflow: hidden; }
+.rollcall-info { grid-area: info; min-width: 0; }
+.rollcall-name { font-size: var(--typography-font-size-body); font-weight: var(--typography-font-weight-medium); line-height: 24px; }
+.rollcall-balance { grid-area: balance; }
+/* 和排课详情头像上同一个角标：贴在头像底边，警示色字。 */
+.rollcall-avatar-tag {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  background: var(--color-overlay-emphasis);
+  color: var(--color-text-warning);
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* Checkbox 原本是 56px 高的列表项，在这里收紧成行内控件。统计条里的全选同样处理。 */
+.rollcall-row .ssx-checkbox,
+.rollcall-stats .ssx-checkbox {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  gap: 6px;
+  align-items: center;
+  font-size: var(--typography-font-size-secondary);
+}
+.rollcall-row .ssx-checkbox-mark,
+.rollcall-stats .ssx-checkbox-mark { margin: 0; }
+.rollcall-row .ssx-checkbox:active,
+.rollcall-stats .ssx-checkbox:active { box-shadow: none; }
+/* 共享 Checkbox 自带 surface 白底，统计条跟着页面灰底走，压成透明才不会露出白方块。 */
+.rollcall-stats .ssx-checkbox { background: transparent; }
+.rollcall-select.ssx-checkbox--icon { width: 20px; min-height: 20px; }
+
+.rollcall-balance {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  white-space: nowrap;
+}
+.rollcall-balance:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
+
+/* 名单末尾的「添加学员」走详情页同一套选人与加入方式。 */
+.rollcall-add-row { padding: 8px 16px 20px; background: var(--color-background-surface); }
+.rollcall-add-row .button { justify-content: flex-start; }
+
+.rollcall-footer { gap: 8px; }
+.rollcall-notify { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+.rollcall-notify .ssx-checkbox {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  gap: 4px;
+  align-items: center;
+  font-size: var(--typography-font-size-secondary);
+}
+.rollcall-notify .ssx-checkbox-mark { margin: 0; }
+.rollcall-notify .ssx-checkbox-label { font-size: var(--typography-font-size-secondary); line-height: 20px; white-space: nowrap; }
+.rollcall-notify-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-subtlest);
+}
+.rollcall-footer-actions { display: flex; gap: 8px; margin-left: auto; }
+.rollcall-footer-actions .button { min-width: 96px; }

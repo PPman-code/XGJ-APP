@@ -58,7 +58,8 @@ test('component browser groups by category and navigates to a single component',
   await expect(page.getByRole('complementary', { name: '组件分类' })).toHaveCount(0);
   const preview = page.frameLocator('iframe');
   const rows = preview.getByRole('group', { name: '业务选择' });
-  await expect(rows.getByRole('button')).toHaveCount(13);
+  // 业务选择组新挂了「课表显示方式」入口，从 13 行变 14 行。
+  await expect(rows.getByRole('button')).toHaveCount(14);
   const dateRangeCell = rows.getByRole('button', { name: /^选择日期区间/ });
   await dateRangeCell.click();
   const dateRangeSheet = preview.getByRole('dialog', { name: '选择日期区间', exact: true });
@@ -1049,4 +1050,28 @@ test('sidebar exposes the teacher App project and the palette while hiding sampl
   await expect(project).toHaveAttribute('aria-current', 'page');
   await expect(page.frameLocator('iframe').getByRole('button', { name: '账号登录', exact: true })).toBeVisible();
   await page.screenshot({ path: 'test-results/workspace-project-tab.png' });
+});
+
+test('business display mode uses the shared sheet and keeps the wheel title', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/#/?component=business-components&theme=light');
+  const preview = page.frameLocator('iframe');
+  const cell = preview.getByRole('group', { name: '业务选择' }).getByRole('button', { name: /^课表显示方式/ });
+  await expect(cell).toContainText('按时段');
+  await cell.click();
+  const sheet = preview.getByRole('dialog', { name: '课表显示方式', exact: true });
+  // 「展示方式」这行组标题只留给读屏，平铺选项直接跟在弹层标题下。
+  await expect(sheet.locator('.sheet-choice-section h3')).toHaveClass(/sr-only/);
+  await sheet.locator('.sheet-choice-grid').getByRole('button', { name: '按时间范围', exact: true }).click();
+  await expect(sheet.locator('.schedule-range-row')).toHaveCount(3);
+  await sheet.getByRole('button', { name: '添加范围', exact: true }).click();
+  await sheet.getByRole('button', { name: '确定', exact: true }).click();
+  await expect(cell).toContainText('按时间范围 · 4 段');
+  // 重开沿用已应用的值；滚轮单独弹一层，标题留着。
+  await cell.click();
+  await expect(sheet.locator('.schedule-range-row')).toHaveCount(4);
+  await sheet.getByRole('button', { name: /第 1 段时间范围 08:00–12:00/ }).click();
+  const picker = preview.getByRole('dialog', { name: '选择时间范围', exact: true });
+  await expect(picker.locator('.sheet-heading')).toContainText('选择时间范围');
+  await expect(picker.locator('.wheel-picker-column')).toHaveCount(4);
 });

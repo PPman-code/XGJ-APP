@@ -17,10 +17,13 @@ import { mockStudentPortraits } from '../../../mocks/student-avatars';
 import { AppPage } from './AppPage';
 import { BusinessDataAira } from './BusinessData';
 import { RollCallPage, type RollCallCourse } from './RollCallPage';
+import { ScheduleRollCallPage } from './ScheduleRollCallPage';
 import { StudentPickerPage } from './StudentPickerPage';
 import { ENROLLMENT_CAMPUSES, createSeedStudents, type EnrollmentStudent } from './enrollment/enrollment-model';
 import { courseDurationMinutes, timeOverlaps, type CourseTimeSlot } from './course-time';
 import { WeekPickerSheet } from './WeekPickerSheet';
+import { ScheduleDisplaySheet } from './ScheduleDisplaySheet';
+import { defaultWeekRanges, type WeekLayout, type WeekRange } from './schedule-display-model';
 import { ScheduleChoiceSheet } from './ScheduleChoiceSheet';
 import { ScheduleFormPage } from './ScheduleFormPage';
 import { TeacherPickerPage } from './TeacherPickerPage';
@@ -34,7 +37,6 @@ import './schedule.css';
 type ScheduleScope = 'mine' | 'all' | 'teacher' | 'room';
 type ViewMode = 'month' | 'week';
 type CoursePhase = 'upcoming' | 'finished' | 'canceled';
-type WeekLayout = 'period' | 'range';
 type RosterMode = 'all' | 'add' | 'remove';
 type ColorDimension = 'state' | 'theme' | 'instructor' | 'course' | 'room';
 
@@ -187,12 +189,6 @@ const periodSlots = [
   { id: 'morning', label: '上午', start: '00:00', end: '12:00' },
   { id: 'afternoon', label: '下午', start: '12:00', end: '18:00' },
   { id: 'evening', label: '晚上', start: '18:00', end: '24:00' },
-] as const;
-
-const rangeSlots = [
-  { id: 'r1', label: '08:00–12:00', start: '08:00', end: '12:00' },
-  { id: 'r2', label: '12:00–18:00', start: '12:00', end: '18:00' },
-  { id: 'r3', label: '18:00–21:00', start: '18:00', end: '21:00' },
 ] as const;
 
 const colorDimensionOptions: { value: ColorDimension; label: string }[] = [
@@ -455,8 +451,9 @@ export function SchedulePage({
   const [pickerDraft, setPickerDraft] = useState<string[]>([]);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
 
-  // 周视图时段 & 配色
+  // 周视图时段 & 配色：显示方式的编辑与草稿都在 ScheduleDisplaySheet 里，这里只存已应用的值。
   const [weekLayout, setWeekLayout] = useState<WeekLayout>('period');
+  const [weekRanges, setWeekRanges] = useState<WeekRange[]>(() => [...defaultWeekRanges]);
   const [colorDimension, setColorDimension] = useState<ColorDimension>('state');
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [colorOpen, setColorOpen] = useState(false);
@@ -618,7 +615,10 @@ export function SchedulePage({
 
   // 查老师忙闲模式
   const [busyOpen, setBusyOpen] = useState(false);
-  const [rollCall, setRollCall] = useState<{ date?: string } | null>(null);
+  // 带 courseId 时进这一节课的点名学员页；不带就还是原来那张点名课程列表。
+  const [rollCall, setRollCall] = useState<{ date?: string; courseId?: string } | null>(null);
+  // 从点名页去加学员时记一笔记：加完（或取消）回到这一节课的点名页，而不是回课表。
+  const [rollCallReturn, setRollCallReturn] = useState<string | null>(null);
   const [busyDate, setBusyDate] = useState(todayIso);
   const [busyWeekPickerOpen, setBusyWeekPickerOpen] = useState(false);
   const [busyWeekPickerDraft, setBusyWeekPickerDraft] = useState(todayIso);
@@ -935,6 +935,29 @@ export function SchedulePage({
   }
 
   if (rollCall) {
+    const course = rollCall.courseId ? courses.find(c => c.id === rollCall.courseId) : null;
+    if (course) {
+      // 点名页名单与排课详情同源：连头像照片和「临加 / 试听」标记一起带过去。
+      return <ScheduleRollCallPage preview={preview}
+        lesson={{
+          title: course.title, date: course.date, start: course.start, end: course.end,
+          students: getCourseStudents(course)
+            .map(name => ({
+              name,
+              tag: courseStudentsMap[course.id]?.tags?.[name],
+              photo: getStudentPortrait(name),
+            }))
+            // 详情把有照片的排前面，点名页照抄这个顺序，两边一个个人对得上。
+            .sort((a, b) => Number(Boolean(b.photo)) - Number(Boolean(a.photo))),
+        }}
+        onBack={() => setRollCall(null)}
+        onAddStudent={() => {
+          setRollCallReturn(course.id);
+          setRollCall(null);
+          openRoster(course, 'add');
+        }}
+      />;
+    }
     return <RollCallPage preview={preview} initialDate={rollCall.date} coursesOnDate={rollCall.date ? getRollCallCourses : undefined}
       onBack={() => setRollCall(null)} backLabel="返回课表" onOpenAira={onOpenAira} />;
   }
@@ -958,6 +981,14 @@ export function SchedulePage({
           ),
         ];
     const schedules = mode === 'add' ? buildPersonSchedules(pickerStudents, course.id) : new Map<string, readonly CourseTimeSlot[]>();
+    /** 这一轮加学员是从点名页来的：选人页收起后回点名页，名单已经更新。 */
+    function finishRollCallAdd() {
+      const id = rollCallReturn;
+      if (!id) return;
+      const target = courses.find(c => c.id === id);
+      setRollCallReturn(null);
+      if (target) setRollCall({ date: target.date, courseId: target.id });
+    }
     return (
       <>
         <StudentPickerPage
@@ -972,7 +1003,7 @@ export function SchedulePage({
           checkConflicts={mode === 'add'}
           // 加人时点确定先不收起：就在这一页上面问「怎么加」，问完才回详情。
           confirmInPlace={mode === 'add'}
-          onBack={() => setRosterEditor(null)}
+          onBack={() => { setRosterEditor(null); finishRollCallAdd(); }}
           onConfirmMultiple={(picked) => {
             const pickedNames = picked.map(s => s.name);
             // 加人先撇下：这一页不收起，就地把「怎么加」问清楚，定了才回排课详情。
@@ -1004,6 +1035,7 @@ export function SchedulePage({
                   if (!pendingAddStudents) return;
                   applyRosterChange(pendingAddStudents.course, 'add', pendingAddStudents.names, '临加');
                   setRosterEditor(null);
+                  finishRollCallAdd();
                 },
               },
               {
@@ -1012,6 +1044,7 @@ export function SchedulePage({
                   if (!pendingAddStudents) return;
                   applyRosterChange(pendingAddStudents.course, 'add', pendingAddStudents.names);
                   setRosterEditor(null);
+                  finishRollCallAdd();
                 },
               },
               {
@@ -1020,6 +1053,7 @@ export function SchedulePage({
                   if (!pendingAddStudents) return;
                   applyRosterChange(pendingAddStudents.course, 'add', pendingAddStudents.names, '试听');
                   setRosterEditor(null);
+                  finishRollCallAdd();
                 },
               },
             ]}
@@ -1267,8 +1301,13 @@ export function SchedulePage({
   ));
 
   // ── 周视图渲染 ──
+  const rangeSlots = weekRanges.map(range => ({ ...range, label: `${range.start}–${range.end}` }));
   const activeSlots = weekLayout === 'period' ? periodSlots : rangeSlots;
   const activeResources = scope === 'teacher' ? selectedTeachers : scope === 'room' ? selectedRooms : [''];
+
+  function openLayoutSheet() {
+    setLayoutOpen(true);
+  }
 
   return (
     <AppPage
@@ -1698,7 +1737,7 @@ export function SchedulePage({
                         key: 'layout',
                         label: '编辑时段',
                         icon: 'clock-circle',
-                        onSelect: () => setLayoutOpen(true),
+                        onSelect: openLayoutSheet,
                       },
                     ]}
                   />
@@ -1707,7 +1746,7 @@ export function SchedulePage({
                     type="button"
                     className="schedule-slot-add-btn touch-target"
                     aria-label="编辑时段"
-                    onClick={() => setLayoutOpen(true)}
+                    onClick={openLayoutSheet}
                   >
                     <Icon name="settings" size="xs" />
                   </button>
@@ -2042,22 +2081,16 @@ export function SchedulePage({
         }}
       />
 
-      {/* 时段显示设置 */}
-      <BottomSheet open={layoutOpen} onOpenChange={setLayoutOpen} title="时段显示方式">
-        <SheetSelectionList
-          label="展示维度"
-          options={[
-            { value: 'period', label: '按时段（上午 / 下午 / 晚上）' },
-            { value: 'range', label: '按时间范围（08:00–12:00 / 12:00–18:00 / 18:00–21:00）' },
-          ]}
-          value={weekLayout}
-          onChange={v => {
-            setWeekLayout(v as WeekLayout);
-            setLayoutOpen(false);
-          }}
-          onReselect={() => setLayoutOpen(false)}
-        />
-      </BottomSheet>
+      {/* 课表显示方式：抽成业务组件，草稿与冲突判定都在组件内部，确定才写回周课表。 */}
+      {layoutOpen && <ScheduleDisplaySheet
+        value={{ layout: weekLayout, ranges: weekRanges }}
+        onOpenChange={open => { if (!open) setLayoutOpen(false); }}
+        onConfirm={next => {
+          setWeekLayout(next.layout);
+          setWeekRanges(next.ranges.map(range => ({ ...range })));
+          setLayoutOpen(false);
+        }}
+      />}
 
       {/* 周课表配色设置 */}
       <BottomSheet open={colorOpen} onOpenChange={setColorOpen} title="周课表配色">
@@ -2137,7 +2170,8 @@ export function SchedulePage({
                 : <Button variant="text" icon="schedule-edit" onClick={() => showToast({ message: '编辑排课暂未接入' })}>编辑排课</Button>}
               <Button className={hasRecordedAttendance ? undefined : 'schedule-detail-rollcall-btn'} variant="text" icon="schedule-roll-call" onClick={() => {
                 setDetailCourseId(null);
-                setRollCall(hasRecordedAttendance ? {} : { date: detailCourse.date });
+                // 「点名」和「修改点名」都进这一节课的学员点名页，行为一致。
+                setRollCall({ date: detailCourse.date, courseId: detailCourse.id });
               }}>{hasRecordedAttendance ? '修改点名' : '点名'}</Button>
             </div>
           ) : undefined

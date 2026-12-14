@@ -5,6 +5,8 @@ import { ScheduleChoiceSheet } from '../pages/teacher-app/v1/ScheduleChoiceSheet
 import { courseOption } from '../pages/teacher-app/v1/course-choice-model';
 import { ScheduleRepeatSheet } from '../pages/teacher-app/v1/ScheduleRepeatSheet';
 import { ScheduleTimeSheet, ScheduleTimeSummary } from '../pages/teacher-app/v1/ScheduleTimeSheet';
+import { ScheduleDisplaySheet, ScheduleDisplaySummary } from '../pages/teacher-app/v1/ScheduleDisplaySheet';
+import { defaultWeekRanges, type ScheduleDisplayValue } from '../pages/teacher-app/v1/schedule-display-model';
 import { emptyScheduleRepeat, getScheduleDates } from '../pages/teacher-app/v1/schedule-form-model';
 import { ScheduleRepeatSummary } from '../pages/teacher-app/v1/ScheduleRepeatSummary';
 import { useToast } from './ui/useToast';
@@ -56,6 +58,7 @@ const COMPONENT_STATUS = {
   选择日期区间: 'done',
   重复规则: 'done',
   上课时段: 'done',
+  课表显示方式: 'done',
   '筛选（复杂）': 'done',
   '筛选（简单）': 'done',
 } as const satisfies Record<string, 'done' | 'wip'>;
@@ -142,7 +145,7 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   const [picker, setPicker] = useState<'student' | 'students' | 'teacher' | 'teachers' | null>(null);
   const [showAvailability, setShowAvailability] = useState(initialAvailability);
   const [showCampusLocation, setShowCampusLocation] = useState(initialCampusLocation);
-  const [sheet, setSheet] = useState<'campus' | 'course' | 'class' | 'room' | 'rooms' | 'week' | 'repeat' | 'time' | 'dateRange' | null>(null);
+  const [sheet, setSheet] = useState<'campus' | 'course' | 'class' | 'room' | 'rooms' | 'week' | 'repeat' | 'time' | 'dateRange' | 'display' | null>(null);
   // 筛选两个形态的演示：同一份条件，一个整屏、一个底部弹层。
   const [filterDemo, setFilterDemo] = useState<'page' | 'sheet' | null>(null);
   const [filterValue, setFilterValue] = useState<DemoFilter>(EMPTY_DEMO_FILTER);
@@ -187,6 +190,8 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   const [dateRange, setDateRange] = useState<DateRange>(['', '']);
   const [repeat, setRepeat] = useState(emptyScheduleRepeat);
   const [time, setTime] = useState<[string, string] | null>(null);
+  // 课表显示方式：和周课表用同一个业务组件，示例页只存已应用的值。
+  const [display, setDisplay] = useState<ScheduleDisplayValue>({ layout: 'period', ranges: defaultWeekRanges });
   const { showToast } = useToast();
   const pickedDates = getScheduleDates(repeat);
   const scheduleAvailability = time && pickedDates.length ? {
@@ -377,6 +382,7 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
           <Cell leading={<ComponentStatus label="选择日期区间" />} label="选择日期区间" value={dateRangeLabel(dateRange)} arrow onClick={() => setSheet('dateRange')} />
           <Cell leading={<ComponentStatus label="重复规则" />} label="重复规则" value={<ScheduleRepeatSummary value={repeat} />} arrow onClick={() => setSheet('repeat')} />
           <Cell leading={<ComponentStatus label="上课时段" />} label="上课时段" value={time ? <ScheduleTimeSummary value={time} /> : '请选择'} arrow onClick={() => setSheet('time')} />
+          <Cell leading={<ComponentStatus label="课表显示方式" />} label="课表显示方式" value={<ScheduleDisplaySummary value={display} />} arrow onClick={() => setSheet('display')} />
         </>}
       </CellGroup>
       <CellGroup label="筛选">
@@ -490,6 +496,9 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
         {sheet === 'time' && <ScheduleTimeSheet value={time}
           onOpenChange={open => { if (!open) closeSheet(); }}
           onConfirm={value => { setTime(value); closeSheet(); }} />}
+        {sheet === 'display' && <ScheduleDisplaySheet value={display}
+          onOpenChange={open => { if (!open) closeSheet(); }}
+          onConfirm={value => { setDisplay(value); closeSheet(); }} />}
         <DateRangePickerSheet
           open={sheet === 'dateRange'}
           onOpenChange={open => { if (!open) closeSheet(); }}

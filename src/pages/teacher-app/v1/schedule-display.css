@@ -1,0 +1,77 @@
+/* ── 课表显示方式：按时间范围的分段 ──
+   一段 = 左边实心减号删除 + 右边一整行区间按钮；点区间在这一行下面弹出一组滚轮。 */
+.schedule-range-editor { display: grid; gap: 2px; margin-top: 4px; }
+.schedule-range-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+/* 删除圆点和区间框挨紧一点，整行不被拉开；圆点左边缘和下面「添加范围」的圆加号同一竖线。 */
+.schedule-range-row { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+/* 删除：实心减号，放在这一行最左；只剩一段时置灰不给删。 */
+.schedule-range-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-subtle);
+}
+.schedule-range-remove:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
+.schedule-range-remove:disabled { color: var(--color-text-disabled); box-shadow: none; }
+/* 一整行区间：两端时间夹一个短横，右侧时钟图标提示可以点开滚轮。 */
+.schedule-range-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-fill-neutral);
+  color: var(--color-text);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.schedule-range-field[aria-expanded='true'] { border-color: var(--color-border-brand-bold); background: var(--color-fill-brand-subtle); color: var(--color-text-brand); }
+.schedule-range-dash { color: var(--color-text-subtlest); }
+.schedule-range-clock { margin-left: auto; color: var(--color-text-subtle); }
+.schedule-range-field[aria-expanded='true'] .schedule-range-clock { color: var(--color-text-brand); }
+/* 滚轮在自己的弹层里：四列（时 / 分 / 时 / 分），中间用短横把两组分开。 */
+.schedule-range-picker { position: relative; }
+.schedule-range-picker::after {
+  content: '–';
+  position: absolute;
+  top: 110px;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  color: var(--color-text-subtlest);
+  font-size: 14px;
+  pointer-events: none;
+}
+.schedule-range-add {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-brand);
+  font-size: var(--typography-font-size-secondary);
+}
+/* 圆加号占一个和 .schedule-range-remove 一样宽的 28px 列并居中：
+   图标与删除圆点同一竖线，后面的文字跟着 6px 间距落到区间框的左边缘。 */
+.schedule-range-add-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+}
