@@ -20,6 +20,8 @@ const campusOrganizations: Record<string, Omit<TeacherOrganization, 'id' | 'labe
       { id: 'teacher-lu', name: '陆子轩' },
       { id: 'teacher-gu', name: '顾晓彤' },
       { id: 'teacher-yao', name: '姚立' },
+      { id: 'teacher-ouyang', name: '欧阳晓雪' },
+      { id: 'teacher-situ', name: '司徒明月老师' },
     ],
     children: [
       {

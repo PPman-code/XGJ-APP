@@ -909,26 +909,68 @@
 
 .schedule-busy-table {
   display: grid;
-  grid-template-columns: 84px repeat(7, minmax(96px, 1fr));
-  min-width: 756px;
+  grid-template-columns: 88px repeat(7, minmax(92px, 1fr));
+  min-width: 732px;
 }
 
 .schedule-busy-row {
   display: contents;
 }
 
-.schedule-busy-head small {
-  font-size: 10px;
+.schedule-busy-corner {
+  justify-content: center;
+  font-size: 12px;
+  font-weight: var(--typography-font-weight-medium);
+  color: var(--color-text-subtle);
+  cursor: default;
 }
 
 .schedule-busy-teacher {
-  display: grid;
-  place-items: center;
-  padding: 8px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 56px;
+  padding: 0 6px;
+  border: 0;
+  border-right: 1px solid var(--color-border-subtle);
   border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-fill-neutral-subtle);
+  color: var(--color-text);
   font-size: 13px;
   font-weight: var(--typography-font-weight-medium);
-  color: var(--color-text);
+  text-align: center;
+  cursor: pointer;
+}
+
+.schedule-busy-teacher > svg {
+  flex-shrink: 0;
+}
+
+.schedule-busy-teacher-name {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.25;
+}
+
+.schedule-busy-slot-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 56px;
+  padding: 4px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+  font-size: 12px;
+  line-height: 1.25;
+  font-family: var(--typography-font-family-numeric);
+  color: var(--color-text-subtle);
 }
 
 .schedule-busy-cell {
@@ -936,35 +978,125 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 64px;
-  padding: 6px 4px;
+  gap: 2px;
+  height: 56px;
+  padding: 4px 6px;
+  border: 0;
   border-right: 1px solid var(--color-border-subtle);
   border-bottom: 1px solid var(--color-border-subtle);
-  font-size: 10px;
+  background: var(--color-fill-neutral-subtle);
+  font-size: 12px;
+  line-height: 1.3;
   color: var(--color-text-subtle);
 }
 
-.schedule-busy-badge {
-  padding: 2px 8px;
-  border-radius: 6px;
+.schedule-busy-cell.is-slot {
+  height: 56px;
+  background: var(--color-background-surface);
+}
+
+.schedule-busy-cell.is-teacher-expanded {
+  background: var(--color-fill-neutral-subtle);
+}
+
+.schedule-busy-cell-btn {
+  width: 100%;
+  cursor: pointer;
+}
+
+.schedule-busy-cell-btn:active {
+  background: var(--color-fill-neutral-subtle);
+}
+
+.schedule-busy-summary-line {
   font-size: 11px;
+  line-height: 1.35;
+  color: var(--color-text-subtle);
+  font-family: var(--typography-font-family-numeric);
+}
+
+.schedule-busy-status {
+  font-size: 12px;
   font-weight: var(--typography-font-weight-medium);
 }
 
-.schedule-busy-badge[data-tone='free'] {
-  background: var(--color-fill-success-subtle);
-  color: var(--color-text-success);
+.schedule-busy-status[data-tone='free'] {
+  color: var(--color-text-subtlest);
+  font-weight: var(--typography-font-weight-regular);
 }
 
-.schedule-busy-badge[data-tone='busy'] {
-  background: var(--color-fill-danger-subtle);
+.schedule-busy-status[data-tone='busy'] {
   color: var(--color-text-danger);
 }
 
-.schedule-busy-badge[data-tone='partial'] {
-  background: var(--color-fill-warning-subtle);
+.schedule-busy-status[data-tone='partial'] {
   color: var(--color-text-warning);
+}
+
+.schedule-busy-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 8px;
+}
+
+.schedule-busy-detail-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text-subtle);
+}
+
+.schedule-busy-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.schedule-busy-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-background-page);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.schedule-busy-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.schedule-busy-detail-role {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--color-text-subtle);
+}
+
+.schedule-busy-detail-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--color-text-subtle);
+  font-family: var(--typography-font-family-numeric);
+}
+
+.schedule-busy-picker-layer {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-index-modal) + 1);
 }
 
 /* 弹层内部样式 */
@@ -1199,6 +1331,14 @@
 }
 .schedule-detail-student-avatar > .ssx-avatar { width: 100%; height: 100%; }
 
+.schedule-detail-student-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
 .schedule-detail-student-list .schedule-detail-student {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -1211,18 +1351,39 @@
   text-align: start;
 }
 
+.schedule-detail-student-list .schedule-detail-student-info { justify-self: stretch; }
+
 .schedule-detail-student-list .schedule-detail-student + .schedule-detail-student {
   border-block-start: 1px solid var(--color-border-subtle);
 }
 
+.schedule-detail-attendance-status { display: inline-flex; align-items: center; gap: 4px; }
 .schedule-detail-attendance-status[data-tone='success'] { color: var(--color-text-success); }
 .schedule-detail-attendance-status[data-tone='danger'] { color: var(--color-text-danger); }
+
+/* 已点名名单：状态下面挂一行可改的缺勤原因，没设置时是占位文字 + 下拉图标。 */
+.schedule-detail-attendance { display: grid; justify-items: end; gap: 2px; }
+.schedule-detail-absence-reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.schedule-detail-absence-reason[data-selected] { color: var(--color-text-subtle); }
+.schedule-detail-absence-reason > svg { color: var(--color-icon-subtle); }
 
 .schedule-detail-student-tag {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  background: var(--color-overlay-emphasis);
+  background: var(--role-black-alpha-72);
   color: var(--color-text-warning);
   font-size: 10px;
   line-height: 15px;

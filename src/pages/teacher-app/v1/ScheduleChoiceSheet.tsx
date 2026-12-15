@@ -17,6 +17,9 @@ type BaseProps = Omit<SearchSelectionSheetProps, 'searchPlaceholder' | 'emptyTex
 type CourseProps = BaseProps & {
   kind: 'course';
   options: readonly CourseChoiceOption[];
+  campuses?: SearchSelectionSheetProps['campuses'];
+  defaultCampus?: SearchSelectionSheetProps['defaultCampus'];
+  showCampusFilter?: boolean;
   campus?: never;
   showTimeHint?: never;
   /**
@@ -129,7 +132,7 @@ function RoomChoiceSheet({ title, options, campus, availability, showTimeHint, m
   </>;
 }
 
-function CourseChoiceSheet({ title, options, compact, ...props }: CourseProps) {
+function CourseChoiceSheet({ title, options, compact, campuses, defaultCampus, showCampusFilter, ...props }: CourseProps) {
   // 已应用的筛选与筛选弹层里的草稿分开：点「重置」只清草稿，取消整个弹层不影响列表。
   // 每个维度都是多选，空数组表示「全部」；维度之间取交集。
   const [filter, setFilter] = useState<CourseFilterState>({});
@@ -172,6 +175,10 @@ function CourseChoiceSheet({ title, options, compact, ...props }: CourseProps) {
       {...props}
       title={title}
       options={visible}
+      campuses={campuses}
+      defaultCampus={defaultCampus}
+      showCampusFilter={showCampusFilter ?? Boolean(campuses?.length)}
+      countUnit="门"
       emptyText={filtered ? '没有符合筛选条件的课程' : '没有匹配的课程'}
       searchLabel="搜索课程"
       searchPlaceholder="搜索课程名称"

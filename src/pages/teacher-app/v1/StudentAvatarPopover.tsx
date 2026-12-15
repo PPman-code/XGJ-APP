@@ -1,16 +1,23 @@
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { Avatar } from '../../../components/ui/Avatar';
+import { Dialog } from '../../../components/ui/Dialog';
 import { Icon, type IconName } from '../../../components/ui/Icon';
+import { Input } from '../../../components/ui/Input';
 import { Popover } from '../../../components/ui/Popover';
+import { Tag } from '../../../components/ui/Tag';
 import { useToast } from '../../../components/ui/useToast';
+import type { StudentLessonTag } from './student-statuses';
 import './schedule-roll-call.css';
 
 export interface StudentAvatarPopoverStudent {
   name: string;
+  tag?: StudentLessonTag;
   photo?: string;
   phone?: string;
   category?: string;
+  labels?: readonly string[];
   absenceCount: number;
+  note?: string;
 }
 
 export function StudentAvatarPopover({
@@ -20,6 +27,10 @@ export function StudentAvatarPopover({
   trigger,
   locked = false,
   onRemove,
+  onSaveNote,
+  onTempTransfer,
+  onSetTrial,
+  noteDialogStacked,
 }: {
   student: StudentAvatarPopoverStudent;
   open: boolean;
@@ -27,24 +38,32 @@ export function StudentAvatarPopover({
   trigger: ReactElement;
   locked?: boolean;
   onRemove: () => void;
+  onSaveNote?: (note: string) => void;
+  onTempTransfer?: () => void;
+  onSetTrial?: () => void;
+  noteDialogStacked?: boolean;
 }) {
   const { showToast } = useToast();
+  const [noteDraft, setNoteDraft] = useState<string | null>(null);
   const avatarSrc = student.photo ? `${import.meta.env.BASE_URL}${student.photo.slice(1)}` : undefined;
 
-  const actions: [string, IconName, () => void][] = [
+  const actions: [label: string, icon: IconName, onSelect: () => void, danger?: boolean][] = [
     ['拨打电话', 'phone', () => showToast({ message: student.phone ? '当前为模拟号码，暂不拨打' : '暂无手机号' })],
-    ['添加备注', 'schedule-edit', () => showToast({ message: '添加备注暂未接入' })],
-    ['临时调课', 'swap', () => {
-      if (locked) showToast({ message: '请先撤销上课，再临时调课' });
-      else showToast({ message: '临时调课暂未接入' });
-    }],
-    ['移除学员', 'minus-circle-fill', () => {
-      if (locked) showToast({ message: '请先撤销上课，再移除学员' });
-      else onRemove();
-    }],
   ];
+  if (onSaveNote) {
+    actions.push([student.note ? '编辑备注' : '添加备注', 'message', () => setNoteDraft(student.note ?? '')]);
+  }
+  if (!locked) {
+    actions.push(
+      ['临时调课', 'swap', () => onTempTransfer ? onTempTransfer() : showToast({ message: '临时调课暂未接入' })],
+    );
+    if (!student.tag) {
+      actions.push(['这节课设为试听', 'star', () => onSetTrial ? onSetTrial() : showToast({ message: '设为试听暂未接入' })]);
+    }
+    actions.push(['移出', 'minus-circle-fill', onRemove, true]);
+  }
 
-  return (
+  return <>
     <Popover
       appearance="dark"
       placement="bottom-start"
@@ -70,20 +89,42 @@ export function StudentAvatarPopover({
             </span>
             <Icon name="right" size="sm" />
           </button>
+          {(student.labels?.length ?? 0) > 0 && (
+            <div className="rollcall-student-labels" aria-label="学员标签">
+              {student.labels!.map(label => (
+                <Tag key={label} size="sm" tone="neutral">{label}</Tag>
+              ))}
+            </div>
+          )}
           <dl className="rollcall-student-metrics">
             <div><dt>学员类别</dt><dd>{student.category ?? '—'}</dd></div>
-            <div><dt>缺勤统计</dt><dd>{student.absenceCount} 次</dd></div>
-            <div><dt>可延期</dt><dd>—</dd></div>
+            <div><dt>缺勤统计</dt><dd>{student.absenceCount}次</dd></div>
           </dl>
         </header>
         <div className="rollcall-student-actions">
-          {actions.map(([label, icon, onSelect]) => (
-            <button key={label} type="button" onClick={() => { onOpenChange(false); onSelect(); }}>
+          {actions.map(([label, icon, onSelect, danger]) => (
+            <button key={label} type="button" data-danger={danger} onClick={() => { onOpenChange(false); onSelect(); }}>
               <Icon name={icon} size="md" />{label}
             </button>
           ))}
         </div>
       </>}
     />
-  );
+    {noteDraft !== null && onSaveNote && (
+      <Dialog open stacked={noteDialogStacked} title={`${student.name}的上课备注`}
+        onOpenChange={open => { if (!open) setNoteDraft(null); }}
+        actions={[
+          { label: '取消' },
+          { label: '保存', onSelect: () => {
+            const note = noteDraft.trim();
+            if (note === (student.note ?? '')) return;
+            onSaveNote(note);
+            showToast({ message: note ? '已保存备注' : '已清空备注' });
+          } },
+        ]}>
+        <Input label="备注" hideLabel multiline layout="external"
+          placeholder="请输入本节课备注" value={noteDraft} onValueChange={setNoteDraft} />
+      </Dialog>
+    )}
+  </>;
 }

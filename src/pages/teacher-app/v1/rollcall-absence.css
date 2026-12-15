@@ -1,6 +1,6 @@
 .rollcall-confirm-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -58,6 +58,35 @@
   font-variant-numeric: tabular-nums;
 }
 
+.rollcall-confirm-anomalies {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-fill-warning-subtle);
+  color: var(--color-text-warning);
+}
+
+.rollcall-confirm-anomaly-group {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: var(--typography-font-size-caption);
+  line-height: 18px;
+}
+
+.rollcall-confirm-anomaly-label {
+  flex: none;
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.rollcall-confirm-anomaly-names {
+  margin: 0;
+  word-break: break-all;
+}
+
 .rollcall-confirm-stat-sub {
   color: var(--color-text-subtlest);
   font-size: var(--typography-font-size-caption);
@@ -69,18 +98,57 @@
   margin-top: 12px;
 }
 
-.rollcall-absence-sheet .student-picker-row { padding-inline: 0; }
+.rollcall-absence-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0 8px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.rollcall-absence-title {
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.rollcall-absence-batch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  cursor: pointer;
+}
+.rollcall-absence-batch-btn > svg { color: var(--color-icon-subtle); }
+
+.rollcall-absence-sheet .student-picker-row {
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.rollcall-absence-sheet .student-picker-row .ssx-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+}
 .rollcall-absence-sheet .student-picker-row:active { box-shadow: none; }
 .rollcall-absence-sheet .student-picker-top strong {
-  font-size: var(--typography-font-size-body);
-  line-height: var(--typography-line-height-body);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  font-weight: var(--typography-font-weight-regular);
 }
 
 .rollcall-absence-sheet .rollcall-absence-trigger {
-  min-height: var(--layout-touch-target);
+  min-height: 32px;
   padding-inline: 8px 0;
   color: var(--color-text-subtle);
-  font-size: var(--typography-font-size-body);
+  font-size: var(--typography-font-size-secondary);
   white-space: nowrap;
 }
 

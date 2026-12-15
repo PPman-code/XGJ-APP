@@ -47,14 +47,22 @@ export type CourseChoiceOption = SearchSelectionOption & CourseAttrs;
  * 模拟的课程档案。名字与项目里现有的课程（业务组件预览、排课表单）一一对应，
  * 让筛选真的能把列表收窄；年份故意留 2021 / 2022 没有课程，方便看空结果。
  */
-const demoCourseAttrs: Record<string, CourseAttrs> = {
-  少儿水彩: { year: '2026', term: '秋', grade: '小学三年级11', subject: '素质拓展', type: '常规系统课', classType: '常规班' },
-  素描基础: { year: '2026', term: '春', grade: '初三（演示版）', subject: '素质拓展', type: '折扣系统课', classType: 'VIP' },
-  阅读写作: { year: '2025', term: '秋', grade: '小学三年级11', subject: '思维', type: '常规系统课', classType: '常规班' },
-  语文课: { year: '2025', term: '寒', grade: '中班', subject: '致学评测', type: '引流', classType: '常规' },
-  钢琴启蒙: { year: '2024', term: '临时新增', grade: '大班', subject: '情商', type: '特训系统课', classType: 'VIP' },
-  漫画创作: { year: '2024', term: 'VTP', grade: '小班', subject: '活动课室内', type: '特训班', classType: '常规班' },
-  创意手工: { year: '2023', term: '春', grade: '博后', subject: '活动课户外', type: '掌科类常规', classType: '常规' },
+const demoCourseAttrs: Record<string, CourseAttrs & { campus: string }> = {
+  少儿水彩: { campus: 'east', year: '2026', term: '秋', grade: '小学三年级11', subject: '素质拓展', type: '常规系统课', classType: '常规班' },
+  素描基础: { campus: 'west', year: '2026', term: '春', grade: '初三（演示版）', subject: '素质拓展', type: '折扣系统课', classType: 'VIP' },
+  阅读写作: { campus: 'east', year: '2025', term: '秋', grade: '小学三年级11', subject: '思维', type: '常规系统课', classType: '常规班' },
+  语文课: { campus: 'south', year: '2025', term: '寒', grade: '中班', subject: '致学评测', type: '引流', classType: '常规' },
+  钢琴启蒙: { campus: 'south', year: '2024', term: '临时新增', grade: '大班', subject: '情商', type: '特训系统课', classType: 'VIP' },
+  漫画创作: { campus: 'east', year: '2024', term: 'VTP', grade: '小班', subject: '活动课室内', type: '特训班', classType: '常规班' },
+  创意手工: { campus: 'west', year: '2023', term: '春', grade: '博后', subject: '活动课户外', type: '掌科类常规', classType: '常规' },
+  少儿编程: { campus: 'north', year: '2025', term: '秋', grade: '小学三年级11', subject: '致学评测', type: '常规系统课', classType: '常规班' },
+  硬笔书法: { campus: 'east', year: '2025', term: '春', grade: '大班', subject: '素质拓展', type: '常规系统课', classType: '常规班' },
+  尤克里里: { campus: 'south', year: '2024', term: '秋', grade: '中班', subject: '活动课室内', type: '特训班', classType: '常规' },
+  陶艺体验: { campus: 'west', year: '2024', term: '寒', grade: '小班', subject: '活动课户外', type: '引流', classType: '常规' },
+  英语绘本: { campus: 'north', year: '2025', term: '春', grade: '小班', subject: '致学评测', type: '折扣系统课', classType: '常规班' },
+  国际象棋: { campus: 'east', year: '2023', term: '秋', grade: '大班', subject: '素质拓展', type: '特训系统课', classType: 'VIP' },
+  儿童口才: { campus: 'south', year: '2023', term: '春', grade: '中班', subject: '活动课室内', type: '掌科类常规', classType: '常规' },
+  体适能训练: { campus: 'north', year: '2023', term: 'VTP', grade: '大班', subject: '活动课户外', type: '常规系统课', classType: '常规班' },
 };
 
 /** 把课程名补成带维度信息的选项，调用方直接 map 过去就行。 */

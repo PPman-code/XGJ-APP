@@ -24,9 +24,20 @@
   padding-top: 0;
 }
 
-.sheet-content > .student-picker-filter-bar {
+.sheet-content .student-picker-filter-bar {
+  position: relative;
   margin-inline: -16px;
   padding-inline: 16px;
+  background: var(--color-background-surface);
+}
+
+.sheet-content .student-picker-filter-bar::after {
+  content: '';
+  position: absolute;
+  inset: auto 16px 0;
+  height: 0.5px;
+  background: var(--color-border-subtle);
+  pointer-events: none;
 }
 
 .student-picker-filters {

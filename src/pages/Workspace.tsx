@@ -38,6 +38,10 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [showAvailability, setShowAvailability] = useState(() => params.get('availability') !== '0');
   const [showCampusLocation, setShowCampusLocation] = useState(() => params.get('campusLocation') !== '0');
+  const [dynamicCharge, setDynamicCharge] = useState(() => params.get('dynamicCharge') === '1');
+  const [dailyCharge, setDailyCharge] = useState(() => params.get('dailyCharge') === '1');
+  const [showRollCallTags, setShowRollCallTags] = useState(() => params.get('studentTags') !== '0');
+  const [rollCallDemoFill, setRollCallDemoFill] = useState(() => params.get('demoFill') === '1');
   const [previewLocation, setPreviewLocation] = useState<{ pathname: string; search: string } | null>(null);
   const previewPage = previewLocation ? [...businessPages, ...archivedBusinessPages].find((page) => page.route === previewLocation.pathname) : undefined;
   const matchesPage = !!selectedPage && !!previewPage && previewPage.id === selectedPage.id;
@@ -48,7 +52,7 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
   const directRoute = selectedPage
     ? `${selectedPage.route}?${[themeQuery, ...appParams].join('&')}`
     : `/mobile?${themeQuery}${component ? `&component=${encodeURIComponent(component)}` : ''}`;
-  const iframeRoute = `${directRoute}&chrome=${selectedPage ? 'app' : 'status'}`;
+  const iframeRoute = `${directRoute}&chrome=${selectedPage ? 'app' : 'status'}${isTeacherApp && dynamicCharge ? '&dynamicCharge=1' : ''}${isTeacherApp && dailyCharge ? '&dailyCharge=1' : ''}${isTeacherApp && !showRollCallTags ? '&studentTags=0' : ''}${isTeacherApp && rollCallDemoFill ? '&demoFill=1' : ''}`;
   const directParams = new URLSearchParams(previewLocation?.search);
   directParams.delete('chrome');
   directParams.set('theme', mode);
@@ -172,6 +176,38 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
               setShowCampusLocation(enabled);
               document.querySelector('iframe')?.contentWindow?.postMessage(
                 { type: 'ssx-business-campus-location', value: enabled },
+                window.location.origin,
+              );
+            }}
+            dynamicCharge={dynamicCharge}
+            onDynamicChargeChange={enabled => {
+              setDynamicCharge(enabled);
+              document.querySelector('iframe')?.contentWindow?.postMessage(
+                { type: 'ssx-rollcall-dynamic-charge', value: enabled },
+                window.location.origin,
+              );
+            }}
+            dailyCharge={dailyCharge}
+            onDailyChargeChange={enabled => {
+              setDailyCharge(enabled);
+              document.querySelector('iframe')?.contentWindow?.postMessage(
+                { type: 'ssx-rollcall-daily-charge', value: enabled },
+                window.location.origin,
+              );
+            }}
+            showStudentTags={showRollCallTags}
+            onShowStudentTagsChange={enabled => {
+              setShowRollCallTags(enabled);
+              document.querySelector('iframe')?.contentWindow?.postMessage(
+                { type: 'ssx-rollcall-student-tags', value: enabled },
+                window.location.origin,
+              );
+            }}
+            rollCallDemoFill={rollCallDemoFill}
+            onRollCallDemoFillChange={enabled => {
+              setRollCallDemoFill(enabled);
+              document.querySelector('iframe')?.contentWindow?.postMessage(
+                { type: 'ssx-rollcall-demo-fill', value: enabled },
                 window.location.origin,
               );
             }}

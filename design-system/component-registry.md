@@ -31,6 +31,7 @@ Recommended 表示推荐复用的工程 API；移动端视觉基线仍需业务�
 | ScheduleChoiceSheet | 排课课程、班级、教室选择，排课页与业务组件预览共用 | Candidate | src/pages/teacher-app/v1/ScheduleChoiceSheet.tsx |
 | ScheduleTimeSheet | 常用上课时段与自定义起止时间选择 | Candidate | src/pages/teacher-app/v1/ScheduleTimeSheet.tsx |
 | RollCallAbsenceSheet | 点名提交时填写缺勤原因，点名页与业务组件预览共用 | Candidate | src/pages/teacher-app/v1/RollCallAbsenceSheet.tsx |
+| CaseImagePreview | 退案图片预览：固定深色整屏、左右滑动、导航计数与删除确认、56px 可拓展工具栏 | Candidate | src/components/CaseImagePreview.tsx |
 | ScheduleRepeatSheet | 排课重复方式、日期和跳过节假日设置 | Candidate | src/pages/teacher-app/v1/ScheduleRepeatSheet.tsx |
 | Picker | 顶部取消/标题/确认的经典滚轮弹窗 | Recommended | src/components/ui/Picker.tsx |
 | WheelPicker | 单列、多列滚轮；禁用项与受控联动 | Recommended | src/components/ui/WheelPicker.tsx |

@@ -6,6 +6,11 @@
   background: var(--color-background-page);
 }
 
+.schedule-form-confirm {
+  padding-inline: 12px;
+  color: var(--color-button-brand-text);
+}
+
 .schedule-form-content {
   display: grid;
   gap: 16px;
@@ -41,6 +46,12 @@
 /* 班级行和下面这块信息是同一件事，中间不要分割线。 */
 .base-cell:has(+ .schedule-form-class-card)::after {
   content: none;
+}
+
+.schedule-form-content[data-editing] .base-cell:disabled,
+.schedule-form-content[data-editing] .base-cell:disabled :is(.base-cell-value, .base-cell-required),
+.schedule-form-content[data-editing] .schedule-form-class-card :is(.class-detail-course, .class-detail-count, .class-detail-meta) {
+  color: var(--color-text-subtlest);
 }
 
 .schedule-form-search-empty {

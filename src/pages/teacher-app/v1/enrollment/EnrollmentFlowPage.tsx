@@ -16,6 +16,7 @@ import { useToast } from '../../../../components/ui/useToast';
 import { Avatar } from '../../../../components/ui/Avatar';
 import { AppPage } from '../AppPage';
 import { AppSearch } from '../AppSearch';
+import { ClassDetailLines } from '../ClassDetailLines';
 import { StudentPickerPage } from '../StudentPickerPage';
 import {
   CHARGE_TYPES,
@@ -1153,7 +1154,7 @@ export function EnrollmentFlowPage({
                     {student.phone} · {campusLabel(student.campus)}
                   </small>
                 </span>
-                <Button variant="text" size="sm" onClick={() => setView('students')}>
+                <Button variant="text" size="sm" icon="swap" onClick={() => setView('students')}>
                   更换
                 </Button>
               </div>
@@ -1503,6 +1504,7 @@ export function EnrollmentFlowPage({
                     else setPickedIds((prev) => (prev.includes(entry.id) ? prev.filter((x) => x !== entry.id) : [...prev, entry.id]));
                   };
                   if (entry.type === '班级') {
+                    const [enrolledCount, capacityCount] = (entry.count ?? '').split('/').map(Number);
                     return (
                       <div key={entry.id} className="ce-class-row field-divider" onClick={togglePick}>
                         <div className="ce-class-check" onClick={(e) => e.stopPropagation()}>
@@ -1511,18 +1513,15 @@ export function EnrollmentFlowPage({
                         <div className="ce-class-main">
                           <div className="ce-class-title">
                             <strong>{entry.name}</strong>
-                            {entry.classTag && <Tag size="sm" tone="brand">{entry.classTag}</Tag>}
                           </div>
-                          <div className="ce-class-meta">
-                            <span>{entry.course} · {campusLabel(entry.campus || 'east')}</span>
-                            <span>任课：{entry.teacher || '待定'} · 班主任：{entry.headTeacher || '待定'}</span>
-                            <span>
-                              {entry.startDate ? `${entry.startDate} 开班` : '开班待定'}
-                              {entry.schedule ? ` · ${entry.schedule}` : ''}
-                            </span>
-                          </div>
+                          <ClassDetailLines
+                            teacher={entry.teacher}
+                            campus={campusLabel(entry.campus || 'east')}
+                            course={entry.course}
+                            enrolled={Number.isFinite(enrolledCount) ? enrolledCount : undefined}
+                            capacity={Number.isFinite(capacityCount) ? capacityCount : undefined}
+                          />
                         </div>
-                        {entry.count && <span className="ce-class-count-pill">{entry.count}</span>}
                       </div>
                     );
                   }

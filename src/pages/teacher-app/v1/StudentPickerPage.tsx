@@ -82,6 +82,7 @@ export function StudentPickerPage({
   title = '选择学员',
   students,
   availability,
+  showAvailability = false,
   campuses = ENROLLMENT_CAMPUSES,
   selectedStudentId,
   selectedStudentIds,
@@ -109,6 +110,7 @@ export function StudentPickerPage({
   title?: string;
   students: readonly EnrollmentStudent[];
   availability?: PersonPickerAvailability;
+  showAvailability?: boolean;
   campuses?: typeof ENROLLMENT_CAMPUSES;
   selectedStudentId?: string | null;
   selectedStudentIds?: readonly string[];
@@ -258,6 +260,7 @@ export function StudentPickerPage({
 
   // 只有「加学员」这类带时段的场景才摆这条勾选，别处调这一页时底部保持原样。
   const conflictCheckVisible = checkConflicts && availability != null;
+  const visibleAvailability = showAvailability ? availability : undefined;
   const emptyFooterHidden = hideFooterWhenEmpty && students.length === 0;
 
   const footerBar = (
@@ -353,7 +356,7 @@ export function StudentPickerPage({
                   <StudentPickerRow
                     key={u.id}
                     student={u}
-                    availability={availability}
+                    availability={visibleAvailability}
                     campusName={campusNames.get(u.campus)}
                     subtitle={rowSubtitle?.(u)}
                     selected={isSelected(u)}
@@ -426,7 +429,7 @@ export function StudentPickerPage({
             <StudentPickerRow
               key={u.id}
               student={u}
-              availability={availability}
+              availability={visibleAvailability}
               campusName={campusNames.get(u.campus)}
               subtitle={rowSubtitle?.(u)}
               selected={isSelected(u)}
@@ -484,7 +487,7 @@ export function StudentPickerPage({
                 <StudentPickerRow
                   key={student.id}
                   student={student}
-                  availability={availability}
+                  availability={visibleAvailability}
                   campusName={campusNames.get(student.campus)}
                   selected={false}
                   onSelect={() => {}}

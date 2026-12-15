@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CaseImagePreview } from './CaseImagePreview';
 import { RollCallAbsenceSheet } from '../pages/teacher-app/v1/RollCallAbsenceSheet';
 import { CampusPickerSheet } from '../pages/teacher-app/v1/CampusPickerSheet';
 import { ClassPickerPage, type ClassChoiceOption, type ClassForm } from '../pages/teacher-app/v1/ClassPickerPage';
@@ -62,6 +63,7 @@ const COMPONENT_STATUS = {
   缺勤原因: 'done',
   上课时段: 'done',
   课表显示方式: 'done',
+  图片预览: 'done',
   '筛选（复杂）': 'done',
   '筛选（简单）': 'done',
 } as const satisfies Record<string, 'done' | 'wip'>;
@@ -72,7 +74,10 @@ function ComponentStatus({ label }: { label: keyof typeof COMPONENT_STATUS }) {
   return <span className="business-component-status" aria-hidden="true" title={done ? '已完成' : '进行中'}>{done ? '🟢' : '🔴'}</span>;
 }
 
-const demoCourses = ['少儿水彩', '素描基础', '阅读写作', '语文课', '钢琴启蒙', '漫画创作', '创意手工'];
+const demoCourses = [
+  '少儿水彩', '素描基础', '阅读写作', '语文课', '钢琴启蒙', '漫画创作', '创意手工',
+  '少儿编程', '硬笔书法', '尤克里里', '陶艺体验', '英语绘本', '国际象棋', '儿童口才', '体适能训练',
+];
 const demoRooms = [
   { value: '美术1教室', campus: 'east' },
   { value: '美术2教室', campus: 'east' },
@@ -152,6 +157,7 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   const [absenceReasons, setAbsenceReasons] = useState<Record<string, string>>({});
   // 筛选两个形态的演示：同一份条件，一个整屏、一个底部弹层。
   const [filterDemo, setFilterDemo] = useState<'page' | 'sheet' | null>(null);
+  const [casePreview, setCasePreview] = useState(false);
   const [filterValue, setFilterValue] = useState<DemoFilter>(EMPTY_DEMO_FILTER);
   // 弹层里的草稿，点「确定」才写回 filterValue。
   const [filterDraft, setFilterDraft] = useState<DemoFilter>(filterValue);
@@ -326,6 +332,15 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
     );
   }
 
+  // 图片预览是固定深色的整屏查看器，和选人 / 选班级一样把示例页顶掉。
+  if (casePreview) {
+    return (
+      <div style={{ position: 'fixed', inset: 0, zIndex: 'calc(var(--z-index-overlay) - 1)' }}>
+        <CaseImagePreview preview={preview} onBack={() => setCasePreview(false)} />
+      </div>
+    );
+  }
+
   if (picker) {
     return (
       <div style={{ position: 'fixed', inset: 0, zIndex: 'calc(var(--z-index-overlay) - 1)' }}>
@@ -347,6 +362,7 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
           multiple={picker === 'students'}
           students={DEMO_STUDENTS}
           availability={showAvailability ? demoAvailability : undefined}
+          showAvailability={showAvailability}
           campuses={HUNAN_CAMPUS_OPTIONS}
           selectedStudentId={selected.id}
           selectedStudentIds={selectedMultiple.map(item => item.id)}
@@ -389,6 +405,7 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
             value={Object.values(absenceReasons).join('、') || '请选择'} arrow onClick={() => setSheet('absence')} />
           <Cell leading={<ComponentStatus label="上课时段" />} label="上课时段" value={time ? <ScheduleTimeSummary value={time} /> : '请选择'} arrow onClick={() => setSheet('time')} />
           <Cell leading={<ComponentStatus label="课表显示方式" />} label="课表显示方式" value={<ScheduleDisplaySummary value={display} />} arrow onClick={() => setSheet('display')} />
+          <Cell leading={<ComponentStatus label="图片预览" />} label="图片预览" value="8 张" arrow onClick={() => setCasePreview(true)} />
         </>}
       </CellGroup>
       <CellGroup label="筛选">
@@ -452,6 +469,9 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
       {!only && <>
         {sheet === 'course' && <ScheduleChoiceSheet kind="course" title="选择课程"
           open onOpenChange={open => { if (!open) closeSheet(); }}
+          campuses={HUNAN_CAMPUS_OPTIONS.slice(0, 4)}
+          defaultCampus="all"
+          showCampusFilter
           options={demoCourses.map(courseOption)} value={courseName} preview={preview}
           onSelect={next => {
             // 换课程后，已选班级若不属于这门课就清掉，避免留下课程和班级对不上的组合。

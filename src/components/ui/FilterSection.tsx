@@ -26,21 +26,23 @@ export function FilterSection({ title, children, className = '' }: {
 }
 
 /** 一段下拉选择行：每行点开一个二级弹层，行尾显示已选内容（没选就说「请选择」）。 */
-export function FilterSectionRows({ label, children }: { label: string; children: ReactNode }) {
-  return <CellGroup label={label} variant="block">{children}</CellGroup>;
+export function FilterSectionRows({ label, flush = false, children }: { label: string; flush?: boolean; children: ReactNode }) {
+  return <CellGroup label={label} variant="block" flush={flush}>{children}</CellGroup>;
 }
 
 /** 下拉选择的一行。`summary` 是已经选好的内容，留空就显示 `placeholder`。 */
-export function FilterSectionRow({ label, summary, placeholder = '请选择', onClick, rowRef }: {
+export function FilterSectionRow({ label, summary, placeholder = '请选择', singleLine = false, onClick, rowRef }: {
   label: string;
   summary?: string;
   placeholder?: string;
+  /** 单行省略展示（如「李老师、王老师 等 6 人」），不在超过 12 字时自动换行。 */
+  singleLine?: boolean;
   onClick: () => void;
   /** 点开的二级页面收回来时，焦点落回这一行。 */
   rowRef?: Ref<HTMLButtonElement>;
 }) {
   // 十几个字基本就到单元格值那一栏的边界了，再长就降一档字号换行。
-  const long = (summary ?? '').length > 12;
+  const long = !singleLine && (summary ?? '').length > 12;
   return <Cell
     label={label}
     value={<span className={summary ? 'sheet-filter-row-value' : 'sheet-filter-row-placeholder'} data-long={summary && long ? true : undefined}>

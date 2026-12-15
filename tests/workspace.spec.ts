@@ -58,8 +58,8 @@ test('component browser groups by category and navigates to a single component',
   await expect(page.getByRole('complementary', { name: '组件分类' })).toHaveCount(0);
   const preview = page.frameLocator('iframe');
   const rows = preview.getByRole('group', { name: '业务选择' });
-  // 业务选择组新挂了「课表显示方式」入口，从 13 行变 14 行。
-  await expect(rows.getByRole('button')).toHaveCount(14);
+  // 业务选择组先后挂了「课表显示方式」「缺勤原因」「图片预览」入口，从 13 行变 16 行。
+  await expect(rows.getByRole('button')).toHaveCount(16);
   const dateRangeCell = rows.getByRole('button', { name: /^选择日期区间/ });
   await dateRangeCell.click();
   const dateRangeSheet = preview.getByRole('dialog', { name: '选择日期区间', exact: true });
@@ -588,12 +588,14 @@ test('business class picker works without a course and filters by type', async (
   await expect(row).toContainText('王老师');
   await expect(row).toContainText('漫画创作');
 
-  // 搜索行常驻，输入即筛；校区在列表上方单独一个下拉。
+  // 搜索走整页搜索，点开后输入即筛，取消回到原层；校区在列表上方单独一个下拉。
   await expect(sheet.getByRole('button', { name: '全部校区', exact: true })).toBeVisible();
-  await preview.getByRole('textbox', { name: '搜索班级', exact: true }).fill('钢琴');
-  await expect(sheet.getByRole('radio', { name: '漫画创作 · A 班', exact: true })).toHaveCount(0);
-  await expect(sheet.getByRole('radio', { name: '钢琴启蒙 · 补课班', exact: true })).toBeVisible();
-  await preview.getByRole('textbox', { name: '搜索班级', exact: true }).fill('');
+  await preview.getByRole('button', { name: '搜索班级', exact: true }).click();
+  const searchDialog = preview.getByRole('dialog', { name: '搜索班级', exact: true });
+  await searchDialog.getByRole('textbox', { name: '搜索班级', exact: true }).fill('钢琴');
+  await expect(searchDialog.getByRole('radio', { name: '钢琴启蒙 · 补课班', exact: true })).toBeVisible();
+  await searchDialog.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(sheet.getByRole('radio', { name: '漫画创作 · A 班', exact: true })).toBeVisible();
 
   // 搜索行右侧的筛选：只有图标（和弹层里的班级筛选同一套），班级状态单选、默认「不含结业班级」；班级类型多选、默认「全部」。
   const filter = preview.getByRole('button', { name: '筛选班级', exact: true });
@@ -686,6 +688,7 @@ test('business class picker works without a course and filters by type', async (
   await expect(teacherOption('陈老师')).toHaveAttribute('aria-pressed', 'true');
   await expect(teacherOption('周老师')).toHaveAttribute('aria-pressed', 'true');
   await expect(teacherFooter).toContainText('已选 2 人');
+  await expect(teacherFooter.getByRole('button', { name: '全部老师', exact: true })).toBeVisible();
   await teacherFooter.getByRole('button', { name: '确定', exact: true }).click();
   await expect(teacherPage).toHaveCount(0);
   // 回到筛选页，老师页挑的人写进筛选项；多位不铺开念名字，只报第一位 + 「等 N 位」。
@@ -805,7 +808,8 @@ test('business course picker filters by six dimensions', async ({ page }) => {
   const courseCell = entries.getByRole('button', { name: /^选择课程/ });
   const sheet = preview.getByRole('dialog', { name: '选择课程', exact: true });
   await courseCell.click();
-  await expect(sheet.getByRole('radio')).toHaveCount(7);
+  await expect(sheet.getByRole('radio')).toHaveCount(15);
+  await expect(sheet.getByRole('button', { name: '全部校区', exact: true })).toBeVisible();
 
   // 搜索框右侧的筛选入口（只有图标），与班级弹层同一个规格。
   const trigger = sheet.getByRole('button', { name: '筛选课程', exact: true });
@@ -873,7 +877,7 @@ test('business course picker filters by six dimensions', async ({ page }) => {
     await expect(allOption(label)).toHaveAttribute('aria-pressed', 'true');
   }
   await apply();
-  await expect(sheet.getByRole('radio')).toHaveCount(7);
+  await expect(sheet.getByRole('radio')).toHaveCount(15);
   await expect(trigger).not.toHaveAttribute('data-active');
 
   // 点「全部」也能单独清掉这一维；再取消具体值时自动回「全部」。
@@ -1074,4 +1078,84 @@ test('business display mode uses the shared sheet and keeps the wheel title', as
   const picker = preview.getByRole('dialog', { name: '选择时间范围', exact: true });
   await expect(picker.locator('.sheet-heading')).toContainText('选择时间范围');
   await expect(picker.locator('.wheel-picker-column')).toHaveCount(4);
+});
+
+test('business image preview uses fixed dark canvas, swipe and delete confirmation', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  for (const theme of ['light', 'dark']) {
+    await page.goto(`/#/?component=business-components&theme=${theme}`);
+    const preview = page.frameLocator('iframe');
+    const cell = preview.getByRole('group', { name: '业务选择' }).getByRole('button', { name: /^图片预览/ });
+    await expect(cell).toContainText('8 张');
+    await cell.click();
+    await expect(preview.locator('.case-preview-counter')).toHaveText('2/8');
+    // 借用暗黑模式的深色表面并局部固定：切主题背景不变。
+    await expect(preview.locator('.case-preview-page')).toHaveCSS('background-color', 'rgb(23, 23, 26)');
+    if (theme === 'light') {
+      await expect(preview.locator('.case-preview-toolbar')).toHaveCSS('height', '56px');
+      await expect(preview.getByRole('toolbar', { name: '图片工具栏' }).getByRole('button')).toHaveText(['下载图片']);
+      // 左右滑动而不是箭头，滚动轨道带动导航计数。
+      await expect(preview.locator('.case-preview-step')).toHaveCount(0);
+      const track = preview.locator('.case-preview-track');
+      await track.evaluate(el => el.scrollTo({ left: 740, behavior: 'instant' }));
+      await expect(preview.locator('.case-preview-counter')).toHaveText('3/8');
+      await track.evaluate(el => el.scrollTo({ left: 370, behavior: 'instant' }));
+      await expect(preview.locator('.case-preview-counter')).toHaveText('2/8');
+      // 删除要二次确认，确认后总数减一。
+      await preview.getByRole('button', { name: '删除图片', exact: true }).click();
+      const confirm = preview.getByRole('dialog', { name: '删除图片', exact: true });
+      await expect(confirm).toContainText('确定删除第 2 张图片吗');
+      await confirm.getByRole('button', { name: '确定', exact: true }).click();
+      await expect(preview.locator('.case-preview-counter')).toHaveText('2/7');
+      await preview.getByRole('button', { name: '下载图片', exact: true }).click();
+      await expect(preview.getByText('图片已下载')).toBeVisible();
+      await preview.getByRole('button', { name: '返回', exact: true }).click();
+      await expect(cell).toBeVisible();
+    }
+  }
+});
+
+test('roll call page config fills demo lesson materials and keeps 32px thumbnails', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/#/?page=teacher-app&theme=light');
+  const preview = page.frameLocator('iframe');
+  await preview.getByRole('button', { name: '账号登录', exact: true }).click();
+  await preview.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await preview.getByLabel('密码', { exact: true }).fill('888888');
+  await preview.getByRole('button', { name: '登录', exact: true }).click();
+  await preview.getByRole('region', { name: '常用功能', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  await preview.getByRole('button', { name: '周', exact: true }).click();
+  await preview.locator('.schedule-week-lesson').filter({ hasText: '少儿水彩 · B 班' }).click();
+  await preview.getByRole('dialog', { name: '排课详情', exact: true }).getByRole('button', { name: '点名', exact: true }).click();
+  const meta = preview.locator('.rollcall-lesson-meta');
+  await expect(meta).toContainText('暂无内容');
+  await expect(meta).toContainText('暂无备注');
+  await expect(meta).toContainText('暂无照片');
+  await expect(meta).toContainText('暂无课件');
+
+  // 右侧页面配置（点名 v1）里打开开关，四项自动填入演示资料。
+  const config = page.getByRole('region', { name: '页面配置' });
+  const toggle = config.getByRole('switch', { name: '默认填入资料' });
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(meta).toContainText('学习户外风景取景构图');
+  await expect(meta).toContainText('04 风景写生与光影层次：①风景写生构图');
+  await expect(meta.locator('.rollcall-lesson-meta-more')).toHaveText(['+3', '+4']);
+  await expect(meta.locator('.rollcall-lesson-meta-photo-btn img').first()).toHaveCSS('width', '32px');
+  await expect(meta.locator('.rollcall-lesson-meta-photo-btn img').first()).toHaveCSS('height', '32px');
+  await expect(meta.locator('.rollcall-lesson-meta-file-btn').first()).toHaveCSS('width', '32px');
+  await expect(meta.locator('.rollcall-lesson-meta-file-icon').first()).toHaveCSS('height', '32px');
+
+  // 备注与课件同源：第 4 章的 6 个课件，照片是 5 个头像。
+  await preview.getByRole('button', { name: '查看全部课件', exact: true }).click();
+  const courseware = preview.getByRole('dialog', { name: /上课课件/ });
+  await expect(courseware.locator('.rollcall-courseware-sheet-icon')).toHaveCount(6);
+  await expect(courseware).toContainText('第4章-风景写生构图.pptx');
+  await page.keyboard.press('Escape');
+
+  await toggle.click();
+  await expect(meta).toContainText('暂无内容');
+  await expect(meta).toContainText('暂无照片');
+  await expect(meta).toContainText('暂无课件');
 });

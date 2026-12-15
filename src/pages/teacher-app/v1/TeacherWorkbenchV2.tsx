@@ -248,7 +248,7 @@ export function TeacherWorkbenchV2({
 
     {compactHome ? <div className="workbench-home-agenda">
       <WorkbenchTodoCard onOpenEntry={onOpenEntry} onOpenFollowUp={onOpenFollowUp} onOpenApproval={onOpenApproval} onOpenPendingRollCall={onOpenMyRollCall} />
-      <WorkbenchTodayCard compactHome onOpenEntry={onOpenEntry} onOpenMyRollCall={onOpenMyRollCall} />
+      <WorkbenchTodayCard compactHome onOpenEntry={onOpenEntry} onOpenMyRollCall={onOpenMyRollCall} onOpenSchedule={onOpenSchedule} />
     </div> : <WorkbenchTodoPanels
       todoTab={controlledTodoTab}
       onTodoTabChange={onTodoTabChange}

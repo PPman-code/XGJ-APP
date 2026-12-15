@@ -79,7 +79,7 @@
 }
 
 .sheet-filter-row-value[data-long] {
-  max-width: 55%;
+  max-width: 100%;
   overflow: visible;
   font-size: var(--typography-font-size-secondary);
   line-height: var(--typography-line-height-secondary);

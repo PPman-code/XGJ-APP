@@ -56,6 +56,7 @@
 .cell-group { overflow: hidden; border-radius: var(--radius-lg); background: var(--color-background-surface); }
 .cell-group--block { border-radius: 0; }
 .base-cell { display: block; width: 100%; padding: 0 16px; border: 0; background: var(--color-background-surface); color: var(--color-text); text-align: left; font-weight: 400; }
+.base-cell--flush, .cell-group--flush > .base-cell { padding-inline: 0; }
 .base-cell-inner { display: flex; align-items: center; gap: 8px; min-height: var(--component-cell-min-height); padding: 8px 0; }
 .base-cell:has(.base-cell-control):not(.base-cell--description):not(.base-cell--multiline) .base-cell-inner { padding-block: 4px; }
 .base-cell-labels { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
@@ -271,8 +272,7 @@ html:has(.mobile-page)::-webkit-scrollbar { display: none; }
 .sheet-selection-option[aria-pressed="false"] .sheet-selection-mark { visibility: hidden; }
 .sheet-choice-section + .sheet-choice-section { margin-top: 16px; }
 .sheet-choice-section h3 { margin: 0 0 12px; font-size: var(--typography-font-size-regular); line-height: var(--typography-line-height-regular); font-weight: var(--typography-font-weight-medium); }
-:is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .sheet-filter-chips) .sheet-choice-option { position: relative; min-width: 0; min-height: 36px; padding: 6px 4px; border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--typography-font-size-body); line-height: var(--typography-line-height-body); font-weight: var(--typography-font-weight-regular); background: var(--color-fill-neutral); color: var(--color-text-subtle); overflow-wrap: anywhere; }
-:is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .sheet-filter-chips) .sheet-choice-option::after { content: ''; position: absolute; inset: -2px 0; min-height: 40px; }
+:is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .sheet-filter-chips) .sheet-choice-option { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 0; min-height: 40px; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--typography-font-size-body); line-height: var(--typography-line-height-body); font-weight: var(--typography-font-weight-regular); text-align: center; background: var(--color-fill-neutral); color: var(--color-text-subtle); overflow-wrap: anywhere; }
 :is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .sheet-filter-chips) .sheet-choice-option[aria-pressed="true"] { border-color: var(--color-border-brand-subtle); background: var(--color-fill-brand-subtle); color: var(--color-text-brand); }
 .sheet-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .sheet-choice-hint, .sheet-choice-error { margin: 10px 0 0; font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-caption); color: var(--color-text-subtle); }
@@ -311,9 +311,11 @@ html:has(.mobile-page)::-webkit-scrollbar { display: none; }
    比下面的选项大，颜色再压一档，层级就出来了。 */
 .sheet-filter-label { margin: 0; color: var(--color-text-subtle); font-size: var(--typography-font-size-body); line-height: var(--typography-line-height-body); }
 .sheet-filter-label:not(:first-child) { margin-top: 8px; }
-/* 卡里下拉行的左边标题（任课老师、归属人、上课校区…）和上面的组标题是同一层级，
-   字号与颜色都照它：筛选里的条件名只有一个深浅，不要有的深有的浅。 */
-.sheet-filter-card .base-cell-label {
+/* 卡里与简单筛选里的行标题、组标题（任课老师、选择老师、星期选择…）统一走 16px + 次要灰，
+   不要因为分别用了 FilterSectionRow 和 FilterSectionChips 而出现一深一浅。 */
+.sheet-filter-card .base-cell-label,
+.filter-sheet .base-cell-label,
+.filter-sheet .sheet-choice-section h3 {
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-body);
   line-height: var(--typography-line-height-body);
@@ -325,15 +327,6 @@ html:has(.mobile-page)::-webkit-scrollbar { display: none; }
 .sheet-filter-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .sheet-filter-chips[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sheet-filter-chips[data-columns="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-/* 组标题统一走 16px + 次要灰：SheetChoiceGroup 自带的 h3 也照这一档，
-   免得同一个弹层里「客户状态」（深色）和「客户来源」（灰色）两种组标题对不上。
-   所有筛选里的组标题从此只有一个颜色。 */
-.filter-sheet .sheet-choice-section h3 {
-  font-size: var(--typography-font-size-body);
-  line-height: var(--typography-line-height-body);
-  font-weight: var(--typography-font-weight-regular);
-  color: var(--color-text-subtle);
-}
 /* 已停用的选项后面挂一句状态，文字本身仍读得出来。 */
 .sheet-filter-option-status { margin-left: 2px; font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-caption); }
 /* 自定义字段那一维（班级筛选里的年份、期段、年级…）各自可收起：

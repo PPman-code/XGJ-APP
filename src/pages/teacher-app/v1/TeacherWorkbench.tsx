@@ -123,18 +123,19 @@ export function WorkbenchCourseSummary({ total, recorded }: { total: number; rec
   </span>;
 }
 
-export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, compactHome = false }: {
+export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedule, compactHome = false }: {
   onOpenEntry: () => void;
   onOpenMyRollCall: () => void;
+  onOpenSchedule?: () => void;
   compactHome?: boolean;
 }) {
   return <section className="home-card" aria-labelledby="workbench-courses">
     <div className="home-card-heading">
       <h2 id="workbench-courses">今日上课</h2>
-      {!compactHome && <Button className="workbench-heading-action workbench-course-count" variant="text" onClick={onOpenMyRollCall}>
+      <Button className="workbench-heading-action workbench-course-count" variant="text" onClick={onOpenSchedule ?? onOpenMyRollCall}>
         共 {courses.length} 节课
         <Icon name="right" size="base" />
-      </Button>}
+      </Button>
     </div>
     <ul className="home-lessons workbench-course-list">
       {courses.map(({ time, className, room, phase, attendance, attendanceCount }) => {

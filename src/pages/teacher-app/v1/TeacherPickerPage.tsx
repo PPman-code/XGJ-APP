@@ -37,7 +37,7 @@ function roleLabel(role: string | undefined) {
   return role || '暂不设置角色';
 }
 
-export function TeacherPickerPage({ school, availability, showTimeHint, selectedIds, multiple = false, withRoles = true, preview, onConfirm, onBack }: {
+export function TeacherPickerPage({ school, availability, showTimeHint, selectedIds, multiple = false, withRoles = true, secondaryLabel = '取消', onSecondary, preview, onConfirm, onBack }: {
   school: TeacherOrganization;
   availability?: PersonPickerAvailability;
   showTimeHint?: boolean;
@@ -45,6 +45,8 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
   multiple?: boolean;
   /** 多选时是否给每位老师定个角色（主讲/助教…）。查老师忙闲这类场景不需要，关掉。 */
   withRoles?: boolean;
+  secondaryLabel?: string;
+  onSecondary?: () => void;
   preview: boolean;
   /** 角色表只有真的定了角色才有内容：`{ 老师 id: '主讲' }`。没定 / 暂不设置都不出现。 */
   onConfirm: (ids: string[], roles: TeacherRoleMap) => void;
@@ -226,7 +228,7 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
         <Icon name={selectedOpen ? 'down' : 'up'} size="sm" />
       </button>
       <div className="student-picker-footer-actions">
-        <Button variant="soft" onClick={() => exit(onBack)}>取消</Button>
+        <Button variant="soft" onClick={() => exit(onSecondary ?? onBack)}>{secondaryLabel}</Button>
         <Button ref={confirmButton} onClick={handleConfirm}>确定</Button>
       </div>
     </div> : (

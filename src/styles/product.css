@@ -59,7 +59,7 @@
 .student-sort-options button, .prospect-sort-options button {
   display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; padding: 0;
   border: 0; border-bottom: 1px solid var(--color-border-subtle); background: transparent;
-  color: var(--color-text); font-size: var(--typography-font-size-regular);
+  color: var(--color-text); font-size: var(--typography-font-size-body);
 }
 .student-sort-options button[aria-pressed='true'], .prospect-sort-options button[aria-pressed='true'] { color: var(--color-text-brand); }
 .student-sort-options button > span:first-child, .prospect-sort-options button > span:first-child { display: inline-flex; align-items: center; gap: 4px; }

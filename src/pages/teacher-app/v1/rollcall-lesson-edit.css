@@ -1,0 +1,310 @@
+/* ── 点名页「编辑」底部弹层：修改老师、助教、时间，补充上课内容、照片与备注 ── */
+
+.rollcall-lesson-edit-body {
+  display: grid;
+  gap: 12px;
+  margin-inline: -16px;
+}
+
+.rollcall-lesson-edit-body .cell-group--block {
+  background: var(--color-background-surface);
+}
+
+.rollcall-lesson-edit-photos {
+  display: grid;
+  gap: 10px;
+  padding: 12px 16px 16px;
+  background: var(--color-background-surface);
+}
+
+.rollcall-lesson-edit-photos-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rollcall-lesson-edit-photos-label {
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+}
+
+.rollcall-lesson-edit-photos-count {
+  margin-inline-start: 6px;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.rollcall-lesson-edit-photos-demo {
+  height: auto;
+  min-height: 28px;
+  padding: 2px 4px;
+  font-size: var(--typography-font-size-caption);
+  line-height: 18px;
+}
+
+.rollcall-lesson-edit-photo-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rollcall-lesson-edit-photo-item {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-md);
+  background: var(--color-fill-neutral-subtle);
+}
+
+.rollcall-lesson-edit-photo-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+/* 删除图标 16px、危险色，中心压在缩略图右上角：一半在图上、一半在图外。 */
+.rollcall-lesson-edit-photo-remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-icon-danger);
+  cursor: pointer;
+}
+
+.rollcall-lesson-edit-photo-tag {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding-block: 2px;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--role-black-alpha-72);
+  color: var(--color-text-inverse);
+  font-size: var(--typography-font-size-micro);
+  line-height: 14px;
+  text-align: center;
+}
+
+.rollcall-lesson-edit-photo-add {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-fill-neutral-subtle);
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-caption);
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.rollcall-lesson-edit-photo-add:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+}
+
+.rollcall-lesson-edit-picker-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-index-overlay);
+}
+
+/* 选老师时「编辑」弹层保持打开（不收起），全屏老师页压在它上面；返回后原样露出。
+   只把编辑弹层自己的遮罩/视口降到老师页之下，老师页内部弹层仍走共享的 1300 档。 */
+html:has(.rollcall-lesson-edit-picker-layer) .sheet-backdrop--stacked {
+  z-index: calc(var(--z-index-overlay) - 2);
+}
+html:has(.rollcall-lesson-edit-picker-layer) .sheet-viewport--stacked:has(.rollcall-lesson-edit-sheet) {
+  z-index: calc(var(--z-index-overlay) - 1);
+}
+
+.rollcall-lesson-edit-body .schedule-time-summary {
+  color: inherit;
+}
+
+.rollcall-lesson-edit-body .base-cell-value {
+  color: var(--color-text);
+}
+
+.rollcall-lesson-edit-placeholder {
+  color: var(--color-text-subtlest);
+}
+
+.rollcall-content-summary {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  justify-items: end;
+  text-align: right;
+}
+
+.rollcall-content-summary-title {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rollcall-content-summary-detail {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  gap: 2px;
+  justify-items: end;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.rollcall-content-summary-line {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.base-cell-inner:has(> .base-cell-value > .rollcall-content-summary) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  padding-block: 10px;
+}
+
+.base-cell-inner:has(> .base-cell-value > .rollcall-content-summary) > .base-cell-labels {
+  grid-area: 1 / 1;
+  flex: 0 0 auto;
+}
+
+.base-cell-inner:has(> .base-cell-value > .rollcall-content-summary) .base-cell-label {
+  white-space: nowrap;
+}
+
+.base-cell-inner:has(> .base-cell-value > .rollcall-content-summary) > .base-cell-value,
+.base-cell-inner:has(> .base-cell-value > .rollcall-content-summary) > .base-cell-value > .rollcall-content-summary {
+  display: contents;
+}
+
+.base-cell-inner:has(> .base-cell-value > .rollcall-content-summary) .rollcall-content-summary-title {
+  grid-area: 1 / 2;
+  justify-self: end;
+  max-width: calc(100% - 16px);
+  text-align: right;
+}
+
+/* 描述行只占内容列：不通栏、左边界停在「上课内容」标题右侧，右边界与章节标题对齐。 */
+.base-cell-inner:has(> .base-cell-value > .rollcall-content-summary) .rollcall-content-summary-detail {
+  grid-area: 2 / 2 / 3 / 3;
+  width: 100%;
+  text-align: right;
+}
+
+.base-cell-inner:has(> .base-cell-value > .rollcall-content-summary) > .base-cell-arrow {
+  grid-area: 1 / 3;
+  align-self: center;
+  margin-top: 0;
+}
+
+.rollcall-content-sheet-body {
+  display: grid;
+  gap: 16px;
+}
+
+.rollcall-content-section {
+  display: grid;
+  gap: 8px;
+}
+
+.rollcall-content-section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-subtle);
+  cursor: pointer;
+}
+
+.rollcall-content-section-title {
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body-sm, 14px);
+  line-height: var(--typography-line-height-body-sm, 22px);
+  font-weight: 500;
+}
+
+/* 章节选中态沿用筛选里「平铺选项」的那套：浅紫底 + 主色细边框 + 主色文字，
+   不再靠右侧一个勾；描述（含几个课件）继续留在选项里。 */
+.sheet-content .rollcall-content-section .sheet-selection-list { margin-inline: 0; }
+.rollcall-content-section .sheet-selection-list { gap: 8px; }
+.rollcall-content-section .sheet-selection-list .ssx-radio-label {
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-fill-neutral);
+  color: var(--color-text-subtle);
+}
+.rollcall-content-section .sheet-selection-list .ssx-radio-label:has(.ssx-radio--list[data-checked]) {
+  border-color: var(--color-border-brand-subtle);
+  background: var(--color-fill-brand-subtle);
+  color: var(--color-text-brand);
+}
+.rollcall-content-section .sheet-selection-list .ssx-radio-content { padding-block: 0; }
+.rollcall-content-section .sheet-selection-list .ssx-radio--list .ssx-radio-mark { display: none; }
+
+/* 备注与「上课内容」同构：白底 16px 标题 + 灰底输入块（字数计数在色块内右下角）。 */
+.rollcall-lesson-edit-note-section { padding: 16px; }
+.rollcall-lesson-edit-note-section .rollcall-content-section-title {
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  font-weight: 400;
+}
+
+/* 字数计数要落在灰底色块内部，所以底色统一挂在 wrap 上，输入区本身透明。 */
+.rollcall-content-input-wrap {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-fill-neutral-subtle);
+}
+
+.rollcall-content-textarea.ssx-input--multiline.ssx-input--external .ssx-input-body {
+  min-height: 72px; /* 三行 × 24px 行高 */
+  padding: 0;
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+}
+
+.rollcall-content-count {
+  text-align: right;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+}

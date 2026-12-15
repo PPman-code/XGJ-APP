@@ -33,8 +33,9 @@ export function ScheduleTimeSummary({ value }: { value: readonly [string, string
   </span>;
 }
 
-export function ScheduleTimeSheet({ value, onOpenChange, onConfirm }: {
+export function ScheduleTimeSheet({ value, stacked = false, onOpenChange, onConfirm }: {
   value: [string, string] | null;
+  stacked?: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: (value: [string, string]) => void;
 }) {
@@ -74,7 +75,7 @@ export function ScheduleTimeSheet({ value, onOpenChange, onConfirm }: {
     onConfirm(timeDraft);
   }
 
-  return <BottomSheet mode={custom ? 'editor' : 'selection'} open onOpenChange={onOpenChange}
+  return <BottomSheet mode={custom ? 'editor' : 'selection'} stacked={stacked} open onOpenChange={onOpenChange}
     className="schedule-time-sheet"
     title={custom ? '自定义时段' : '上课时段'}
     onBack={custom ? () => setCustom(false) : undefined}

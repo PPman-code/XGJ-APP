@@ -8,10 +8,13 @@
 }
 
 .schedule-repeat-value-title {
+  min-width: 0;
   max-width: 100%;
+  overflow: hidden;
   color: var(--color-text);
   font-size: var(--typography-font-size-body);
   line-height: var(--typography-line-height-body);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -80,6 +83,8 @@
 
 .base-cell-inner:has(> .base-cell-value > .schedule-repeat-value) .schedule-repeat-value-title {
   grid-area: 1 / 2;
+  justify-self: end;
+  max-width: calc(100% - 16px);
   text-align: right;
 }
 

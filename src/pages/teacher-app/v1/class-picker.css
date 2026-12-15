@@ -1,22 +1,7 @@
-/* 班级选择整屏页：搜索行常驻在导航下面，列表是一列卡片。 */
+/* 班级选择整屏页：顶部复用整页搜索入口，下方是 40px 筛选条与班级列表。 */
 
-/* 搜索行只在这一层给 16px，里面的 .search 归零——两层各给一遍就是 32px，
-   会跟下面的筛选条、列表全部对不齐。这也是 .sheet-search-row 的老写法。 */
-.class-picker-search {
-  padding: 6px 16px 10px;
-  box-sizing: border-box;
-  background: var(--color-background-surface);
-}
-
-.class-picker-search .search {
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  background: transparent;
-}
-
-.class-picker-search .search-actions {
-  margin-right: 0;
+.class-picker-page {
+  background: var(--color-background-page);
 }
 
 .class-picker-list {

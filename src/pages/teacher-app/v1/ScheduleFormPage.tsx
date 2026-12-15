@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../../components/ui/Button';
+import { Calendar } from '../../../components/ui/Calendar';
 import { Cell, CellGroup } from '../../../components/ui/Cell';
 import { Checkbox } from '../../../components/ui/Checkbox';
 import { Dialog } from '../../../components/ui/Dialog';
@@ -24,30 +25,58 @@ function fieldValue(value: string | undefined, placeholder = '请选择') {
   return value ? <span className="schedule-form-selected-value">{value}</span> : placeholder;
 }
 
-type Field = 'group' | 'course' | 'instructor' | 'assistants' | 'repeat' | 'time' | 'room';
+type Field = 'group' | 'course' | 'instructor' | 'assistants' | 'repeat' | 'date' | 'time' | 'room';
 const teachers = getOrganizationTeachers(demoTeacherSchool);
 
-export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, bookings, onBack, onSave }: {
+export type ScheduleFormInitialLesson = {
+  title: string;
+  course: string;
+  campus: string;
+  room: string;
+  online?: boolean;
+  instructor: string;
+  assistants: readonly string[];
+  date: string;
+  start: string;
+  end: string;
+};
+
+export function ScheduleFormPage({ preview, initialDate, today, initialLesson, classes, rooms, bookings, onBack, onSave }: {
   preview: boolean;
   initialDate: string;
   today: string;
+  initialLesson?: ScheduleFormInitialLesson;
   classes: readonly ScheduleClass[];
   rooms: readonly { campus: string; room: string }[];
   bookings: readonly ScheduleBookings[];
   onBack: () => void;
   onSave: (submission: ScheduleSubmission) => void;
 }) {
+  const isEditing = Boolean(initialLesson);
+  const initialGroup = initialLesson
+    ? (classes.find(item => item.title === initialLesson.title && item.course === initialLesson.course)
+      ?? classes.find(item => item.title === initialLesson.title))
+    : undefined;
+  const initialInstructorId = initialLesson ? (teachers.find(t => t.name === initialLesson.instructor)?.id ?? '') : '';
+  const initialAssistantIds = initialLesson
+    ? teachers.filter(t => initialLesson.assistants.includes(t.name)).map(t => t.id)
+    : [];
+  const initialRoom = initialLesson && !initialLesson.online ? initialLesson.room : '';
+
   const [field, setField] = useState<Field | null>(null);
-  const [group, setGroup] = useState<ScheduleClass>();
-  const [course, setCourse] = useState('');
-  const [instructor, setInstructor] = useState('');
-  const [assistants, setAssistants] = useState<string[]>([]);
+  const [group, setGroup] = useState<ScheduleClass | undefined>(initialGroup);
+  const [course, setCourse] = useState(initialLesson?.course ?? '');
+  const [instructor, setInstructor] = useState(initialInstructorId);
+  const [assistants, setAssistants] = useState<string[]>(initialAssistantIds);
   const [repeat, setRepeat] = useState<ScheduleRepeat>(() => ({
-    ...emptyScheduleRepeat, rule: 'once', onceDate: initialDate,
+    ...emptyScheduleRepeat, rule: 'once', onceDate: initialLesson?.date ?? initialDate,
   }));
-  const [time, setTime] = useState<[string, string] | null>(null);
-  const [room, setRoom] = useState('');
-  const [online, setOnline] = useState(false);
+  const [draftDate, setDraftDate] = useState(initialLesson?.date ?? initialDate);
+  const [time, setTime] = useState<[string, string] | null>(
+    initialLesson ? [initialLesson.start, initialLesson.end] : null,
+  );
+  const [room, setRoom] = useState(initialRoom);
+  const [online, setOnline] = useState(Boolean(initialLesson?.online));
   const [checkConflicts, setCheckConflicts] = useState(true);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [conflicts, setConflicts] = useState<CourseTimeSlot[]>([]);
@@ -59,13 +88,29 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
   const linkedCourses = group ? getClassCourses(classes, group.title) : [];
   const canSwitchCourse = linkedCourses.length > 1;
   const roomOptions = rooms.filter(item => item.campus === group?.campus);
-  const repeatEdited = repeat.rule !== 'once' || repeat.onceDate !== initialDate || repeat.skipHolidays;
-  const edited = !!(group || course || instructor || assistants.length || repeatEdited
-    || time || room || online || !checkConflicts);
+  const repeatEdited = repeat.rule !== 'once'
+    || repeat.onceDate !== (initialLesson?.date ?? initialDate)
+    || repeat.skipHolidays;
+  const edited = isEditing
+    ? (
+        group?.title !== initialGroup?.title
+        || course !== (initialLesson?.course ?? '')
+        || instructor !== initialInstructorId
+        || assistants.join(',') !== initialAssistantIds.join(',')
+        || repeatEdited
+        || time?.[0] !== initialLesson?.start
+        || time?.[1] !== initialLesson?.end
+        || room !== initialRoom
+        || online !== Boolean(initialLesson?.online)
+        || !checkConflicts
+      )
+    : !!(group || course || instructor || assistants.length || repeatEdited
+      || time || room || online || !checkConflicts);
   const repeatSummary = describeScheduleRepeat(repeat);
 
   function openField(next: Field) {
     // 班级是第一个要定的：课程、校区、任课老师都跟着它来。
+    if (next === 'group' && isEditing) return;
     if (next === 'course' && !canSwitchCourse) return;
     if (next === 'room' && !group) {
       showToast({ message: '请先选择上课班级' });
@@ -199,14 +244,15 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
     trailing: roomAvailability ? <PersonAvailabilityStatus availability={roomAvailability} identity={`${item.campus}::${item.room}`} /> : undefined,
   }));
 
-  return <AppPage title="新增排课" preview={preview} className="schedule-form-page"
+  return <AppPage title={isEditing ? '修改排课' : '新增排课'} preview={preview} className="schedule-form-page"
     backLabel="返回" onBack={() => edited ? setLeaveOpen(true) : onBack()}
-    actions={<Button variant="text" onClick={save}>确定</Button>}>
-    <div className="schedule-form-content">
+    actions={<Button variant="ghost" className="schedule-form-confirm" onClick={save}>{isEditing ? '保存' : '确定'}</Button>}>
+    <div className="schedule-form-content" data-editing={isEditing || undefined}>
       <CellGroup label="课程信息">
         <h2>课程信息</h2>
         {/* 默认只让人选班级；选完班级，下面用一块底色把班级的基本信息和课程一起交代清楚。 */}
-        <Cell label="上课班级" required value={fieldValue(group?.title)} arrow onClick={() => openField('group')} />
+        <Cell label="上课班级" required value={isEditing ? initialLesson?.title : fieldValue(group?.title)}
+          disabled={isEditing} arrow={!isEditing} onClick={() => openField('group')} />
         {group && <div className="schedule-form-class-card">
           {/* 明细排布和「选择班级」列表行一致：任课老师与校区一行，课程与人数一行。 */}
           <ClassDetailLines
@@ -222,8 +268,13 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
       </CellGroup>
       <CellGroup label="上课时间">
         <h2>上课时间</h2>
+        {isEditing && (
+          <Cell label="上课日期" required value={fieldValue(repeat.onceDate)} arrow onClick={() => { setDraftDate(repeat.onceDate); openField('date'); }} />
+        )}
         <Cell label="上课时段" required value={time ? <ScheduleTimeSummary value={time} /> : '请选择'} arrow onClick={() => openField('time')} />
-        <Cell label="重复规则" required value={repeatSummary ? <ScheduleRepeatSummary value={repeat} /> : '请选择'} arrow onClick={() => openField('repeat')} />
+        {!isEditing && (
+          <Cell label="重复规则" required value={repeatSummary ? <ScheduleRepeatSummary value={repeat} /> : '请选择'} arrow onClick={() => openField('repeat')} />
+        )}
       </CellGroup>
       <CellGroup label="其他">
         <h2>其他</h2>
@@ -246,6 +297,14 @@ export function ScheduleFormPage({ preview, initialDate, today, classes, rooms, 
       campus={{ id: group.campus, label: group.campus }} availability={roomAvailability} showTimeHint={!time}
       options={availableRooms} value={room}
       onSelect={chooseOption} preview={preview} />}
+
+    {field === 'date' && <Calendar open onOpenChange={open => { if (!open) setField(null); }}
+      title="选择上课日期" value={draftDate} onChange={setDraftDate}
+      onConfirm={() => {
+        setRepeat(current => ({ ...current, rule: 'once', onceDate: draftDate }));
+        setField(null);
+      }}
+      minDate="2026-01-01" maxDate="2026-12-31" today={today} />}
 
     {field === 'repeat' && <ScheduleRepeatSheet value={repeat} initialDate={initialDate} today={today}
       onOpenChange={open => { if (!open) setField(null); }}

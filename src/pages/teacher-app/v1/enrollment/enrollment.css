@@ -220,7 +220,11 @@
 }
 
 .ce-person > .button {
-  --button-tone-text: var(--color-text-link);
+  --button-tone-text: var(--color-text-subtle);
+}
+
+.ce-person > .button .icon {
+  color: var(--color-icon-subtle);
 }
 
 .ce-person-copy {
@@ -568,7 +572,7 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 14px 16px;
   background: var(--color-background-surface);
   cursor: pointer;
 }
@@ -585,49 +589,30 @@
 .ce-class-main {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   flex: 1;
   min-width: 0;
 }
 
 .ce-class-title {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .ce-class-title strong {
+  overflow: hidden;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--typography-font-size-body);
   font-weight: 500;
-  line-height: 20px;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.ce-class-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  color: var(--color-text-subtlest);
-  font-size: 12px;
-  line-height: 17px;
-}
-
-.ce-class-count-pill {
-  flex-shrink: 0;
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 48px;
-  height: 22px;
-  padding: 0 8px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  background: var(--color-background-surface);
-  color: var(--color-text);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+.ce-class-main .class-detail-course {
+  color: var(--color-text-placeholder);
 }
 
 .ce-kind-grid {

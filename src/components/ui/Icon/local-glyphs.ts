@@ -19,6 +19,7 @@ export const localGlyphs = {
   'selection-check': { path: 'selection/check.svg', size: 16, mode: 'mask' },
   'selection-close': { path: 'selection/close.svg', size: 16, mode: 'mask' },
   'list-filter': { path: 'selection/filter.svg', size: 20, mode: 'mask' },
+  'list-sort': { path: 'selection/sort-desc.svg', size: 24, mode: 'mask' },
   'course-book': { path: 'selection/course-book.svg', size: 16, mode: 'mask' },
   'app-tab-home': { path: 'teacher-app/tab-home.svg', size: 24, width: 18.4286, height: 19.7146, mode: 'mask' },
   'app-tab-mine': { path: 'teacher-app/tab-mine.svg', size: 24, mode: 'mask' },

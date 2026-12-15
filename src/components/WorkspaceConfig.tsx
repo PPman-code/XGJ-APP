@@ -27,15 +27,28 @@ interface Props {
   onShowAvailabilityChange?: (enabled: boolean) => void;
   showCampusLocation?: boolean;
   onShowCampusLocationChange?: (enabled: boolean) => void;
+  dynamicCharge?: boolean;
+  onDynamicChargeChange?: (enabled: boolean) => void;
+  dailyCharge?: boolean;
+  onDailyChargeChange?: (enabled: boolean) => void;
+  showStudentTags?: boolean;
+  onShowStudentTagsChange?: (enabled: boolean) => void;
+  rollCallDemoFill?: boolean;
+  onRollCallDemoFillChange?: (enabled: boolean) => void;
 }
 
-export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, workbenchVersion = defaultWorkbenchVersion, onShowWorkbenchReportChange, onWorkbenchVersionChange, showAvailability = true, onShowAvailabilityChange, showCampusLocation = true, onShowCampusLocationChange }: Props) {
+export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, workbenchVersion = defaultWorkbenchVersion, onShowWorkbenchReportChange, onWorkbenchVersionChange, showAvailability = true, onShowAvailabilityChange, showCampusLocation = true, onShowCampusLocationChange, dynamicCharge = false, onDynamicChargeChange, dailyCharge = false, onDailyChargeChange, showStudentTags = true, onShowStudentTagsChange, rollCallDemoFill = false, onRollCallDemoFillChange }: Props) {
   const [teacherAppContext, setTeacherAppContext] = useState<TeacherAppContext>(() => (readLoginSession().schoolId ? 'workbench' : 'login'));
   const [teacherAppTitle, setTeacherAppTitle] = useState<string>(() => (readLoginSession().schoolId ? '首页' : '登录'));
+  const [rollCallActive, setRollCallActive] = useState(false);
   const [businessPicker, setBusinessPicker] = useState<BusinessPickerContext>(null);
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'ssx-rollcall-context') {
+        setRollCallActive(Boolean(event.data.active));
+        return;
+      }
       if (event.data?.type === 'ssx-business-picker-context') {
         const next = event.data.picker;
         setBusinessPicker(next === 'campus' || next === 'room' || next === 'student' || next === 'students' || next === 'teacher' || next === 'teachers' ? next : null);
@@ -53,8 +66,9 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, []);
-  const isTeacherHome = pageId === 'teacher-app' && teacherAppContext === 'workbench';
+  const isTeacherHome = pageId === 'teacher-app' && teacherAppContext === 'workbench' && !rollCallActive;
   const showReportToggle = isTeacherHome && (workbenchVersion === 'v1' || workbenchVersion === 'v2');
+  const showRollCallConfig = pageId === 'teacher-app' && rollCallActive;
   return <section className="workspace-config" aria-label="页面配置">
     <div className="config-heading">
       <h2>页面配置</h2>
@@ -66,9 +80,17 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
             {workbenchVersions.map(version => <option key={version} value={version}>{teacherAppTitle} {version}</option>)}
           </select>
           <Icon name="down" size="xs" className="config-version-chevron" />
-        </> : <span>{(pageId === 'business-components' && businessPicker ? businessPickerLabels[businessPicker] : pageName) || '组件预览'}</span>}
+        </> : <span>{(showRollCallConfig ? '点名 v1' : pageId === 'business-components' && businessPicker ? businessPickerLabels[businessPicker] : pageName) || '组件预览'}</span>}
       </div>
     </div>
+    {showRollCallConfig && (
+      <div className="config-toggles">
+        <div className="config-toggle-row"><span>动态课消</span><Toggle label="动态课消" checked={dynamicCharge} onChange={onDynamicChargeChange} /></div>
+        <div className="config-toggle-row"><span>按天计费</span><Toggle label="按天计费" checked={dailyCharge} onChange={onDailyChargeChange} /></div>
+        <div className="config-toggle-row"><span>学员标签</span><Toggle label="学员标签" checked={showStudentTags} onChange={onShowStudentTagsChange} /></div>
+        <div className="config-toggle-row"><span>默认填入资料</span><Toggle label="默认填入资料" checked={rollCallDemoFill} onChange={onRollCallDemoFillChange} /></div>
+      </div>
+    )}
     {showReportToggle && (
       <div className="config-toggles">
         <div className="config-toggle-row"><span>显示经营数据专区</span><Toggle label="显示经营数据专区" checked={showWorkbenchReport} onChange={onShowWorkbenchReportChange} /></div>
