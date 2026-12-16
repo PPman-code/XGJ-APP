@@ -710,6 +710,8 @@ test('schedule roll-call scene brings over the attendance date bar and status ta
       && titleBox.x + titleBox.width <= moreBox.x;
   }).toBe(true);
   await expect(page.locator('.rollcall-stats-text')).toContainText('出勤 0/40');
+  // 点名页老师行和排课详情一致：按「任课 → 助教 → 班主任」顺序用「、」连起来，不写角色也不用「·」。
+  await expect(page.locator('.rollcall-lesson-info-row')).toHaveText('李老师、周老师、王老师、陈老师、赵老师、孙老师、钱老师、刘老师');
   // 带角标的模拟学员按姓名正常排序，自然出现在名单开头。
   const firstSix = await page.locator('.rollcall-row').evaluateAll(rows => rows.slice(0, 6).map(row => row.getAttribute('data-student-name')));
   expect(firstSix).toEqual(['安小宇', '白子涵', '鲍可', '毕悦', '卞嘉', '卜宁']);

@@ -503,7 +503,8 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
           <span className="rollcall-lesson-info-row">
             <Icon name="user" size="sm" />
             <span>
-              {[activeLesson.instructor, ...(activeLesson.assistants ?? [])].filter(Boolean).join(' · ')}
+              {/* 老师行和排课详情一致：不标角色，按「任课 → 助教 → 班主任」顺序用「、」连起来列姓名。 */}
+              {[...new Set([activeLesson.instructor, ...(activeLesson.assistants ?? []), activeLesson.head].filter(Boolean))].join('、')}
             </span>
           </span>
         )}
