@@ -371,6 +371,428 @@ test('roll call uses the same floating AIRA placement as the business dashboard'
   await expect(rollCall).toBeVisible();
 });
 
+test('temporary students keep their avatar badge when toggling trial across schedule views', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('region', { name: '常用功能', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
+  await page.getByRole('dialog', { name: '课表场景' }).getByRole('radio', { name: '点名课表', exact: true }).click();
+  const course = page.getByRole('list', { name: '上课点名课程列表' }).getByRole('listitem').filter({ hasText: '阅读写作' });
+  await course.getByRole('button', { name: '点名', exact: true }).click();
+  const rows = page.locator('.rollcall-row');
+  const names = await rows.locator('.rollcall-name').allTextContents();
+  expect(names).toHaveLength(40);
+  expect(names).toEqual([...names].sort(new Intl.Collator('zh-Hans-CN').compare));
+  expect(names.slice(0, 6)).toEqual(['安小宇', '白子涵', '鲍可', '毕悦', '卞嘉', '卜宁']);
+  await expect(page.locator('.rollcall-avatar-tag')).toHaveText(['补课', '请假', '临调', '临加', '试听', '约课']);
+
+
+  for (const [name, tag] of [['安小宇', '补课'], ['白子涵', '请假'], ['鲍可', '临调'], ['卜宁', '约课']]) {
+    const avatar = page.getByRole('button', { name: `查看${name}的学员资料`, exact: true });
+    await expect(avatar.locator('.rollcall-avatar-tag')).toHaveText(tag);
+    await avatar.click();
+    const profile = page.getByRole('dialog', { name: `${name}的学员资料`, exact: true });
+    await expect(profile).toBeVisible();
+    await expect(profile.getByRole('button', { name: /试听/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+  }
+
+  const avatar = page.getByRole('button', { name: '查看毕悦的学员资料', exact: true });
+  const profile = page.getByRole('dialog', { name: '毕悦的学员资料', exact: true });
+  await expect(avatar.locator('.rollcall-avatar-tag')).toHaveText(['临加']);
+  await avatar.click();
+  await profile.getByRole('button', { name: '这节课设为试听', exact: true }).click();
+  await expect(avatar.locator('.rollcall-avatar-tag')).toHaveText(['临加', '试听']);
+  const colors = await avatar.locator('.rollcall-avatar-tag').evaluateAll(tags => tags.map(tag => getComputedStyle(tag).color));
+  expect(colors[0]).not.toBe(colors[1]);
+
+  await page.getByRole('button', { name: '更多操作', exact: true }).click();
+  await page.getByRole('menu', { name: '点名更多操作' }).getByRole('menuitem', { name: '学员排序' }).click();
+  await page.getByRole('dialog', { name: '排序方式' }).getByRole('button', { name: '按姓名排序' }).click();
+  await expect(rows.locator('.rollcall-name')).toHaveText([...names].reverse());
+
+  await page.getByRole('button', { name: '返回课表', exact: true }).click();
+  await course.locator('.roll-call-course-detail').click();
+  await expect(avatar.locator('.schedule-detail-student-tag')).toHaveText(['临加', '试听']);
+  await avatar.click();
+  await profile.getByRole('button', { name: '取消试听', exact: true }).click();
+  await expect(avatar.locator('.schedule-detail-student-tag')).toHaveText(['临加']);
+});
+
+test('toggling trial status keeps the same roster, date and attendance across schedules', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+
+  const scenePicker = page.getByRole('dialog', { name: '课表场景', exact: true });
+  await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
+  await scenePicker.getByRole('radio', { name: '点名课表', exact: true }).click();
+  await page.getByRole('button', { name: '后一天', exact: true }).click();
+  const title = '少儿水彩 · B 班';
+  const card = page.getByRole('list', { name: '上课点名课程列表' }).getByRole('listitem').filter({ hasText: title });
+  await card.getByRole('button', { name: '点名', exact: true }).click();
+
+  const rollCall = page.getByRole('main', { name: title, exact: true });
+  const roster = await rollCall.locator('.rollcall-name').allTextContents();
+  expect(roster).toHaveLength(6);
+  const name = '陈嘉';
+  expect(roster).toContain(name);
+  const avatar = rollCall.getByRole('button', { name: `查看${name}的学员资料`, exact: true });
+  const profile = page.getByRole('dialog', { name: `${name}的学员资料`, exact: true });
+  const categoryLabel = rollCall.locator('.rollcall-row[data-student-name="陈嘉"] .rollcall-student-meta-tags')
+    .getByText('金卡', { exact: true });
+  const profileCategory = profile.locator('.rollcall-student-metrics > div').filter({ hasText: '学员类别' }).getByRole('definition');
+  await expect(categoryLabel).toBeVisible();
+  await avatar.click();
+  await expect(profileCategory).toHaveText('金卡');
+  const setTrial = profile.getByRole('button', { name: '这节课设为试听', exact: true });
+  const trialIcon = '[data-icon="headphone-fill"]';
+  await expect(setTrial.locator(trialIcon)).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await setTrial.click();
+  await expect(avatar.getByText('试听', { exact: true })).toBeVisible();
+  await expect(categoryLabel).toBeVisible();
+  await avatar.click();
+  await expect(profileCategory).toHaveText('金卡');
+  const cancelTrial = profile.getByRole('button', { name: '取消试听', exact: true });
+  await expect(cancelTrial.locator(trialIcon)).toHaveCSS('color', 'rgb(255, 125, 0)');
+  await cancelTrial.click();
+  await expect(avatar.getByText('试听', { exact: true })).toHaveCount(0);
+  await expect(categoryLabel).toBeVisible();
+  await avatar.click();
+  await expect(profileCategory).toHaveText('金卡');
+  await expect(setTrial.locator(trialIcon)).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await page.keyboard.press('Escape');
+
+  await rollCall.getByRole('checkbox', { name: `${name} 出勤`, exact: true }).click();
+  await page.getByRole('button', { name: '点名上课（1）', exact: true }).click();
+  await page.getByRole('dialog', { name: '确认提交点名', exact: true }).getByRole('button', { name: '确认点名', exact: true }).click();
+  const scene = page.getByRole('main', { name: '点名课表', exact: true });
+  await expect(scene.locator('.schedule-period-trigger')).toHaveText('11-26 周四');
+  await expect(card.locator('.roll-call-attendance-count')).toContainText('1/6');
+
+  await page.getByRole('button', { name: '切换课表范围：点名课表', exact: true }).click();
+  await scenePicker.getByRole('radio', { name: '全部课表', exact: true }).click();
+  await page.getByRole('region', { name: '当天课程安排' }).locator('.schedule-course-detail').filter({ hasText: title }).click();
+  const detail = page.locator('.schedule-detail-page');
+  await expect(detail.locator('.schedule-detail-students h4')).toContainText('出勤 1/6');
+  expect((await detail.locator('.schedule-detail-student-name').allTextContents()).sort()).toEqual([...roster].sort());
+  await detail.getByRole('button', { name: `查看${name}的学员资料`, exact: true }).click();
+  await expect(profileCategory).toHaveText('金卡');
+  await page.keyboard.press('Escape');
+  await detail.getByRole('button', { name: '修改点名', exact: true }).click();
+  await expect(rollCall.getByRole('checkbox', { name: `${name} 出勤`, exact: true })).toBeChecked();
+
+  await page.getByRole('button', { name: '返回课表', exact: true }).click();
+  await detail.getByRole('button', { name: '返回', exact: true }).click();
+  await page.getByRole('button', { name: '返回工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  await expect(page.getByRole('region', { name: '当天课程安排' }).getByRole('heading')).toContainText('2026-11-26');
+  await page.getByRole('region', { name: '当天课程安排' }).locator('.schedule-course-detail').filter({ hasText: title }).click();
+  await expect(detail.locator('.schedule-detail-students h4')).toContainText('出勤 1/6');
+});
+
+test('schedule roll-call scene brings over the attendance date bar and status tabs', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+
+  const scheduleDate = page.getByRole('button', { name: '选择月份', exact: true });
+  const scheduleDateSize = await scheduleDate.evaluate(element => getComputedStyle(element).fontSize);
+  await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
+  const scopePicker = page.getByRole('dialog', { name: '课表场景', exact: true });
+  await expect(scopePicker).toBeVisible();
+  for (const label of ['我的课表', '全部课表', '老师课表', '教室课表', '点名课表']) {
+    await expect(scopePicker.getByRole('radio', { name: label, exact: true })).toBeVisible();
+  }
+  await scopePicker.getByRole('radio', { name: '点名课表', exact: true }).click();
+
+  const scene = page.getByRole('main', { name: '点名课表', exact: true });
+  await expect(scene).toBeVisible();
+  await expect(page.getByRole('button', { name: '切换课表范围：点名课表', exact: true })).toBeVisible();
+  const dateBar = scene.locator('.roll-call-date-bar');
+  const dateTrigger = dateBar.locator('.schedule-period-trigger');
+  const returnToToday = dateBar.getByRole('button', { name: '回到今天', exact: true });
+  await expect(dateTrigger).toHaveCSS('font-size', scheduleDateSize);
+  await expect(returnToToday).toHaveCount(0);
+  await expect(dateTrigger).toContainText('11-25 周三');
+  await expect(dateBar.getByText(/^共\s*\d+\s*节课$/)).toHaveCount(0);
+  const previousDay = dateBar.getByRole('button', { name: '前一天', exact: true });
+  const nextDay = dateBar.getByRole('button', { name: '后一天', exact: true });
+  expect((await previousDay.boundingBox())!.x).toBeLessThan((await dateTrigger.boundingBox())!.x);
+  expect((await nextDay.boundingBox())!.x).toBeGreaterThan((await dateTrigger.boundingBox())!.x);
+  await nextDay.click();
+  await expect(dateTrigger).toHaveText('11-26 周四');
+  await expect(scene.getByRole('tab', { name: '全部 2', exact: true })).toBeVisible();
+  await previousDay.click();
+  await expect(dateTrigger).toHaveText('11-25 周三');
+  await expect(returnToToday).toHaveCount(0);
+  await expect(scene.getByRole('tab', { name: '全部 5', exact: true })).toBeVisible();
+  await expect(scene.getByRole('tab', { name: '未点名 3', exact: true })).toBeVisible();
+  await expect(scene.getByRole('tab', { name: '已点名 2', exact: true })).toBeVisible();
+  const list = scene.getByRole('list', { name: '上课点名课程列表' });
+  await expect(list.getByRole('listitem')).toHaveCount(5);
+  const cards = list.getByRole('listitem');
+  await expect(cards.filter({ has: page.getByRole('button', { name: '修改点名', exact: true }) })
+    .locator('.roll-call-status-tag')).toHaveText(['已上课', '已上课']);
+  // 「点名」保持主色实色按钮（primary），「修改点名」与二维码用中性描边按钮（secondary：白底灰框），
+  // 且点名与修改点名等宽等高。
+  const rollCallBtn = cards.getByRole('button', { name: '点名', exact: true }).first();
+  const modifyBtn = cards.getByRole('button', { name: '修改点名', exact: true }).first();
+  await expect(rollCallBtn).toHaveClass(/button--primary/);
+  await expect(rollCallBtn).not.toHaveClass(/button--secondary/);
+  await expect(modifyBtn).toHaveClass(/button--secondary/);
+  await expect(modifyBtn).not.toHaveClass(/button--outline/);
+  const rollCallBox = (await rollCallBtn.boundingBox())!;
+  const modifyBox = (await modifyBtn.boundingBox())!;
+  expect(rollCallBox.width).toBe(modifyBox.width);
+  expect(rollCallBox.height).toBe(modifyBox.height);
+  await expect(rollCallBtn).toHaveCSS('background-color', 'rgb(117, 104, 255)');
+  await expect(rollCallBtn).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(modifyBtn).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(modifyBtn).toHaveCSS('border-top-color', 'rgb(229, 230, 235)');
+  await expect(modifyBtn).toHaveCSS('color', 'rgb(29, 33, 41)');
+  const qrBtn = cards.locator('.roll-call-qr-btn').first();
+  await expect(qrBtn).toHaveClass(/button--secondary/);
+  await expect(qrBtn).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(qrBtn).toHaveCSS('border-top-color', 'rgb(229, 230, 235)');
+  const qrBox = (await qrBtn.boundingBox())!;
+  expect(qrBox.width).toBe(qrBox.height);
+  expect(qrBox.height).toBe(rollCallBox.height);
+  expect(await qrBtn.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await expect(cards.filter({ has: page.getByRole('button', { name: '点名', exact: true }) })
+    .locator('.roll-call-status-tag')).toHaveText(['未上课', '未上课', '未上课']);
+  // 学员数与课表同源：已取消的课不进点名课表。
+  await expect(cards.filter({ hasText: '语文提升班' })).toHaveCount(0);
+  await expect(cards.filter({ hasText: '钢琴启蒙 · B 班' })).toHaveCount(0);
+  await expect(list.getByRole('listitem').filter({ hasText: '阅读写作' }).locator('.roll-call-attendance-count'))
+    .toContainText('出勤：0/40');
+
+  const sceneBackground = await scene.locator('..').evaluate(element => getComputedStyle(element).backgroundColor);
+  const navBackground = await scene.locator('..').locator('.app-page-top').evaluate(element => getComputedStyle(element).backgroundColor);
+  expect(navBackground).not.toBe(sceneBackground);
+  await expect(scene.locator('.roll-call-date-bar')).toHaveCSS('background-color', navBackground);
+  await expect(scene.getByRole('tablist', { name: '课程状态' })).toHaveCSS('background-color', sceneBackground);
+  await expect(list.locator('.roll-call-course-detail').first()).toHaveCSS('border-top-width', '1px');
+  // 卡片左侧边框按状态色加粗：已上课（已点名）中性灰、未上课品牌紫，其余三边保持 1px 浅灰。
+  const recordedDetail = cards.filter({ has: page.getByRole('button', { name: '修改点名', exact: true }) }).locator('.roll-call-course-detail').first();
+  const pendingDetail = cards.filter({ has: page.getByRole('button', { name: '点名', exact: true }) }).locator('.roll-call-course-detail').first();
+  await expect(recordedDetail).toHaveCSS('border-left-width', '3px');
+  await expect(recordedDetail).toHaveCSS('border-left-color', 'rgb(201, 205, 212)');
+  await expect(pendingDetail).toHaveCSS('border-left-width', '3px');
+  await expect(pendingDetail).toHaveCSS('border-left-color', 'rgb(117, 104, 255)');
+  await expect(pendingDetail).toHaveCSS('border-top-width', '1px');
+  // 粗左边框这一侧不要圆角，右侧保留 10px 圆角。
+  await expect(pendingDetail).toHaveCSS('border-top-left-radius', '0px');
+  await expect(pendingDetail).toHaveCSS('border-bottom-left-radius', '0px');
+  await expect(pendingDetail).toHaveCSS('border-top-right-radius', '10px');
+  await expect(pendingDetail).toHaveCSS('border-bottom-right-radius', '10px');
+
+  await page.getByRole('button', { name: '筛选上课点名' }).click();
+  const filters = page.getByRole('dialog', { name: '筛选条件', exact: true });
+  const courseTypes = filters.getByRole('group', { name: '课程类型' });
+  const groupClass = courseTypes.getByRole('button', { name: '集体班', exact: true });
+  await expect(groupClass).toHaveCSS('height', '36px');
+  await expect(groupClass).toHaveCSS('font-size', '14px');
+  await expect(filters.locator('.base-cell-value')).toHaveCSS('font-size', '16px');
+  await groupClass.click();
+  await expect(groupClass).toHaveAttribute('aria-pressed', 'false');
+  await filters.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await expect(list.getByRole('listitem')).toHaveCount(5);
+
+  await scene.getByRole('tab', { name: '未点名 3', exact: true }).click();
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+
+  await dateTrigger.click();
+  const datePicker = page.getByRole('dialog', { name: '选择上课日期', exact: true });
+  await expect(datePicker.getByRole('button', { name: '确定', exact: true })).toHaveCount(0);
+  await datePicker.getByRole('button', { name: '2026-11-26', exact: true }).click();
+  await expect(datePicker).toHaveCount(0);
+  await expect(dateTrigger).toContainText('11-26 周四');
+  await expect(scene.getByRole('tab', { name: '全部 2', exact: true })).toBeVisible();
+  await expect(returnToToday).toBeVisible();
+  const dateButtonBackground = await returnToToday.evaluate(button => getComputedStyle(button).backgroundColor);
+  expect(dateButtonBackground).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(previousDay).toHaveCSS('background-color', dateButtonBackground);
+  await expect(nextDay).toHaveCSS('background-color', dateButtonBackground);
+  expect((await returnToToday.boundingBox())!.x).toBeGreaterThan((await dateTrigger.boundingBox())!.x);
+  await returnToToday.click();
+  await expect(returnToToday).toHaveCount(0);
+  await expect(dateTrigger).toBeFocused();
+  await expect(dateTrigger).toContainText('11-25 周三');
+
+  // 卡片详情用课表的排课详情整页，底部按钮与课表一致。
+  await scene.getByRole('tab', { name: '全部 5', exact: true }).click();
+  const recordedCard = list.getByRole('listitem').filter({ hasText: '少儿水彩 · A 班' });
+  await recordedCard.locator('.roll-call-course-detail').click();
+  const detail = page.locator('.schedule-detail-page');
+  await expect(detail).toBeVisible();
+  // 校区 / 老师两行和课程资料四行同在一个灰底容器里；详情页没有资料时四行仍是「-」占位。
+  const detailMeta = detail.locator('.schedule-detail-meta');
+  await expect(detailMeta.locator('.schedule-detail-meta-row')).toHaveCount(2);
+  await expect(detailMeta.locator('.rollcall-lesson-meta-value[data-empty]')).toHaveText(['-', '-', '-', '-']);
+  await expect(detail.locator('.schedule-detail-students h4')).toHaveText('出勤 6/6 · 计费 6 · 试听 0');
+  await expect(detail.locator('.schedule-detail-actions button')).toHaveText(['更多', '撤销上课', '修改点名']);
+  await detail.getByRole('button', { name: '返回', exact: true }).click();
+  const overdue = list.getByRole('listitem').filter({ hasText: '阅读写作' });
+  await expect(overdue.locator('.roll-call-attendance-count')).toContainText('出勤：0/40');
+  await overdue.locator('.roll-call-course-detail').click();
+  await expect(detail.locator('.schedule-detail-students h4')).toHaveText('上课学员（40 人）');
+  await expect(detail.locator('.schedule-detail-actions button')).toHaveText(['更多', '修改排课', '点名']);
+  await detail.getByRole('button', { name: '返回', exact: true }).click();
+
+  // 点名就地打开，返回仍落回点名课表场景。
+  const longTitle = '阅读写作 · 青少年阅读理解与创意写作专项提升强化 B 班';
+  await overdue.getByRole('button', { name: '点名', exact: true }).click();
+  await expect(page.getByRole('main', { name: longTitle, exact: true })).toBeVisible();
+  // 点名页导航两侧只按按钮实际宽度占位，长班级名标题能占满中间剩下的空间，不压到返回 / 更多操作按钮上。
+  // 页面是右侧滑入的，等滑入动画结束后再量（轮询到尺寸稳定）。
+  const navTitle = page.locator('.rollcall-page .app-page-title');
+  await expect.poll(async () => {
+    const titleBox = await navTitle.boundingBox();
+    const backBox = await page.getByRole('button', { name: '返回课表', exact: true }).boundingBox();
+    const moreBox = await page.getByRole('button', { name: '更多操作', exact: true }).boundingBox();
+    if (!titleBox || !backBox || !moreBox) return false;
+    return titleBox.width > 240
+      && titleBox.x >= backBox.x + backBox.width
+      && titleBox.x + titleBox.width <= moreBox.x;
+  }).toBe(true);
+  await expect(page.locator('.rollcall-stats-text')).toContainText('出勤 0/40');
+  // 带角标的模拟学员按姓名正常排序，自然出现在名单开头。
+  const firstSix = await page.locator('.rollcall-row').evaluateAll(rows => rows.slice(0, 6).map(row => row.getAttribute('data-student-name')));
+  expect(firstSix).toEqual(['安小宇', '白子涵', '鲍可', '毕悦', '卞嘉', '卜宁']);
+  // 手动分配课消：没有课消订单的试听学员行内显示「无课消收据」，带箭头并可点开计费弹层。
+  const trialRow = page.locator('.rollcall-row').filter({ has: page.locator('.rollcall-avatar-tag', { hasText: '试听' }) });
+  await expect(trialRow.locator('.rollcall-billing-summary .rollcall-no-order')).toHaveText('无课消收据');
+  // 「无课消收据」用警示色（--color-text-warning）。
+  await expect(trialRow.locator('.rollcall-billing-summary .rollcall-no-order')).toHaveCSS('color', 'rgb(255, 125, 0)');
+  await expect(trialRow.locator('.rollcall-billing-summary button')).toHaveCount(1);
+  await expect(trialRow.locator('.rollcall-billing-summary svg')).toHaveCount(1);
+  // 动态课消下试听学员也确实没有可课消订单：计费弹层里提示「无可课消收据」，不展示订单卡片。
+  await page.evaluate(() => {
+    window.postMessage({ type: 'ssx-rollcall-dynamic-charge', value: true }, window.location.origin);
+  });
+  await trialRow.locator('.rollcall-billing-summary button').click();
+  await expect(page.getByRole('dialog', { name: '卞嘉的课消', exact: true })).toBeVisible();
+  const trialChargeSheet = page.getByRole('dialog', { name: '卞嘉的课消', exact: true });
+  await trialChargeSheet.getByRole('textbox', { name: '课消', exact: true }).fill('1');
+  await expect(trialChargeSheet.locator('.rollcall-allocation-nonbillable')).toHaveText('无可课消收据');
+  await expect(trialChargeSheet.locator('.rollcall-allocation-course')).toHaveCount(0);
+  await expect(trialChargeSheet.locator('.rollcall-allocation-header')).toHaveCount(0);
+  await trialChargeSheet.getByRole('button', { name: '确定', exact: true }).click();
+  await expect(trialChargeSheet).toHaveCount(0);
+  await expect(trialRow.locator('.rollcall-charge-main')).toContainText('1 课时');
+  await page.evaluate(() => {
+    window.postMessage({ type: 'ssx-rollcall-dynamic-charge', value: false }, window.location.origin);
+  });
+  // 手动分配课消：有订单的学员统一显示「课消 n 课程」，没有订单显示「无课消收据」，不再显示欠或剩余。
+  await expect(page.locator('.rollcall-row .rollcall-billing-summary .rollcall-balance')).toHaveCount(0);
+  await expect(page.locator('.rollcall-row .rollcall-billing-summary .rollcall-course-summary')).toHaveCount(39);
+  await expect(page.locator('.rollcall-row .rollcall-billing-summary .rollcall-no-order')).toHaveCount(1);
+  // 40 人班课消订单模拟：欠费 3 人（鲍可 2 单都欠、许乐 / 张子轩各 1 单欠），
+  // 多订单 2 人（白子涵 / 宋雨各有上课 / 关联 / 其他课程），其余学员各 1 单且剩余数量各不相同。
+  const orderRow = (name: string) => page.locator(`.rollcall-row[data-student-name="${name}"]`);
+  const openOrders = async (name: string) => {
+    await orderRow(name).locator('.rollcall-billing-summary button').click();
+    const sheet = page.getByRole('dialog', { name: `${name}的课消`, exact: true });
+    await expect(sheet).toBeVisible();
+    return sheet;
+  };
+  const likeSheet = await openOrders('鲍可');
+  await expect(likeSheet.locator('.rollcall-allocation-course')).toHaveCount(2);
+  await expect(likeSheet.locator('.rollcall-order-details [data-owed]')).toHaveCount(2);
+  await likeSheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  for (const name of ['许乐', '张子轩']) {
+    const sheet = await openOrders(name);
+    await expect(sheet.locator('.rollcall-allocation-course')).toHaveCount(1);
+    await expect(sheet.locator('.rollcall-order-details [data-owed]')).toHaveCount(1);
+    await sheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  }
+  for (const name of ['白子涵', '宋雨']) {
+    const sheet = await openOrders(name);
+    await expect(sheet.locator('.rollcall-allocation-course')).toHaveCount(3);
+    // 弹层里不显示「跨」标签（只有关系标签）；关联课程用和「跨」一致的警示色，上课课程 / 其他课程不算跨课程。
+    await expect(sheet.locator('.rollcall-allocation-course-title .ssx-tag')).toHaveText(['上课课程', '关联课程', '其他课程']);
+    await expect(sheet.locator('.rollcall-cross-course-tag')).toHaveCount(0);
+    await expect(sheet.locator('.rollcall-allocation-course').nth(0).locator('.rollcall-order-relation-tag')).toHaveAttribute('data-tone', 'brand');
+    await expect(sheet.locator('.rollcall-allocation-course').nth(1).locator('.rollcall-order-relation-tag')).toHaveAttribute('data-tone', 'warning');
+    await expect(sheet.locator('.rollcall-allocation-course').nth(2).locator('.rollcall-order-relation-tag')).toHaveAttribute('data-tone', 'info');
+    await sheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  }
+  // 一位剩余刚好为 0 的学员：有订单，手动分配下行内显示「1 课程」，弹层明细显示剩 0.0。
+  const zeroRow = orderRow('曹宇轩');
+  await expect(zeroRow.locator('.rollcall-billing-summary')).toHaveText('1 课程');
+  const zeroSheet = await openOrders('曹宇轩');
+  await expect(zeroSheet.locator('.rollcall-allocation-course')).toHaveCount(1);
+  await expect(zeroSheet.locator('.rollcall-order-details')).toContainText('剩0.0课时');
+  await zeroSheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  // 多订单 / 课程学员默认显示「1 课程」；白子涵演示为默认已分配两门课程课消（2 课程）。
+  // 手动分配课消不显示跨课程「跨」标签。
+  await expect(orderRow('鲍可').locator('.rollcall-billing-summary')).toHaveText('1 课程');
+  await expect(page.locator('.rollcall-row .rollcall-cross-course-tag')).toHaveCount(0);
+  await expect(orderRow('白子涵').locator('.rollcall-billing-summary .rollcall-course-summary')).toHaveText('2 课程');
+  await expect(orderRow('宋雨').locator('.rollcall-billing-summary .rollcall-course-summary')).toHaveText('1 课程');
+  // 课消课程数不跟着勾选变化：白子涵勾选出勤再取消（计费归 0）仍保留已设置的两门课程课消。
+  const baiziPresent = orderRow('白子涵').getByRole('checkbox', { name: '白子涵 出勤', exact: true });
+  await baiziPresent.check();
+  await expect(orderRow('白子涵').locator('.rollcall-billing-summary .rollcall-course-summary')).toHaveText('2 课程');
+  await baiziPresent.uncheck();
+  await expect(orderRow('白子涵').locator('.rollcall-billing-summary .rollcall-course-summary')).toHaveText('2 课程');
+  const baiziSheet = await openOrders('白子涵');
+  await expect(baiziSheet.locator('.rollcall-allocation-course').nth(0).getByRole('checkbox')).toBeChecked();
+  await expect(baiziSheet.locator('.rollcall-allocation-course').nth(1).getByRole('checkbox')).toBeChecked();
+  await expect(baiziSheet.locator('.rollcall-allocation-course').nth(0).getByRole('textbox')).toHaveValue('0.5');
+  await expect(baiziSheet.locator('.rollcall-allocation-course').nth(1).getByRole('textbox')).toHaveValue('0.5');
+  // 手动分配课消弹层里跨课程订单也不显示「跨」标签（「跨」只在自动分配出现）。
+  await expect(baiziSheet.locator('.rollcall-allocation-course')).toHaveCount(3);
+  await expect(baiziSheet.locator('.rollcall-cross-course-tag')).toHaveCount(0);
+  // 每张收据的明细里显示「所属校区：」（手动分配也显示，不带图标）：按收据自己的校区显示（素描基础是城西校区），没标的回退本节课校区（城东校区）。
+  await expect(baiziSheet.locator('.rollcall-order-campus')).toHaveCount(0);
+  await expect(baiziSheet.locator('.rollcall-order-detail').filter({ hasText: '所属校区：' })).toHaveText([
+    '所属校区：城东校区', '所属校区：城西校区', '所属校区：城东校区',
+  ]);
+  await expect(baiziSheet.locator('.rollcall-order-detail svg')).toHaveCount(0);
+  // 关系标签显示在标题行右侧；课程名过长时单行省略，不把卡片撑开。
+  const longCard = baiziSheet.locator('.rollcall-allocation-course').nth(2);
+  const longCardTitle = longCard.locator('.rollcall-allocation-course-title');
+  expect(await longCardTitle.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  const longNameBox = (await longCardTitle.locator('.ssx-checkbox-label').boundingBox())!;
+  const longRelationBox = (await longCardTitle.locator('.rollcall-order-relation-tag').boundingBox())!;
+  expect(longRelationBox.x).toBeGreaterThanOrEqual(longNameBox.x + longNameBox.width - 1);
+  const longNameMetrics = await longCardTitle.locator('.ssx-checkbox-label').evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth, overflow: getComputedStyle(el).textOverflow }));
+  expect(longNameMetrics.scroll).toBeGreaterThan(longNameMetrics.client);
+  expect(longNameMetrics.overflow).toBe('ellipsis');
+  await baiziSheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  // 多个课程课消：鲍可两个订单各分 0.5，确定后行内显示「2 课程」。
+  const likeAllocSheet = await openOrders('鲍可');
+  await likeAllocSheet.locator('.rollcall-allocation-course').nth(1).getByRole('checkbox').click();
+  await likeAllocSheet.locator('.rollcall-allocation-course').nth(0).getByRole('textbox').fill('0.5');
+  await likeAllocSheet.locator('.rollcall-allocation-course').nth(1).getByRole('textbox').fill('0.5');
+  await likeAllocSheet.getByRole('button', { name: '确定', exact: true }).click();
+  await expect(orderRow('鲍可').locator('.rollcall-billing-summary')).toHaveText('2 课程');
+  await expect(orderRow('鲍可').locator('.rollcall-billing-summary .rollcall-balance')).toHaveCount(0);
+  await page.getByRole('button', { name: '返回课表', exact: true }).click();
+  await expect(scene).toBeVisible();
+
+  // 场景弹层在点名课表内也能切回其它课表。
+  await page.getByRole('button', { name: '切换课表范围：点名课表', exact: true }).click();
+  await scopePicker.getByRole('radio', { name: '我的课表', exact: true }).click();
+  await expect(page.getByRole('main', { name: '我的课表', exact: true })).toBeVisible();
+});
+
 test('real App viewport paints the status safe area with the scrolling header and fills the host', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/pages/teacher-app/v1?theme=light');
@@ -524,7 +946,152 @@ test('business data opens from the workbench and supports its dashboard and repo
   await expect(entry).toBeFocused();
 });
 
+test('weekly schedule applies custom and automatic colors in the display settings', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '周', exact: true }).click();
+  const colorButton = page.getByRole('button', { name: '配色', exact: true });
+  const colorSheet = page.getByRole('dialog', { name: '周课表显示设置', exact: true });
+  const modeTrigger = colorSheet.getByRole('button', { name: /^配色方式：/ });
+  const modeMenu = page.getByRole('menu', { name: '配色方式', exact: true });
+  async function chooseMode(name: string) {
+    await modeTrigger.click();
+    await expect(modeMenu.getByRole('menuitem')).toHaveCount(6);
+    await modeMenu.getByRole('menuitem', { name, exact: true }).click();
+    await expect(modeMenu).toHaveCount(0);
+    await expect(modeTrigger).toHaveText(name);
+  }
+  const apply = colorSheet.getByRole('button', { name: '应用', exact: true });
+  const preview = colorSheet.getByRole('region', { name: '效果预览' });
+  const restoreDefaults = preview.getByRole('button', { name: '恢复默认', exact: true });
+  const weekLessons = page.locator('button.schedule-week-lesson');
+  for (const [mode, category, color, swatch, lesson] of [
+    ['按上课状态', '未上课', '品红', 'palette-magenta', '未上课'],
+    ['按教学形式', '一对多', '碧涛青', 'palette-cyan', '素描基础 · C 班'],
+    ['按开课状态', '未开课', '新生绿', 'palette-lime', '少儿水彩 · B 班'],
+  ]) {
+    await colorButton.click();
+    await expect(colorSheet).toBeVisible();
+    await expect(page.getByRole('dialog', { name: '周课表配色', exact: true })).toHaveCount(0);
+    await chooseMode(mode);
+    await expect(colorSheet.locator('.sheet-handle')).toBeVisible();
+    await colorSheet.getByRole('button', { name: category, exact: true }).click();
+    await expect(restoreDefaults).toHaveCount(0);
+    await expect(colorSheet.getByRole('group', { name: '选择颜色' }).getByRole('button')).toHaveCount(15);
+    await expect(colorSheet.getByText('课表默认色', { exact: true })).toHaveCount(0);
+    await colorSheet.getByRole('button', { name: color, exact: true }).click();
+    await expect(restoreDefaults).toBeVisible();
+    await expect(colorSheet.locator('.schedule-color-preview-card')).toHaveAttribute('data-swatch', swatch);
+    await apply.click();
+    await expect(weekLessons.filter({ hasText: lesson }).first()).toHaveAttribute('data-swatch', swatch);
+  }
+
+  for (const mode of ['按任课老师', '按课程', '按上课教室']) {
+    await colorButton.click();
+    await chooseMode(mode);
+    await expect(colorSheet.getByRole('group', { name: '选择颜色' })).toHaveCount(0);
+    await apply.click();
+    await expect(colorSheet).toHaveCount(0);
+  }
+  const roomLessons = weekLessons.filter({ hasText: '教室 01' });
+  const roomSwatch = await roomLessons.first().getAttribute('data-swatch');
+  expect(roomSwatch).toBeTruthy();
+  await expect(roomLessons.last()).toHaveAttribute('data-swatch', roomSwatch!);
+
+  await colorButton.click();
+  await colorSheet.getByRole('tab', { name: '展示信息' }).click();
+  const footer = colorSheet.locator('.sheet-footer');
+  const sync = footer.getByRole('checkbox', { name: '同步到其他课表', exact: true });
+  const help = footer.getByRole('button', { name: '同步到其他课表说明', exact: true });
+  await expect(footer.getByRole('button', { name: '取消', exact: true })).toHaveCount(0);
+  await expect(sync).not.toBeChecked();
+  await help.click();
+  const syncHelp = page.getByRole('dialog', { name: '同步到其他课表说明', exact: true });
+  await expect(syncHelp).toContainText('将配色和展示信息同步到其他课表');
+  await expect(syncHelp).toHaveClass(/popover--dark/);
+  await page.keyboard.press('Escape');
+  await expect(syncHelp).toHaveCount(0);
+  await expect(colorSheet).toBeVisible();
+  await expect(sync).not.toBeChecked();
+  await sync.click();
+  await expect(sync).toBeChecked();
+
+  await expect(colorSheet.getByRole('tab', { name: '展示信息' })).toHaveAttribute('aria-selected', 'true');
+  await expect(restoreDefaults).toHaveCount(0);
+  const options = colorSheet.getByRole('tabpanel').getByRole('checkbox');
+  await expect(options).toHaveCount(6);
+  const infoOption = (name: string) => colorSheet.getByRole('checkbox', { name, exact: true });
+  await infoOption('教室').click();
+  await expect(preview).not.toContainText('教室 02');
+  await chooseMode('按上课状态');
+  await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-swatch', 'palette-magenta');
+  await restoreDefaults.click();
+  await expect(restoreDefaults).toHaveCount(0);
+  await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-tone', 'tone-a');
+  await expect(infoOption('教室')).not.toBeChecked();
+  await colorSheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
+
+  await colorButton.click();
+  await expect(sync).not.toBeChecked();
+  await expect(modeTrigger).toHaveText('按上课教室');
+  await chooseMode('按上课状态');
+  await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-swatch', 'palette-magenta');
+  await colorSheet.getByRole('button', { name: '已取消', exact: true }).click();
+  await colorSheet.getByRole('button', { name: '活力橙', exact: true }).click();
+  await restoreDefaults.click();
+  await expect(restoreDefaults).toHaveCount(0);
+  await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-tone', 'tone-neutral');
+  await colorSheet.getByRole('button', { name: '未上课', exact: true }).click();
+  await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-tone', 'tone-a');
+
+  await chooseMode('按教学形式');
+  await colorSheet.getByRole('button', { name: '一对多', exact: true }).click();
+  await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-swatch', 'palette-cyan');
+  await chooseMode('按开课状态');
+  await colorSheet.getByRole('button', { name: '未开课', exact: true }).click();
+  await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-swatch', 'palette-lime');
+  await chooseMode('按任课老师');
+  await expect(colorSheet.getByRole('group', { name: '选择颜色' })).toHaveCount(0);
+  await expect(restoreDefaults).toHaveCount(0);
+
+  await chooseMode('按上课状态');
+  await apply.click();
+  await expect(weekLessons.filter({ hasText: '未上课' }).first()).toHaveAttribute('data-tone', 'tone-a');
+  await expect(weekLessons.filter({ hasText: '未上课' }).first().locator('b')).toBeVisible();
+
+  await colorButton.click();
+  await colorSheet.getByRole('tab', { name: '展示信息' }).click();
+  await expect(infoOption('教室')).toBeChecked();
+  for (const [label, sample] of [
+    ['校区', '城东校区'],
+    ['学员', '陈小宇、周子涵'],
+    ['学管师', '学管师 吴老师'],
+  ]) {
+    await infoOption(label).click();
+    await expect(preview).toContainText(sample);
+  }
+  for (const [label, sample] of [['班级', '创意美术'], ['教室', '教室 02'], ['任课老师', '李老师']]) {
+    await infoOption(label).click();
+    await expect(preview).not.toContainText(sample);
+  }
+  await apply.click();
+  const lessonWithInfo = weekLessons.filter({ hasText: '08:30–09:20' }).first();
+  await expect(lessonWithInfo.locator('strong')).toHaveCount(0);
+  await expect(lessonWithInfo.locator('[data-field="room"], [data-field="instructor"]')).toHaveCount(0);
+  await expect(lessonWithInfo.locator('[data-field="campus"]')).toHaveText('城东校区');
+  await expect(lessonWithInfo.locator('[data-field="students"]')).toContainText('等6人');
+  await expect(lessonWithInfo.locator('[data-field="advisor"]')).toHaveText('学管师 吴老师');
+});
+
 test('schedule navigation title and date dropdowns use neutral text', async ({ page }) => {
+  // 这条用例串了很多页面切换，加上进出场动画后 30s 的默认超时不够用。
+  test.setTimeout(60000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/pages/teacher-app/v1?theme=light');
   await page.getByRole('button', { name: '账号登录', exact: true }).click();
@@ -594,7 +1161,7 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   // 我的课表和全部课表都带任课老师，副标题形态一致。
   await expect(lessonSubtitle).toHaveText('李老师 · 教室 01');
   await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
-  const scopePicker = page.getByRole('dialog', { name: '选择课表范围', exact: true });
+  const scopePicker = page.getByRole('dialog', { name: '课表场景', exact: true });
   await scopePicker.getByRole('radio', { name: '全部课表', exact: true }).click();
   await expect(lessonSubtitle).toHaveText('李老师 · 教室 01');
   await page.getByRole('button', { name: '切换课表范围：全部课表', exact: true }).click();
@@ -604,9 +1171,9 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(page.getByRole('main', { name: '少儿水彩 · A 班', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '返回课表', exact: true }).click();
   await firstLesson.locator('.schedule-course-detail').click();
-  const dayDetails = page.getByRole('dialog', { name: '排课详情', exact: true });
+  const dayDetails = page.locator('.schedule-detail-page');
   await expect(dayDetails).toBeVisible();
-  await expect(dayDetails.locator('.sheet-footer')).toHaveCSS('height', '56px');
+  await expect(dayDetails.locator('.schedule-detail-footer')).toHaveCSS('padding-top', '8px');
   await expect(dayDetails.getByRole('heading', { name: '少儿水彩 · A 班', exact: true })).toBeVisible();
   await expect(dayDetails).toContainText('08:30–09:20');
   const dayStudents = dayDetails.getByRole('list', { name: '上课学员名单' });
@@ -618,12 +1185,12 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(studentWithPhoto.locator('img')).toHaveAttribute('src', /mock\/students\/avatar-01\.png$/);
   await expect.poll(() => studentWithPhoto.locator('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(80);
   await expect(dayStudents.locator('.ssx-avatar > img')).toHaveCount(6);
-  await dayDetails.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await dayDetails.getByRole('button', { name: '返回', exact: true }).click();
   await daySchedule.getByRole('button', { name: /素描基础 · C 班.*已上课/ }).click();
   await expect(dayDetails.getByRole('heading', { name: /^出勤 5\/8/ })).toBeVisible();
   await expect(dayStudents.getByText('出勤', { exact: true })).toHaveCount(5);
   await expect(dayStudents.getByText('缺勤', { exact: true })).toHaveCount(3);
-  await dayDetails.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await dayDetails.getByRole('button', { name: '返回', exact: true }).click();
   await daySchedule.getByRole('button', { name: /创意手工 · A 班.*未上课/ }).click();
   await expect(dayDetails.getByRole('button', { name: '点名', exact: true })).toBeVisible();
   await expect(dayDetails.getByRole('button', { name: '修改点名', exact: true })).toHaveCount(0);
@@ -633,7 +1200,7 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(dayStudents.getByRole('listitem').nth(4)).toContainText('陈小宇');
   await expect(dayStudents.getByRole('listitem').nth(4).locator('img')).toBeVisible();
   await expect(dayStudents.getByRole('listitem').nth(5).locator('.ssx-avatar')).toHaveText('宋');
-  await dayDetails.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await dayDetails.getByRole('button', { name: '返回', exact: true }).click();
   // 取消不是删：这节仍留在当天列表里，整条转成灰色「已取消」——它本身就是「这节没上成」的记录。
   await daySchedule.getByRole('button', { name: /创意手工 · A 班.*未上课/ }).click();
   await dayDetails.getByRole('button', { name: '更多', exact: true }).click();
@@ -643,8 +1210,8 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(dayDetails).toHaveCount(0);
   await expect(daySchedule.getByRole('button', { name: /创意手工 · A 班.*已取消/ })).toBeVisible();
   await daySchedule.getByRole('button', { name: /语文提升班.*已取消/ }).click();
-  const canceledActions = dayDetails.locator('.sheet-footer').getByRole('button');
-  await expect(dayDetails.locator('.sheet-footer')).toHaveCSS('height', '56px');
+  const canceledActions = dayDetails.locator('.schedule-detail-footer').getByRole('button');
+  await expect(dayDetails.locator('.schedule-detail-footer')).toHaveCSS('padding-top', '8px');
   await expect(canceledActions).toHaveCount(1);
   await expect(canceledActions).toHaveText('删除排课');
   await expect(canceledActions).toHaveClass(/button--danger/);
@@ -695,10 +1262,6 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   const lookupButton = scheduleTools.getByRole('button', { name: '查忙闲', exact: true });
   await expect(colorButton).toHaveText('');
   await expect(lookupButton).toHaveText('');
-  await colorButton.click();
-  const colorSheet = page.getByRole('dialog', { name: '周课表配色', exact: true });
-  await expect(colorSheet).toBeVisible();
-  await colorSheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
   await lookupButton.click();
   const busyMain = page.getByRole('main', { name: '查老师忙闲', exact: true });
   await expect(busyMain).toBeVisible();
@@ -797,16 +1360,22 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await page.getByRole('button', { name: '关闭', exact: true }).click();
   await expect(allScopeFilter).toHaveCount(0);
 
-  // 老师课表已经是在看选中的老师，不再摆「任课老师」这一维；同组其它人还在。
+  // 老师课表选的是所有老师、不一定是任课老师：任课老师与学管师都要能筛，人员组共五项。
   await page.getByRole('button', { name: '切换课表范围：全部课表', exact: true }).click();
   await scopePicker.getByRole('radio', { name: '老师课表', exact: true }).click();
   await filter.click();
   const teacherScopeFilter = page.getByRole('main', { name: '老师课表筛选', exact: true });
   const teacherPeopleRows = teacherScopeFilter.getByRole('group', { name: '人员' });
-  await expect(teacherPeopleRows.getByRole('button')).toHaveCount(3);
-  await expect(teacherScopeFilter.getByRole('button', { name: /^任课老师/ })).toHaveCount(0);
+  await expect(teacherPeopleRows.getByRole('button')).toHaveCount(5);
+  await expect(teacherPeopleRows.getByRole('button', { name: /^任课老师/ })).toBeVisible();
+  await expect(teacherPeopleRows.getByRole('button', { name: /^学管师/ })).toBeVisible();
   await expect(teacherPeopleRows.getByRole('button', { name: /^上课学员/ })).toBeVisible();
   await expect(teacherPeopleRows.getByRole('button', { name: /^班主任/ })).toBeVisible();
+  await teacherPeopleRows.getByRole('button', { name: /^学管师/ }).click();
+  const advisorSheet = page.getByRole('dialog', { name: '选择学管师', exact: true });
+  const advisorOptions = advisorSheet.getByRole('group', { name: '学管师选项' }).first().getByRole('button');
+  await expect(advisorOptions).toHaveText(['全部', '吴老师', '郑老师', '冯老师', '蒋老师', '沈老师']);
+  await advisorSheet.getByRole('button', { name: '取消', exact: true }).click();
   await page.getByRole('button', { name: '关闭', exact: true }).click();
   await expect(teacherScopeFilter).toHaveCount(0);
 
@@ -820,7 +1389,9 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(roomScopeFilter.getByRole('button', { name: /^教室/ })).toHaveCount(0);
   // 其它两维照旧。
   await expect(roomScopeFilter.getByRole('group', { name: '课程与班级' })).toBeVisible();
-  await expect(roomScopeFilter.getByRole('group', { name: '人员' })).toBeVisible();
+  const roomPeopleRows = roomScopeFilter.getByRole('group', { name: '人员' });
+  await expect(roomPeopleRows).toBeVisible();
+  await expect(roomPeopleRows.getByRole('button', { name: /^学管师/ })).toBeVisible();
   await page.getByRole('button', { name: '关闭', exact: true }).click();
   await expect(roomScopeFilter).toHaveCount(0);
 
@@ -828,11 +1399,11 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await scopePicker.getByRole('radio', { name: '我的课表', exact: true }).click();
   const firstWeekLesson = page.locator('.schedule-week-lesson').first();
   await firstWeekLesson.click();
-  const details = page.getByRole('dialog', { name: '排课详情' });
+  const details = page.locator('.schedule-detail-page');
   await expect(details.getByRole('list', { name: '上课学员名单' }).locator('.ssx-avatar').first()).toBeVisible();
   const more = details.getByRole('button', { name: '更多', exact: true });
   const operations = page.getByRole('menu', { name: '排课操作', exact: true });
-  const detailActions = details.locator('.sheet-footer').getByRole('button');
+  const detailActions = details.locator('.schedule-detail-footer').getByRole('button');
   await expect(detailActions).toHaveText(['更多', '撤销上课', '修改点名']);
   await expect(details.getByRole('button', { name: '修改点名', exact: true })).toHaveCSS('color', bodyColor);
   const undoClass = details.getByRole('button', { name: '撤销上课', exact: true });
@@ -853,25 +1424,35 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await undoClass.click();
   const undoDialog = page.getByRole('dialog', { name: '撤销上课', exact: true });
   await expect(undoDialog).toContainText('回到未点名状态');
+  // 撤销原因必填，两百字以内，输入框沿用点拨名里学员备注的多行样式。
+  const undoReason = undoDialog.getByLabel('撤销原因', { exact: true });
+  await expect(undoReason).toHaveAttribute('placeholder', '请输入撤销原因');
+  await expect(undoReason).toHaveAttribute('maxlength', '200');
+  await expect(undoDialog.locator('.schedule-undo-reason-count')).toHaveText('0/200');
+  await undoDialog.getByRole('button', { name: '确认撤销', exact: true }).click();
+  await expect(page.getByText('请输入撤销原因', { exact: true })).toBeVisible();
+  await expect(undoDialog).toBeVisible();
+  await undoReason.fill('点名信息录错了');
+  await expect(undoDialog.locator('.schedule-undo-reason-count')).toHaveText('7/200');
   await undoDialog.getByRole('button', { name: '确认撤销', exact: true }).click();
   await expect(page.getByText('已撤销上课，恢复为未点名', { exact: true })).toBeVisible();
   await expect(detailActions).toHaveText(['更多', '修改排课', '点名']);
   await expect(details.getByRole('list', { name: '上课学员名单' }).locator('.ssx-avatar')).toHaveCount(6);
+  await details.getByRole('button', { name: '返回', exact: true }).click();
   await expect(firstWeekLesson.locator('.schedule-week-status')).toHaveText('未上课');
-  await details.getByRole('button', { name: '关闭弹层', exact: true }).click();
   await page.locator('.schedule-week-lesson').filter({ hasText: '少儿水彩 · B 班' }).click();
   await expect(detailActions).toHaveText(['更多', '修改排课', '点名']);
   await details.getByRole('button', { name: '修改排课', exact: true }).click();
-  const editForm = page.getByRole('main', { name: '修改排课', exact: true });
-  await expect(editForm).toBeVisible();
-  const editClass = editForm.getByRole('button', { name: /上课班级/ });
-  await expect(editClass).toBeDisabled();
-  await expect(editClass).toContainText('少儿水彩 · B 班');
-  await expect(editClass.locator('.base-cell-arrow')).toHaveCount(0);
-  await expect(editForm.getByRole('button', { name: /上课日期/ })).toBeVisible();
-  await expect(editForm.getByRole('button', { name: /重复规则/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '保存', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '返回', exact: true }).click();
+  const editSheet = page.getByRole('dialog', { name: '修改排课', exact: true });
+  await expect(editSheet).toBeVisible();
+  await expect(editSheet.getByRole('button', { name: /任课老师/ })).toBeVisible();
+  await expect(editSheet.getByRole('button', { name: /助教/ })).toBeVisible();
+  await expect(editSheet.getByRole('button', { name: /上课日期/ })).toBeVisible();
+  await expect(editSheet.getByRole('button', { name: /上课时段/ })).toBeVisible();
+  await expect(editSheet.getByRole('button', { name: '保存', exact: true })).toBeVisible();
+  await editSheet.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(editSheet).toHaveCount(0);
+  await details.getByRole('button', { name: '返回', exact: true }).click();
   await page.locator('.schedule-week-lesson').filter({ hasText: '少儿水彩 · B 班' }).click();
   await more.click();
   await expect(operations.getByRole('menuitem')).toHaveText(['加入学员', '移出学员', '已调出学员', '取消排课', '删除排课']);
@@ -906,7 +1487,7 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   const rosterList = details.getByRole('list', { name: '上课学员名单' });
   const temporaryStudent = rosterList.getByRole('listitem').filter({ hasText: '林晓晴' });
   await expect(temporaryStudent.locator('.schedule-detail-student-tag')).toHaveText('临加');
-  await expect(temporaryStudent.locator('.schedule-detail-student-tag')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.45)');
+  await expect(temporaryStudent.locator('.schedule-detail-student-tag')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.72)');
   await expect(temporaryStudent.locator('.ssx-avatar img')).toBeVisible();
   await addStudent.click();
   await showAllRosterCampuses();
@@ -967,7 +1548,7 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await addModeSheet.getByRole('button', { name: '仅加入这节课', exact: true }).click();
   const returningStudent = rosterList.getByRole('listitem').filter({ hasText: '杨宁' });
   await expect(returningStudent.locator('.schedule-detail-student-tag')).toHaveText('临加');
-  await details.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await details.getByRole('button', { name: '返回', exact: true }).click();
   await firstWeekLesson.click();
   await expect(detailActions).toHaveText(['更多', '修改排课', '点名']);
   const detailNames = await details.getByRole('list', { name: '上课学员名单' })
@@ -981,6 +1562,9 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(page.locator('.rollcall-stats')).toContainText(`出勤 0/${detailNames.length}`);
   await expect(studentRollCall.locator('.rollcall-name').first()).toHaveCSS('color', bodyColor);
   await page.getByRole('button', { name: '返回课表', exact: true }).click();
+  // 点名页从排课详情叠上来，返回先回到这一节的详情，再返回才回课表。
+  await expect(details).toBeVisible();
+  await details.getByRole('button', { name: '返回', exact: true }).click();
   await expect(weekDropdown).toHaveText('11-23 至 11-29');
   await expect(page.locator('.schedule-week-lesson').first()).toBeVisible();
   await back.click();
@@ -1440,7 +2024,7 @@ test('teacher picker narrows the list by subject and grade from the search row',
   await page.getByRole('button', { name: '工作台', exact: true }).click();
   await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
   await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
-  await page.getByRole('dialog', { name: '选择课表范围', exact: true }).getByRole('radio', { name: '老师课表', exact: true }).click();
+  await page.getByRole('dialog', { name: '课表场景', exact: true }).getByRole('radio', { name: '老师课表', exact: true }).click();
   await page.getByRole('button', { name: '添加或设置时段', exact: true }).click();
   await page.getByRole('menuitem', { name: /选择老师/ }).click();
 
@@ -1516,7 +2100,7 @@ test('picking a visible teacher keeps the multi-select list scroll still', async
   await page.getByRole('button', { name: '工作台', exact: true }).click();
   await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
   await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
-  await page.getByRole('dialog', { name: '选择课表范围', exact: true }).getByRole('radio', { name: '老师课表', exact: true }).click();
+  await page.getByRole('dialog', { name: '课表场景', exact: true }).getByRole('radio', { name: '老师课表', exact: true }).click();
   await page.getByRole('button', { name: '添加或设置时段', exact: true }).click();
   await page.getByRole('menuitem', { name: /选择老师/ }).click();
 
@@ -1566,7 +2150,7 @@ test('coming back from the teacher picker keeps the schedule scroll position', a
   await page.getByRole('button', { name: '工作台', exact: true }).click();
   await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
   await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
-  await page.getByRole('dialog', { name: '选择课表范围', exact: true }).getByRole('radio', { name: '老师课表', exact: true }).click();
+  await page.getByRole('dialog', { name: '课表场景', exact: true }).getByRole('radio', { name: '老师课表', exact: true }).click();
 
   const scroller = page.locator('main.product-scroll');
   await scroller.evaluate(el => { el.scrollTop = 60; });
@@ -1599,7 +2183,7 @@ test('adding students can check the slot conflict before confirming', async ({ p
   // 11-24 10:00 的阅读写作：这个时段有别的班的课，名单里能同时看到冲突和空闲。
   const lesson = page.locator('.schedule-week-lesson').filter({ hasText: '阅读写作' }).first();
   await lesson.click();
-  const details = page.getByRole('dialog', { name: '排课详情', exact: true });
+  const details = page.locator('.schedule-detail-page');
   const roster = details.getByRole('list', { name: '上课学员名单' });
   const beforeCount = await roster.getByRole('listitem').count();
 
@@ -1708,7 +2292,7 @@ test('undoing a removal can check the slot conflict first', async ({ page }) => 
   await page.getByRole('button', { name: '周', exact: true }).click();
 
   // 11-24 10:00 的阅读写作本来就有三位已调出的学员：两个人这个时段有别的课，一个人空着。
-  const details = page.getByRole('dialog', { name: '排课详情', exact: true });
+  const details = page.locator('.schedule-detail-page');
   // 上面叠了一层弹层时，详情整块被标成 inert，role 查询连外层 dialog 都拿不到，只能按结构取。
   const roster = page.locator('ul[aria-label="上课学员名单"] > li');
   // 已调出学员现在是和「添加学员」同一个整页：列表在 main 里，底部操作栏是 main 的兄弟，
@@ -1805,39 +2389,60 @@ test('schedule detail opens a student roll call page built from shared controls'
   await page.getByRole('region', { name: '常用功能', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
   await page.getByRole('button', { name: '周', exact: true }).click();
   await page.locator('.schedule-week-lesson').filter({ hasText: '少儿水彩 · B 班' }).click();
-  const details = page.getByRole('dialog', { name: '排课详情', exact: true });
+  const details = page.locator('.schedule-detail-page');
   const detailNames = await details.getByRole('list', { name: '上课学员名单' })
     .locator('.schedule-detail-student-name').allInnerTexts();
   await details.getByRole('button', { name: '点名', exact: true }).click();
 
   const rollCall = page.locator('.rollcall-page main.product-scroll');
   await expect(rollCall).toBeVisible();
-  await expect(page.getByRole('button', { name: '点名上课', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '点名上课（0）', exact: true })).toBeVisible();
   // 标题换成班级名，下面一行小字提示沿用「选择老师」的组合。
   await expect(page.locator('.person-picker-nav-title .app-page-title')).toHaveText('少儿水彩 · B 班');
   await expect(page.locator('.person-picker-nav-title .person-picker-availability-time')).toContainText('14:00–15:00');
   const stats = page.locator('.rollcall-stats');
   await expect(stats).toContainText(`出勤 0/${detailNames.length}`);
-  await expect(stats.locator('.rollcall-stats-end')).toHaveText('计费');
+  await expect(stats.locator('.rollcall-stats-end')).toHaveText('课消');
+  await expect(stats.locator('.rollcall-stats-end').getByRole('checkbox', { name: '全选课消', exact: true })).toBeVisible();
   for (const dynamicCharge of [true, false]) {
     await page.evaluate(value => {
       window.postMessage({ type: 'ssx-rollcall-dynamic-charge', value }, window.location.origin);
     }, dynamicCharge);
-    await expect(stats.locator('.rollcall-stats-end')).toHaveText('计费');
+    await expect(stats.locator('.rollcall-stats-end')).toHaveText('课消');
   }
   await expect(rollCall.locator('.rollcall-list-sticky')).toHaveCSS('position', 'sticky');
   await expect(rollCall.locator('.rollcall-name')).toHaveText([...detailNames].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN')));
   await expect(rollCall.locator('.ssx-avatar')).toHaveCount(detailNames.length);
-  // 默认一个都不勾；课时勾选、试听勾选、模拟标签和拍照按钮都不在这一页。
+  // 默认一个都不勾；固定课消行内右侧只保留计费勾选，不再显示「1 课时」文字。
   await expect(rollCall.locator('.rollcall-select[data-checked]')).toHaveCount(0);
-  await expect(rollCall.locator('.rollcall-charge-main')).toHaveText(detailNames.map(() => '不计费'));
-  await expect(rollCall.locator('.rollcall-trial, .rollcall-tags, .ssx-tag, .rollcall-camera')).toHaveCount(0);
+  await expect(rollCall.locator('.rollcall-row-charge')).toHaveCount(detailNames.length);
+  await expect(rollCall.locator('.rollcall-row-charge[data-checked]')).toHaveCount(0);
+  for (const text of await rollCall.locator('.rollcall-billing').allInnerTexts()) {
+    expect(text).not.toContain('1 课时');
+  }
+  await expect(rollCall.locator('.rollcall-trial, .rollcall-tags, .rollcall-camera')).toHaveCount(0);
   await expect(rollCall.getByRole('heading', { name: '学员列表' })).toBeVisible();
+  // 学员列表标题右边是 28px 高、全圆角（胶囊形）的拍照点名按钮（带相机图标），点击提示暂未接入。
+  const photoBtn = rollCall.getByRole('button', { name: '拍照点名', exact: true });
+  await expect(photoBtn).toBeVisible();
+  await expect(photoBtn).toHaveCSS('height', '28px');
+  await expect(photoBtn).toHaveCSS('border-radius', '999px');
+  await expect(photoBtn).toHaveCSS('color', 'rgb(78, 89, 105)');
+  await expect(photoBtn.locator('svg')).toHaveCount(1);
+  await expect(photoBtn.locator('svg')).toHaveAttribute('data-size', 'sm');
+  const headingOffset = await rollCall.locator('.rollcall-list-heading').evaluate(el => {
+    const h2 = el.querySelector<HTMLElement>('h2')!;
+    const button = el.querySelector<HTMLElement>('.rollcall-photo-checkin-btn')!;
+    return { h2Right: h2.offsetLeft + h2.offsetWidth, buttonLeft: button.offsetLeft };
+  });
+  expect(headingOffset.buttonLeft).toBeGreaterThanOrEqual(headingOffset.h2Right);
+  await photoBtn.click();
+  await expect(page.getByText('拍照点名暂未接入', { exact: true })).toBeVisible();
 
   for (const name of [detailNames[0], detailNames[detailNames.length - 1]]) {
     await rollCall.getByRole('button', { name: `查看${name}的学员资料`, exact: true }).click();
     const profile = page.getByRole('dialog', { name: `${name}的学员资料`, exact: true });
-    await expect(profile.getByRole('term')).toHaveText(['学员类别', '缺勤统计', '可延期']);
+    await expect(profile.getByRole('term')).toHaveText(['学员类别', '缺勤统计']);
     await expect(profile.locator('.rollcall-student-actions').getByRole('button')).toHaveText(['拨打电话', '添加备注', '临时调课', '这节课设为试听', '移出']);
     await profile.getByRole('button', { name: '移出', exact: true }).click();
     await page.getByRole('dialog', { name: '移出学员', exact: true }).getByRole('button', { name: '取消', exact: true }).click();
@@ -1860,17 +2465,21 @@ test('schedule detail opens a student roll call page built from shared controls'
   // 顶部那个勾是全选：一次全勾、再一次全清。
   await stats.locator('.rollcall-select-all').click();
   await expect(stats).toContainText(`出勤 ${detailNames.length}/${detailNames.length}`);
-  await expect(stats.locator('.rollcall-stats-end')).toHaveText('计费');
+  await expect(stats.locator('.rollcall-stats-end')).toHaveText('课消');
+  await expect(stats.locator('.rollcall-stats-end').getByRole('checkbox', { name: '全选课消', exact: true })).toBeChecked();
   await expect(rollCall.locator('.rollcall-row .rollcall-select[data-checked]')).toHaveCount(detailNames.length);
+  await expect(rollCall.locator('.rollcall-row-charge[data-checked]')).toHaveCount(detailNames.length);
   for (const name of [...detailNames].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN')).slice(0, 2)) {
-    await rollCall.getByRole('button', { name: `编辑${name}的计费课时`, exact: true }).click();
-    const allocation = page.getByRole('dialog', { name: `${name}的计费课时`, exact: true });
-    await expect(allocation.getByRole('group', { name: '已购课程' }).getByRole('checkbox')).toHaveCount(2);
-    await allocation.getByRole('button', { name: '取消', exact: true }).click();
+    await rollCall.getByRole('button', { name: `选择${name}的课消课程`, exact: true }).click();
+    const allocation = page.getByRole('dialog', { name: `${name}的课消`, exact: true });
+    await expect(allocation.getByRole('group', { name: '已购课程订单' }).getByRole('checkbox')).toHaveCount(4);
+    await allocation.getByRole('button', { name: '关闭弹层', exact: true }).click();
   }
   await stats.locator('.rollcall-select-all').click();
   await expect(stats).toContainText(`出勤 0/${detailNames.length}`);
-  await expect(stats.locator('.rollcall-stats-end')).toHaveText('计费');
+  await expect(stats.locator('.rollcall-stats-end')).toHaveText('课消');
+  await expect(stats.locator('.rollcall-stats-end').getByRole('checkbox', { name: '全选课消', exact: true })).not.toBeChecked();
+  await expect(rollCall.locator('.rollcall-row-charge[data-checked]')).toHaveCount(0);
 
   // 学员列表栏的添加入口复用详情页的选人与加入流程。
   const addStudent = rollCall.locator('.rollcall-list-header').getByRole('button', { name: '添加学员', exact: true });
@@ -1886,6 +2495,12 @@ test('schedule detail opens a student roll call page built from shared controls'
 
   // 修改点名回显详情里的出勤人员，保存后详情和再次打开的勾选保持一致。
   await page.getByRole('button', { name: '返回课表', exact: true }).click();
+  await expect(rollCall).toHaveCount(0);
+  // 从排课详情进点名，返回先落回这一节的排课详情，而不是直接掉回课表。
+  await expect(details).toBeVisible();
+  await expect(details.getByRole('heading', { name: '少儿水彩 · B 班', exact: true })).toBeVisible();
+  await details.getByRole('button', { name: '返回', exact: true }).click();
+  await expect(details).toHaveCount(0);
   const finishedLesson = page.locator('.schedule-week-lesson').first();
   await finishedLesson.click();
   const attendance = details.getByRole('heading', { name: /^出勤 6\/6/ });
@@ -1893,95 +2508,101 @@ test('schedule detail opens a student roll call page built from shared controls'
   const editAttendance = details.getByRole('button', { name: '修改点名', exact: true });
   await editAttendance.click();
   await expect(rollCall.locator('.rollcall-row .rollcall-select[data-checked]')).toHaveCount(6);
-  await expect(stats.getByRole('checkbox', { name: '全选' })).toBeChecked();
+  await expect(stats.getByRole('checkbox', { name: '全选', exact: true })).toBeChecked();
   const studentRow = rollCall.getByRole('listitem').filter({ hasText: '周子涵' });
-  const editCharge = studentRow.getByRole('button', { name: '编辑周子涵的计费课时', exact: true });
-  await expect(editCharge).toContainText('1 课时');
-  await expect(editCharge).toContainText('少儿水彩');
-  await editCharge.click();
-  const editor = page.getByRole('dialog', { name: '周子涵的计费课时', exact: true });
-  await expect(editor.getByRole('radio', { name: '不计费', exact: true })).toHaveAttribute('aria-checked', 'false');
-  await expect(editor.getByRole('radio', { name: '计费', exact: true })).toHaveAttribute('aria-checked', 'true');
+  const fixedCharge = studentRow.getByRole('checkbox', { name: '周子涵 课消', exact: true });
+  await expect(fixedCharge).toBeChecked();
+  const courseCharge = studentRow.getByRole('button', { name: '选择周子涵的课消课程', exact: true });
+  // 多个课程订单：默认只分给第一个订单，行内显示「1 课程」。
+  await expect(courseCharge).toContainText('1 课程');
+  await expect(courseCharge.locator('.rollcall-balance')).toHaveCount(0);
+  await courseCharge.click();
+  const editor = page.getByRole('dialog', { name: '周子涵的课消', exact: true });
   // 固定课消只锁定总课时，可以将 1 课时分给两门课程。
-  await expect(editor.getByRole('textbox', { name: '计费课时', exact: true })).toHaveCount(0);
+  await expect(editor.getByRole('textbox', { name: '课消', exact: true })).toHaveCount(0);
   await expect(editor.locator('.rollcall-fixed-charge')).toContainText('1 课时');
   const confirmAllocation = editor.getByRole('button', { name: '确定', exact: true });
   await editor.getByRole('checkbox', { name: '阅读写作', exact: true }).click();
-  await expect(editor.getByRole('checkbox', { name: '少儿水彩', exact: true })).toBeChecked();
   await editor.getByRole('textbox', { name: '少儿水彩扣减课时' }).fill('0.25');
   await editor.getByRole('textbox', { name: '阅读写作扣减课时' }).fill('0.75');
   await expect(editor.getByRole('status')).toHaveText(/本次课消：1\s*已选择：1/);
   await confirmAllocation.click();
-  await expect(editCharge).toContainText('1 课时');
-  await expect(editCharge).toContainText('少儿水彩 等 2 个课程');
-  await editCharge.click();
+  await expect(fixedCharge).toBeChecked();
+  // 多个课程课消：行内显示「课消 n 课程」，不再显示余额。
+  await expect(courseCharge).toContainText('2 课程');
+  await expect(courseCharge.locator('.rollcall-balance')).toHaveCount(0);
+  await courseCharge.click();
   await expect(editor.getByRole('textbox', { name: '少儿水彩扣减课时' })).toHaveValue('0.25');
   await expect(editor.getByRole('textbox', { name: '阅读写作扣减课时' })).toHaveValue('0.75');
   await page.evaluate(() => {
     window.postMessage({ type: 'ssx-rollcall-dynamic-charge', value: true }, window.location.origin);
   });
-  await editor.getByRole('textbox', { name: '计费课时', exact: true }).fill('2');
+  const editCharge = studentRow.getByRole('button', { name: '编辑周子涵的课消', exact: true });
+  await editor.getByRole('textbox', { name: '课消', exact: true }).fill('2');
   await editor.getByRole('textbox', { name: '阅读写作扣减课时' }).fill('');
   await confirmAllocation.click();
-  await expect(page.getByText('请为每门已选课程填写大于 0 的扣减课时', { exact: true })).toBeVisible();
+  await expect(page.getByText('请为每个已选订单填写大于 0 的扣减课时', { exact: true })).toBeVisible();
   await editor.getByRole('textbox', { name: '少儿水彩扣减课时' }).fill('1.5');
   await editor.getByRole('textbox', { name: '阅读写作扣减课时' }).fill('0.4');
   await confirmAllocation.click();
-  await expect(page.getByText('各课程扣减课时合计须等于计费课时', { exact: true })).toBeVisible();
+  await expect(page.getByText('各订单扣减课时合计须等于课消', { exact: true })).toBeVisible();
   await editor.getByRole('textbox', { name: '阅读写作扣减课时' }).fill('0.5');
   await expect(editor.getByRole('status')).toHaveText(/本次课消：2\s*已选择：2/);
   await confirmAllocation.click();
   await expect(editCharge).toContainText('2 课时');
   const firstStudent = rollCall.getByRole('checkbox', { name: '陈小宇 出勤', exact: true });
   await firstStudent.click();
-  await expect(stats.getByRole('checkbox', { name: '全选' })).toHaveAttribute('aria-checked', 'mixed');
-  const editAbsentCharge = rollCall.getByRole('button', { name: '编辑陈小宇的计费课时', exact: true });
-  const singleChargeEditor = page.getByRole('dialog', { name: '陈小宇的计费课时', exact: true });
-  await expect(editAbsentCharge).toContainText('不计费');
+  await expect(stats.getByRole('checkbox', { name: '全选', exact: true })).not.toBeChecked();
+  const editAbsentCharge = rollCall.getByRole('button', { name: '编辑陈小宇的课消', exact: true });
+  const singleChargeEditor = page.getByRole('dialog', { name: '陈小宇的课消', exact: true });
+  await expect(editAbsentCharge).toContainText('不计课消');
   await editAbsentCharge.click();
-  await expect(singleChargeEditor.getByRole('radio', { name: '不计费', exact: true })).toHaveAttribute('aria-checked', 'true');
-  await singleChargeEditor.getByRole('radio', { name: '计费', exact: true }).click();
-  await singleChargeEditor.getByRole('textbox', { name: '计费课时', exact: true }).fill('0.5');
+  // 动态课消下计费课时为 0 时，有订单的学员仍展示订单列表（不因 0 课时把订单藏掉）。
+  await expect(singleChargeEditor.locator('.rollcall-allocation-course').first()).toBeVisible();
+  await singleChargeEditor.getByRole('textbox', { name: '课消', exact: true }).fill('0.5');
+  await expect(singleChargeEditor.getByRole('status')).toContainText('本次课消：0.5');
   await singleChargeEditor.getByRole('button', { name: '确定', exact: true }).click();
   await expect(editAbsentCharge).toContainText('0.5 课时');
   await expect(firstStudent).not.toBeChecked();
   await expect(stats).toContainText('出勤 5/6');
-  await expect(stats).not.toContainText('试听');
+  // 统计条只保留出勤人数，计费 / 试听不再展示。
+  await expect(stats.locator('.rollcall-stats-text span')).toHaveText(['出勤 5/6']);
 
-  const editZeroCharge = rollCall.getByRole('button', { name: '编辑林可的计费课时', exact: true });
+  const editZeroCharge = rollCall.getByRole('button', { name: '编辑林可的课消', exact: true });
   await editZeroCharge.click();
-  const linkeEditor = page.getByRole('dialog', { name: '林可的计费课时', exact: true });
-  await linkeEditor.getByRole('radio', { name: '不计费', exact: true }).click();
-  await expect(linkeEditor.getByRole('radio', { name: '不计费', exact: true })).toHaveAttribute('aria-checked', 'true');
+  const linkeEditor = page.getByRole('dialog', { name: '林可的课消', exact: true });
+  await linkeEditor.getByRole('textbox', { name: '课消', exact: true }).fill('0');
   await linkeEditor.getByRole('button', { name: '确定', exact: true }).click();
-  await expect(editZeroCharge).toContainText('不计费');
+  await expect(editZeroCharge).toContainText('不计课消');
   await expect(rollCall.getByRole('checkbox', { name: '林可 出勤', exact: true })).toBeChecked();
   await expect(stats).toContainText('出勤 5/6');
-  await expect(stats.locator('.rollcall-stats-end')).toHaveText('计费');
+  // 前面已切到动态课消，表头回到「课消 + 批量设置」。
+  await expect(stats.locator('.rollcall-stats-end')).toHaveText('课消');
   const submitAttendance = page.getByRole('button', { name: '提交点名', exact: true });
   const absenceSheet = page.getByRole('dialog', { name: '确认提交点名', exact: true });
   await submitAttendance.click();
-  await expect(absenceSheet.getByRole('group', { name: '点名统计', exact: true })).toContainText('5出勤');
-  await expect(absenceSheet.getByRole('group', { name: '点名统计', exact: true })).toContainText('1缺勤');
-  await expect(absenceSheet.getByRole('group', { name: '点名统计', exact: true })).toContainText('5计费');
-  await expect(absenceSheet.getByRole('group', { name: '点名统计', exact: true })).toContainText('0试听');
-  await expect(absenceSheet).toContainText('计费未出勤 1 人 · 出勤未计费 1 人');
+  await expect(absenceSheet.getByRole('group', { name: '点名统计', exact: true })).toContainText(/出勤\s*5/);
+  await expect(absenceSheet.getByRole('group', { name: '点名统计', exact: true })).toContainText(/缺勤\s*1/);
+  await expect(absenceSheet.getByRole('group', { name: '点名统计', exact: true })).toContainText(/计费\s*5/);
+  await expect(absenceSheet.getByRole('group', { name: '点名统计', exact: true })).toHaveAttribute('data-count', '3');
+  await expect(absenceSheet).toContainText('出勤未计费：林可');
+  await expect(absenceSheet).toContainText('计费未出勤：陈小宇');
   await expect(absenceSheet.getByRole('group', { name: '计费未出勤', exact: true })).toContainText('陈小宇');
   await expect(absenceSheet.getByRole('group', { name: '出勤未计费', exact: true })).toContainText('林可');
   await expect(absenceSheet.getByRole('group', { name: '缺勤学员', exact: true })).toBeVisible();
   await expect(absenceSheet.getByRole('button', { name: '批量设置缺勤原因', exact: true })).toBeVisible();
   const reason = absenceSheet.getByRole('button', { name: '陈小宇的缺勤原因', exact: true });
   await expect(absenceSheet.getByRole('group', { name: '缺勤学员', exact: true }).locator('.student-picker-avatar')).toHaveCount(1);
-  await expect(absenceSheet.getByText('陈小宇', { exact: true })).toHaveCSS('font-size', '14px');
-  await expect(reason).toHaveText('选填');
+  await expect(absenceSheet.getByRole('group', { name: '缺勤学员', exact: true }).getByText('陈小宇', { exact: true })).toHaveCSS('font-size', '14px');
+  await expect(reason).toHaveText('请选择');
   await reason.click();
   const reasonPicker = page.getByRole('dialog', { name: '陈小宇的缺勤原因', exact: true });
   await expect(reasonPicker.getByRole('button', { name: '返回', exact: true })).toHaveCount(0);
   await expect(reasonPicker.getByRole('button', { name: '关闭弹层', exact: true })).toBeVisible();
   await reasonPicker.getByRole('radio', { name: '病假', exact: true }).click();
   await expect(reason).toHaveText('病假');
-  await absenceSheet.getByRole('button', { name: '确认提交', exact: true }).click();
-  await finishedLesson.click();
+  await absenceSheet.getByRole('button', { name: '确认点名', exact: true }).click();
+  // 点名提交后回到这一节的排课详情。
   await expect(details.getByRole('heading', { name: /^出勤 5\/6/ })).toBeVisible();
   await expect(details.getByRole('listitem').filter({ hasText: '陈小宇' })).toContainText('缺勤');
   const detailProfileTrigger = details.getByRole('button', { name: '查看陈小宇的学员资料', exact: true });
@@ -2013,14 +2634,14 @@ test('schedule detail opens a student roll call page built from shared controls'
   await noteDialog.getByRole('button', { name: '取消', exact: true }).click();
   await expect(firstStudent).not.toBeChecked();
   await expect(rollCall.locator('.rollcall-row .rollcall-select[data-checked]')).toHaveCount(5);
-  await expect(editAbsentCharge).toContainText('0.5 课时');
-  await expect(editZeroCharge).toContainText('不计费');
+  // 重新进入点名页默认回到固定计费：行内只保留勾选，计费过的陈小宇勾着、计费为 0 的林可不勾。
+  await expect(rollCall.getByRole('checkbox', { name: '陈小宇 课消', exact: true })).toBeChecked();
+  await expect(rollCall.getByRole('checkbox', { name: '林可 课消', exact: true })).not.toBeChecked();
   await submitAttendance.click();
-  await absenceSheet.getByRole('button', { name: /缺勤/ }).click();
   await expect(reason).toHaveText('病假');
   await absenceSheet.getByRole('button', { name: '取消', exact: true }).click();
-  await expect(editCharge).toContainText('2 课时');
-  await expect(editCharge).toContainText('少儿水彩 等 2 个课程');
+  await expect(fixedCharge).toBeChecked();
+  await expect(courseCharge).toContainText('2 课程');
   await page.evaluate(() => {
     window.postMessage({ type: 'ssx-rollcall-dynamic-charge', value: true }, window.location.origin);
   });
@@ -2028,37 +2649,32 @@ test('schedule detail opens a student roll call page built from shared controls'
   await expect(editor.getByRole('textbox', { name: '少儿水彩扣减课时' })).toHaveValue('1.5');
   await expect(editor.getByRole('textbox', { name: '阅读写作扣减课时' })).toHaveValue('0.5');
   await editor.getByRole('button', { name: '关闭弹层', exact: true }).click();
-  await expect(stats.getByRole('button')).toHaveCount(0);
   const moreActions = page.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '更多操作', exact: true });
   const moreMenu = page.getByRole('menu', { name: '点名更多操作', exact: true });
   await moreActions.click();
-  await expect(moreMenu.getByRole('menuitem')).toHaveText(['编辑', '学员排序']);
-  await moreMenu.getByRole('menuitem', { name: '编辑', exact: true }).click();
-  const lessonEditSheet = page.getByRole('dialog', { name: '编辑', exact: true });
+  await expect(moreMenu.getByRole('menuitem')).toHaveText(['拍照点名', '修改排课', '学员排序']);
+  await moreMenu.getByRole('menuitem', { name: '修改排课', exact: true }).click();
+  const lessonEditSheet = page.getByRole('dialog', { name: '修改排课', exact: true });
   await expect(lessonEditSheet.getByRole('button', { name: /任课老师/ })).toBeVisible();
   await expect(lessonEditSheet.getByRole('button', { name: /助教/ })).toBeVisible();
   await expect(lessonEditSheet.getByRole('button', { name: /上课日期/ })).toBeVisible();
   await expect(lessonEditSheet.getByRole('button', { name: /上课时段/ })).toBeVisible();
-  await lessonEditSheet.getByLabel('上课内容', { exact: true }).fill('水彩晕染练习');
-  await lessonEditSheet.getByRole('button', { name: '添加示例图', exact: true }).click();
-  await lessonEditSheet.getByLabel('备注', { exact: true }).fill('带好水彩笔');
   await lessonEditSheet.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByText('已保存修改', { exact: true })).toBeVisible();
   await expect(stats).toContainText('出勤 5/6');
   await expect(editCharge).toContainText('2 课时');
   await expect(editAbsentCharge).toContainText('0.5 课时');
-  await expect(editZeroCharge).toContainText('不计费');
+  await expect(editZeroCharge).toContainText('不计课消');
   await firstStudent.click();
-  await page.locator('.rollcall-footer').getByRole('button', { name: '取消', exact: true }).click();
+  await page.getByRole('button', { name: '返回课表', exact: true }).click();
   await expect(rollCall).toHaveCount(0);
-  await finishedLesson.click();
   await expect(details.getByRole('heading', { name: /^出勤 5\/6/ })).toBeVisible();
   await detailProfileTrigger.click();
   await detailProfile.getByRole('button', { name: '编辑备注', exact: true }).click();
   await expect(noteInput).toHaveValue(savedStudentNote);
 });
 
-test('finished lesson detail shows editable absence reasons under the absent label', async ({ page }) => {
+test('finished lesson detail hides absence reason editing under the absent label', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/pages/teacher-app/v1?theme=light');
   await page.getByRole('button', { name: '账号登录', exact: true }).click();
@@ -2070,7 +2686,7 @@ test('finished lesson detail shows editable absence reasons under the absent lab
   const daySchedule = page.getByRole('region', { name: '当天课程安排', exact: true });
   const finishedLesson = daySchedule.getByRole('button', { name: /素描基础 · C 班.*已上课/ });
   await finishedLesson.click();
-  const details = page.getByRole('dialog', { name: '排课详情', exact: true });
+  const details = page.locator('.schedule-detail-page');
   const attendanceHeading = details.getByRole('heading', { name: /^出勤 5\/8/ });
   await expect(attendanceHeading).toBeVisible();
   await expect(attendanceHeading).toContainText('计费');
@@ -2080,31 +2696,10 @@ test('finished lesson detail shows editable absence reasons under the absent lab
     .toHaveAttribute('href', /SSX-check-circle-fill$/);
   await expect(details.locator('.schedule-detail-attendance-status[data-tone="danger"] use').first())
     .toHaveAttribute('href', /SSX-exclamation-polygon-fill$/);
-  // 只有缺勤学员的状态下面有这一行，没设置时是占位文字 + 下拉图标。
-  const reasons = details.locator('.schedule-detail-absence-reason');
-  await expect(reasons).toHaveCount(3);
-  await expect(reasons).toHaveText(['缺勤原因', '缺勤原因', '缺勤原因']);
-  await expect(reasons.first().locator('svg')).toBeVisible();
-  const songyu = details.getByRole('button', { name: '宋雨的缺勤原因', exact: true });
-  await songyu.click();
-  // 和点名确认弹层同一个单选弹层：选项一致，也没有「返回」，只有右侧关闭。
-  const picker = page.getByRole('dialog', { name: '宋雨的缺勤原因', exact: true });
-  await expect(picker.getByRole('radio')).toHaveCount(4);
-  for (const option of ['事假', '病假', '未请假', '其他']) {
-    await expect(picker.getByRole('radio', { name: option, exact: true })).toBeVisible();
-  }
-  await expect(picker.getByRole('button', { name: '返回', exact: true })).toHaveCount(0);
-  await expect(picker.getByRole('button', { name: '关闭弹层', exact: true })).toBeVisible();
-  await picker.getByRole('radio', { name: '事假', exact: true }).click();
-  await expect(songyu).toHaveText('事假');
-  // 写回课节：关掉详情再打开仍保留，且能再改成别的原因。
-  await details.getByRole('button', { name: '关闭弹层', exact: true }).click();
-  await finishedLesson.click();
-  await expect(details.getByRole('button', { name: '宋雨的缺勤原因', exact: true })).toHaveText('事假');
-  await details.getByRole('button', { name: '宋雨的缺勤原因', exact: true }).click();
-  await page.getByRole('dialog', { name: '宋雨的缺勤原因', exact: true })
-    .getByRole('radio', { name: '病假', exact: true }).click();
-  await expect(details.getByRole('button', { name: '宋雨的缺勤原因', exact: true })).toHaveText('病假');
+  // 已点名详情只保留出勤 / 缺勤状态，缺勤原因修改入口隐藏。
+  await expect(details.locator('.schedule-detail-absence-reason')).toHaveCount(0);
+  await expect(details.getByRole('button', { name: '宋雨的缺勤原因', exact: true })).toHaveCount(0);
+  await expect(details.locator('.schedule-detail-attendance-status')).toHaveCount(8);
 });
 
 test('temp transfer opens the class schedule picker and asks for a second confirmation', async ({ page }) => {
@@ -2118,7 +2713,7 @@ test('temp transfer opens the class schedule picker and asks for a second confir
   await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
   const daySchedule = page.getByRole('region', { name: '当天课程安排', exact: true });
   await daySchedule.getByRole('button', { name: /创意手工 · A 班.*未上课/ }).click();
-  const details = page.getByRole('dialog', { name: '排课详情', exact: true });
+  const details = page.locator('.schedule-detail-page');
   await details.getByRole('button', { name: /查看.*的学员资料/ }).first().click();
   const popover = page.getByRole('dialog', { name: /的学员资料/ });
   await popover.getByRole('button', { name: '临时调课', exact: true }).click();
@@ -2193,22 +2788,28 @@ test('roll call centers a standalone name and aligns both columns when student i
   await page.getByRole('region', { name: '常用功能', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
   await page.getByRole('button', { name: '周', exact: true }).click();
   await page.locator('.schedule-week-lesson').first().click();
-  await page.getByRole('dialog', { name: '排课详情', exact: true }).getByRole('button', { name: '修改点名', exact: true }).click();
+  await page.locator('.schedule-detail-page').getByRole('button', { name: '修改点名', exact: true }).click();
 
   const row = page.locator('.rollcall-row').filter({ has: page.getByRole('checkbox', { name: '陈嘉 出勤', exact: true }) });
   const name = row.locator('.rollcall-name');
-  const billingMain = row.locator('.rollcall-charge-toggle');
+  const billingMain = row.locator('.rollcall-row-charge');
   const billingSummary = row.locator('.rollcall-billing-summary');
   const tags = row.locator('.rollcall-student-meta-tags');
   await expect(tags).toBeVisible();
-  const billingCheckbox = row.getByRole('checkbox', { name: '陈嘉 计费', exact: true });
-  await expect(billingCheckbox).toBeChecked();
-  await billingCheckbox.click();
-  await expect(billingSummary).toHaveCount(0);
-  const uncheckedBilling = (await billingMain.boundingBox())!;
-  const taggedContent = (await row.locator('.rollcall-content').boundingBox())!;
-  expect(uncheckedBilling.y + uncheckedBilling.height / 2).toBeCloseTo(taggedContent.y + taggedContent.height / 2);
-  await billingCheckbox.click();
+  const billingToggle = row.getByRole('checkbox', { name: '陈嘉 课消', exact: true });
+  await expect(billingToggle).toBeChecked();
+  // 固定课消行内右侧只保留计费勾选，不再显示「1 课时」文字。
+  await expect(row.locator('.rollcall-billing')).not.toContainText('1 课时');
+  await expect(billingSummary.locator('.rollcall-course-summary')).toHaveText('1 课程');
+  await expect(billingSummary.locator('.rollcall-cross-course-tag')).toHaveCount(0);
+  await billingToggle.click();
+  // 取消计费后下方课程 / 剩余信息仍保留，勾选框变为未勾选。
+  await expect(billingToggle).not.toBeChecked();
+  await expect(billingSummary).toBeVisible();
+  await expect(billingSummary.locator('.rollcall-course-summary')).toHaveText('1 课程');
+  await expect(billingSummary.locator('.rollcall-cross-course-tag')).toHaveCount(0);
+  await billingToggle.click();
+  await expect(billingToggle).toBeChecked();
   await expect(billingSummary).toBeVisible();
   expect((await tags.boundingBox())!.y).toBeCloseTo((await billingSummary.boundingBox())!.y);
   await page.evaluate(() => {
@@ -2238,11 +2839,97 @@ test('roll call centers a standalone name and aligns both columns when student i
   expect(noteBox.y).toBeCloseTo(summaryBox.y);
   expect(noteBox.height).toBeCloseTo(summaryBox.height);
   expect(await compactNote.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+
+  // 单个课消订单：和多个共用订单卡片样式（仍显示收据编号、收费规格、有效期至等明细），但不可取消勾选、没有扣减步进器。
+  const singleRow = page.locator('.rollcall-row').filter({ hasText: '刘悦' });
+  await singleRow.locator('.rollcall-billing-summary .rollcall-course-btn').click();
+  const singleSheet = page.getByRole('dialog', { name: '刘悦的课消', exact: true });
+  await expect(singleSheet.locator('.rollcall-allocation-header')).toHaveText('可课消课程');
+  const singleCard = singleSheet.locator('.rollcall-allocation-course');
+  await expect(singleCard).toHaveCount(1);
+  const singleCheck = singleCard.getByRole('checkbox');
+  await expect(singleCheck).toBeChecked();
+  await expect(singleCheck).toHaveAttribute('data-readonly', '');
+  await expect(singleCard.locator('.ssx-stepper')).toHaveCount(0);
+  await expect(singleCard).toContainText('收据编号：');
+  // 手动分配保留「收费规格」，明细顺序：收据编号 / 收费规格 / 剩余数量 / 过期数量 / 有效期至 / 所属校区。
+  await expect(singleCard).toContainText('收费规格：标准价');
+  await expect(singleCard).toContainText('剩余数量：');
+  await expect(singleCard).toContainText('所属校区：城东校区');
+  await expect(singleCard.locator('.rollcall-order-detail-label')).toHaveText([
+    '收据编号：', '收费规格：', '剩余数量：', '过期数量：', '有效期至：', '所属校区：',
+  ]);
+  await singleCheck.click();
+  await expect(singleCheck).toBeChecked();
+  await singleSheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await expect(singleSheet).toHaveCount(0);
+});
+
+test('roll call attendance toggle covers the whole left layout but leaves controls alone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('region', { name: '常用功能', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '周', exact: true }).click();
+  await page.locator('.schedule-week-lesson').first().click();
+  await page.locator('.schedule-detail-page').getByRole('button', { name: '修改点名', exact: true }).click();
+
+  const row = page.locator('.rollcall-row').filter({ has: page.getByRole('checkbox', { name: '陈嘉 出勤', exact: true }) });
+  const attendance = row.getByRole('checkbox', { name: '陈嘉 出勤', exact: true });
+  await expect(attendance).toBeChecked();
+  // 点姓名（没有自身事件的元素）也能切换出勤。
+  await row.locator('.rollcall-name').click();
+  await expect(attendance).not.toBeChecked();
+  // 点学员标签同样切换。
+  await row.locator('.rollcall-student-meta-tags').click();
+  await expect(attendance).toBeChecked();
+  // 点行左侧内边距空白也切换。
+  await row.click({ position: { x: 6, y: 6 } });
+  await expect(attendance).not.toBeChecked();
+  // 点头像仍打开学员资料，不切换出勤。
+  await row.getByRole('button', { name: '查看陈嘉的学员资料', exact: true }).click();
+  const profile = page.getByRole('dialog', { name: '陈嘉的学员资料', exact: true });
+  await expect(profile).toBeVisible();
+  await expect(attendance).not.toBeChecked();
+  await page.keyboard.press('Escape');
+  // 点右侧课程摘要仍打开计费弹层，不切换出勤。
+  await row.locator('.rollcall-billing-summary .rollcall-course-btn').click();
+  const sheet = page.getByRole('dialog', { name: '陈嘉的课消', exact: true });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(attendance).not.toBeChecked();
+
+  // 固定课消：右侧计费区块整块都是计费勾选热区——点勾选框左侧的空白处也切换计费勾选。
+  const billingBlock = row.locator('.rollcall-billing.is-fixed');
+  const billingToggle = row.getByRole('checkbox', { name: '陈嘉 课消', exact: true });
+  const billingBox = (await billingBlock.boundingBox())!;
+  const chargeBox = (await billingToggle.boundingBox())!;
+  // 勾选框贴在区块右上方，区块左上角是空白区域。
+  const blankX = Math.max(4, chargeBox.x - billingBox.x - 12);
+  const blankY = 6;
+  expect(blankX).toBeLessThan(chargeBox.x - billingBox.x);
+  await expect(billingToggle).not.toBeChecked();
+  await billingBlock.click({ position: { x: blankX, y: blankY } });
+  await expect(billingToggle).toBeChecked();
+  await billingBlock.click({ position: { x: blankX, y: blankY } });
+  await expect(billingToggle).not.toBeChecked();
+  // 点空白切换计费勾选不改变出勤。
+  await expect(attendance).not.toBeChecked();
+  // 点下方课程摘要按钮仍只打开弹层，不切换计费勾选。
+  await row.locator('.rollcall-billing-summary .rollcall-course-btn').click();
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(billingToggle).not.toBeChecked();
 });
 
 for (const scenario of [
-  { unit: '课时', label: '计费课时', theme: 'light', dynamic: false },
-  { unit: '次', label: '计费次数', theme: 'dark', dynamic: true },
+  { unit: '课时', label: '课消', theme: 'light', dynamic: false },
+  { unit: '次', label: '课消', theme: 'dark', dynamic: true },
 ] as const) {
   test(`allocation pins the total and shows excess for ${scenario.unit} billing`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 640 });
@@ -2256,9 +2943,13 @@ for (const scenario of [
     const lessons = page.locator('.schedule-week-lesson');
     const lesson = scenario.dynamic ? lessons.filter({ hasText: /15:00–16:00.*创意手工/ }) : lessons.first();
     await lesson.click();
-    const details = page.getByRole('dialog', { name: '排课详情', exact: true });
+    const details = page.locator('.schedule-detail-page');
     await details.getByRole('button', { name: scenario.dynamic ? '点名' : '修改点名', exact: true }).click();
-    await page.getByRole('list', { name: '上课学员点名' }).getByRole('button', { name: `编辑陈嘉的${scenario.label}`, exact: true }).click();
+    const rollCallList = page.getByRole('list', { name: '上课学员点名' });
+    // 固定计费（课时）点下方课程摘要进分配；动态计费（次）点计费数本身进分配。
+    await (scenario.dynamic
+      ? rollCallList.getByRole('button', { name: `编辑陈嘉的${scenario.label}`, exact: true })
+      : rollCallList.getByRole('button', { name: '选择陈嘉的课消课程', exact: true })).click();
     const editor = page.getByRole('dialog', { name: `陈嘉的${scenario.label}`, exact: true });
     const pinnedTotal = editor.locator('.sheet-subheader');
     if (scenario.dynamic) await pinnedTotal.getByRole('textbox', { name: scenario.label, exact: true }).fill('1');
@@ -2309,33 +3000,71 @@ test('roll call student toolbar keeps both add entries and search while more ope
   await page.getByRole('region', { name: '常用功能', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
   await page.getByRole('button', { name: '周', exact: true }).click();
   await page.locator('.schedule-week-lesson').filter({ hasText: '少儿水彩 · B 班' }).click();
-  await page.getByRole('dialog', { name: '排课详情', exact: true }).getByRole('button', { name: '点名', exact: true }).click();
+  await page.locator('.schedule-detail-page').getByRole('button', { name: '点名', exact: true }).click();
 
   const toolbar = page.locator('.rollcall-list-header');
   await expect(toolbar.getByRole('heading', { name: '学员列表' })).toBeVisible();
-  await expect(toolbar.getByRole('button')).toHaveCount(2);
+  const toolbarAdd = toolbar.getByRole('button', { name: '添加学员', exact: true });
+  const toolbarSearch = toolbar.getByRole('button', { name: '搜索学员', exact: true });
+  const nav = page.getByRole('navigation', { name: 'App 顶部导航' });
+  // 搜索 / 添加学员两个入口仍在标题行右侧（标题旁另有拍照点名小按钮，不计入这两个图标入口）。
+  const toolbarActions = toolbar.locator('.rollcall-list-actions');
+  await expect(toolbarActions.getByRole('button')).toHaveCount(2);
+  await expect(nav.getByRole('button', { name: '添加学员', exact: true })).toHaveCount(0);
+  await expect(toolbarActions.getByRole('button').first()).toHaveAttribute('aria-label', '搜索学员');
+  await expect(toolbarActions.getByRole('button').last()).toHaveAttribute('aria-label', '添加学员');
   const names = page.locator('.rollcall-name');
   const originalOrder = await names.allTextContents();
-  await page.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '更多操作' }).click();
+  const summary = page.locator('.rollcall-stats-text');
+  await expect(summary.locator('span')).toHaveText([`出勤 0/${originalOrder.length}`]);
+  const firstBilling = page.getByRole('checkbox', { name: `${originalOrder[0]} 课消`, exact: true });
+  await firstBilling.click();
+  await expect(firstBilling).toBeChecked();
+  // 点计费勾选只切换该学员计费状态，统计条不再出现计费 / 试听数字。
+  await expect(summary.locator('span')).toHaveText([`出勤 0/${originalOrder.length}`]);
+  await firstBilling.click();
+  await expect(firstBilling).not.toBeChecked();
+  await expect(summary.locator('span')).toHaveText([`出勤 0/${originalOrder.length}`]);
+  await page.getByRole('button', { name: '点名上课（0）', exact: true }).click();
+  const confirmation = page.getByRole('dialog', { name: '确认提交点名', exact: true });
+  const confirmationStats = confirmation.getByRole('group', { name: '点名统计', exact: true });
+  await expect(confirmationStats.locator('.rollcall-confirm-stat-label')).toHaveText(['出勤', '缺勤', '计费']);
+  const absentStat = confirmationStats.locator('.rollcall-confirm-stat[data-tone="danger"]');
+  await expect(absentStat).toHaveCount(1);
+  await expect(absentStat.locator('.rollcall-confirm-stat-label')).toHaveCSS('color', 'rgb(78, 89, 105)');
+  await expect(absentStat.locator('.rollcall-confirm-stat-value')).toHaveCSS('color', 'rgb(245, 63, 63)');
+  await confirmation.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(confirmation).toHaveCount(0);
+  // 全员出勤（缺勤为 0）时隐藏缺勤格，只剩出行和计费两格。
+  await page.locator('.rollcall-select-all').click();
+  await page.locator('.rollcall-footer-actions button').click();
+  await expect(confirmationStats.locator('.rollcall-confirm-stat-label')).toHaveText(['出勤', '计费']);
+  await expect(confirmationStats).toHaveAttribute('data-count', '2');
+  const fullAttendanceStat = confirmationStats.locator('.rollcall-confirm-stat').first();
+  expect((await fullAttendanceStat.locator('.rollcall-confirm-stat-value').boundingBox())!.y)
+    .toBeLessThan((await fullAttendanceStat.locator('.rollcall-confirm-stat-label').boundingBox())!.y);
+  await expect(fullAttendanceStat.locator('.rollcall-confirm-stat-value')).toHaveCSS('font-size', '24px');
+  await confirmation.getByRole('button', { name: '取消', exact: true }).click();
+  await page.locator('.rollcall-select-all').click();
+  await expect(page.locator('.rollcall-stats')).toContainText(`出勤 0/${originalOrder.length}`);
+
+  await nav.getByRole('button', { name: '更多操作' }).click();
   const menu = page.getByRole('menu', { name: '点名更多操作' });
-  await expect(menu.getByRole('menuitem')).toHaveText(['编辑', '学员排序']);
+  await expect(menu.getByRole('menuitem')).toHaveText(['拍照点名', '修改排课', '学员排序']);
   await expect(menu.getByRole('menuitem', { name: '学员排序' }).locator('[data-icon="list-sort"]')).toBeVisible();
   await menu.getByRole('menuitem', { name: '学员排序' }).click();
   await page.getByRole('dialog', { name: '排序方式' }).getByRole('button', { name: '按姓名排序' }).click();
   await expect(names).toHaveText([...originalOrder].reverse());
 
-  await toolbar.getByRole('button', { name: '搜索学员' }).click();
-  const search = page.getByRole('dialog', { name: '搜索学员' });
-  const query = search.getByRole('textbox', { name: '搜索学员' });
+  await toolbarSearch.click();
+  const query = toolbar.getByLabel('搜索学员', { exact: true });
+  await expect(query).toBeFocused();
   await query.fill('不存在的名字');
-  await expect(search.getByText('未找到匹配的学员')).toBeVisible();
-  const selected = originalOrder[0];
-  await query.fill(selected);
-  await search.getByRole('button', { name: selected, exact: true }).click();
-  await expect(search).toHaveCount(0);
-  const matchedAvatar = page.getByRole('button', { name: `查看${selected}的学员资料`, exact: true });
-  await expect(matchedAvatar).toBeInViewport();
-  await expect(matchedAvatar).toBeFocused();
+  await expect(page.getByText('未找到匹配的学员')).toBeVisible();
+  await query.fill(originalOrder[0]);
+  await expect(names).toHaveText([originalOrder[0]]);
+  await toolbar.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(names).toHaveText([...originalOrder].reverse());
   await expect(page.locator('.rollcall-stats')).toContainText(`出勤 0/${originalOrder.length}`);
 
   const rollCall = page.locator('.rollcall-page');
@@ -2359,7 +3088,7 @@ test('roll call student toolbar keeps both add entries and search while more ope
   expect(await scroll.evaluate(element => element.scrollTop)).toBeCloseTo(scrollBefore);
   await expect(attendance).toContainText(`出勤 0/${originalOrder.length}`);
 
-  await toolbar.getByRole('button', { name: '添加学员' }).click();
+  await toolbarAdd.click();
   await expect(picker).toBeVisible();
   await picker.getByRole('button', { name: /林可/ }).first().click();
   await page.getByRole('button', { name: '确定', exact: true }).click();
@@ -2368,4 +3097,76 @@ test('roll call student toolbar keeps both add entries and search while more ope
   await expect(attendance).toContainText(`出勤 0/${originalOrder.length + 1}`);
   await expect(rollCall.getByRole('checkbox', { name: '林可 出勤' })).not.toBeChecked();
   expect(await scroll.evaluate(element => element.scrollTop)).toBeCloseTo(scrollBefore);
+
+  const expiries = rollCall.locator('.rollcall-daily-expiry');
+  await expect(expiries).toHaveCount(0);
+  await page.evaluate(() => window.postMessage({ type: 'ssx-rollcall-daily-charge', value: true }, window.location.origin));
+  await expect(expiries).toHaveCount(originalOrder.length + 1);
+  const addedStudentRow = rollCall.getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: '林可 出勤', exact: true }) });
+  const expiry = addedStudentRow.locator('.rollcall-daily-expiry');
+  await expect(expiry).toHaveText(/^有效期至 \d{4}-\d{2}-\d{2}$/);
+  const expiryText = await expiry.textContent();
+  await addedStudentRow.getByRole('checkbox', { name: '林可 出勤' }).click();
+  await expect(expiry).toHaveText(expiryText!);
+  await addedStudentRow.getByRole('checkbox', { name: '林可 出勤' }).click();
+  await expect(expiry).toHaveText(expiryText!);
+  await page.evaluate(() => window.postMessage({ type: 'ssx-rollcall-daily-charge', value: false }, window.location.origin));
+  await expect(expiries).toHaveCount(0);
+});
+
+test('dynamic charge batch amount survives attendance toggles', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('region', { name: '常用功能', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '周', exact: true }).click();
+  await page.locator('.schedule-week-lesson').first().click();
+  await page.locator('.schedule-detail-page').getByRole('button', { name: '修改点名', exact: true }).click();
+  await page.evaluate(() => window.postMessage({ type: 'ssx-rollcall-dynamic-charge', value: true }, window.location.origin));
+  await expect(page.locator('.rollcall-stats-end')).toHaveText('课消');
+
+  const row = page.locator('.rollcall-row').filter({ has: page.getByRole('checkbox', { name: '陈嘉 出勤', exact: true }) });
+  const attendance = row.getByRole('checkbox', { name: '陈嘉 出勤', exact: true });
+  const charge = row.getByRole('button', { name: '编辑陈嘉的课消', exact: true });
+  // 动态课消时计费入口已有编辑图标，行内摘要不再重复展示向右箭头（与上方是同一弹层）。
+  await expect(row.locator('.rollcall-billing-summary svg')).toHaveCount(0);
+  // 修改点名进来默认全员出勤：取消出勤后计费归 0，再勾选按默认计 1 课时。
+  await expect(charge).toContainText('1 课时');
+  await attendance.uncheck();
+  await expect(charge).toContainText('不计课消');
+  await attendance.check();
+  await expect(charge).toContainText('1 课时');
+
+  // 批量设置 3 课时后，勾选 / 取消出勤都不再改回 1 课时或 0。
+  await page.locator('.rollcall-stats-batch-btn').click();
+  const batchSheet = page.getByRole('dialog', { name: '批量设置课消', exact: true });
+  await batchSheet.getByRole('textbox', { name: '课消', exact: true }).fill('3');
+  await batchSheet.getByRole('button', { name: '确定', exact: true }).click();
+  await expect(batchSheet).toHaveCount(0);
+  await expect(charge).toContainText('3 课时');
+  await attendance.uncheck();
+  await expect(charge).toContainText('3 课时');
+  await attendance.check();
+  await expect(charge).toContainText('3 课时');
+  // 全选出勤（此处为取消全选再全选）同样保留批量设置的课消数量。
+  await page.locator('.rollcall-stats .rollcall-select-all').click();
+  await expect(page.locator('.rollcall-stats-text')).toContainText('出勤 0/6');
+  await page.locator('.rollcall-stats .rollcall-select-all').click();
+  await expect(page.locator('.rollcall-stats-text')).toContainText('出勤 6/6');
+  for (const text of await page.locator('.rollcall-row .rollcall-charge-main').allInnerTexts()) {
+    expect(text.trim()).toBe('3 课时');
+  }
+
+  // 关闭动态课消回到固定课消：批量设的 3 课时不残留，恢复成默认计费 1 课时（行内回到计费勾选）。
+  await page.evaluate(() => window.postMessage({ type: 'ssx-rollcall-dynamic-charge', value: false }, window.location.origin));
+  await expect(page.locator('.rollcall-stats-end')).toHaveText('课消');
+  await expect(page.locator('.rollcall-charge-main')).toHaveCount(0);
+  await expect(page.locator('.rollcall-row-charge[data-checked]')).toHaveCount(6);
+  await row.locator('.rollcall-billing-summary button').click();
+  const fixedSheet = page.getByRole('dialog', { name: '陈嘉的课消', exact: true });
+  await expect(fixedSheet.locator('.rollcall-fixed-charge')).toContainText('1 课时');
+  await expect(fixedSheet.locator('.rollcall-fixed-charge')).not.toContainText('3 课时');
 });

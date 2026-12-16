@@ -38,7 +38,6 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [showAvailability, setShowAvailability] = useState(() => params.get('availability') !== '0');
   const [showCampusLocation, setShowCampusLocation] = useState(() => params.get('campusLocation') !== '0');
-  const [dynamicCharge, setDynamicCharge] = useState(() => params.get('dynamicCharge') === '1');
   const [dailyCharge, setDailyCharge] = useState(() => params.get('dailyCharge') === '1');
   const [showRollCallTags, setShowRollCallTags] = useState(() => params.get('studentTags') !== '0');
   const [rollCallDemoFill, setRollCallDemoFill] = useState(() => params.get('demoFill') === '1');
@@ -49,10 +48,12 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
   const currentParams = matchesPage && previewLocation ? new URLSearchParams(previewLocation.search) : params;
   const currentPageName = currentPage?.name;
   const appParams = (isTeacherApp ? ['appNav', 'appBack', 'appAction', 'workbenchReport', 'workbenchVersion'] : []).map(key => currentParams.has(key) ? `${key}=${encodeURIComponent(currentParams.get(key)!)}` : '').filter(Boolean);
+  const initialAllocationParam = isTeacherApp && params.get('manualAllocation') === '0' ? '&manualAllocation=0' : '';
+  const initialDynamicChargeParam = isTeacherApp && params.get('dynamicCharge') === '1' ? '&dynamicCharge=1' : '';
   const directRoute = selectedPage
-    ? `${selectedPage.route}?${[themeQuery, ...appParams].join('&')}`
+    ? `${selectedPage.route}?${[themeQuery, ...appParams].join('&')}${initialAllocationParam}${initialDynamicChargeParam}`
     : `/mobile?${themeQuery}${component ? `&component=${encodeURIComponent(component)}` : ''}`;
-  const iframeRoute = `${directRoute}&chrome=${selectedPage ? 'app' : 'status'}${isTeacherApp && dynamicCharge ? '&dynamicCharge=1' : ''}${isTeacherApp && dailyCharge ? '&dailyCharge=1' : ''}${isTeacherApp && !showRollCallTags ? '&studentTags=0' : ''}${isTeacherApp && rollCallDemoFill ? '&demoFill=1' : ''}`;
+  const iframeRoute = `${directRoute}&chrome=${selectedPage ? 'app' : 'status'}${isTeacherApp && dailyCharge ? '&dailyCharge=1' : ''}${isTeacherApp && !showRollCallTags ? '&studentTags=0' : ''}${isTeacherApp && rollCallDemoFill ? '&demoFill=1' : ''}`;
   const directParams = new URLSearchParams(previewLocation?.search);
   directParams.delete('chrome');
   directParams.set('theme', mode);
@@ -60,7 +61,7 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
   const activeDirectRoute = matchesPage && currentPage && previewLocation
     ? `${currentPage.route}?${directParams}`
     : `${directRoute}${businessPreview && !showAvailability ? '&availability=0' : ''}${businessPreview && !showCampusLocation ? '&campusLocation=0' : ''}`;
-  function updatePreviewConfig(key: 'workbenchReport' | 'workbenchVersion', value: string) {
+  function updatePreviewConfig(key: 'workbenchReport' | 'workbenchVersion' | 'manualAllocation' | 'dynamicCharge', value: string) {
     document.querySelector('iframe')?.contentWindow?.postMessage({ type: 'ssx-preview-config', key, value }, window.location.origin);
   }
   useEffect(() => {
@@ -179,14 +180,10 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
                 window.location.origin,
               );
             }}
-            dynamicCharge={dynamicCharge}
-            onDynamicChargeChange={enabled => {
-              setDynamicCharge(enabled);
-              document.querySelector('iframe')?.contentWindow?.postMessage(
-                { type: 'ssx-rollcall-dynamic-charge', value: enabled },
-                window.location.origin,
-              );
-            }}
+            dynamicCharge={currentParams.get('dynamicCharge') === '1'}
+            onDynamicChargeChange={enabled => updatePreviewConfig('dynamicCharge', enabled ? '1' : '')}
+            manualAllocation={currentParams.get('manualAllocation') !== '0'}
+            onManualAllocationChange={enabled => updatePreviewConfig('manualAllocation', enabled ? '' : '0')}
             dailyCharge={dailyCharge}
             onDailyChargeChange={enabled => {
               setDailyCharge(enabled);

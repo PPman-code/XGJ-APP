@@ -1,20 +1,41 @@
 .rollcall-confirm-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+}
+
+/* 缺勤为 0 时只摆出勤和计费两格，沿用原来数字在上、标签在下的上下结构。 */
+.rollcall-confirm-stats[data-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rollcall-confirm-stats[data-count='2'] .rollcall-confirm-stat {
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: 8px;
+}
+
+.rollcall-confirm-stats[data-count='2'] .rollcall-confirm-stat-value {
+  font-size: 24px;
+  line-height: 28px;
 }
 
 .rollcall-confirm-stat {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 12px 8px;
+  gap: 6px;
+  padding: 6px 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: var(--color-background-page);
   text-align: center;
+}
+
+/* 缺勤只有数字用危险色，标签仍为常规浅色。 */
+.rollcall-confirm-stat[data-tone='danger'] .rollcall-confirm-stat-value {
+  color: var(--color-text-danger);
 }
 
 .rollcall-confirm-stat--interactive {
@@ -52,8 +73,8 @@
 .rollcall-confirm-stat-value {
   color: var(--color-text);
   font-family: var(--typography-font-family-numeric);
-  font-size: 24px;
-  line-height: 28px;
+  font-size: var(--typography-font-size-body);
+  line-height: 20px;
   font-weight: var(--typography-font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
@@ -147,7 +168,7 @@
 .rollcall-absence-sheet .rollcall-absence-trigger {
   min-height: 32px;
   padding-inline: 8px 0;
-  color: var(--color-text-subtle);
+  color: var(--color-text-placeholder);
   font-size: var(--typography-font-size-secondary);
   white-space: nowrap;
 }

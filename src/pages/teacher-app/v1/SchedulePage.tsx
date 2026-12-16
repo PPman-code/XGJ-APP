@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { demoStudentProfileFields } from '../../../mocks/student-profile-fields';
 import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { ActionSheet } from '../../../components/ui/ActionSheet';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
@@ -17,14 +18,17 @@ import { mockStudentPortraits } from '../../../mocks/student-avatars';
 import { AppPage } from './AppPage';
 import { BusinessDataAira } from './BusinessData';
 import { RollCallPage, type RollCallCourse } from './RollCallPage';
-import { ScheduleDetailSheet } from './ScheduleDetailSheet';
+import { ScheduleDetailPage } from './ScheduleDetailPage';
 import { ScheduleRollCallPage, type RollCallDraft, type RollCallLesson } from './ScheduleRollCallPage';
-import type { StudentLessonTag } from './student-statuses';
+import { SlidePageStack } from './SlidePageStack';
+import { canSetLessonTrial, hasLessonTrial, type StudentLessonMark, type StudentLessonTag } from './student-statuses';
 import { StudentPickerPage } from './StudentPickerPage';
 import { ENROLLMENT_CAMPUSES, createSeedStudents, type EnrollmentStudent } from './enrollment/enrollment-model';
 import { courseDurationMinutes, timeOverlaps, type CourseTimeSlot } from './course-time';
 import { WeekPickerSheet } from './WeekPickerSheet';
 import { ScheduleDisplaySheet, TimeRangeList } from './ScheduleDisplaySheet';
+import { ScheduleColorSheet } from './ScheduleColorSheet';
+import { defaultScheduleColorValue, scheduleCardColor, scheduleCardDetails, type ScheduleColorValue, type ScheduleOpeningStatus } from './schedule-color-model';
 import { defaultBusyRanges, defaultWeekRanges, firstRangeConflict, type WeekLayout, type WeekRange } from './schedule-display-model';
 import { ScheduleChoiceSheet } from './ScheduleChoiceSheet';
 import { ScheduleFormPage } from './ScheduleFormPage';
@@ -38,11 +42,10 @@ import type { ClassForm } from './class-choice-model';
 import { parseIso, shiftDays, shiftMonths, getMonday, getWeekDays, getMonthGrid, formatMonthHeading, formatShortDate, weekdayHeaders } from './schedule-date';
 import './schedule.css';
 
-type ScheduleScope = 'mine' | 'all' | 'teacher' | 'room';
+export type ScheduleScope = 'mine' | 'all' | 'teacher' | 'room' | 'rollcall';
 type ViewMode = 'month' | 'week';
 type CoursePhase = 'upcoming' | 'finished' | 'canceled';
 type RosterMode = 'all' | 'add' | 'remove';
-type ColorDimension = 'state' | 'theme' | 'instructor' | 'course' | 'room';
 
 type ScheduleCourse = {
   id: string;
@@ -57,10 +60,17 @@ type ScheduleCourse = {
   instructor: string;
   assistants: readonly string[];
   head: string;
+  /** 学管师：跟着班级走，不在排课表单里改。 */
+  advisor: string;
   total: number;
   students: readonly string[];
   chargeUnit?: RollCallLesson['chargeUnit'];
   studentNotes?: Readonly<Record<string, string>>;
+  chapterTitle?: string;
+  content?: string;
+  note?: string;
+  photos?: readonly string[];
+  courseware?: string;
   isMine: boolean;
 } & (
   | { phase: 'finished'; attended: number; attendedStudents?: readonly string[]; absenceReasons?: RollCallDraft['absenceReasons']; chargeUnits?: RollCallDraft['chargeUnits']; chargeAllocations?: RollCallDraft['chargeAllocations'] }
@@ -83,6 +93,7 @@ const scopeOptions: { value: ScheduleScope; label: string }[] = [
   { value: 'all', label: '全部课表' },
   { value: 'teacher', label: '老师课表' },
   { value: 'room', label: '教室课表' },
+  { value: 'rollcall', label: '点名课表' },
 ];
 
 /** 当前登录的老师。课表里「我的课」和「我在这节课里是什么角色」都按她判断。 */
@@ -130,9 +141,7 @@ const stateFilterOptions = [
   { value: 'canceled', label: '已取消' },
 ];
 
-// 学管师不在老师的课表里：老师能看到的课只会和自己（任课 / 助教 / 班主任）有关，
-// 学管师这一维永远选不出东西，所以干脆不给。
-type FilterFieldKey = 'campus' | 'room' | 'course' | 'className' | 'instructor' | 'student' | 'assistant' | 'head';
+type FilterFieldKey = 'campus' | 'room' | 'course' | 'className' | 'instructor' | 'student' | 'assistant' | 'head' | 'advisor';
 
 // 下拉行没选时一律说「全部」：这些条件都是「不选就等于不限」，不该写成「请选择」让人以为必填。
 const filterFieldMeta: Record<FilterFieldKey, { label: string; emptyText: string }> = {
@@ -144,6 +153,7 @@ const filterFieldMeta: Record<FilterFieldKey, { label: string; emptyText: string
   student: { label: '上课学员', emptyText: '全部' },
   assistant: { label: '助教', emptyText: '全部' },
   head: { label: '班主任', emptyText: '全部' },
+  advisor: { label: '学管师', emptyText: '全部' },
 };
 
 /**
@@ -152,10 +162,14 @@ const filterFieldMeta: Record<FilterFieldKey, { label: string; emptyText: string
  * 教室课表在看教室，教室和它所在的校区都不用再筛一次。
  */
 const hiddenFilterKeys: Record<ScheduleScope, readonly FilterFieldKey[]> = {
-  mine: [],
+  // 我的课表只装我参与的课，学管师不在「我」的角色里，不给这一维。
+  mine: ['advisor'],
   all: [],
-  teacher: ['instructor'],
+  // 老师课表除了任课老师，也要能按学管师筛（学管师跟班级走，不是「我在课里的角色」）。
+  teacher: [],
   room: ['campus', 'room'],
+  // 点名课表只列超时未点名的课次，没有筛选入口。
+  rollcall: [],
 };
 
 type ScheduleFilters = {
@@ -167,6 +181,7 @@ type ScheduleFilters = {
   student: string[];
   assistant: string[];
   head: string[];
+  advisor: string[];
   teachingMode: string[];
   attendance: string[];
 };
@@ -180,6 +195,7 @@ const emptyScheduleFilters = (): ScheduleFilters => ({
   student: [],
   assistant: [],
   head: [],
+  advisor: [],
   teachingMode: [],
   attendance: [],
 });
@@ -203,14 +219,6 @@ const periodSlots = [
   { id: 'evening', label: '晚上', start: '18:00', end: '24:00' },
 ] as const;
 
-const colorDimensionOptions: { value: ColorDimension; label: string }[] = [
-  { value: 'state', label: '按上课状态' },
-  { value: 'theme', label: '统一配色' },
-  { value: 'instructor', label: '按任课老师（自动配色）' },
-  { value: 'course', label: '按上课课程（自动配色）' },
-  { value: 'room', label: '按上课教室（自动配色）' },
-];
-
 const todayIso = '2026-11-25';
 
 /**
@@ -231,7 +239,16 @@ const extraStudentPool = [
   '马欣怡', '胡俊熙', '郭雨泽', '林子琪', '何梓萱', '高铭轩', '罗语嫣', '郑博文', '谢依诺', '唐浩宇',
   '冯诗琪', '曹宇轩', '彭思远', '曾若涵', '肖一鸣', '田雨桐', '董子昂', '袁可欣', '潘泽宇', '邓安琪',
 ] as const;
-const fortyStudentRoster = [...studentSamplePool, ...extraStudentPool];
+// 这节演示课的六位带角标学员按拼音排在名单开头，复用已有头像与自定义字段样例。
+const taggedDemoProfiles: Partial<Record<string, string>> = {
+  安小宇: '陈小宇',
+  白子涵: '周子涵',
+  鲍可: '林可',
+  毕悦: '刘悦',
+  卞嘉: '陈嘉',
+  卜宁: '杨宁',
+};
+const fortyStudentRoster = [...Object.keys(taggedDemoProfiles), ...studentSamplePool.slice(6), ...extraStudentPool];
 const scheduleStudentPortraits: Partial<Record<string, string>> = {
   陈小宇: mockStudentPortraits[0].avatar,
   周子涵: mockStudentPortraits[1].avatar,
@@ -252,39 +269,39 @@ function classCapacity(enrolled: number) {
 
 const sampleCourses: readonly ScheduleCourse[] = [
   // 11-23 周一
-  { id: 's-23-1', date: '2026-11-23', start: '09:00', end: '10:00', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'], head: '周老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 0), isMine: true },
-  { id: 's-23-2', date: '2026-11-23', start: '14:00', end: '15:30', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '王老师', assistants: ['周老师', '陈老师'], head: '刘老师', phase: 'finished', attended: 8, total: 8, students: makeStudents(8, 2), isMine: false },
+  { id: 's-23-1', date: '2026-11-23', start: '09:00', end: '10:00', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'], head: '周老师', advisor: '吴老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 0), isMine: true },
+  { id: 's-23-2', date: '2026-11-23', start: '14:00', end: '15:30', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '王老师', assistants: ['周老师', '陈老师'], head: '刘老师', advisor: '郑老师', phase: 'finished', attended: 8, total: 8, students: makeStudents(8, 2), isMine: false },
   // 11-24 周二
   // 李老师在这节课里是助教：我的课表也收「我参与过但不是主讲」的课，角色筛选靠它验。
-  { id: 's-24-1', date: '2026-11-24', start: '10:00', end: '11:00', title: '阅读写作 · B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '周老师', assistants: ['李老师'], head: '周老师', phase: 'upcoming', attended: 0, total: 7, students: makeStudents(7, 1), isMine: true },
-  { id: 's-24-2', date: '2026-11-24', start: '16:30', end: '17:30', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', phase: 'finished', attended: 9, total: 9, students: makeStudents(9, 3), isMine: true },
+  { id: 's-24-1', date: '2026-11-24', start: '10:00', end: '11:00', title: '阅读写作 · B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '周老师', assistants: ['李老师'], head: '周老师', advisor: '冯老师', phase: 'upcoming', attended: 0, total: 7, students: makeStudents(7, 1), isMine: true },
+  { id: 's-24-2', date: '2026-11-24', start: '16:30', end: '17:30', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', advisor: '蒋老师', phase: 'finished', attended: 9, total: 9, students: makeStudents(9, 3), isMine: true },
   // 11-25 周三（今天，覆盖 已上课 / 未上课 / 已取消 三种排课状态）
-  { id: 's-25-1', date: '2026-11-25', start: '08:30', end: '09:20', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师', '陈老师'], head: '周老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 0), isMine: true },
-  { id: 's-25-2', date: '2026-11-25', start: '09:40', end: '10:30', title: '阅读写作 · 青少年阅读理解与创意写作专项提升强化 B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: ['周老师', '王老师', '陈老师', '赵老师', '孙老师', '钱老师'], head: '刘老师', phase: 'upcoming', attended: 0, total: 40, students: fortyStudentRoster, isMine: true },
-  { id: 's-25-3', date: '2026-11-25', start: '10:45', end: '11:40', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '李老师', assistants: ['王老师'], head: '周老师', phase: 'finished', attended: 5, total: 8, students: makeStudents(8, 1), isMine: true },
+  { id: 's-25-1', date: '2026-11-25', start: '08:30', end: '09:20', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师', '陈老师'], head: '周老师', advisor: '吴老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 0), isMine: true },
+  { id: 's-25-2', date: '2026-11-25', start: '09:40', end: '10:30', title: '阅读写作 · 青少年阅读理解与创意写作专项提升强化 B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: ['周老师', '王老师', '陈老师', '赵老师', '孙老师', '钱老师'], head: '刘老师', advisor: '冯老师', phase: 'upcoming', attended: 0, total: 40, students: fortyStudentRoster, isMine: true },
+  { id: 's-25-3', date: '2026-11-25', start: '10:45', end: '11:40', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '李老师', assistants: ['王老师'], head: '周老师', advisor: '郑老师', phase: 'finished', attended: 5, total: 8, students: makeStudents(8, 1), isMine: true },
   // 13:00 这节李老师既是任课老师又是班主任，同一个角色筛选里任一都能命中。
-  { id: 's-25-4', date: '2026-11-25', start: '13:00', end: '14:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '李老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 2), isMine: true },
-  { id: 's-25-5', date: '2026-11-25', start: '14:30', end: '16:00', title: '语文提升班', course: '语文课', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: [], head: '周老师', phase: 'canceled', attended: 0, total: 8, students: makeStudents(8, 5), isMine: true },
-  { id: 's-25-6', date: '2026-11-25', start: '16:30', end: '17:30', title: '钢琴启蒙 · B 班', course: '钢琴启蒙', campus: '城东校区', room: '教室 05', instructor: '陈老师', assistants: [], head: '刘老师', phase: 'canceled', attended: 0, total: 6, students: makeStudents(6, 3), isMine: false },
-  { id: 's-25-7', date: '2026-11-25', start: '18:30', end: '19:30', title: '漫画创作 · A 班', course: '漫画创作', campus: '城东校区', room: '教室 03', instructor: '王老师', assistants: ['李老师', '陈老师'], head: '周老师', phase: 'upcoming', attended: 0, total: 7, students: makeStudents(7, 2), isMine: false },
+  { id: 's-25-4', date: '2026-11-25', start: '13:00', end: '14:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '李老师', advisor: '蒋老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 2), isMine: true },
+  { id: 's-25-5', date: '2026-11-25', start: '14:30', end: '16:00', title: '语文提升班', course: '语文课', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: [], head: '周老师', advisor: '冯老师', phase: 'canceled', attended: 0, total: 8, students: makeStudents(8, 5), isMine: true },
+  { id: 's-25-6', date: '2026-11-25', start: '16:30', end: '17:30', title: '钢琴启蒙 · B 班', course: '钢琴启蒙', campus: '城东校区', room: '教室 05', instructor: '陈老师', assistants: [], head: '刘老师', advisor: '沈老师', phase: 'canceled', attended: 0, total: 6, students: makeStudents(6, 3), isMine: false },
+  { id: 's-25-7', date: '2026-11-25', start: '18:30', end: '19:30', title: '漫画创作 · A 班', course: '漫画创作', campus: '城东校区', room: '教室 03', instructor: '王老师', assistants: ['李老师', '陈老师'], head: '周老师', advisor: '蒋老师', phase: 'upcoming', attended: 0, total: 7, students: makeStudents(7, 2), isMine: false },
   // 11-26 周四
-  { id: 's-26-1', date: '2026-11-26', start: '09:00', end: '10:30', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '王老师', assistants: ['周老师'], head: '刘老师', phase: 'upcoming', attended: 0, total: 8, students: makeStudents(8, 1), isMine: false },
-  { id: 's-26-2', date: '2026-11-26', start: '14:00', end: '15:00', title: '少儿水彩 · B 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'], head: '周老师', phase: 'upcoming', attended: 0, total: 6, students: makeStudents(6, 4), isMine: true },
+  { id: 's-26-1', date: '2026-11-26', start: '09:00', end: '10:30', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '王老师', assistants: ['周老师'], head: '刘老师', advisor: '郑老师', phase: 'upcoming', attended: 0, total: 8, students: makeStudents(8, 1), isMine: false },
+  { id: 's-26-2', date: '2026-11-26', start: '14:00', end: '15:00', title: '少儿水彩 · B 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'], head: '周老师', advisor: '吴老师', phase: 'upcoming', attended: 0, total: 6, students: makeStudents(6, 4), isMine: true },
   // 11-27 周五
-  { id: 's-27-1', chargeUnit: '次', date: '2026-11-27', start: '15:00', end: '16:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 0), isMine: true },
-  { id: 's-27-2', date: '2026-11-27', start: '19:00', end: '20:00', title: '钢琴启蒙 · B 班', course: '钢琴启蒙', campus: '城东校区', room: '教室 05', instructor: '陈老师', assistants: [], head: '刘老师', phase: 'upcoming', attended: 0, total: 6, students: makeStudents(6, 2), isMine: false },
+  { id: 's-27-1', chargeUnit: '次', date: '2026-11-27', start: '15:00', end: '16:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', advisor: '蒋老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 0), isMine: true },
+  { id: 's-27-2', date: '2026-11-27', start: '19:00', end: '20:00', title: '钢琴启蒙 · B 班', course: '钢琴启蒙', campus: '城东校区', room: '教室 05', instructor: '陈老师', assistants: [], head: '刘老师', advisor: '沈老师', phase: 'upcoming', attended: 0, total: 6, students: makeStudents(6, 2), isMine: false },
   // 11-28 周六
-  { id: 's-28-1', date: '2026-11-28', start: '09:00', end: '10:30', title: '少儿水彩 · 周末班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'], head: '周老师', phase: 'upcoming', attended: 0, total: 10, students: makeStudents(10, 1), isMine: true },
-  { id: 's-28-2', date: '2026-11-28', start: '10:45', end: '12:15', title: '钢琴启蒙 · B 班', course: '钢琴启蒙', campus: '城东校区', room: '教室 05', instructor: '陈老师', assistants: [], head: '刘老师', phase: 'upcoming', attended: 0, total: 6, students: makeStudents(6, 3), isMine: false },
-  { id: 's-28-3', date: '2026-11-28', start: '14:00', end: '15:30', title: '阅读写作 · 周末班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '周老师', assistants: ['李老师'], head: '周老师', phase: 'upcoming', attended: 0, total: 10, students: makeStudents(10, 2), isMine: false },
+  { id: 's-28-1', date: '2026-11-28', start: '09:00', end: '10:30', title: '少儿水彩 · 周末班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'], head: '周老师', advisor: '吴老师', phase: 'upcoming', attended: 0, total: 10, students: makeStudents(10, 1), isMine: true },
+  { id: 's-28-2', date: '2026-11-28', start: '10:45', end: '12:15', title: '钢琴启蒙 · B 班', course: '钢琴启蒙', campus: '城东校区', room: '教室 05', instructor: '陈老师', assistants: [], head: '刘老师', advisor: '沈老师', phase: 'upcoming', attended: 0, total: 6, students: makeStudents(6, 3), isMine: false },
+  { id: 's-28-3', date: '2026-11-28', start: '14:00', end: '15:30', title: '阅读写作 · 周末班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '周老师', assistants: ['李老师'], head: '周老师', advisor: '冯老师', phase: 'upcoming', attended: 0, total: 10, students: makeStudents(10, 2), isMine: false },
   // 11-29 周日
-  { id: 's-29-1', date: '2026-11-29', start: '10:00', end: '11:30', title: '创意手工 · 周末班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', phase: 'upcoming', attended: 0, total: 8, students: makeStudents(8, 4), isMine: true },
+  { id: 's-29-1', date: '2026-11-29', start: '10:00', end: '11:30', title: '创意手工 · 周末班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', advisor: '蒋老师', phase: 'upcoming', attended: 0, total: 8, students: makeStudents(8, 4), isMine: true },
   // 月内其他日期
-  { id: 's-18-1', date: '2026-11-18', start: '14:00', end: '15:00', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'], head: '周老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 1), isMine: true },
-  { id: 's-20-1', date: '2026-11-20', start: '16:00', end: '17:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', phase: 'finished', attended: 9, total: 9, students: makeStudents(9, 2), isMine: true },
-  { id: 's-30-1', date: '2026-11-30', start: '09:00', end: '10:00', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师', '陈老师'], head: '周老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 0), isMine: true },
-  { id: 's-30-2', date: '2026-11-30', start: '10:30', end: '11:30', title: '阅读写作 · B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: ['周老师', '王老师', '陈老师'], head: '刘老师', phase: 'canceled', attended: 0, total: 7, students: makeStudents(7, 2), isMine: true },
-  { id: 's-30-3', date: '2026-11-30', start: '14:00', end: '15:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: [], head: '刘老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 1), isMine: true },
+  { id: 's-18-1', date: '2026-11-18', start: '14:00', end: '15:00', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'], head: '周老师', advisor: '吴老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 1), isMine: true },
+  { id: 's-20-1', date: '2026-11-20', start: '16:00', end: '17:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', advisor: '蒋老师', phase: 'finished', attended: 9, total: 9, students: makeStudents(9, 2), isMine: true },
+  { id: 's-30-1', date: '2026-11-30', start: '09:00', end: '10:00', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师', '陈老师'], head: '周老师', advisor: '吴老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 0), isMine: true },
+  { id: 's-30-2', date: '2026-11-30', start: '10:30', end: '11:30', title: '阅读写作 · B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: ['周老师', '王老师', '陈老师'], head: '刘老师', advisor: '冯老师', phase: 'canceled', attended: 0, total: 7, students: makeStudents(7, 2), isMine: true },
+  { id: 's-30-3', date: '2026-11-30', start: '14:00', end: '15:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: [], head: '刘老师', advisor: '蒋老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 1), isMine: true },
 ];
 
 /**
@@ -292,18 +309,31 @@ const sampleCourses: readonly ScheduleCourse[] = [
  * 何沐、王梓涵在这个时段另有别的班的课（调回来会冲突），陈小宇、宋语桐没有（空闲）——
  * 打开「已调出学员」就能同时看到两种状态，点「撤销调出」时撞课的会先被摆出来。
  */
-const initialCourseStudents: Record<string, { students: string[]; removed: string[]; removedAt?: Record<string, string>; tags?: Record<string, StudentLessonTag> }> = {
-  // 40 人大班：前六位有照片的学员各挂一种标签，六种一次看全；一人只挂一个，不叠加。
+type CourseRosterMap = Record<string, {
+  students: string[];
+  removed: string[];
+  removedAt?: Record<string, string>;
+  tags?: Record<string, StudentLessonMark>;
+}>;
+
+export type ScheduleData = {
+  courses?: readonly ScheduleCourse[];
+  roster?: CourseRosterMap;
+  selectedDate?: string;
+};
+
+const initialCourseStudents: CourseRosterMap = {
+  // 40 人大班：前六位有照片的学员各挂一种标签，六种一次看全。
   's-25-2': {
     students: [...fortyStudentRoster],
     removed: [],
     tags: {
-      陈小宇: '补课',
-      周子涵: '请假',
-      林可: '临调',
-      刘悦: '临加',
-      陈嘉: '试听',
-      杨宁: '约课',
+      安小宇: '补课',
+      白子涵: '请假',
+      鲍可: '临调',
+      毕悦: '临加',
+      卞嘉: '试听',
+      卜宁: '约课',
     },
   },
   's-24-1': {
@@ -389,6 +419,13 @@ const classForms: Record<string, ClassForm> = {
   '漫画创作 · A 班': '一对多',
   '漫画创作 · B 班': '一对多',
 };
+// 周课表演示用的班级开课状态。与单节课的点名状态独立。
+const notStartedDemoClasses = new Set(['少儿水彩 · B 班', '少儿水彩 · 周末班', '阅读写作 · 周末班']);
+
+function getDemoOpeningStatus(title: string): ScheduleOpeningStatus {
+  return notStartedDemoClasses.has(title) ? 'not-started' : 'started';
+}
+
 // 班级列表要报「在读/容量」，课表数据里只有在读人数，容量和授课形式在这里补齐。
 const scheduleClasses: readonly ScheduleClass[] = [...new Map([...sampleCourses, ...extraScheduleClasses]
   .map(course => {
@@ -427,35 +464,55 @@ function formatSelectedDateLabel(iso: string) {
   return `${iso} ${weekdayNames[d.getDay()]}${iso === todayIso ? ' · 今天' : ''}`;
 }
 
-const autoColorTones = ['tone-a', 'tone-b', 'tone-c', 'tone-d', 'tone-e'] as const;
-function courseColorTone(course: ScheduleCourse, dimension: ColorDimension) {
-  if (dimension === 'theme') return 'tone-a';
-  if (dimension === 'state') {
-    return course.phase === 'upcoming' ? 'tone-a' : 'tone-neutral';
-  }
-  const key = dimension === 'instructor' ? course.instructor : dimension === 'course' ? course.course : `${course.campus}-${course.room}`;
-  const hash = [...key].reduce((sum, ch, idx) => sum + ch.charCodeAt(0) * (idx + 1), 0);
-  return autoColorTones[hash % autoColorTones.length];
-}
+/** 班级的学管师（演示数据）：排课表单不改学管师，新增 / 修改排课时按课程带出来。 */
+const advisorByCourse: Record<string, string> = {
+  少儿水彩: '吴老师',
+  素描基础: '郑老师',
+  阅读写作: '冯老师',
+  创意手工: '蒋老师',
+  语文课: '冯老师',
+  钢琴启蒙: '沈老师',
+  漫画创作: '蒋老师',
+};
 
 export function SchedulePage({
   preview,
   backLabel = '返回首页',
   onBack,
   onOpenAira,
+  initialScope = 'mine',
+  data,
+  setData,
+  nextScheduleId,
 }: {
   preview?: boolean;
   backLabel?: string;
   onBack: () => void;
   onOpenAira: () => void;
+  /** 从首页「待点名」进来时直接落在点名课表。 */
+  initialScope?: ScheduleScope;
+  data: ScheduleData;
+  setData: Dispatch<SetStateAction<ScheduleData>>;
+  nextScheduleId: { current: number };
 }) {
   const { showToast } = useToast();
-  const [courses, setCourses] = useState(sampleCourses);
+  const { courses = sampleCourses, roster: courseStudentsMap = initialCourseStudents, selectedDate = todayIso } = data;
+  function setCourses(update: (current: readonly ScheduleCourse[]) => readonly ScheduleCourse[]) {
+    setData(current => ({ ...current, courses: update(current.courses ?? sampleCourses) }));
+  }
+  function setCourseStudentsMap(update: (current: CourseRosterMap) => CourseRosterMap) {
+    setData(current => ({ ...current, roster: update(current.roster ?? initialCourseStudents) }));
+  }
+  const setSelectedDate = useCallback((next: SetStateAction<string>) => {
+    setData(current => ({
+      ...current,
+      selectedDate: typeof next === 'function' ? next(current.selectedDate ?? todayIso) : next,
+    }));
+  }, [setData]);
   const [scheduleFormOpen, setScheduleFormOpen] = useState(false);
-  const nextScheduleId = useRef(0);
 
-  // 顶部范围切换（我的课表 / 全部课表 / 老师课表 / 教室课表）
-  const [scope, setScope] = useState<ScheduleScope>('mine');
+  // 顶部范围切换（我的课表 / 全部课表 / 老师课表 / 教室课表 / 点名课表）
+  const [scope, setScope] = useState<ScheduleScope>(initialScope);
   const [scopeOpen, setScopeOpen] = useState(false);
   const scopeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -466,7 +523,6 @@ export function SchedulePage({
 
   // 月历折叠 / 展开
   const [monthFolded, setMonthFolded] = useState(true);
-  const [selectedDate, setSelectedDate] = useState(todayIso);
 
   // 老师 / 教室多选展示对象
   const [selectedTeachers, setSelectedTeachers] = useState<string[]>(['李老师', '王老师']);
@@ -490,12 +546,13 @@ export function SchedulePage({
   const [pickerDraft, setPickerDraft] = useState<string[]>([]);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
 
-  // 周视图时段 & 配色：显示方式的编辑与草稿都在 ScheduleDisplaySheet 里，这里只存已应用的值。
+  // 周视图时段 & 配色：显示方式、配色设置的草稿都在各自弹层里，这里只存已应用的值。
   const [weekLayout, setWeekLayout] = useState<WeekLayout>('period');
   const [weekRanges, setWeekRanges] = useState<WeekRange[]>(() => [...defaultWeekRanges]);
-  const [colorDimension, setColorDimension] = useState<ColorDimension>('state');
+  const [colorSetting, setColorSetting] = useState<ScheduleColorValue>(defaultScheduleColorValue);
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [colorOpen, setColorOpen] = useState(false);
+  const colorButtonRef = useRef<HTMLButtonElement>(null);
 
   // 周选择器 & 年月滚轮选择器
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
@@ -518,7 +575,6 @@ export function SchedulePage({
   const [eventDetailOpen, setEventDetailOpen] = useState(false);
   // 选完学员之后才问「怎么加」：只这一节 / 进班 / 试听。人先选，标签后定。
   const [pendingAddStudents, setPendingAddStudents] = useState<{ course: ScheduleCourse; names: string[] } | null>(null);
-  const [courseStudentsMap, setCourseStudentsMap] = useState<Record<string, { students: string[]; removed: string[]; removedAt?: Record<string, string>; tags?: Record<string, StudentLessonTag> }>>(initialCourseStudents);
   const [rosterEditor, setRosterEditor] = useState<{ course: ScheduleCourse; mode: RosterMode } | null>(null);
   const [rosterDraft, setRosterDraft] = useState<string[]>([]);
   // 已调出学员也走整页选人：弹层里再叠一层冲突弹窗，看着像套娃，看不清谁在上面。
@@ -549,16 +605,23 @@ export function SchedulePage({
     showToast({ message: `已撤销调出 ${names.length} 位学员` });
   }
 
-  function setStudentTrial(course: ScheduleCourse, name: string) {
+  function setStudentTrial(course: ScheduleCourse, name: string, trial: boolean) {
+    const canChangeTrial = trial ? canSetLessonTrial : hasLessonTrial;
+    if (!canChangeTrial(courseStudentsMap[course.id]?.tags?.[name])) return;
     setCourseStudentsMap(prev => {
       const current = prev[course.id];
+      const mark = current?.tags?.[name];
+      if (!canChangeTrial(mark)) return prev;
       const students = current?.students ?? [...course.students];
       const removed = current?.removed ?? [];
       const removedAt = current?.removedAt;
-      const tags = { ...(current?.tags ?? {}), [name]: '试听' as const };
+      const tags = { ...current?.tags };
+      if (trial) tags[name] = mark === '临加' ? ['临加', '试听'] : '试听';
+      else if (mark === '试听') delete tags[name];
+      else tags[name] = '临加';
       return { ...prev, [course.id]: { students, removed, removedAt, tags } };
     });
-    showToast({ message: `已将 ${name} 这节课设为试听` });
+    showToast({ message: trial ? `已将 ${name} 这节课设为试听` : `已取消 ${name} 这节课的试听` });
   }
 
   function openRoster(course: ScheduleCourse, mode: RosterMode) {
@@ -617,7 +680,8 @@ export function SchedulePage({
   );
 
   function getStudentPortrait(name: string) {
-    return scheduleStudentPortraits[name] ?? seedStudentsByName.get(name)?.avatar;
+    const profileName = taggedDemoProfiles[name] ?? name;
+    return scheduleStudentPortraits[profileName] ?? seedStudentsByName.get(profileName)?.avatar;
   }
 
   function toPickerStudents(names: readonly string[], campusName: string): EnrollmentStudent[] {
@@ -631,7 +695,7 @@ export function SchedulePage({
         phone: `1380000${String(1000 + index).slice(-4)}`,
         campus: campusId,
         status: '在读',
-        avatar: scheduleStudentPortraits[name],
+        avatar: getStudentPortrait(name),
         arrears: 0,
         wallet: 0,
         points: 0,
@@ -695,6 +759,19 @@ export function SchedulePage({
 
   const selectedScopeLabel = scopeOptions.find(opt => opt.value === scope)?.label ?? '我的课表';
 
+  function selectScope(next: ScheduleScope) {
+    setScope(next);
+    // 换到看不见这些条件的范围时顺手清掉，别留下一个删不掉、又悄悄把列表筛空的条件。
+    const hidden = hiddenFilterKeys[next];
+    if (hidden.length) {
+      const clear = (prev: ScheduleFilters) => (hidden.every(key => prev[key].length === 0)
+        ? prev
+        : { ...prev, ...Object.fromEntries(hidden.map(key => [key, []])) });
+      setFilters(clear);
+      setDraftFilters(clear);
+    }
+  }
+
   // 「我的课表」里只可能出现和我有关的课，筛选的候选也就只从这些课里取——
   // 摆出我永远上不到的课、碰不到的人，选了只会得到空列表。
   const filterSource = useMemo(
@@ -716,6 +793,7 @@ export function SchedulePage({
       student: [...studentSamplePool],
       assistant: uniq([...extraTeachers, ...filterSource.flatMap(c => c.assistants)]),
       head: uniq(filterSource.map(c => c.head)),
+      advisor: uniq(filterSource.map(c => c.advisor)),
     };
   }, [filterSource, scope]);
 
@@ -731,6 +809,7 @@ export function SchedulePage({
       if (filters.student.length > 0 && !course.students.some(s => filters.student.includes(s))) return false;
       if (filters.assistant.length > 0 && !course.assistants.some(a => filters.assistant.includes(a))) return false;
       if (filters.head.length > 0 && !filters.head.includes(course.head)) return false;
+      if (filters.advisor.length > 0 && !filters.advisor.includes(course.advisor)) return false;
       if (filters.attendance.length > 0 && !filters.attendance.includes(course.phase)) return false;
       if (filters.teachingMode.length > 0) {
         const mode = course.total <= 1 ? '一对一' : course.total <= 6 ? '1对多' : '集体班';
@@ -739,7 +818,8 @@ export function SchedulePage({
       if (scope === 'mine' && !course.isMine) return false;
       // 我在这节课里兼任两个角色时，按任一角色都能筛到它。
       if (scope === 'mine' && myRole !== 'all' && !myRolesIn(course).includes(myRole)) return false;
-      if (scope === 'teacher' && !selectedTeachers.includes(course.instructor)) return false;
+      // 老师课表选的是全部老师，不一定是任课老师：任课、助教、班主任、学管师任一角色命中都算这位老师的课。
+      if (scope === 'teacher' && !selectedTeachers.some(name => course.instructor === name || course.assistants.includes(name) || course.head === name || course.advisor === name)) return false;
       if (scope === 'room' && !selectedRooms.includes(`${course.campus} · ${course.room}`)) return false;
       return true;
     });
@@ -820,6 +900,7 @@ export function SchedulePage({
       instructor: submission.instructor,
       assistants: submission.assistants,
       head: submission.group.head,
+      advisor: advisorByCourse[submission.course] ?? '吴老师',
       students: submission.group.students,
       total: submission.group.students.length,
       phase: 'upcoming',
@@ -949,7 +1030,7 @@ export function SchedulePage({
       }
     }, 260);
     return () => window.clearTimeout(timer);
-  }, [swipeAnim, monthFolded]);
+  }, [swipeAnim, monthFolded, setSelectedDate]);
 
   function openFilter() {
     setDraftFilters(filters);
@@ -1082,16 +1163,18 @@ export function SchedulePage({
       ? Object.values(detailCourse.chargeUnits).filter(units => units > 0).length
       : getRecordedAttendance(detailCourse).length)
     : 0;
-  const detailTrialCount = visibleDetailStudents.filter(name => detailStudentTags[name] === '试听').length;
+  const detailTrialCount = visibleDetailStudents.filter(name => hasLessonTrial(detailStudentTags[name])).length;
 
-  const detailSheet = (
-    <ScheduleDetailSheet
-      course={detailCourse ? {
+  const detailPage = detailCourse ? (
+    <ScheduleDetailPage
+      preview={preview === true}
+      course={{
         id: detailCourse.id,
         title: detailCourse.title,
         phase: detailCourse.phase,
         phaseLabel: phaseLabel[detailCourse.phase],
         phaseTone: phaseTone[detailCourse.phase],
+        date: detailCourse.date,
         dateLabel: formatSelectedDateLabel(detailCourse.date),
         start: detailCourse.start,
         end: detailCourse.end,
@@ -1100,58 +1183,74 @@ export function SchedulePage({
         instructor: detailCourse.instructor,
         head: detailCourse.head,
         assistants: detailCourse.assistants,
-      } : null}
+        chapterTitle: detailCourse.chapterTitle,
+        content: detailCourse.content,
+        note: detailCourse.note,
+        photos: detailCourse.photos,
+        courseware: detailCourse.courseware,
+      }}
       students={visibleDetailStudents.map(name => {
         const studentTag = detailStudentTags[name];
-        const phone = detailCourse ? toPickerStudents([name], detailCourse.campus)[0]?.phone : undefined;
-        const absenceCount = detailCourse ? courses.filter(previous => previous.id !== detailCourse.id
+        const phone = toPickerStudents([name], detailCourse.campus)[0]?.phone;
+        const absenceCount = courses.filter(previous => previous.id !== detailCourse.id
           && previous.date <= detailCourse.date && previous.phase === 'finished'
-          && getCourseStudents(previous).includes(name) && !getRecordedAttendance(previous).includes(name)).length : 0;
+          && getCourseStudents(previous).includes(name) && !getRecordedAttendance(previous).includes(name)).length;
         return {
           name,
           photo: getStudentPortrait(name),
           tag: studentTag,
+          category: demoStudentProfileFields[taggedDemoProfiles[name] ?? name]?.category,
           phone,
           absenceCount,
           present: presentStudents.has(name),
-          note: detailCourse?.studentNotes?.[name],
+          note: detailCourse.studentNotes?.[name],
         };
       })}
       onClose={() => setDetailCourseId(null)}
       onRollCall={() => {
-        if (!detailCourse) return;
-        setDetailCourseId(null);
-        // 「点名」和「修改点名」都进这一节课的学员点名页，行为一致。
+        // 从排课详情进点名，返回时还得回到这一节的排课详情，别顺手把详情状态清掉。
         setRollCall({ date: detailCourse.date, courseId: detailCourse.id });
       }}
-      onAddStudent={() => detailCourse && openRoster(detailCourse, 'add')}
-      onRemoveStudent={() => detailCourse && openRoster(detailCourse, 'remove')}
-      onViewRemovedStudents={() => detailCourse && setRemovedEditor(detailCourse)}
-      onEditSchedule={() => {
-        if (!detailCourse) return;
-        setDetailCourseId(null);
-        setEditingCourse(detailCourse);
+      onAddStudent={() => openRoster(detailCourse, 'add')}
+      onRemoveStudent={() => openRoster(detailCourse, 'remove')}
+      onViewRemovedStudents={() => setRemovedEditor(detailCourse)}
+      onSaveLesson={patch => {
+        setCourses(current => current.map(item => item.id === detailCourse.id ? {
+          ...item,
+          instructor: patch.instructor ?? item.instructor,
+          assistants: [...patch.assistants],
+          date: patch.date,
+          start: patch.start,
+          end: patch.end,
+          chapterTitle: patch.chapterTitle,
+          content: patch.content,
+          courseware: patch.courseware,
+          note: patch.note,
+          photos: [...patch.photos],
+        } : item));
+        if (patch.date !== detailCourse.date) {
+          setDetailCourseId(null);
+          setSelectedDate(patch.date);
+        }
       }}
-      onUndoAttendance={() => detailCourse && undoAttendance(detailCourse)}
-      onCancelSchedule={() => detailCourse && cancelSchedule(detailCourse)}
-      onDeleteSchedule={() => detailCourse && deleteSchedule(detailCourse)}
-      onRemoveSingleStudent={name => detailCourse && applyRosterChange(detailCourse, 'remove', [name])}
-      onSaveStudentNote={(name, note) => detailCourse && saveStudentNote(detailCourse.id, name, note)}
-      absenceReasons={detailCourse?.phase === 'finished' ? detailCourse.absenceReasons : undefined}
+      onUndoAttendance={() => undoAttendance(detailCourse)}
+      onCancelSchedule={() => cancelSchedule(detailCourse)}
+      onDeleteSchedule={() => deleteSchedule(detailCourse)}
+      onRemoveSingleStudent={name => applyRosterChange(detailCourse, 'remove', [name])}
+      onSaveStudentNote={(name, note) => saveStudentNote(detailCourse.id, name, note)}
       chargedCount={detailChargedCount}
       trialCount={detailTrialCount}
-      onTempTransfer={name => detailCourse && setTempTransfer({ studentName: name, courseId: detailCourse.id })}
-      onSetTrial={name => detailCourse && setStudentTrial(detailCourse, name)}
-      onSaveAbsenceReason={(name, reason) => {
-        if (!detailCourse) return;
-        const courseId = detailCourse.id;
-        // 详情里改的原因写回课节，修改点名时的确认弹层会回显同一份数据。
-        setCourses(current => current.map(item => item.id === courseId && item.phase === 'finished'
-          ? { ...item, absenceReasons: { ...item.absenceReasons, [name]: reason } }
-          : item));
-      }}
+      onTempTransfer={name => setTempTransfer({ studentName: name, courseId: detailCourse.id })}
+      onSetTrial={(name, trial) => setStudentTrial(detailCourse, name, trial)}
     />
+  ) : null;
+
+  // 从排课详情再打开的整页（点名、选人、临时调课…）统一叠在详情上面：详情留在底下不动，
+  // 上层滑出后回到详情，详情不再重新挂载、也不会再播一次进入动画。
+  const renderDetailStack = (overlay?: ReactNode) => !detailPage ? null : (
+    <SlidePageStack pages={[detailPage, overlay]} />
   );
+
 
   function renderRosterPicker() {
     if (!rosterEditor || rosterEditor.mode === 'all') return null;
@@ -1248,7 +1347,7 @@ export function SchedulePage({
     const course = rollCall.courseId ? courses.find(c => c.id === rollCall.courseId) : null;
     if (course) {
       // 点名页名单与排课详情同源：连头像照片和「临加 / 试听」标记一起带过去。
-      return <ScheduleRollCallPage preview={preview}
+      const rollCallPage = <ScheduleRollCallPage preview={preview}
         isEditing={course.phase === 'finished'}
         initialDraft={rollCall.draft ?? {
           present: getRecordedAttendance(course),
@@ -1257,25 +1356,21 @@ export function SchedulePage({
           chargeAllocations: course.phase === 'finished' ? course.chargeAllocations : undefined,
         }}
         lesson={{
+          id: course.id,
           title: course.title, course: course.course, chargeUnit: course.chargeUnit, date: course.date, start: course.start, end: course.end,
           campus: course.campus, room: course.room, instructor: course.instructor, head: course.head, assistants: course.assistants,
+          chapterTitle: course.chapterTitle, content: course.content, note: course.note, photos: course.photos, courseware: course.courseware,
           students: toPickerStudents(getCourseStudents(course), course.campus)
             .map(({ name, phone }) => {
-              const demoMeta: Record<string, { category?: string; labels?: readonly string[] }> = {
-                陈嘉: { category: '金卡', labels: ['一级活跃度', '可爱', '活泼', '开朗', '礼貌'] },
-                陈小宇: { category: '银卡', labels: ['二级活跃度', '认真'] },
-                曹宇轩: { category: '金卡', labels: ['一级活跃度', '专注', '积极', '礼貌'] },
-                宋雨: { labels: ['全勤之星', '开朗'] },
-              };
-              const meta = demoMeta[name];
               return {
                 name,
                 tag: courseStudentsMap[course.id]?.tags?.[name],
+                // 演示：模拟一位拍照打卡的学员，名字旁展示打卡标记。
+                photoCheckin: (taggedDemoProfiles[name] ?? name) === '陈小宇',
                 photo: getStudentPortrait(name),
                 phone,
                 note: course.studentNotes?.[name],
-                category: courseStudentsMap[course.id]?.tags?.[name] === '试听' ? '试听' : meta?.category,
-                labels: meta?.labels,
+                ...demoStudentProfileFields[taggedDemoProfiles[name] ?? name],
                 absenceCount: courses.filter(previous => previous.id !== course.id && previous.date <= course.date
                   && previous.phase === 'finished' && getCourseStudents(previous).includes(name)
                   && !getRecordedAttendance(previous).includes(name)).length,
@@ -1294,14 +1389,9 @@ export function SchedulePage({
         onRemoveStudent={name => applyRosterChange(course, 'remove', [name])}
         onSaveStudentNote={(name, note) => saveStudentNote(course.id, name, note)}
         onTempTransfer={name => setTempTransfer({ studentName: name, courseId: course.id })}
-        onSetTrial={name => setStudentTrial(course, name)}
+        onSetTrial={(name, trial) => setStudentTrial(course, name, trial)}
         onAddStudent={() => openRoster(course, 'add')}
         renderAddStudentOverlay={rosterEditor?.course.id === course.id && rosterEditor.mode === 'add' ? renderRosterPicker : undefined}
-        onEditSchedule={draft => {
-          setRollCallReturn({ courseId: course.id, draft });
-          setRollCall(null);
-          setEditingCourse(course);
-        }}
         onUpdateLesson={patch => {
           setCourses(current => current.map(item => item.id === course.id && item.phase !== 'canceled'
             ? {
@@ -1311,18 +1401,29 @@ export function SchedulePage({
                 date: patch.date,
                 start: patch.start,
                 end: patch.end,
+                chapterTitle: patch.chapterTitle,
+                content: patch.content,
+                courseware: patch.courseware,
+                note: patch.note,
+                photos: [...patch.photos],
               }
             : item));
         }}
       />;
+      return detailCourse ? renderDetailStack(rollCallPage) : rollCallPage;
     }
-    return <>
-      <RollCallPage preview={preview} initialDate={rollCall.date} coursesOnDate={rollCall.date ? getRollCallCourses : undefined}
+    // 从点名页点课卡片进排课详情（整页）；详情里再进选人 / 已调出学员时让位给下面那些整页。
+    if (rosterEditor && rosterEditor.mode !== 'all') {
+      // 落到下面的选人页分支。
+    } else if (removedEditor) {
+      // 落到下面的已调出学员分支。
+    } else {
+      const rollCallListPage = <RollCallPage preview={preview} initialDate={rollCall.date} coursesOnDate={rollCall.date ? getRollCallCourses : undefined}
         onBack={() => setRollCall(null)} backLabel="返回课表" onOpenAira={onOpenAira}
         onOpenCourseRollCall={course => setRollCall({ courseId: course.id })}
-        onOpenCourseDetail={course => setDetailCourseId(course.id)} />
-      {detailSheet}
-    </>;
+        onOpenCourseDetail={course => setDetailCourseId(course.id)} />;
+      return detailCourse ? <SlidePageStack pages={[rollCallListPage, detailPage]} /> : rollCallListPage;
+    }
   }
 
   if (rosterEditor && rosterEditor.mode !== 'all') return renderRosterPicker();
@@ -1386,6 +1487,9 @@ export function SchedulePage({
     </>;
   }
 
+  // ── 排课详情整页：盖在课表 / 点名课表上；选人页和已调出学员整页排在前面，先进先出。 ──
+  if (detailCourse) return renderDetailStack();
+
   // ── 查老师忙闲子页面 ──
   if (busyOpen) {
     const busyMonday = getMonday(busyDate);
@@ -1414,7 +1518,7 @@ export function SchedulePage({
         room: '教室 01',
         instructor: '李老师',
         assistants: [],
-        head: '周老师',
+        head: '周老师', advisor: '吴老师',
         phase: 'upcoming',
         attended: 0,
         total: 8,
@@ -1432,7 +1536,7 @@ export function SchedulePage({
         room: '教室 03',
         instructor: '王老师',
         assistants: [],
-        head: '刘老师',
+        head: '刘老师', advisor: '吴老师',
         phase: 'upcoming',
         attended: 0,
         total: 8,
@@ -1450,7 +1554,7 @@ export function SchedulePage({
         room: '教室 02',
         instructor: '陈老师',
         assistants: [],
-        head: '周老师',
+        head: '周老师', advisor: '吴老师',
         phase: 'upcoming',
         attended: 0,
         total: 10,
@@ -1468,7 +1572,7 @@ export function SchedulePage({
         room: '教室 04',
         instructor: '欧阳晓雪',
         assistants: ['司徒明月老师'],
-        head: '刘老师',
+        head: '刘老师', advisor: '吴老师',
         phase: 'upcoming',
         attended: 0,
         total: 8,
@@ -1826,6 +1930,64 @@ export function SchedulePage({
     setLayoutOpen(true);
   }
 
+  const scopeNavTitle = (
+    <>
+      <h1 className="sr-only">课表</h1>
+      <Button
+        ref={scopeButtonRef}
+        className="schedule-scope-button"
+        variant="text"
+        aria-label={`切换课表范围：${selectedScopeLabel}`}
+        aria-haspopup="dialog"
+        aria-expanded={scopeOpen}
+        onClick={() => setScopeOpen(true)}
+      >
+        <span>{selectedScopeLabel}</span>
+        <Icon name="down" size="sm" />
+      </Button>
+    </>
+  );
+
+  const scopeSheet = (
+    <BottomSheet open={scopeOpen} onOpenChange={setScopeOpen} title="课表场景" finalFocus={scopeButtonRef}>
+      <SheetSelectionList
+        label="课表场景"
+        options={scopeOptions}
+        value={scope}
+        onChange={value => {
+          selectScope(value as ScheduleScope);
+          setScopeOpen(false);
+        }}
+        onReselect={() => setScopeOpen(false)}
+      />
+    </BottomSheet>
+  );
+
+  // ── 点名课表：整页搬入「上课点名」（日期切换 + 状态切换 + 卡片列表 + 点名流程）──
+  // 课程、学员数与课表同源（排除已取消的课和日程），详情与点名都复用课表的页面。
+  if (scope === 'rollcall') {
+    return (
+      <>
+        <RollCallPage
+          preview={preview}
+          title={selectedScopeLabel}
+          navTitle={scopeNavTitle}
+          backLabel={backLabel}
+          onBack={onBack}
+          onOpenAira={onOpenAira}
+          initialDate={selectedDate}
+          onDateChange={setSelectedDate}
+          coursesOnDate={getRollCallCourses}
+          dateBarLayout="schedule"
+          className="schedule-page schedule-page--rollcall"
+          onOpenCourseRollCall={(course, date) => setRollCall({ date, courseId: course.id })}
+          onOpenCourseDetail={course => setDetailCourseId(course.id)}
+          overlays={scopeSheet}
+        />
+      </>
+    );
+  }
+
   return (
     <AppPage
       title={selectedScopeLabel}
@@ -1836,23 +1998,7 @@ export function SchedulePage({
       className="schedule-page schedule-page--calendar"
       scrollKey="schedule"
       scrollTopRef={calendarScrollTop}
-      navTitle={
-        <>
-          <h1 className="sr-only">课表</h1>
-          <Button
-            ref={scopeButtonRef}
-            className="schedule-scope-button"
-            variant="text"
-            aria-label={`切换课表范围：${selectedScopeLabel}`}
-            aria-haspopup="dialog"
-            aria-expanded={scopeOpen}
-            onClick={() => setScopeOpen(true)}
-          >
-            <span>{selectedScopeLabel}</span>
-            <Icon name="down" size="sm" />
-          </Button>
-        </>
-      }
+      navTitle={scopeNavTitle}
       actions={
         <>
           <button
@@ -1926,7 +2072,7 @@ export function SchedulePage({
               </Button>
             )}
             {viewMode === 'week' && (
-              <button type="button" className="icon-button touch-target" aria-label="配色" aria-haspopup="dialog"
+              <button ref={colorButtonRef} type="button" className="icon-button touch-target" aria-label="配色" aria-haspopup="dialog"
                 aria-expanded={colorOpen} onClick={() => setColorOpen(true)}>
                 <Icon name="schedule-palette" size="base" />
               </button>
@@ -2293,7 +2439,9 @@ export function SchedulePage({
               {/* 内容行 */}
               {activeResources.map(resource => {
                 const resCourses = isResourceScope
-                  ? weekCourses.filter(c => (scope === 'teacher' ? c.instructor === resource : `${c.campus} · ${c.room}` === resource))
+                  ? weekCourses.filter(c => (scope === 'teacher'
+                    ? c.instructor === resource || c.assistants.includes(resource) || c.head === resource || c.advisor === resource
+                    : `${c.campus} · ${c.room}` === resource))
                   : weekCourses;
                 const shortResourceName = scope === 'room' ? resource.split(' · ')[1] ?? resource : resource;
 
@@ -2355,23 +2503,23 @@ export function SchedulePage({
                               key={course.id}
                               type="button"
                               className="schedule-week-lesson"
-                              data-tone={courseColorTone(course, colorDimension)}
+                              {...scheduleCardColor({
+                                ...course,
+                                teachingForm: classForms[course.title] ?? '集体班',
+                                openingStatus: getDemoOpeningStatus(course.title),
+                              }, colorSetting)}
                               data-phase={course.phase}
                               onClick={() => setDetailCourseId(course.id)}
                             >
-                              <b>
-                                {course.start}–{course.end}
-                              </b>
-                              <strong>{course.title}</strong>
-                              {/* 「我的课表」和「全部课表」都要带任课老师；老师/教室课表里这一项已经在行头，这里补另一个。 */}
-                              <span>
-                                {isResourceScope
-                                  ? scope === 'room' ? course.instructor : course.room
-                                  : `${course.instructor} · ${course.room}`}
-                              </span>
-                              <span className="schedule-week-status">
-                                {phaseLabel[course.phase]}
-                              </span>
+                              <b>{course.start}–{course.end}</b>
+                              {colorSetting.visibleInfo.includes('className') && <strong>{course.title}</strong>}
+                              {scheduleCardDetails({
+                                ...course,
+                                students: getCourseStudents(course),
+                              }, colorSetting.visibleInfo).map(({ field, text }) => (
+                                <span key={field} className="schedule-week-detail" data-field={field}>{text}</span>
+                              ))}
+                              <span className="schedule-week-status">{phaseLabel[course.phase]}</span>
                             </button>
                           ))}
                         </div>
@@ -2396,29 +2544,8 @@ export function SchedulePage({
         </div>
       )}
 
-      {/* 课表范围选择弹层 */}
-      <BottomSheet open={scopeOpen} onOpenChange={setScopeOpen} title="选择课表范围" finalFocus={scopeButtonRef}>
-        <SheetSelectionList
-          label="课表范围"
-          options={scopeOptions}
-          value={scope}
-          onChange={value => {
-            const next = value as ScheduleScope;
-            setScope(next);
-            // 换到看不见这些条件的范围时顺手清掉，别留下一个删不掉、又悄悄把列表筛空的条件。
-            const hidden = hiddenFilterKeys[next];
-            if (hidden.length) {
-              const clear = (prev: ScheduleFilters) => (hidden.every(key => prev[key].length === 0)
-                ? prev
-                : { ...prev, ...Object.fromEntries(hidden.map(key => [key, []])) });
-              setFilters(clear);
-              setDraftFilters(clear);
-            }
-            setScopeOpen(false);
-          }}
-          onReselect={() => setScopeOpen(false)}
-        />
-      </BottomSheet>
+      {/* 课表场景选择弹层 */}
+      {scopeSheet}
 
       {/* 选教室复用业务组件：跨校区列出全部教室、可搜索，多选后「完成」收起 */}
       <ScheduleChoiceSheet
@@ -2471,8 +2598,8 @@ export function SchedulePage({
             [
               { title: '上课地点', keys: ['campus', 'room'] as const },
               { title: '课程与班级', keys: ['course', 'className'] as const },
-              // 助教 / 任课老师 / 班主任：只列我的课里出现过的人，学管师不在老师的课表里。
-              { title: '人员', keys: ['instructor', 'student', 'assistant', 'head'] as const },
+              // 任课老师 / 上课学员 / 助教 / 班主任 / 学管师：按当前范围里出现过的课取候选。
+              { title: '人员', keys: ['instructor', 'student', 'assistant', 'head', 'advisor'] as const },
             ] as const
           ).map(group => {
             // 这个范围里不摆的条件先摘掉；整组都摘空了，连卡片一起不画。
@@ -2614,19 +2741,16 @@ export function SchedulePage({
         }}
       />}
 
-      {/* 周课表配色设置 */}
-      <BottomSheet open={colorOpen} onOpenChange={setColorOpen} title="周课表配色">
-        <SheetSelectionList
-          label="配色方式"
-          options={colorDimensionOptions}
-          value={colorDimension}
-          onChange={v => {
-            setColorDimension(v as ColorDimension);
-            setColorOpen(false);
-          }}
-          onReselect={() => setColorOpen(false)}
-        />
-      </BottomSheet>
+      {colorOpen && <ScheduleColorSheet
+        value={colorSetting}
+        finalFocus={colorButtonRef}
+        onOpenChange={open => { if (!open) setColorOpen(false); }}
+        onConfirm={next => {
+          setColorSetting(next);
+          setColorOpen(false);
+          showToast({ message: next.applyToOthers ? '已将设置应用到其他课表' : '已应用周课表设置' });
+        }}
+      />}
 
       {/* 日程详情：日程不是排课，所以没有学员名单、没有点名和排课操作，
           只交代「它是什么、什么时候、在哪个校区」。布局沿用排课详情那一套头和灰底。 */}
@@ -2657,8 +2781,6 @@ export function SchedulePage({
           </div>
         </div>
       </BottomSheet>
-
-      {detailSheet}
 
       {/* 上课学员增减弹层 */}
       <BottomSheet

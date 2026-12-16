@@ -2,50 +2,9 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { Button } from '../../../components/ui/Button';
 import { Icon } from '../../../components/ui/Icon';
-import { Tag } from '../../../components/ui/Tag';
-import { type AttendanceStatus } from './CourseAttendanceStatus';
 import { WorkbenchCourseSummary } from './TeacherWorkbench';
-import { courseDurationMinutes } from './course-time';
-import './home-page.css';
-import './teacher-workbench.css';
-
-type WorkbenchCourse = {
-  time: string;
-  className: string;
-  room: string;
-  phase: 'finished' | 'ongoing' | 'upcoming';
-  attendance: AttendanceStatus;
-  attendanceCount: number;
-  total: number;
-};
-
-// Fixed Figma samples deliberately show several states at once, independent of device time.
-const courses: readonly WorkbenchCourse[] = [
-  { time: '08:00–08:45', className: '少儿水彩 · A 班', room: '城东校区 · 教室 01', phase: 'finished', attendance: 'recorded', attendanceCount: 7, total: 10 },
-  { time: '09:00–09:45', className: '小学高段阅读理解与创意写作提升课程 · 周二晚间 B 班', room: '城东校区 · 教室 02', phase: 'finished', attendance: 'overdue', attendanceCount: 0, total: 10 },
-  { time: '10:00–11:00', className: '素描基础 · C 班', room: '城东校区 · 教室 03', phase: 'ongoing', attendance: 'recorded', attendanceCount: 7, total: 10 },
-  { time: '14:00–14:45', className: '创意手工 · A 班', room: '城西校区 · 教室 04', phase: 'upcoming', attendance: 'pending', attendanceCount: 0, total: 10 },
-  { time: '16:00–16:45', className: '硬笔书法 · B 班', room: '城西校区 · 教室 05', phase: 'upcoming', attendance: 'pending', attendanceCount: 0, total: 10 },
-];
-
-const courseHistory: readonly { daysAgo: number; courses: readonly WorkbenchCourse[] }[] = [
-  { daysAgo: 0, courses },
-  { daysAgo: 1, courses: [
-    { time: '10:30–11:30', className: '低年级趣味数学思维与逻辑推理训练课程 · 周一启蒙班', room: '城东校区 · 教室 02', phase: 'finished', attendance: 'overdue', attendanceCount: 0, total: 12 },
-    { time: '16:00–16:45', className: '钢琴启蒙 · B 班', room: '城西校区 · 教室 05', phase: 'finished', attendance: 'overdue', attendanceCount: 0, total: 8 },
-  ] },
-  { daysAgo: 3, courses: [
-    { time: '14:00–15:00', className: '创意美术 · 提高班', room: '城西校区 · 教室 04', phase: 'finished', attendance: 'overdue', attendanceCount: 0, total: 14 },
-  ] },
-];
-const overdueCourseGroups = courseHistory
-  .map(group => ({ ...group, courses: group.courses.filter(course => course.attendance === 'overdue') }))
-  .filter(group => group.courses.length > 0);
-const overdueCount = overdueCourseGroups.reduce((total, group) => total + group.courses.length, 0);
-
-const workbenchDate = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' });
-const courseStatuses = { finished: '已上课', ongoing: '上课中', upcoming: '待上课' };
-const attendanceLabels: Record<AttendanceStatus, string> = { recorded: '已点名', overdue: '超时未点名', pending: '未点名' };
+import { WorkbenchCourseList } from './workbench-course-list';
+import { overdueCount, overdueCourseGroups, workbenchCourses as courses, workbenchDate } from './workbench-courses';
 
 export type TodoTab = 'today-courses' | 'roll-call' | 'follow-up' | 'review' | 'approval';
 
@@ -115,49 +74,6 @@ export function WorkbenchTodoTabsV3({ todoTab, onSelect, scrollLeft = 0, onScrol
   );
 }
 
-function WorkbenchCourseList({ items, onRollCall, showTimeline = true }: {
-  items: readonly WorkbenchCourse[];
-  onRollCall: () => void;
-  showTimeline?: boolean;
-}) {
-  return <ul className="home-lessons workbench-course-list">
-    {items.map(({ time, className, room, phase, attendance, attendanceCount, total }) => {
-      const status = courseStatuses[phase];
-      const [start, end] = time.split('–');
-      return <li className="workbench-course" data-phase={showTimeline ? phase : undefined} data-attendance={attendance} key={time}>
-        <div className="workbench-course-meta">
-          {showTimeline && <span className="app-course-dot" aria-hidden="true" />}
-          <div className="workbench-course-time"><strong>{time}</strong><Tag size="sm" tone="neutral">{courseDurationMinutes(start, end)}分钟</Tag>{showTimeline && <span className="sr-only">{status}</span>}</div>
-        </div>
-        <div className="workbench-course-body">
-          {showTimeline && <span className="workbench-course-connector" aria-hidden="true" />}
-          <div className="workbench-course-detail">
-            <div>
-              <div className="workbench-course-title-row">
-                <p className="workbench-course-name">{className}</p>
-                {showTimeline && (
-                  <Tag size="sm" className="workbench-status-tag" tone={attendance === 'recorded' ? 'success' : attendance === 'overdue' ? 'danger' : 'warning'}>
-                    {attendanceLabels[attendance]}
-                  </Tag>
-                )}
-              </div>
-              <p className="workbench-course-description">
-                <span>{room}</span>
-              </p>
-            </div>
-            <div className="workbench-course-footer">
-              <div className="workbench-course-attendance">
-                <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/{total}</strong></span>
-              </div>
-              <Button variant="soft" size="sm" className="workbench-course-action touch-target" onClick={onRollCall}>点名</Button>
-            </div>
-          </div>
-        </div>
-      </li>;
-    })}
-  </ul>;
-}
-
 export function TeacherWorkbenchV3({
   todoTab: controlledTodoTab,
   onTodoTabChange,
@@ -167,6 +83,7 @@ export function TeacherWorkbenchV3({
   onTabScrollLeftChange,
   onOpenEntry,
   onOpenMyRollCall,
+  onOpenPendingRollCall,
   onOpenApproval,
 }: {
   todoTab?: TodoTab;
@@ -176,7 +93,7 @@ export function TeacherWorkbenchV3({
   tabScrollLeft?: number;
   onTabScrollLeftChange?: (left: number) => void;
   onOpenWorkbench?: () => void;
-  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenMyRollCall: () => void; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport?: () => void; reportRef?: RefObject<HTMLButtonElement | null>; showReport?: boolean;
+  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenMyRollCall: () => void; onOpenPendingRollCall?: () => void; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport?: () => void; reportRef?: RefObject<HTMLButtonElement | null>; showReport?: boolean;
 }) {
   const [internalTodoTab, setInternalTodoTab] = useState<TodoTab>('today-courses');
   const [internalTabsStuck, setInternalTabsStuck] = useState(false);
@@ -271,7 +188,7 @@ export function TeacherWorkbenchV3({
             date.setDate(date.getDate() - group.daysAgo);
             return <section className="workbench-overdue-group" key={group.daysAgo}>
               <h3><time dateTime={date.toLocaleDateString('sv-SE')}>{workbenchDate.format(date)}</time></h3>
-              <WorkbenchCourseList items={group.courses} onRollCall={onOpenEntry} showTimeline={false} />
+              <WorkbenchCourseList items={group.courses} onRollCall={() => (onOpenPendingRollCall ? onOpenPendingRollCall() : onOpenEntry())} showTimeline={false} />
             </section>;
           }) : <div className="workbench-v2-empty">
             <EmptyStateIllustration />

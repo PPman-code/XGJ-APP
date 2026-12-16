@@ -521,8 +521,6 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
           presentCount={5}
           presentChargedCount={5}
           absentChargedCount={1}
-          trialCount={0}
-          trialChargedCount={0}
           initialReasons={absenceReasons}
           onCancel={closeSheet}
           onConfirm={reasons => { setAbsenceReasons(reasons); closeSheet(); }}

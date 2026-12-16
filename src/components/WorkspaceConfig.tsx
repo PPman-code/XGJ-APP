@@ -29,6 +29,8 @@ interface Props {
   onShowCampusLocationChange?: (enabled: boolean) => void;
   dynamicCharge?: boolean;
   onDynamicChargeChange?: (enabled: boolean) => void;
+  manualAllocation?: boolean;
+  onManualAllocationChange?: (enabled: boolean) => void;
   dailyCharge?: boolean;
   onDailyChargeChange?: (enabled: boolean) => void;
   showStudentTags?: boolean;
@@ -37,7 +39,7 @@ interface Props {
   onRollCallDemoFillChange?: (enabled: boolean) => void;
 }
 
-export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, workbenchVersion = defaultWorkbenchVersion, onShowWorkbenchReportChange, onWorkbenchVersionChange, showAvailability = true, onShowAvailabilityChange, showCampusLocation = true, onShowCampusLocationChange, dynamicCharge = false, onDynamicChargeChange, dailyCharge = false, onDailyChargeChange, showStudentTags = true, onShowStudentTagsChange, rollCallDemoFill = false, onRollCallDemoFillChange }: Props) {
+export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, workbenchVersion = defaultWorkbenchVersion, onShowWorkbenchReportChange, onWorkbenchVersionChange, showAvailability = true, onShowAvailabilityChange, showCampusLocation = true, onShowCampusLocationChange, dynamicCharge = false, onDynamicChargeChange, manualAllocation = true, onManualAllocationChange, dailyCharge = false, onDailyChargeChange, showStudentTags = true, onShowStudentTagsChange, rollCallDemoFill = false, onRollCallDemoFillChange }: Props) {
   const [teacherAppContext, setTeacherAppContext] = useState<TeacherAppContext>(() => (readLoginSession().schoolId ? 'workbench' : 'login'));
   const [teacherAppTitle, setTeacherAppTitle] = useState<string>(() => (readLoginSession().schoolId ? '首页' : '登录'));
   const [rollCallActive, setRollCallActive] = useState(false);
@@ -86,6 +88,7 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
     {showRollCallConfig && (
       <div className="config-toggles">
         <div className="config-toggle-row"><span>动态课消</span><Toggle label="动态课消" checked={dynamicCharge} onChange={onDynamicChargeChange} /></div>
+        <div className="config-toggle-row"><span>手动分配课消订单</span><Toggle label="手动分配课消订单" checked={manualAllocation} onChange={onManualAllocationChange} /></div>
         <div className="config-toggle-row"><span>按天计费</span><Toggle label="按天计费" checked={dailyCharge} onChange={onDailyChargeChange} /></div>
         <div className="config-toggle-row"><span>学员标签</span><Toggle label="学员标签" checked={showStudentTags} onChange={onShowStudentTagsChange} /></div>
         <div className="config-toggle-row"><span>默认填入资料</span><Toggle label="默认填入资料" checked={rollCallDemoFill} onChange={onRollCallDemoFillChange} /></div>

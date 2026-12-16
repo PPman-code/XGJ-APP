@@ -196,5 +196,157 @@ test('teacher App lists complete home version names and loads the shared empty i
   await expect(today.getByRole('button', { name: '点名', exact: true }).first()).toHaveCSS('background-color', cardSurface);
   await expect(frame.getByRole('tablist', { name: '我的待办' })).toHaveCount(0);
   await tasks.getByRole('button', { name: /待点名/ }).click();
-  await expect(frame.getByRole('main', { name: '上课点名', exact: true })).toBeVisible();
+  await expect(frame.getByRole('main', { name: '点名课表', exact: true })).toBeVisible();
+});
+
+test('manual roll call allocation defaults on and switches to read-only order details', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.goto('/#/?page=teacher-app&theme=light');
+  const frame = page.frameLocator('iframe');
+  await frame.getByRole('button', { name: '账号登录', exact: true }).click();
+  await frame.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await frame.getByLabel('密码', { exact: true }).fill('888888');
+  await frame.getByRole('button', { name: '登录', exact: true }).click();
+  await frame.getByRole('region', { name: '常用功能', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  await frame.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
+  await frame.getByRole('dialog', { name: '课表场景' }).getByRole('radio', { name: '点名课表', exact: true }).click();
+  await frame.getByRole('list', { name: '上课点名课程列表' }).getByRole('listitem').filter({ hasText: '阅读写作' })
+    .getByRole('button', { name: '点名', exact: true }).click();
+
+  const toggle = page.getByRole('switch', { name: '手动分配课消订单', exact: true });
+  await expect(toggle).toBeChecked();
+  const editable = frame.getByRole('button', { name: '选择鲍可的课消课程', exact: true });
+  await expect(editable).toHaveText('1 课程');
+  // 手动分配课消：没有订单的试听学员行内显示「无课消收据」，不显示「跨」标签。
+  await expect(frame.getByRole('button', { name: '选择卞嘉的课消课程', exact: true })).toHaveText('无课消收据');
+  await expect(frame.locator('.rollcall-row .rollcall-cross-course-tag')).toHaveCount(0);
+  await frame.getByRole('checkbox', { name: '鲍可 出勤', exact: true }).check();
+  await editable.click();
+  const orderEditor = frame.getByRole('dialog', { name: '鲍可的课消', exact: true });
+  await expect(orderEditor.getByRole('checkbox')).toHaveCount(2);
+  // 手动分配弹层里的标题仍是「可课消课程」。
+  await expect(orderEditor.locator('.rollcall-allocation-header')).toHaveText('可课消课程');
+  // 每张收据的明细里显示「所属校区：」（跟在有效期至后面、不带图标），收据没单独标校区时回退本节课校区。
+  await expect(orderEditor.locator('.rollcall-order-campus')).toHaveCount(0);
+  await expect(orderEditor.locator('.rollcall-order-detail').filter({ hasText: '所属校区：' })).toHaveText(['所属校区：城东校区', '所属校区：城东校区']);
+  await expect(orderEditor.locator('.rollcall-order-detail svg')).toHaveCount(0);
+
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await expect(page.getByRole('link', { name: '独立打开', exact: true })).toHaveAttribute('href', /manualAllocation=0/);
+  await expect(orderEditor).toHaveCount(0);
+  const orders = frame.getByRole('dialog', { name: '鲍可的剩余数量明细', exact: true });
+  await expect(orders.locator('.rollcall-allocation-course')).toHaveCount(2);
+  // 鲍可两单都是本节课的阅读写作，弹层里不带「跨」标签。
+  await expect(orders.locator('.rollcall-cross-course-tag')).toHaveCount(0);
+  // 自动分配的只读弹层里每张收据明细同样显示「所属校区：」，紧跟有效期至、不带图标。
+  await expect(orders.locator('.rollcall-order-campus')).toHaveCount(0);
+  await expect(orders.locator('.rollcall-order-detail').filter({ hasText: '所属校区：' })).toHaveCount(2);
+  await expect(orders.locator('.rollcall-order-detail').filter({ hasText: '所属校区：' }).first()).toHaveText('所属校区：城东校区');
+  await expect(orders.locator('.rollcall-order-detail svg')).toHaveCount(0);
+  await expect(orders.getByText('收据编号：', { exact: true })).toHaveCount(2);
+  await expect(orders.getByText('00009102', { exact: true })).toBeVisible();
+  // 自动分配不显示「收费规格」；「有效期至」放在原来收费规格的位置（收据编号右边同一行）。
+  await expect(orders.getByText('收费规格：', { exact: true })).toHaveCount(0);
+  const firstCardDetails = orders.locator('.rollcall-allocation-course').first().locator('.rollcall-order-details');
+  await expect(firstCardDetails.getByText('有效期至：', { exact: true })).toHaveCount(1);
+  await expect(firstCardDetails.locator('.rollcall-order-detail')).toHaveText(['收据编号：00009054', '有效期至：2027-06-30', '所属校区：城东校区', '剩余数量：欠3.0课时', '过期数量：-']);
+  await expect(orders.getByRole('checkbox')).toHaveCount(0);
+  await expect(orders.getByRole('textbox')).toHaveCount(0);
+  await expect(orders.getByRole('button')).toHaveCount(1);
+  await orders.getByRole('button', { name: '关闭弹层' }).click();
+
+  const balances = frame.locator('.rollcall-billing-summary');
+  await expect(balances).toHaveCount(40);
+  expect((await balances.allTextContents()).every(text => /^[欠剩]\d+\.\d跨?$/.test(text))).toBe(true);
+  // 自动分配课消：有「关联课程」订单的白子涵 / 宋雨才显示「跨」标签（跨就是关联课程）。
+  for (const name of ['白子涵', '宋雨']) {
+    const summary = frame.getByRole('button', { name: `查看${name}的课消订单`, exact: true });
+    await expect(summary.locator('.rollcall-cross-course-tag')).toHaveText('跨');
+    await expect(summary.locator('.rollcall-cross-course-tag')).toHaveAttribute('data-tone', 'warning');
+  }
+  await expect(frame.getByRole('button', { name: '查看鲍可的课消订单', exact: true })).toHaveText('欠5.5');
+  // 欠课时数字用危险色，前面的「欠」字仍是次要文字色。
+  const owedNumber = frame.locator('.rollcall-billing-summary .rollcall-balance [data-owed]').first();
+  await expect(owedNumber).toHaveCSS('color', 'rgb(245, 63, 63)');
+  await expect(owedNumber.locator('xpath=..')).toHaveCSS('color', 'rgb(134, 144, 156)');
+  await expect(frame.getByRole('checkbox', { name: '全选课消', exact: true })).toBeVisible();
+  const charge = frame.getByRole('checkbox', { name: '鲍可 课消', exact: true });
+  await expect(charge).toBeChecked();
+  await charge.uncheck();
+  await expect(charge).not.toBeChecked();
+  await charge.check();
+  await expect(charge).toBeChecked();
+  await expect(frame.getByRole('checkbox', { name: '鲍可 出勤', exact: true })).toBeChecked();
+
+  const trialOrder = frame.getByRole('button', { name: '查看卞嘉的课消订单', exact: true });
+  await expect(trialOrder).toHaveText('剩0.0');
+  await trialOrder.click();
+  const emptyOrders = frame.getByRole('dialog', { name: '卞嘉的剩余数量明细', exact: true });
+  await expect(emptyOrders.getByText('无可课消收据')).toBeVisible();
+  await emptyOrders.getByRole('button', { name: '关闭弹层' }).click();
+
+  const dynamicCharge = page.getByRole('switch', { name: '动态课消', exact: true });
+  await dynamicCharge.click();
+  await expect(dynamicCharge).toBeChecked();
+  await expect(toggle).not.toBeChecked();
+  await expect(frame.getByRole('checkbox', { name: '鲍可 出勤', exact: true })).toBeChecked();
+  // 自动分配 + 动态课消：计费课时与下方剩余数量合成一整块按钮，整块都可点击并打开同一个计费弹层。
+  const keRow = frame.locator('.rollcall-row[data-student-name="鲍可"]');
+  const editCharge = frame.getByRole('button', { name: '编辑鲍可的课消', exact: true });
+  await expect(editCharge).toHaveClass(/rollcall-billing-trigger/);
+  await expect(keRow.locator('.rollcall-billing button')).toHaveCount(1);
+  await expect(editCharge.locator('.rollcall-billing-summary')).toHaveText('欠5.5');
+  await editCharge.click();
+  await expect(orderEditor.locator('.rollcall-allocation-course')).toHaveCount(2);
+  await expect(orderEditor.getByRole('textbox', { name: '课消', exact: true })).toHaveValue('1');
+  await expect(orderEditor.getByRole('checkbox')).toHaveCount(0);
+  // 动态课消 + 关闭手动分配（自动分配）：订单区标题改为「学员剩余数量明细」。
+  await expect(orderEditor.locator('.rollcall-allocation-header')).toHaveText('学员剩余数量明细');
+  await orderEditor.getByRole('textbox', { name: '课消', exact: true }).fill('2');
+  await orderEditor.getByRole('button', { name: '确定', exact: true }).click();
+  await expect(editCharge.locator('.rollcall-charge-main')).toHaveText('2 课时');
+  await expect(editCharge.locator('.rollcall-billing-summary')).toHaveText('欠5.5');
+
+  // 余额 19 的首个订单先扣完，剩余 1 课时自动分到第二个订单。
+  await frame.getByRole('checkbox', { name: '全选', exact: true }).check();
+  await frame.getByRole('button', { name: '编辑白子涵的课消', exact: true }).click();
+  const amountEditor = frame.getByRole('dialog', { name: '白子涵的课消', exact: true });
+  // 弹层里不再有「跨」标签：跨课程课消就是关联课程订单，由关系标签表达——关联课程用与「跨」一致的警示色，
+  // 上课课程 / 其他课程不算跨课程。
+  await expect(amountEditor.locator('.rollcall-cross-course-tag')).toHaveCount(0);
+  const amountCards = amountEditor.locator('.rollcall-allocation-course');
+  await expect(amountCards.nth(0).locator('.rollcall-order-relation-tag')).toHaveText('上课课程');
+  await expect(amountCards.nth(0).locator('.rollcall-order-relation-tag')).toHaveAttribute('data-tone', 'brand');
+  await expect(amountCards.nth(1).locator('.rollcall-order-relation-tag')).toHaveText('关联课程');
+  await expect(amountCards.nth(1).locator('.rollcall-order-relation-tag')).toHaveAttribute('data-tone', 'warning');
+  await expect(amountCards.nth(2).locator('.rollcall-order-relation-tag')).toHaveText('其他课程');
+  await expect(amountCards.nth(2).locator('.rollcall-order-relation-tag')).toHaveAttribute('data-tone', 'info');
+  // 关系标签在标题行右侧；课程名过长时单行省略。
+  const longTitle = amountCards.nth(2).locator('.rollcall-allocation-course-title');
+  expect(await longTitle.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  const longName = longTitle.locator('.rollcall-order-course-name');
+  const longNameBox = (await longName.boundingBox())!;
+  const relationBox = (await longTitle.locator('.rollcall-order-relation-tag').boundingBox())!;
+  expect(relationBox.x).toBeGreaterThanOrEqual(longNameBox.x + longNameBox.width - 1);
+  const longNameMetrics = await longName.evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth, overflow: getComputedStyle(el).textOverflow }));
+  expect(longNameMetrics.scroll).toBeGreaterThan(longNameMetrics.client);
+  expect(longNameMetrics.overflow).toBe('ellipsis');
+  await amountEditor.getByRole('textbox', { name: '课消', exact: true }).fill('20');
+  await amountEditor.getByRole('button', { name: '确定', exact: true }).click();
+  await frame.getByRole('button', { name: '点名上课（40）', exact: true }).click();
+  await frame.getByRole('dialog', { name: '确认提交点名', exact: true }).getByRole('button', { name: '确认点名', exact: true }).click();
+  await frame.getByRole('list', { name: '上课点名课程列表' }).getByRole('listitem').filter({ hasText: '阅读写作' })
+    .getByRole('button', { name: '修改点名', exact: true }).click();
+  await expect(toggle).not.toBeChecked();
+  await expect(frame.getByRole('button', { name: '编辑白子涵的课消', exact: true }).locator('.rollcall-charge-main')).toHaveText('20 课时');
+
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(editable).toHaveText('1 课程');
+  await expect(frame.locator('.rollcall-row .rollcall-cross-course-tag')).toHaveCount(0);
+  await expect(frame.getByRole('checkbox', { name: '鲍可 出勤', exact: true })).toBeChecked();
+  await frame.getByRole('button', { name: '选择白子涵的课消课程', exact: true }).click();
+  await expect(amountEditor.getByRole('textbox', { name: '阅读写作扣减课时', exact: true })).toHaveValue('19');
+  await expect(amountEditor.getByRole('textbox', { name: '素描基础扣减课时', exact: true })).toHaveValue('1');
 });

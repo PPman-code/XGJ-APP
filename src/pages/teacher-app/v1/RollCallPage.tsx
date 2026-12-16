@@ -1,24 +1,27 @@
-import { useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { demoStudentProfileFields } from '../../../mocks/student-profile-fields';
 import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Calendar } from '../../../components/ui/Calendar';
-import { Cell, CellGroup } from '../../../components/ui/Cell';
+import { FilterSheet } from '../../../components/ui/FilterPage';
+import { FilterSectionChips, FilterSectionRow, FilterSectionRows } from '../../../components/ui/FilterSection';
 import { Icon } from '../../../components/ui/Icon';
 import { ListEnd } from '../../../components/ui/ListEnd';
-import { SheetActions, SheetChoiceGroup, SheetSelectionList } from '../../../components/ui/SheetContent';
+import { SheetActions, SheetSelectionList } from '../../../components/ui/SheetContent';
 import { Tabs, type TabItem } from '../../../components/ui/Tabs';
-import { Tag, type TagTone } from '../../../components/ui/Tag';
+import { Tag } from '../../../components/ui/Tag';
 import { useToast } from '../../../components/ui/useToast';
 import { AppPage } from './AppPage';
 import { BusinessDataAira } from './BusinessData';
 import { type AttendanceStatus } from './CourseAttendanceStatus';
 import { courseDurationMinutes } from './course-time';
 import { createSeedStudents, ENROLLMENT_CAMPUSES } from './enrollment/enrollment-model';
-import { ScheduleDetailSheet } from './ScheduleDetailSheet';
+import { ScheduleDetailPage } from './ScheduleDetailPage';
 import { ScheduleRollCallPage, type RollCallDraft, type RollCallLesson, type RollCallStudent } from './ScheduleRollCallPage';
 import { StudentPickerPage } from './StudentPickerPage';
+import { SlidePageStack } from './SlidePageStack';
+import { hasLessonTrial, type StudentLessonMark } from './student-statuses';
 import './roll-call.css';
 
 type CoursePhase = 'upcoming' | 'ongoing' | 'finished';
@@ -41,11 +44,18 @@ export type RollCallCourse = {
   phase: CoursePhase;
   attendance: AttendanceStatus;
   chargeUnit?: RollCallLesson['chargeUnit'];
+  chapterTitle?: string;
+  content?: string;
+  note?: string;
+  photos?: readonly string[];
+  courseware?: string;
 };
 
-const phaseLabel: Record<CoursePhase, string> = { upcoming: '未上课', ongoing: '上课中', finished: '已上课' };
-const phaseTone: Record<CoursePhase, TagTone> = { upcoming: 'info', ongoing: 'warning', finished: 'neutral' };
-const attendanceLabel: Record<AttendanceStatus, string> = { recorded: '已点名', overdue: '超时未点名', pending: '未点名' };
+function lessonStatus(attendance: AttendanceStatus) {
+  return attendance === 'recorded'
+    ? { label: '已上课', tone: 'neutral' } as const
+    : { label: '未上课', tone: 'brand' } as const;
+}
 
 const defaultDate = '2026-11-25';
 const weekdayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
@@ -94,32 +104,40 @@ function shiftIsoDate(iso: string, delta: number) {
   return formatIsoDate(date);
 }
 
-function formatDateHeading(iso: string) {
+function formatDateHeading(iso: string, separator = '/') {
   const date = parseDate(iso);
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
-  return `${m}/${d} ${weekdayNames[date.getDay()]}`;
+  return `${m}${separator}${d} ${weekdayNames[date.getDay()]}`;
 }
 
 const extraStudentNames = ['宋雨', '赵悦', '何沐', '王磊', '徐畅', '张悦', '陈宇', '林夕'] as const;
 
-export function RollCallPage({ preview, initialTeachers = [], initialDate = defaultDate, coursesOnDate, backLabel = '返回首页', onBack, onOpenAira, onOpenCourseRollCall, onOpenCourseDetail }: {
+export function RollCallPage({ preview, initialTeachers = [], initialDate = defaultDate, onDateChange, coursesOnDate, backLabel = '返回首页', onBack, onOpenAira, onOpenCourseRollCall, onOpenCourseDetail, title = '上课点名', navTitle, dateBarLayout = 'stepper', scrollKey = 'roll-call', scrollTopRef, className, overlays }: {
   preview?: boolean;
   initialTeachers?: readonly string[];
   initialDate?: string;
+  onDateChange?: (date: string) => void;
   coursesOnDate?: (date: string) => readonly RollCallCourse[];
   backLabel?: string;
   onBack: () => void;
   onOpenAira: () => void;
   onOpenCourseRollCall?: (course: RollCallCourse, date: string) => void;
   onOpenCourseDetail?: (course: RollCallCourse, date: string) => void;
+  /** 嵌入课表「点名课表」场景时改标题与壳子配置。 */
+  title?: string;
+  navTitle?: ReactNode;
+  dateBarLayout?: 'stepper' | 'schedule';
+  scrollKey?: string;
+  scrollTopRef?: { current: number };
+  className?: string;
+  /** 由宿主追加的弹层（如课表场景切换弹层）。 */
+  overlays?: ReactNode;
 }) {
-  const [params] = useSearchParams();
-  const actionVariant = params.get('theme') === 'dark' ? 'primary' : 'soft';
   const { showToast } = useToast();
   const seedStudents = useMemo(() => createSeedStudents(), []);
   const seedStudentsByName = useMemo(() => new Map(seedStudents.map(s => [s.name, s])), [seedStudents]);
-  const [date, setDate] = useState(initialDate);
+  const [date, setLocalDate] = useState(initialDate);
   const [draftDate, setDraftDate] = useState(initialDate);
   const [tab, setTab] = useState<StatusTab>('all');
   const [selectedTeachers, setSelectedTeachers] = useState<string[]>(() => [...initialTeachers]);
@@ -135,16 +153,44 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
   const [addingStudent, setAddingStudent] = useState(false);
   const [detailAdd, setDetailAdd] = useState<{ course: RollCallCourse; draft: RollCallDraft } | null>(null);
   const [courseDrafts, setCourseDrafts] = useState<Record<string, RollCallDraft>>({});
+  // 排课详情 / 点名页里「修改排课」保存后的改动：没有上层课表状态时先记在这里。
+  const [courseEdits, setCourseEdits] = useState<Record<string, Partial<RollCallCourse>>>({});
   const [courseAddedStudents, setCourseAddedStudents] = useState<Record<string, string[]>>({});
+  const [courseTrialStudents, setCourseTrialStudents] = useState<Record<string, string[]>>({});
   const [courseRemovedStudents, setCourseRemovedStudents] = useState<Record<string, string[]>>({});
   const [courseStudentNotes, setCourseStudentNotes] = useState<Record<string, Record<string, string>>>({});
   const dateButtonRef = useRef<HTMLButtonElement>(null);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
 
+  function setDate(next: string) {
+    setLocalDate(next);
+    onDateChange?.(next);
+  }
+
   const courseKey = (courseId: string, courseDate = date) => `${courseDate}:${courseId}`;
   function saveStudentNote(courseId: string, name: string, note: string) {
     const key = courseKey(courseId);
     setCourseStudentNotes(current => ({ ...current, [key]: { ...current[key], [name]: note } }));
+  }
+
+  function setStudentTrial(courseId: string, name: string, trial: boolean) {
+    updateStudentTrial(courseId, name, trial);
+    showToast({ message: trial ? `已将 ${name} 这节课设为试听` : `已取消 ${name} 这节课的试听` });
+  }
+
+  function updateStudentTrial(courseId: string, name: string, trial: boolean) {
+    const key = courseKey(courseId);
+    setCourseTrialStudents(current => {
+      const trials = current[key] ?? [];
+      if (trials.includes(name) === trial) return current;
+      return { ...current, [key]: trial ? [...trials, name] : trials.filter(student => student !== name) };
+    });
+  }
+
+  function removeStudent(courseId: string, name: string) {
+    const key = courseKey(courseId);
+    setCourseRemovedStudents(current => ({ ...current, [key]: [...(current[key] ?? []), name] }));
+    updateStudentTrial(courseId, name, false);
   }
 
   const getCourseStudents = useMemo(() => {
@@ -162,13 +208,20 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
         if (!baseNames.includes(extra)) baseNames.push(extra);
       }
       const addedSet = new Set(added);
+      const trialSet = new Set(courseTrialStudents[key]);
       const allNames = [...baseNames.filter(name => !removed.has(name)), ...added.filter(name => !baseNames.includes(name) && !removed.has(name))];
       return allNames
         .map(name => {
           const matched = seedStudentsByName.get(name);
+          let tag: StudentLessonMark | undefined;
+          if (trialSet.has(name)) tag = addedSet.has(name) ? ['临加', '试听'] : '试听';
+          else if (addedSet.has(name)) tag = '临加';
           return {
             name,
-            tag: addedSet.has(name) ? ('临加' as const) : undefined,
+            ...demoStudentProfileFields[name],
+            tag,
+            // 演示：模拟一位拍照打卡的学员，名字旁展示打卡标记。
+            photoCheckin: name === '陈小宇',
             photo: matched?.avatar,
             phone: matched?.phone,
             note: courseStudentNotes[key]?.[name],
@@ -177,7 +230,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
         })
         .sort((a, b) => Number(Boolean(b.photo)) - Number(Boolean(a.photo)));
     };
-  }, [courseAddedStudents, courseRemovedStudents, courseStudentNotes, date, seedStudents, seedStudentsByName]);
+  }, [courseAddedStudents, courseRemovedStudents, courseStudentNotes, courseTrialStudents, date, seedStudents, seedStudentsByName]);
 
   const dayCourses = useMemo(() => {
     const base = coursesOnDate?.(date) ?? (date === defaultDate ? sampleCourses : sampleCourses.slice(0, 4).map((item, idx) => (
@@ -187,6 +240,8 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
     return base
       .map(item => {
         const key = `${date}:${item.id}`;
+        const edited = courseEdits[item.id];
+        if (edited) item = { ...item, ...edited };
         const draft = courseDrafts[key];
         const removedCount = (courseRemovedStudents[key] ?? []).length;
         const addedCount = (courseAddedStudents[key] ?? []).length;
@@ -205,7 +260,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
         if (selectedTypes.length > 0 && !selectedTypes.includes(item.courseType)) return false;
         return true;
       });
-  }, [courseAddedStudents, courseDrafts, courseRemovedStudents, coursesOnDate, date, selectedTeachers, selectedTypes]);
+  }, [courseAddedStudents, courseDrafts, courseEdits, courseRemovedStudents, coursesOnDate, date, selectedTeachers, selectedTypes]);
 
   const unrecordedCount = dayCourses.filter(item => item.attendance !== 'recorded').length;
   const recordedCount = dayCourses.filter(item => item.attendance === 'recorded').length;
@@ -262,62 +317,20 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
     />;
   }
 
-  if (detailAdd) {
-    const { course, draft } = detailAdd;
-    return renderAddStudentPicker(course, (added = []) => {
-      setDetailAdd(null);
-      setActiveRollCall({ course, draft: { ...draft, present: [...new Set([...draft.present, ...added])] } });
-    });
-  }
+  const usesScheduleDateBar = dateBarLayout === 'schedule';
+  const dateTrigger = <Button ref={dateButtonRef} variant="text"
+    className={usesScheduleDateBar ? 'schedule-period-trigger' : 'roll-call-date-trigger'}
+    aria-haspopup="dialog" aria-expanded={dateOpen} onClick={() => { setDraftDate(date); setDateOpen(true); }}>
+    <span>{formatDateHeading(date, usesScheduleDateBar ? '-' : '/')}</span>
+    <Icon name="down" size="xs" />
+  </Button>;
 
-  if (activeRollCall) {
-    const { course, draft } = activeRollCall;
-    const students = getCourseStudents(course, date);
-    const savedDraft = courseDrafts[courseKey(course.id)];
-    const initialDraft: RollCallDraft = draft ?? savedDraft ?? {
-      present: course.attendance === 'recorded' ? students.slice(0, course.attended).map(s => s.name) : [],
-    };
-    return <ScheduleRollCallPage
-      preview={preview}
-      isEditing={course.attendance === 'recorded'}
-      initialDraft={initialDraft}
-      lesson={{
-        title: course.title,
-        course: course.title.split(' · ')[0] || course.title,
-        chargeUnit: course.chargeUnit,
-        date,
-        start: course.start,
-        end: course.end,
-        campus: course.campus,
-        room: course.room,
-        instructor: course.instructor,
-        head: course.head,
-        assistants: course.assistants,
-        students,
-      }}
-      onBack={() => setActiveRollCall(null)}
-      onConfirm={nextDraft => {
-        setCourseDrafts(prev => ({ ...prev, [courseKey(course.id)]: nextDraft }));
-        setActiveRollCall(null);
-      }}
-      onRemoveStudent={name => {
-        const key = courseKey(course.id);
-        setCourseRemovedStudents(prev => ({
-          ...prev,
-          [key]: [...(prev[key] ?? []), name],
-        }));
-      }}
-      onSaveStudentNote={(name, note) => saveStudentNote(course.id, name, note)}
-      onAddStudent={() => setAddingStudent(true)}
-      renderAddStudentOverlay={addingStudent ? markPresent => renderAddStudentPicker(course, added => {
-        if (added) markPresent(added);
-        setAddingStudent(false);
-      }) : undefined}
-    />;
-  }
-
-  return <AppPage title="上课点名" preview={preview} backIcon="left" backLabel={backLabel} onBack={onBack}
-    scrollKey="roll-call"
+  // 点名课表列表页：下面详情 / 点名页都叠在它上面，返回时它一直在原地不动。
+  const listPage = <AppPage title={title} preview={preview} backIcon="left" backLabel={backLabel} onBack={onBack}
+    navTitle={navTitle}
+    scrollKey={scrollKey}
+    scrollTopRef={scrollTopRef}
+    className={className}
     actions={<>
       <button type="button" className="app-page-icon-button" aria-label="快速排课"
         onClick={() => showToast({ message: '快速排课暂未接入' })}>
@@ -331,19 +344,21 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
     </>}
     footer={<BusinessDataAira onOpen={onOpenAira} />}>
     <div className="roll-call-sticky">
-      <div className="roll-call-date-bar">
-        <button type="button" className="icon-button touch-target roll-call-date-arrow" aria-label="前一天" onClick={() => setDate(d => shiftIsoDate(d, -1))}>
+      <div className="roll-call-date-bar roll-call-date-bar--stepper">
+        <button type="button" className="icon-button touch-target roll-call-date-arrow" aria-label="前一天" onClick={() => setDate(shiftIsoDate(date, -1))}>
           <Icon name="left" size="sm" />
         </button>
-        <Button ref={dateButtonRef} variant="text" className="roll-call-date-trigger" aria-haspopup="dialog" aria-expanded={dateOpen} onClick={() => { setDraftDate(date); setDateOpen(true); }}>
-          <span>{formatDateHeading(date)}</span>
-          <Icon name="down" size="xs" />
-        </Button>
+        {dateTrigger}
         <div className="roll-call-tools">
           {date !== defaultDate && (
-            <Button variant="soft" size="sm" className="roll-call-today-btn touch-target" aria-label="回到今天" onClick={() => setDate(defaultDate)}>今</Button>
+            <Button variant="soft" size="sm"
+              className={`${usesScheduleDateBar ? 'schedule-today-btn' : 'roll-call-today-btn'} touch-target`}
+              aria-label="回到今天" onClick={() => {
+                setDate(defaultDate);
+                dateButtonRef.current?.focus();
+              }}>今</Button>
           )}
-          <button type="button" className="icon-button touch-target roll-call-date-arrow" aria-label="后一天" onClick={() => setDate(d => shiftIsoDate(d, 1))}>
+          <button type="button" className="icon-button touch-target roll-call-date-arrow" aria-label="后一天" onClick={() => setDate(shiftIsoDate(date, 1))}>
             <Icon name="right" size="sm" />
           </button>
         </div>
@@ -364,7 +379,6 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
               <div className="roll-call-course-time">
                 <strong>{course.start}–{course.end}</strong>
                 <Tag size="sm" tone="neutral">{courseDurationMinutes(course.start, course.end)}分钟</Tag>
-                <span className="sr-only">{phaseLabel[course.phase]}</span>
               </div>
             </div>
             <div className="roll-call-course-body">
@@ -388,18 +402,8 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
                 <div className="roll-call-course-info">
                   <div className="roll-call-course-title-row">
                     <p className="roll-call-course-name">{course.title}</p>
-                    <Tag
-                      size="sm"
-                      className="roll-call-status-tag"
-                      tone={
-                        course.attendance === 'recorded'
-                          ? 'success'
-                          : course.attendance === 'overdue'
-                            ? 'danger'
-                            : 'warning'
-                      }
-                    >
-                      {attendanceLabel[course.attendance]}
+                    <Tag size="sm" className="roll-call-status-tag" tone={lessonStatus(course.attendance).tone}>
+                      {lessonStatus(course.attendance).label}
                     </Tag>
                   </div>
                   <p className="roll-call-course-desc">
@@ -414,11 +418,12 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
                     <span className="roll-call-attendance-count">出勤：<strong>{course.attended}/{course.total}</strong></span>
                   </div>
                   <div className="roll-call-card-actions" onClick={e => e.stopPropagation()}>
-                    <button type="button" className="icon-button touch-target roll-call-qr-btn" aria-label={`${course.title} 点名二维码`}
-                      onClick={() => showToast({ message: '点名二维码暂未接入' })}>
-                      <Icon name="qrcode" size="md" />
-                    </button>
-                    <Button variant={actionVariant} size="sm" className="roll-call-action-btn"
+                    {/* 二维码与「修改点名」用中性描边按钮（白底灰框），「点名」保持主色实色按钮；
+                        点名 / 修改点名共用宽度样式，状态切换时按钮不跳宽。 */}
+                    <Button variant="secondary" size="sm" iconOnly icon="qrcode" className="roll-call-qr-btn"
+                      aria-label={`${course.title} 点名二维码`}
+                      onClick={() => showToast({ message: '点名二维码暂未接入' })} />
+                    <Button variant={course.attendance === 'recorded' ? 'secondary' : 'primary'} size="sm" className="roll-call-action-btn"
                       onClick={() => {
                         if (onOpenCourseRollCall) onOpenCourseRollCall(course, date);
                         else setActiveRollCall({ course, draft: courseDrafts[courseKey(course.id)] });
@@ -435,27 +440,28 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
       </>}
     </div>
 
-    <Calendar open={dateOpen} onOpenChange={setDateOpen} title="选择上课日期" value={draftDate} onChange={setDraftDate}
+    <Calendar open={dateOpen} onOpenChange={setDateOpen} title="选择上课日期"
+      value={usesScheduleDateBar ? date : draftDate}
+      onChange={usesScheduleDateBar ? setDate : setDraftDate}
+      confirmOnSelect={usesScheduleDateBar}
       onConfirm={() => setDate(draftDate)} minDate="2026-01-01" maxDate="2026-12-31" today={defaultDate} />
 
-    <BottomSheet open={filterOpen} onOpenChange={setFilterOpen} title="筛选条件" finalFocus={filterButtonRef}
-      footer={<SheetActions secondary={{ label: '重置', onClick: () => { resetAllFilters(); setFilterOpen(false); } }}
-        primary={{ label: '确定', onClick: () => { setSelectedTeachers(draftTeachers); setSelectedTypes(draftTypes); setFilterOpen(false); } }} />}>
-      <div className="roll-call-filter-body">
-        <div className="roll-call-filter-cells">
-          <CellGroup label="任课老师筛选">
-            <Cell
-              label="任课老师"
-              value={draftTeachers.length > 1 ? `已选 ${draftTeachers.length} 位老师` : draftTeachers[0] || '全部'}
-              arrow
-              onClick={() => {
-                setTeacherPickerDraft(draftTeachers);
-                setTeacherPickerOpen(true);
-              }}
-            />
-          </CellGroup>
-        </div>
-        <SheetChoiceGroup
+    <FilterSheet open={filterOpen} onOpenChange={setFilterOpen} title="筛选条件" finalFocus={filterButtonRef}
+      onReset={() => { resetAllFilters(); setFilterOpen(false); }}
+      onConfirm={() => { setSelectedTeachers(draftTeachers); setSelectedTypes(draftTypes); setFilterOpen(false); }}>
+      <div className="sheet-filter-plain roll-call-filter-body">
+        <FilterSectionRows label="任课老师筛选" flush>
+          <FilterSectionRow
+            label="任课老师"
+            summary={draftTeachers.length > 1 ? `已选 ${draftTeachers.length} 位老师` : draftTeachers[0]}
+            placeholder="全部"
+            onClick={() => {
+              setTeacherPickerDraft(draftTeachers);
+              setTeacherPickerOpen(true);
+            }}
+          />
+        </FilterSectionRows>
+        <FilterSectionChips
           label="课程类型"
           options={courseTypeOptions}
           value={draftTypes}
@@ -470,7 +476,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
           }}
         />
       </div>
-    </BottomSheet>
+    </FilterSheet>
 
     <BottomSheet
       open={teacherPickerOpen}
@@ -502,25 +508,98 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
       />
     </BottomSheet>
 
-    {!onOpenCourseDetail && (() => {
-      const detailCourse = dayCourses.find(c => c.id === detailCourseId) ?? null;
-      const detailStudents = detailCourse ? getCourseStudents(detailCourse, date) : [];
-      const savedDraft = detailCourse ? courseDrafts[courseKey(detailCourse.id)] : undefined;
+    {overlays}
+  </AppPage>;
+
+  const rollCallPage = activeRollCall ? (() => {
+    const { course, draft } = activeRollCall;
+    const students = getCourseStudents(course, date);
+    const savedDraft = courseDrafts[courseKey(course.id)];
+    const initialDraft: RollCallDraft = draft ?? savedDraft ?? {
+      present: course.attendance === 'recorded' ? students.slice(0, course.attended).map(s => s.name) : [],
+    };
+    return <ScheduleRollCallPage
+      preview={preview}
+      isEditing={course.attendance === 'recorded'}
+      initialDraft={initialDraft}
+      lesson={{
+        title: course.title,
+        course: course.title.split(' · ')[0] || course.title,
+        chargeUnit: course.chargeUnit,
+        date,
+        start: course.start,
+        end: course.end,
+        campus: course.campus,
+        room: course.room,
+        instructor: course.instructor,
+        head: course.head,
+        assistants: course.assistants,
+        chapterTitle: course.chapterTitle,
+        content: course.content,
+        note: course.note,
+        photos: course.photos,
+        courseware: course.courseware,
+        students,
+      }}
+      onUpdateLesson={patch => {
+        setCourseEdits(current => ({
+          ...current,
+          [course.id]: {
+            ...current[course.id],
+            instructor: patch.instructor,
+            assistants: [...patch.assistants],
+            date: patch.date,
+            start: patch.start,
+            end: patch.end,
+            chapterTitle: patch.chapterTitle,
+            content: patch.content,
+            courseware: patch.courseware,
+            note: patch.note,
+            photos: [...patch.photos],
+          },
+        }));
+      }}
+      onBack={() => setActiveRollCall(null)}
+      onConfirm={nextDraft => {
+        setCourseDrafts(prev => ({ ...prev, [courseKey(course.id)]: nextDraft }));
+        setActiveRollCall(null);
+      }}
+      onRemoveStudent={name => removeStudent(course.id, name)}
+      onSetTrial={(name, trial) => setStudentTrial(course.id, name, trial)}
+      onSaveStudentNote={(name, note) => saveStudentNote(course.id, name, note)}
+      onAddStudent={() => setAddingStudent(true)}
+      renderAddStudentOverlay={addingStudent ? markPresent => renderAddStudentPicker(course, added => {
+        if (added) markPresent(added);
+        setAddingStudent(false);
+      }) : undefined}
+    />;
+  })() : null;
+
+  // 排课详情整页：从点名页点课卡片进入，返回时回到点名页。
+  // 点名页从详情上方滑入时详情留在底下不动，返回时点名层卸掉，详情也不重新播放进入动画。
+  const standaloneDetailPage = (() => {
+    if (onOpenCourseDetail) return null;
+    const detailCourse = dayCourses.find(c => c.id === detailCourseId) ?? null;
+    if (detailCourse) {
+      const detailStudents = getCourseStudents(detailCourse, date);
+      const savedDraft = courseDrafts[courseKey(detailCourse.id)];
       const presentSet = new Set(
         savedDraft
           ? savedDraft.present
-          : detailCourse?.attendance === 'recorded'
+          : detailCourse.attendance === 'recorded'
             ? detailStudents.slice(0, detailCourse.attended).map(s => s.name)
             : [],
       );
       return (
-        <ScheduleDetailSheet
-          course={detailCourse ? {
+        <ScheduleDetailPage
+          preview={preview}
+          course={{
             id: detailCourse.id,
             title: detailCourse.title,
             phase: detailCourse.attendance === 'recorded' ? 'finished' : detailCourse.phase,
-            phaseLabel: phaseLabel[detailCourse.attendance === 'recorded' ? 'finished' : detailCourse.phase],
-            phaseTone: phaseTone[detailCourse.attendance === 'recorded' ? 'finished' : detailCourse.phase],
+            phaseLabel: lessonStatus(detailCourse.attendance).label,
+            phaseTone: lessonStatus(detailCourse.attendance).tone,
+            date,
             dateLabel: formatDateHeading(date),
             start: detailCourse.start,
             end: detailCourse.end,
@@ -529,20 +608,23 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
             instructor: detailCourse.instructor,
             head: detailCourse.head,
             assistants: detailCourse.assistants,
-          } : null}
+            chapterTitle: detailCourse.chapterTitle,
+            content: detailCourse.content,
+            note: detailCourse.note,
+            photos: detailCourse.photos,
+            courseware: detailCourse.courseware,
+          }}
           students={detailStudents.map(s => ({
             ...s,
             present: presentSet.has(s.name),
           }))}
           onClose={() => setDetailCourseId(null)}
           onRollCall={() => {
-            if (!detailCourse) return;
-            setDetailCourseId(null);
+            // 返回时要回到这一节的排课详情，别把详情状态清掉。
             if (onOpenCourseRollCall) onOpenCourseRollCall(detailCourse, date);
             else setActiveRollCall({ course: detailCourse, draft: courseDrafts[courseKey(detailCourse.id)] });
           }}
           onAddStudent={() => {
-            if (!detailCourse) return;
             setDetailCourseId(null);
             setDetailAdd({
               course: detailCourse,
@@ -551,18 +633,51 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
               },
             });
           }}
-          onEditSchedule={() => showToast({ message: '修改排课暂未接入' })}
-          onSaveStudentNote={(name, note) => detailCourse && saveStudentNote(detailCourse.id, name, note)}
-          onRemoveSingleStudent={name => {
-            if (!detailCourse) return;
-            const key = courseKey(detailCourse.id);
-            setCourseRemovedStudents(prev => ({
-              ...prev,
-              [key]: [...(prev[key] ?? []), name],
+          onSaveLesson={patch => {
+            setCourseEdits(current => ({
+              ...current,
+              [detailCourse.id]: {
+                ...current[detailCourse.id],
+                instructor: patch.instructor,
+                assistants: [...patch.assistants],
+                date: patch.date,
+                start: patch.start,
+                end: patch.end,
+                chapterTitle: patch.chapterTitle,
+                content: patch.content,
+                courseware: patch.courseware,
+                note: patch.note,
+                photos: [...patch.photos],
+              },
             }));
+            if (patch.date !== date) {
+              setDetailCourseId(null);
+              setDate(patch.date);
+            }
           }}
+          onSaveStudentNote={(name, note) => saveStudentNote(detailCourse.id, name, note)}
+          trialCount={detailStudents.filter(student => hasLessonTrial(student.tag)).length}
+          onRemoveSingleStudent={name => removeStudent(detailCourse.id, name)}
+          onSetTrial={(name, trial) => setStudentTrial(detailCourse.id, name, trial)}
         />
       );
-    })()}
-  </AppPage>;
+    }
+    return null;
+  })();
+
+  if (detailAdd) {
+    const { course, draft } = detailAdd;
+    const picker = renderAddStudentPicker(course, (added = []) => {
+      setDetailAdd(null);
+      setActiveRollCall({ course, draft: { ...draft, present: [...new Set([...draft.present, ...added])] } });
+    });
+    return <SlidePageStack pages={[listPage, standaloneDetailPage, picker]} />;
+  }
+
+  if (standaloneDetailPage || rollCallPage) {
+    return <SlidePageStack pages={[listPage, standaloneDetailPage, rollCallPage]} />;
+  }
+
+  return listPage;
+
 }

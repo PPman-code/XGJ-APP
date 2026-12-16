@@ -28,103 +28,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rollcall-lesson-meta {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 12px;
-  margin-top: 4px;
-}
-.rollcall-lesson-meta-row {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  min-height: 24px;
-  font-size: var(--typography-font-size-caption);
-  line-height: 20px;
-}
-.rollcall-lesson-meta-label {
-  flex: none;
-  color: var(--color-text-subtlest);
-}
-.rollcall-lesson-meta-value {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--color-text);
-}
-.rollcall-lesson-meta-value[data-empty] {
-  color: var(--color-text-subtlest);
-}
-.rollcall-lesson-meta-btn {
-  display: inline-flex;
-  min-width: 0;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.rollcall-lesson-meta-photos {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.rollcall-lesson-meta-photo-btn {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm, 6px);
-  background: transparent;
-  overflow: hidden;
-  cursor: pointer;
-}
-.rollcall-lesson-meta-photo-btn > img {
-  width: 32px;
-  height: 32px;
-  object-fit: cover;
-}
-.rollcall-lesson-meta-files {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.rollcall-lesson-meta-file-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-.rollcall-lesson-meta-file-icon {
-  width: 32px;
-  height: 32px;
-}
-.rollcall-courseware-sheet-icon {
-  width: 28px;
-  height: 28px;
-}
-/* flush 后单元格自己不再留白，分割线也要跟着通到内容两端，别再内缩 16px。 */
-.rollcall-courseware-sheet .cell-group--flush > .field-divider::after {
-  left: 0;
-  right: 0;
-}
-.rollcall-lesson-meta-more {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-subtle);
-  font-size: var(--typography-font-size-caption);
-  cursor: pointer;
-}
 .rollcall-page-stack { position: relative; overflow: clip; }
 .rollcall-add-overlay { position: absolute; inset: 0; z-index: 2; }
 .rollcall-page {
@@ -141,6 +44,11 @@
 }
 .rollcall-page > .app-page-top .app-page-icon-button {
   background: transparent;
+}
+/* 点名页导航两侧按钮按实际宽度收窄（左边只有返回按钮、右边是搜索 + 更多操作），
+   把省出来的横向空间多给班级名称标题，长班级名不会被过早省略。 */
+.rollcall-page > .app-page-top .app-page-nav {
+  grid-template-columns: minmax(40px, max-content) minmax(0, 1fr) minmax(40px, max-content);
 }
 .rollcall-list-sticky { position: sticky; top: 0; z-index: 1; }
 .rollcall-list-header {
@@ -189,11 +97,24 @@
   min-width: 0;
 }
 .rollcall-list-heading > .icon-button > svg { width: 20px; height: 20px; }
+/* 学员列表标题右侧的拍照点名按钮：28px 高、全圆角（胶囊形）浅底小按钮，图标 + 文字。 */
 .rollcall-photo-checkin-btn.button--soft {
+  flex-shrink: 0;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  gap: 4px;
+  border-radius: var(--radius-full);
   background: var(--color-fill-neutral);
-  color: var(--color-text);
+  /* 文字和图标都用 2 号色（次级文字色，图标随 currentColor）。 */
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
 }
-.rollcall-list-actions { display: flex; align-items: center; }
+.rollcall-photo-checkin-btn > svg { width: 14px; height: 14px; }
+/* 右边距 -10px：让「添加学员」图标右缘（354~374）和顶部导航「更多操作」图标右缘对齐，
+   也和下方统计条 / 行内计费勾选的右缘落在同一条线上。 */
+.rollcall-list-actions { display: flex; align-items: center; margin-inline-end: -10px; }
 .rollcall-list-actions > .app-page-icon-button {
   display: grid;
   place-items: center;
@@ -229,11 +150,11 @@
   font-size: var(--typography-font-size-secondary);
   white-space: nowrap;
 }
+/* 顶部计费列：固定课消是「课消 + 全选勾」，宽度随内容、右缘和行内计费列对齐。 */
 .rollcall-stats-end {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
-  width: var(--rollcall-fixed-charge-width);
+  justify-content: flex-end;
   flex-shrink: 0;
   gap: 8px;
   color: var(--color-text-subtle);
@@ -264,6 +185,8 @@
   padding: 12px 16px;
   scroll-margin-block-start: calc(var(--rollcall-list-header-height) + var(--rollcall-stats-height));
   background: var(--color-background-surface);
+  /* 整行左侧（姓名 / 标签 / 备注 / 空白）都是出勤勾选热区。 */
+  cursor: pointer;
 }
 .rollcall-row::after {
   content: '';
@@ -301,8 +224,13 @@
 .rollcall-billing {
   max-width: 45%;
   justify-items: end;
+  cursor: default;
 }
+/* 固定计费列整列右对齐：顶部「计费课时 + 全选勾」与行内计费勾、下方课程 / 剩余课时共用右缘。 */
 .rollcall-billing.is-fixed { width: var(--rollcall-fixed-charge-width); flex-shrink: 0; justify-items: end; }
+/* 固定课消整个右侧计费区块都是计费勾选热区，鼠标显示可点击。 */
+.rollcall-billing.is-fixed { cursor: pointer; }
+.rollcall-billing.is-fixed:has(.rollcall-cross-course-tag) { width: calc(var(--rollcall-fixed-charge-width) + 22px); }
 .rollcall-billing-summary {
   display: flex;
   align-items: center;
@@ -310,7 +238,10 @@
   max-width: 100%;
   white-space: nowrap;
 }
+.rollcall-name-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .rollcall-name { font-size: var(--typography-font-size-body); font-weight: var(--typography-font-weight-medium); line-height: 22px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 拍照打卡标记：名字右侧，跟随预览品牌主色。 */
+.rollcall-photo-checkin-mark { color: var(--color-icon-brand); }
 .rollcall-student-meta-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 20px; }
 .rollcall-daily-expiry {
   color: var(--color-text-subtlest);
@@ -328,8 +259,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* 和排课详情头像上同一个角标：贴在头像底边。 */
-/* 排课详情与点名页共用一套角标分色：一人只挂一个标签，底色统一 72% 黑（和「拍照点名」标签一致）；请假灰、试听警示色，其余统一信息色。 */
+/* 排课详情与点名页共用头像底部角标。 */
 :is(.schedule-detail-student-tag, .rollcall-avatar-tag)[data-tag='补课'],
 :is(.schedule-detail-student-tag, .rollcall-avatar-tag)[data-tag='临调'],
 :is(.schedule-detail-student-tag, .rollcall-avatar-tag)[data-tag='临加'],
@@ -337,10 +267,16 @@
 :is(.schedule-detail-student-tag, .rollcall-avatar-tag)[data-tag='请假'] { color: var(--color-text-placeholder); }
 :is(.schedule-detail-student-tag, .rollcall-avatar-tag)[data-tag='试听'] { color: var(--color-text-warning); }
 
-.rollcall-avatar-tag {
+.student-lesson-badges {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
+  display: flex;
+}
+
+:is(.schedule-detail-student-tag, .rollcall-avatar-tag) {
+  flex: 1;
+  white-space: nowrap;
   background: var(--role-black-alpha-72);
   color: var(--color-text-warning);
   font-size: 10px;
@@ -366,6 +302,10 @@
 /* 共享 Checkbox 自带 surface 白底，统计条跟着页面灰底走，压成透明才不会露出白方块。 */
 .rollcall-stats .ssx-checkbox { background: transparent; }
 .rollcall-select.ssx-checkbox--icon { width: 20px; min-height: 20px; }
+/* 固定课消行内只保留计费勾选：22px 高和姓名首行同高，靠列右缘对齐顶部全选勾。 */
+.rollcall-row .ssx-checkbox.rollcall-row-charge { width: 20px; min-height: 22px; align-items: flex-start; }
+/* 不扩展点击热区：勾选框只占自身 20×22，避免盖到下方课程 / 剩余课时的点击。 */
+.rollcall-row .ssx-checkbox.rollcall-row-charge::after { content: none; }
 
 .rollcall-balance {
   color: var(--color-text-subtlest);
@@ -389,20 +329,17 @@
   gap: 4px;
   min-height: 22px;
 }
-
-.rollcall-charge-toggle {
-  display: inline-flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
+/* 动态课消 + 自动分配：上面的计费课时和下面的剩余数量合并在一个按钮里，整块区域都可点击。
+   上下左右用负外边距 + 内边距把点击热区铺满整块，不改变行高与右缘对齐。 */
+.rollcall-billing-trigger {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
   width: 100%;
-  min-height: 22px;
-  gap: 8px;
-  white-space: nowrap;
-  cursor: pointer;
+  margin-block: -4px;
+  padding: 4px 0;
 }
 
-.rollcall-charge-fixed-btn,
 .rollcall-course-btn {
   display: inline-flex;
   align-items: center;
@@ -421,21 +358,19 @@
   font-size: var(--typography-font-size-caption);
   line-height: var(--typography-line-height-caption);
 }
-
-.rollcall-charge-fixed-text {
-  font-size: var(--typography-font-size-body);
-  line-height: 22px;
-  color: var(--color-text);
-  font-family: var(--typography-font-family-numeric);
-}
-
-.rollcall-charge-fixed-text[data-unchecked='true'] {
-  color: var(--color-text-subtlest);
-}
+/* 手动分配课消时的行内汇总文案（课消 n 课程）；没有课消订单时显示「无课消收据」。 */
+.rollcall-course-summary, .rollcall-no-order { min-width: 0; max-inline-size: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 没有课消订单用警示色提示，提醒去确认其他课程订单。 */
+.rollcall-course-btn .rollcall-no-order { color: var(--color-text-warning); }
+.ssx-tag.rollcall-cross-course-tag { inline-size: 18px; padding-inline: 0; }
 .rollcall-charge:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
 
 .rollcall-charge-icon { color: var(--color-icon-subtle); }
-.rollcall-balance [data-owed] { color: var(--color-text-warning); }
+/* 课消 / 计费后面的编辑图标用浅一级的图标色。 */
+.rollcall-stats-batch-btn .rollcall-charge-icon,
+.rollcall-charge-main .rollcall-charge-icon { color: var(--color-icon-subtlest); }
+/* 欠课时 / 欠次数的数字统一用危险色。 */
+.rollcall-balance [data-owed] { color: var(--color-text-danger); }
 
 .rollcall-course-hint {
   display: inline-flex;
@@ -446,8 +381,6 @@
   font-size: var(--typography-font-size-caption);
   line-height: var(--typography-line-height-caption);
 }
-.rollcall-course-summary { min-width: 0; max-inline-size: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rollcall-course-units { flex-shrink: 0; white-space: nowrap; }
 
 .rollcall-add-row { background: var(--color-background-surface); }
 .rollcall-add-row .button { padding: 14px 16px; color: var(--color-text-link); }
@@ -500,20 +433,13 @@
 .rollcall-allocation-sheet .sheet-subheader { padding-inline: 16px; }
 .rollcall-allocation-sheet .ssx-input--horizontal { padding-inline: 0; }
 .rollcall-allocation-sheet .ssx-input--horizontal.field-divider::after { left: 0; right: 0; }
-.rollcall-allocation-courses { display: grid; gap: 8px; margin-block: 4px 12px; }
-.rollcall-single-course {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 12px 0 4px;
-  color: var(--color-text-subtle);
-  font-size: var(--typography-font-size-secondary);
-}
+/* 列宽锁定在容器内（minmax(0, 1fr)），课程名过长时省略，不会把卡片撑出弹层。 */
+.rollcall-allocation-courses { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-block: 4px 12px; }
 .rollcall-allocation-course {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
   padding: 12px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -535,18 +461,33 @@
   flex: 1;
   min-width: 0;
 }
+/* 课程名占满剩余空间，过长时单行省略；「跨」在左、关系标签靠右。 */
 .rollcall-allocation-course-title > .ssx-checkbox {
+  flex: 1;
   min-height: 0;
   padding: 0;
   min-width: 0;
 }
 .rollcall-allocation-course-title > .ssx-checkbox .ssx-checkbox-label {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.rollcall-order-course-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--typography-font-weight-medium);
+}
 .rollcall-allocation-course-title > .ssx-tag {
   flex-shrink: 0;
+}
+/* 关系标签靠到标题行右端（贴在步进器左侧）。 */
+.rollcall-allocation-course-title > .rollcall-order-relation-tag {
+  margin-inline-start: auto;
 }
 .rollcall-allocation-course-top > .ssx-stepper.ssx-input--horizontal {
   flex: 0 0 auto;
@@ -643,17 +584,6 @@ button.rollcall-avatar:active { opacity: 0.75; }
 .rollcall-student-actions > button { padding: 0; }
 .rollcall-student-actions > button + button { border-block-start: 1px solid var(--student-popover-divider); }
 .rollcall-student-actions > button[data-danger='true'] > svg { color: var(--color-icon-danger, var(--color-text-danger)); }
+.rollcall-student-actions [data-icon='headphone-fill'][data-active='true'] { color: var(--color-icon-warning); }
 .rollcall-student-profile-link:active,
 .rollcall-student-actions > button:active { background: color-mix(in srgb, var(--popover-text) 10%, transparent); }
-
-.rollcall-meta-dialog-chapter {
-  margin: 0 0 6px;
-  color: var(--color-text);
-  font-weight: var(--typography-font-weight-medium);
-}
-
-.rollcall-meta-dialog-text {
-  margin: 0;
-  color: var(--color-text-subtle);
-  white-space: pre-line;
-}

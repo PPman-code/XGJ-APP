@@ -169,7 +169,7 @@ export function RollCallLessonEditSheet({
       open={open}
       onOpenChange={next => { if (!next && !subPicker) onOpenChange(false); }}
       onCloseRequest={dirty ? () => { if (!subPicker) setDiscardOpen(true); } : undefined}
-      title="编辑"
+      title="修改排课"
       mode="editor"
       className="rollcall-lesson-edit-sheet"
       stacked={subPicker === 'instructor' || subPicker === 'assistants'}

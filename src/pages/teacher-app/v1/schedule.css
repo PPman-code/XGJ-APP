@@ -22,12 +22,12 @@
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
-.schedule-page--calendar > .app-page-top,
+.schedule-page > .app-page-top,
 .schedule-page--calendar .schedule-sticky {
   background: var(--color-background-page);
 }
 
-.schedule-page--calendar > .app-page-top {
+.schedule-page > .app-page-top {
   --app-nav-icon-background: transparent;
 }
 
@@ -847,12 +847,15 @@
   color: var(--color-text-subtle);
 }
 
-.schedule-week-lesson strong {
+.schedule-week-lesson :is(strong, .schedule-week-detail) {
   overflow: hidden;
-  font-size: 11px;
-  font-weight: var(--typography-font-weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.schedule-week-lesson strong {
+  font-size: 11px;
+  font-weight: var(--typography-font-weight-medium);
 }
 
 .schedule-week-lesson span {
@@ -860,29 +863,15 @@
   color: var(--color-text-subtle);
 }
 
+/* 自定义颜色和自动配色共用卡片填充与色条变量。 */
+.schedule-week-lesson[data-swatch] {
+  border-left-color: var(--schedule-swatch-bar);
+  background: var(--schedule-swatch-fill);
+}
+
 .schedule-week-lesson[data-tone='tone-neutral'] {
   border-left-color: var(--color-border);
   background: var(--color-fill-neutral-subtle);
-}
-
-.schedule-week-lesson[data-tone='tone-b'] {
-  border-left-color: var(--color-text-success);
-  background: var(--color-fill-success-subtle);
-}
-
-.schedule-week-lesson[data-tone='tone-c'] {
-  border-left-color: var(--color-text-warning);
-  background: var(--color-fill-warning-subtle);
-}
-
-.schedule-week-lesson[data-tone='tone-d'] {
-  border-left-color: var(--color-text-danger);
-  background: var(--color-fill-danger-subtle);
-}
-
-.schedule-week-lesson[data-tone='tone-e'] {
-  border-left-color: var(--color-text-brand);
-  background: var(--color-fill-brand-subtle);
 }
 
 /* 周视图的已取消课程同样退成禁用态；三个子元素的颜色是各自写死的，需要一起覆盖。 */
@@ -1158,16 +1147,30 @@
   font-weight: var(--typography-font-weight-medium);
 }
 
-.sheet.schedule-detail-drawer {
-  min-height: min(calc(520px + var(--product-bottom-safe-area, env(safe-area-inset-bottom))), var(--component-sheet-max-height));
+/* 排课详情从底部弹层改成整页：内容区沿用原来的白底，底部三件事按钮仍走 .sheet-actions 三列网格。 */
+.product-page.app-page.schedule-detail-page {
+  background: var(--color-background-surface);
 }
 
-/* 日程详情只有「是什么、什么时候、在哪」三行信息，别跟着排课详情撑到 520，多高就多高。 */
-.sheet.schedule-detail-drawer.schedule-event-detail {
+/* 排课详情是白底整页：顶部导航也跟着用 surface，别沿用课表页的 page 底色。 */
+.product-page.app-page.schedule-page.schedule-detail-page > .app-page-top {
+  background: var(--color-background-surface);
+}
+
+.schedule-detail-page .schedule-detail-sheet {
+  padding: 12px 16px 20px;
+}
+
+/* 日程详情还是弹层：只有「是什么、什么时候、在哪」三行信息，别跟着撑高。 */
+.sheet.schedule-event-detail {
   min-height: auto;
 }
 
-.schedule-detail-drawer > .sheet-footer .button {
+.product-footer.schedule-detail-footer {
+  --footer-padding-inline: 16px;
+}
+
+.schedule-detail-footer .button {
   min-height: var(--component-button-height-md);
 }
 
@@ -1231,6 +1234,22 @@
   border-radius: 10px;
   background: var(--color-fill-neutral-subtle);
   text-align: left;
+}
+
+/* 详情页的灰底容器里，上面两行（校区 / 老师）还能点开收起，下面接着课程资料四行。 */
+.schedule-detail-meta-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
@@ -1250,7 +1269,7 @@
   flex: 0 1 auto;
 }
 
-.schedule-detail-meta:active {
+.schedule-detail-meta:has(> .schedule-detail-meta-toggle:active) {
   box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
 }
 
@@ -1282,7 +1301,7 @@
   white-space: nowrap;
 }
 
-.schedule-detail-meta[aria-expanded='true'] .schedule-detail-meta-row > span {
+.schedule-detail-meta-toggle[aria-expanded='true'] .schedule-detail-meta-row > span {
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -1361,35 +1380,8 @@
 .schedule-detail-attendance-status[data-tone='success'] { color: var(--color-text-success); }
 .schedule-detail-attendance-status[data-tone='danger'] { color: var(--color-text-danger); }
 
-/* 已点名名单：状态下面挂一行可改的缺勤原因，没设置时是占位文字 + 下拉图标。 */
+/* 已点名名单：右侧只展示出勤 / 缺勤状态，缺勤原因不在详情里修改。 */
 .schedule-detail-attendance { display: grid; justify-items: end; gap: 2px; }
-.schedule-detail-absence-reason {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-subtlest);
-  font-size: var(--typography-font-size-caption);
-  line-height: 18px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.schedule-detail-absence-reason[data-selected] { color: var(--color-text-subtle); }
-.schedule-detail-absence-reason > svg { color: var(--color-icon-subtle); }
-
-.schedule-detail-student-tag {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  background: var(--role-black-alpha-72);
-  color: var(--color-text-warning);
-  font-size: 10px;
-  line-height: 15px;
-  font-weight: 500;
-  text-align: center;
-}
 
 .button.schedule-detail-roster-action {
   width: 42px;
@@ -1413,4 +1405,44 @@
   padding: 48px 16px;
   color: var(--color-text-subtlest);
   font-size: var(--typography-font-size-secondary);
+}
+
+/* 撤销上课弹窗：沿用点名里学员备注那种多行输入，下面一行右对齐字数。
+   弹窗比默认 270px 宽一些，说明文字一行放得下。 */
+.info-dialog.dialog.schedule-undo-dialog {
+  width: 320px;
+}
+
+.schedule-undo-dialog-text {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  white-space: nowrap;
+}
+
+.schedule-undo-reason-wrap {
+  position: relative;
+  display: grid;
+  gap: 0;
+}
+
+/* 输入框用灰底填充样式，列表高度按三行文字算，字数计数压在框内右下角。 */
+.schedule-undo-reason-wrap .schedule-undo-reason-input .ssx-input-body,
+.schedule-undo-reason-wrap .schedule-undo-reason-input.ssx-input--multiline.ssx-input--external .ssx-input-body {
+  min-height: 96px; /* 三行 × 24px 行高 + 上下 padding 12px × 2 */
+  padding: 12px 14px 26px;
+  border-color: transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-fill-neutral-subtle);
+}
+
+.schedule-undo-reason-count {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+  pointer-events: none;
 }

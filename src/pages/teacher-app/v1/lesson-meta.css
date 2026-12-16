@@ -1,0 +1,116 @@
+/* ── 一节课的课程资料四行：点名页和排课详情共用 ──
+   内容 / 备注（点开看全文）、照片（缩略图 + 预览）、课件（文件图标 + 列表弹层）。 */
+
+.rollcall-lesson-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin-top: 4px;
+}
+/* 排课详情是白底整页，四行直接排在详情内容里，跟着详情区块的 12px 间距走。 */
+.schedule-detail-page .rollcall-lesson-meta {
+  margin-top: 0;
+}
+.rollcall-lesson-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 24px;
+  font-size: var(--typography-font-size-caption);
+  line-height: 20px;
+}
+.rollcall-lesson-meta-label {
+  flex: none;
+  color: var(--color-text-subtlest);
+}
+.rollcall-lesson-meta-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+.rollcall-lesson-meta-value[data-empty] {
+  color: var(--color-text-subtlest);
+}
+.rollcall-lesson-meta-btn {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rollcall-lesson-meta-photos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rollcall-lesson-meta-photo-btn {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  overflow: hidden;
+  cursor: pointer;
+}
+.rollcall-lesson-meta-photo-btn > img {
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
+}
+.rollcall-lesson-meta-files {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rollcall-lesson-meta-file-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.rollcall-lesson-meta-file-icon {
+  width: 24px;
+  height: 24px;
+}
+.rollcall-courseware-sheet-icon {
+  width: 28px;
+  height: 28px;
+}
+/* flush 后单元格自己不再留白，分割线也要跟着通到内容两端，别再内缩 16px。 */
+.rollcall-courseware-sheet .cell-group--flush > .field-divider::after {
+  left: 0;
+  right: 0;
+}
+.rollcall-lesson-meta-more {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-caption);
+  cursor: pointer;
+}
+
+.rollcall-meta-dialog-chapter {
+  margin: 0 0 6px;
+  color: var(--color-text);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.rollcall-meta-dialog-text {
+  margin: 0;
+  color: var(--color-text-subtle);
+  white-space: pre-line;
+}

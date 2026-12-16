@@ -50,6 +50,11 @@ export const localGlyphs = {
   'home-classes': { path: 'teacher-app/class-management.svg', size: 20, mode: 'original' },
   'home-notification': { path: 'teacher-app/notification.svg', size: 18, mode: 'mask' },
   'home-report-badge': { path: 'teacher-app/report-badge.svg', size: 18, mode: 'original' },
+  'headphone-fill': { path: 'teacher-app/headphone-fill.svg', size: 24, mode: 'mask' },
+  'photo-checkin': { path: 'teacher-app/photo-checkin.svg', size: 16, mode: 'mask' },
+  // 拍照点名图标：外面入口（学员列表标题旁按钮）用面性 fill，菜单里面用线性 line。
+  'photo-checkin-fill': { path: 'teacher-app/camera-ai-fill.svg', size: 24, mode: 'mask' },
+  'photo-checkin-line': { path: 'teacher-app/camera-ai-line.svg', size: 24, mode: 'mask' },
   'teacher-settings': { path: 'teacher-app/settings.svg', size: 24, mode: 'original' },
   'school-chevron': { path: 'teacher-app/school-chevron.svg', size: 16, mode: 'mask' },
   'organization-chart': { path: 'teacher-app/organization-chart.svg', size: 24, mode: 'mask' },

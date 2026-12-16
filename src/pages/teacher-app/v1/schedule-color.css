@@ -1,0 +1,241 @@
+/* 周课表默认配色与身份自动配色沿用原有底色和色条。 */
+.schedule-color-sheet [data-swatch='blue'], .schedule-week-lesson[data-swatch='blue'] { --schedule-swatch-fill: var(--color-schedule-swatch-blue-fill); --schedule-swatch-bar: var(--color-schedule-swatch-blue-bar); }
+.schedule-color-sheet [data-swatch='leaf'], .schedule-week-lesson[data-swatch='leaf'] { --schedule-swatch-fill: var(--color-schedule-swatch-leaf-fill); --schedule-swatch-bar: var(--color-schedule-swatch-leaf-bar); }
+.schedule-color-sheet [data-swatch='apricot'], .schedule-week-lesson[data-swatch='apricot'] { --schedule-swatch-fill: var(--color-schedule-swatch-apricot-fill); --schedule-swatch-bar: var(--color-schedule-swatch-apricot-bar); }
+.schedule-color-sheet [data-swatch='coral'], .schedule-week-lesson[data-swatch='coral'] { --schedule-swatch-fill: var(--color-schedule-swatch-coral-fill); --schedule-swatch-bar: var(--color-schedule-swatch-coral-bar); }
+.schedule-color-sheet [data-swatch='butter'], .schedule-week-lesson[data-swatch='butter'] { --schedule-swatch-fill: var(--color-schedule-swatch-butter-fill); --schedule-swatch-bar: var(--color-schedule-swatch-butter-bar); }
+.schedule-color-sheet [data-swatch='sakura'], .schedule-week-lesson[data-swatch='sakura'] { --schedule-swatch-fill: var(--color-schedule-swatch-sakura-fill); --schedule-swatch-bar: var(--color-schedule-swatch-sakura-bar); }
+.schedule-color-sheet [data-swatch='lotus'], .schedule-week-lesson[data-swatch='lotus'] { --schedule-swatch-fill: var(--color-schedule-swatch-lotus-fill); --schedule-swatch-bar: var(--color-schedule-swatch-lotus-bar); }
+.schedule-color-sheet [data-swatch='mint'], .schedule-week-lesson[data-swatch='mint'] { --schedule-swatch-fill: var(--color-schedule-swatch-mint-fill); --schedule-swatch-bar: var(--color-schedule-swatch-mint-bar); }
+.schedule-color-sheet [data-swatch='lemon'], .schedule-week-lesson[data-swatch='lemon'] { --schedule-swatch-fill: var(--color-schedule-swatch-lemon-fill); --schedule-swatch-bar: var(--color-schedule-swatch-lemon-bar); }
+.schedule-color-sheet [data-swatch='lilac'], .schedule-week-lesson[data-swatch='lilac'] { --schedule-swatch-fill: var(--color-schedule-swatch-lilac-fill); --schedule-swatch-bar: var(--color-schedule-swatch-lilac-bar); }
+.schedule-color-sheet [data-swatch='sky'], .schedule-week-lesson[data-swatch='sky'] { --schedule-swatch-fill: var(--color-schedule-swatch-sky-fill); --schedule-swatch-bar: var(--color-schedule-swatch-sky-bar); }
+.schedule-color-sheet [data-swatch='cloud'], .schedule-week-lesson[data-swatch='cloud'] { --schedule-swatch-fill: var(--color-schedule-swatch-cloud-fill); --schedule-swatch-bar: var(--color-schedule-swatch-cloud-bar); }
+.schedule-color-sheet [data-swatch='silver'], .schedule-week-lesson[data-swatch='silver'] { --schedule-swatch-fill: var(--color-schedule-swatch-silver-fill); --schedule-swatch-bar: var(--color-schedule-swatch-silver-bar); }
+.schedule-color-sheet [data-swatch='graphite'], .schedule-week-lesson[data-swatch='graphite'] { --schedule-swatch-fill: var(--color-schedule-swatch-graphite-fill); --schedule-swatch-bar: var(--color-schedule-swatch-graphite-bar); }
+
+.schedule-color-dimensions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 16px;
+  padding-left: 12px;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+}
+
+.schedule-color-dimension-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.schedule-color-dimension-trigger:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+}
+
+/* 效果预览：浅灰圆角卡，左边标题，右边一张微型课节卡。 */
+.schedule-color-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--color-fill-neutral-subtle);
+}
+.schedule-color-preview-heading {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.schedule-color-reset {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-brand);
+  font-size: var(--typography-font-size-secondary);
+}
+.schedule-color-reset:active { opacity: 0.65; }
+
+.schedule-color-preview-label {
+  font-size: var(--typography-font-size-secondary);
+  color: var(--color-text-subtle);
+}
+.schedule-color-sheet .schedule-color-preview-card {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  cursor: default;
+}
+
+.schedule-color-tabs.ssx-tabs {
+  --tabs-text: var(--color-text-subtle);
+  --tabs-active-text: var(--color-text-brand);
+  height: 42px;
+  min-height: 42px;
+  gap: 20px;
+  margin-top: 12px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.schedule-color-panel {
+  display: flex;
+  flex-direction: column;
+  padding-top: 12px;
+}
+
+.schedule-color-swatch-label {
+  color: var(--color-text-subtle);
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 10px;
+  padding: 0 4px;
+  font-size: var(--typography-font-size-secondary);
+}
+
+/* 状态胶囊：选中时品牌浅底 + 品牌文字。 */
+.schedule-color-capsules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.schedule-color-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-background-surface);
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+}
+.schedule-color-capsule:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
+
+.schedule-color-capsule[aria-pressed='true'] {
+  border-color: var(--color-border-brand-subtle);
+  background: var(--color-fill-brand-subtle);
+  color: var(--color-text-brand);
+}
+.schedule-color-chip {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 4px;
+  background: var(--schedule-swatch-fill, var(--color-fill-brand-subtle));
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+}
+
+.schedule-color-chip[data-tone='tone-neutral'] {
+  --schedule-swatch-fill: var(--color-fill-neutral-subtle);
+}
+
+/* 色板使用各色系主色，选中项使用带底色的对勾标记。 */
+.schedule-color-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px 6px;
+  margin-top: 8px;
+}
+.schedule-color-swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+}
+.schedule-color-swatch[aria-pressed='true'] {
+  border-bottom-color: var(--color-fill-brand-bold);
+  background: var(--color-fill-brand-subtle);
+}
+.schedule-color-swatch-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--schedule-swatch-bar);
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+}
+.schedule-color-swatch-check {
+  color: var(--color-text);
+  background: var(--color-background-surface);
+  border-radius: 50%;
+}
+
+.schedule-color-hint {
+  margin: 8px 0 0;
+  font-size: var(--typography-font-size-caption);
+  line-height: 20px;
+  color: var(--color-text-subtlest);
+}
+.schedule-color-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.schedule-color-footer,
+.schedule-color-sync {
+  display: flex;
+  align-items: center;
+}
+
+.schedule-color-footer {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.schedule-color-sync {
+  min-width: 0;
+  gap: 4px;
+}
+
+.icon-button.schedule-color-sync-help {
+  width: 16px;
+  height: 20px;
+  padding: 0;
+}
+
+.schedule-color-sync-help.touch-target::after {
+  /* 点击区向右延伸，左边缘与勾选项相邻。 */
+  left: -4px;
+  transform: translateY(-50%);
+}
+
+.schedule-color-sync .schedule-color-others {
+  align-items: center;
+  width: auto;
+  min-height: 40px;
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+}
+
+.schedule-color-others .ssx-checkbox-label {
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
+}
+
+.schedule-color-apply { flex: none; min-width: 120px; }
+

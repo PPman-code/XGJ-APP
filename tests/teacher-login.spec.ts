@@ -222,7 +222,7 @@ test('login opens with phone by default and account login supports replacement p
   await expect(page.getByText('已绑定 138****8000')).toBeVisible();
 });
 
-test('unavailable App entries share the same toast without selecting the attendance task', async ({ page }) => {
+test('unavailable App entries share the same toast without leaving the workbench', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date(2026, 10, 24, 10, 45));
   await page.goto(`${route}&chrome=app&payment=enabled&workbenchVersion=v1`);
@@ -236,18 +236,23 @@ test('unavailable App entries share the same toast without selecting the attenda
   await enterAccount(page, 'teacher@example.com');
   await page.getByRole('button', { name: '登录', exact: true }).click();
   const tasks = page.getByRole('region', { name: '我的待办' });
+  // 「待点名」已接入课表「点名课表」场景，剩「待点评」仍是未接入的待办入口。
   const attendance = tasks.getByRole('button', { name: /1\s*待点名/ });
-  const followUp = tasks.getByRole('button', { name: /待跟进/ });
+  const review = tasks.getByRole('button', { name: /3\s*待点评/ });
   await attendance.scrollIntoViewIfNeeded();
-  const background = await followUp.evaluate(button => getComputedStyle(button).backgroundColor);
+  const background = await review.evaluate(button => getComputedStyle(button).backgroundColor);
   const scroll = page.locator('main.product-scroll');
   const top = await scroll.evaluate(element => element.scrollTop);
-  await attendance.click();
+  await review.click();
   await expect(toast).toBeVisible();
-  await expect(attendance).toHaveCSS('background-color', background);
+  await expect(review).toHaveCSS('background-color', background);
   expect(await scroll.evaluate(element => element.scrollTop)).toBe(top);
   await page.screenshot({ path: '/private/tmp/ssx-attendance-unavailable.png' });
   await expect(toast).toBeHidden();
+  await attendance.click();
+  await expect(page.getByRole('main', { name: '点名课表', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '返回首页', exact: true }).click();
+  await expect(tasks).toBeVisible();
 
   for (const label of ['查看个人信息', '自定义报表']) {
     if (label === '查看个人信息') await page.getByRole('button', { name: '我的', exact: true }).click();

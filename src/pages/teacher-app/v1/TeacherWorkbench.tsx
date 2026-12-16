@@ -25,8 +25,8 @@ const workbenchDate = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'nu
 const courseStatuses = { finished: '已上课', ongoing: '上课中', upcoming: '待上课' };
 const attendanceLabels: Record<AttendanceStatus, string> = { recorded: '已点名', overdue: '超时未点名', pending: '未点名' };
 
-export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, onOpenMyRollCall, onOpenOrders, onOpenFollowUp, onOpenApproval, onOpenReport, reportRef, showReport }: {
-  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenMyRollCall: () => void; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
+export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, onOpenMyRollCall, onOpenPendingRollCall, onOpenOrders, onOpenFollowUp, onOpenApproval, onOpenReport, reportRef, showReport }: {
+  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenMyRollCall: () => void; onOpenPendingRollCall?: () => void; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
 }) {
   const now = new Date();
 
@@ -56,7 +56,7 @@ export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, on
       </section>}
     </div>
 
-    <WorkbenchTodoCard onOpenEntry={onOpenEntry} onOpenFollowUp={onOpenFollowUp} onOpenApproval={onOpenApproval} />
+    <WorkbenchTodoCard onOpenEntry={onOpenEntry} onOpenFollowUp={onOpenFollowUp} onOpenApproval={onOpenApproval} onOpenPendingRollCall={onOpenPendingRollCall} />
 
     <section className="home-card" aria-labelledby="workbench-features">
       <div className="home-card-heading">

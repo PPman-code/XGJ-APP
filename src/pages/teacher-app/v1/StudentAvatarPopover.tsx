@@ -6,12 +6,12 @@ import { Input } from '../../../components/ui/Input';
 import { Popover } from '../../../components/ui/Popover';
 import { Tag } from '../../../components/ui/Tag';
 import { useToast } from '../../../components/ui/useToast';
-import type { StudentLessonTag } from './student-statuses';
+import { canSetLessonTrial, hasLessonTrial, type StudentLessonMark } from './student-statuses';
 import './schedule-roll-call.css';
 
 export interface StudentAvatarPopoverStudent {
   name: string;
-  tag?: StudentLessonTag;
+  tag?: StudentLessonMark;
   photo?: string;
   phone?: string;
   category?: string;
@@ -40,13 +40,14 @@ export function StudentAvatarPopover({
   onRemove: () => void;
   onSaveNote?: (note: string) => void;
   onTempTransfer?: () => void;
-  onSetTrial?: () => void;
+  onSetTrial?: (trial: boolean) => void;
   noteDialogStacked?: boolean;
 }) {
   const { showToast } = useToast();
   const [noteDraft, setNoteDraft] = useState<string | null>(null);
   const avatarSrc = student.photo ? `${import.meta.env.BASE_URL}${student.photo.slice(1)}` : undefined;
 
+  const isTrial = hasLessonTrial(student.tag);
   const actions: [label: string, icon: IconName, onSelect: () => void, danger?: boolean][] = [
     ['拨打电话', 'phone', () => showToast({ message: student.phone ? '当前为模拟号码，暂不拨打' : '暂无手机号' })],
   ];
@@ -57,8 +58,11 @@ export function StudentAvatarPopover({
     actions.push(
       ['临时调课', 'swap', () => onTempTransfer ? onTempTransfer() : showToast({ message: '临时调课暂未接入' })],
     );
-    if (!student.tag) {
-      actions.push(['这节课设为试听', 'star', () => onSetTrial ? onSetTrial() : showToast({ message: '设为试听暂未接入' })]);
+    if (canSetLessonTrial(student.tag)) {
+      actions.push(['这节课设为试听', 'headphone-fill', () => onSetTrial ? onSetTrial(true) : showToast({ message: '设为试听暂未接入' })]);
+    }
+    if (isTrial && onSetTrial) {
+      actions.push(['取消试听', 'headphone-fill', () => onSetTrial(false)]);
     }
     actions.push(['移出', 'minus-circle-fill', onRemove, true]);
   }
@@ -104,7 +108,7 @@ export function StudentAvatarPopover({
         <div className="rollcall-student-actions">
           {actions.map(([label, icon, onSelect, danger]) => (
             <button key={label} type="button" data-danger={danger} onClick={() => { onOpenChange(false); onSelect(); }}>
-              <Icon name={icon} size="md" />{label}
+              <Icon name={icon} size="md" data-active={icon === 'headphone-fill' && isTrial || undefined} />{label}
             </button>
           ))}
         </div>

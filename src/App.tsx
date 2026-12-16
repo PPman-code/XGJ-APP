@@ -18,12 +18,16 @@ export function App() {
     if (window.parent === window) return;
     function onPreviewConfig(event: MessageEvent) {
       if (event.origin !== window.location.origin || event.source !== window.parent) return;
-      if (event.data?.type !== 'ssx-preview-config') return;
-      const { key, value } = event.data;
-      if (key !== 'workbenchReport' && key !== 'workbenchVersion') return;
-      if (location.pathname !== '/pages/teacher-app/v1') return;
-      const allowedValues = key === 'workbenchVersion' ? ['', ...workbenchVersions] : ['', 'hidden'];
-      if (!allowedValues.includes(value)) return;
+      if (event.data?.type !== 'ssx-preview-config' || location.pathname !== '/pages/teacher-app/v1') return;
+      const { key, value }: { key: unknown; value: unknown } = event.data;
+      if (key !== 'workbenchReport' && key !== 'workbenchVersion' && key !== 'manualAllocation' && key !== 'dynamicCharge') return;
+      const allowedValues = {
+        workbenchVersion: ['', ...workbenchVersions],
+        workbenchReport: ['', 'hidden'],
+        manualAllocation: ['', '0'],
+        dynamicCharge: ['', '1'],
+      }[key];
+      if (typeof value !== 'string' || !allowedValues.includes(value)) return;
       setParams((previous) => {
         const next = new URLSearchParams(previous);
         if (value) next.set(key, value); else next.delete(key);

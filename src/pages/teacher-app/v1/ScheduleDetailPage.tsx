@@ -1,21 +1,28 @@
-import { useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Avatar } from '../../../components/ui/Avatar';
-import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
 import { Icon } from '../../../components/ui/Icon';
+import { Input } from '../../../components/ui/Input';
+import { useToast } from '../../../components/ui/useToast';
 import { PopoverMenu } from '../../../components/ui/PopoverMenu';
 import { Tag, type TagTone } from '../../../components/ui/Tag';
-import { AbsenceReasonSheet } from './AbsenceReasonSheet';
+import { AppPage } from './AppPage';
+import { LessonMeta } from './LessonMeta';
+import { RollCallLessonEditSheet, type RollCallLessonEditPatch } from './RollCallLessonEditSheet';
+import { lessonDemoFill, readLessonDemoFill } from './lesson-meta-data';
 import { StudentAvatarPopover } from './StudentAvatarPopover';
-import type { StudentLessonTag } from './student-statuses';
+import { useSlidePageExit } from './useSlidePageExit';
+import type { StudentLessonMark } from './student-statuses';
+import { StudentLessonBadges } from './StudentLessonBadges';
 import './schedule.css';
 
 export type ScheduleDetailStudent = {
   name: string;
   photo?: string;
-  tag?: StudentLessonTag;
+  tag?: StudentLessonMark;
   phone?: string;
+  category?: string;
   absenceCount: number;
   present: boolean;
   note?: string;
@@ -27,6 +34,7 @@ export type ScheduleDetailCourse = {
   phase: 'upcoming' | 'ongoing' | 'finished' | 'canceled';
   phaseLabel: string;
   phaseTone: TagTone;
+  date: string;
   dateLabel: string;
   start: string;
   end: string;
@@ -35,55 +43,89 @@ export type ScheduleDetailCourse = {
   instructor: string;
   head?: string;
   assistants: readonly string[];
+  /** 课程资料：点名页与详情页共用同一套「内容 / 备注 / 照片 / 课件」四行。 */
+  chapterTitle?: string;
+  content?: string;
+  note?: string;
+  photos?: readonly string[];
+  courseware?: string;
 };
 
-export function ScheduleDetailSheet({
+export function ScheduleDetailPage({
   course,
   students,
+  preview = false,
   onClose,
   onRollCall,
   onAddStudent,
   onRemoveStudent,
   onViewRemovedStudents,
-  onEditSchedule,
+  onSaveLesson,
   onUndoAttendance,
   onCancelSchedule,
   onDeleteSchedule,
   onRemoveSingleStudent,
   onSaveStudentNote,
-  absenceReasons,
-  onSaveAbsenceReason,
   chargedCount = 0,
   trialCount = 0,
   onTempTransfer,
   onSetTrial,
 }: {
   course: ScheduleDetailCourse | null;
+  preview?: boolean;
   students: readonly ScheduleDetailStudent[];
-  absenceReasons?: Readonly<Record<string, string>>;
-  onSaveAbsenceReason?: (name: string, reason: string) => void;
   chargedCount?: number;
   trialCount?: number;
   onTempTransfer?: (name: string) => void;
-  onSetTrial?: (name: string) => void;
+  onSetTrial?: (name: string, trial: boolean) => void;
   onClose: () => void;
   onRollCall: () => void;
   onAddStudent?: () => void;
   onRemoveStudent?: () => void;
   onViewRemovedStudents?: () => void;
-  onEditSchedule?: () => void;
-  onUndoAttendance?: () => void;
+  /** 「修改排课」复用点名页那套编辑弹层，保存后由调用方把改动写回此课节。 */
+  onSaveLesson?: (patch: RollCallLessonEditPatch) => void;
+  onUndoAttendance?: (reason: string) => void;
   onCancelSchedule?: () => void;
   onDeleteSchedule?: () => void;
   onRemoveSingleStudent: (name: string) => void;
   onSaveStudentNote: (name: string, note: string) => void;
 }) {
+  const { showToast } = useToast();
+  // 返回列表时原路滑出，动画结束再交给上层卸载。
+  const { exiting, exit, complete } = useSlidePageExit();
   const [metaExpanded, setMetaExpanded] = useState(false);
   const [activeStudent, setActiveStudent] = useState<string | null>(null);
   const [removeStudent, setRemoveStudent] = useState<string | null>(null);
   const [undoConfirmOpen, setUndoConfirmOpen] = useState(false);
-  const [pickingReasonFor, setPickingReasonFor] = useState<string | null>(null);
-  const reasonTrigger = useRef<HTMLButtonElement>(null);
+  const [undoReason, setUndoReason] = useState('');
+  const [editSheetOpen, setEditSheetOpen] = useState(false);
+  // 「默认填入资料」开关打开时，详情页与点名页一样带出同一份演示资料。
+  const [demoFill, setDemoFill] = useState(readLessonDemoFill);
+  // 开关切换时同步控制详情页这块资料的显示 / 隐藏（点名页监听的是同一条消息）。
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'ssx-rollcall-demo-fill') setDemoFill(Boolean(event.data.value));
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+  const lessonMeta = demoFill
+    ? {
+        chapterTitle: course?.chapterTitle ?? lessonDemoFill.chapterTitle,
+        content: course?.content ?? lessonDemoFill.content,
+        note: course?.note ?? lessonDemoFill.note,
+        photos: course?.photos?.length ? course.photos : lessonDemoFill.photos,
+        courseware: course?.courseware ?? lessonDemoFill.courseware,
+      }
+    : {
+        chapterTitle: course?.chapterTitle,
+        content: course?.content,
+        note: course?.note,
+        photos: course?.photos,
+        courseware: course?.courseware,
+      };
 
   const hasRecordedAttendance = course?.phase === 'finished';
   const presentStudentCount = students.filter(s => s.present).length;
@@ -107,52 +149,55 @@ export function ScheduleDetailSheet({
         ...(onDeleteSchedule ? [{ key: 'delete', label: '删除排课', icon: 'a-delete-oneshanchu1' as const, danger: true, onSelect: onDeleteSchedule }] : []),
       ];
 
+  // 底部操作栏沿用原来弹层页脚的三列文案按钮，只是挂到整页页面上。
+  const pageFooter = course?.phase === 'canceled' ? (
+    onDeleteSchedule ? (
+      <div className="product-footer schedule-detail-footer">
+        <div className="sheet-actions sheet-actions--single">
+          <Button variant="text" tone="danger" icon="a-delete-oneshanchu1" onClick={onDeleteSchedule}>删除排课</Button>
+        </div>
+      </div>
+    ) : undefined
+  ) : course ? (
+    <div className="product-footer schedule-detail-footer">
+      <div className="sheet-actions schedule-detail-actions">
+        {moreActions.length > 0 && (
+          <PopoverMenu
+            label="排课操作"
+            placement="top-start"
+            trigger={<Button variant="text" icon="more">更多</Button>}
+            actions={moreActions}
+          />
+        )}
+        {hasRecordedAttendance
+          ? (onUndoAttendance && <Button variant="text" tone="danger" icon="schedule-cancel" onClick={() => { setUndoReason(''); setUndoConfirmOpen(true); }}>撤销上课</Button>)
+          : (onSaveLesson && <Button variant="text" icon="schedule-edit" onClick={() => setEditSheetOpen(true)}>修改排课</Button>)}
+        <Button
+          className={hasRecordedAttendance ? undefined : 'schedule-detail-rollcall-btn'}
+          variant="text"
+          icon="schedule-roll-call"
+          onClick={onRollCall}
+        >
+          {hasRecordedAttendance ? '修改点名' : '点名'}
+        </Button>
+      </div>
+    </div>
+  ) : undefined;
+
   return (
     <>
-      <BottomSheet
-        open={course !== null}
-        onOpenChange={open => {
-          if (!open) {
-            onClose();
-            setMetaExpanded(false);
-            setActiveStudent(null);
-            setUndoConfirmOpen(false);
-            setPickingReasonFor(null);
-          }
-        }}
+      <AppPage
         title="排课详情"
-        className="schedule-detail-drawer"
-        footer={
-          course?.phase === 'canceled' ? (
-            onDeleteSchedule ? (
-              <div className="sheet-actions sheet-actions--single">
-                <Button variant="text" tone="danger" icon="a-delete-oneshanchu1" onClick={onDeleteSchedule}>删除排课</Button>
-              </div>
-            ) : undefined
-          ) : course ? (
-            <div className="sheet-actions schedule-detail-actions">
-              {moreActions.length > 0 && (
-                <PopoverMenu
-                  label="排课操作"
-                  placement="top-start"
-                  trigger={<Button variant="text" icon="more">更多</Button>}
-                  actions={moreActions}
-                />
-              )}
-              {hasRecordedAttendance
-                ? (onUndoAttendance && <Button variant="text" tone="danger" icon="schedule-cancel" onClick={() => setUndoConfirmOpen(true)}>撤销上课</Button>)
-                : (onEditSchedule && <Button variant="text" icon="schedule-edit" onClick={onEditSchedule}>修改排课</Button>)}
-              <Button
-                className={hasRecordedAttendance ? undefined : 'schedule-detail-rollcall-btn'}
-                variant="text"
-                icon="schedule-roll-call"
-                onClick={onRollCall}
-              >
-                {hasRecordedAttendance ? '修改点名' : '点名'}
-              </Button>
-            </div>
-          ) : undefined
-        }
+        preview={preview}
+        enterFromRight
+        exiting={exiting}
+        onExitComplete={complete}
+        backIcon="left"
+        backLabel="返回"
+        onBack={() => exit(onClose)}
+        className="schedule-page schedule-detail-page"
+        scrollKey="schedule-detail"
+        footer={pageFooter}
       >
         {course && (
           <div className="schedule-detail-sheet">
@@ -165,27 +210,37 @@ export function ScheduleDetailSheet({
                 {course.dateLabel} · {course.start}–{course.end}
               </p>
             </div>
-            <button
-              type="button"
-              className="schedule-detail-meta"
-              aria-expanded={metaExpanded}
-              onClick={() => setMetaExpanded(prev => !prev)}
-            >
-              <span className="schedule-detail-meta-row">
-                <Icon name="location" size="sm" />
-                <span>{course.campus} · {course.room}</span>
-              </span>
-              <span className="schedule-detail-meta-row">
-                <Icon name="user" size="sm" />
-                <span>
-                  {[
-                    `任课 ${course.instructor}`,
-                    `班主任 ${course.head || '—'}`,
-                    `助教 ${course.assistants.join('、') || '—'}`,
-                  ].join(' · ')}
+            <div className="schedule-detail-meta">
+              <button
+                type="button"
+                className="schedule-detail-meta-toggle"
+                aria-expanded={metaExpanded}
+                onClick={() => setMetaExpanded(prev => !prev)}
+              >
+                <span className="schedule-detail-meta-row">
+                  <Icon name="location" size="sm" />
+                  <span>{course.campus} · {course.room}</span>
                 </span>
-              </span>
-            </button>
+                <span className="schedule-detail-meta-row">
+                  <Icon name="user" size="sm" />
+                  <span>
+                    {[
+                      `任课 ${course.instructor}`,
+                      `班主任 ${course.head || '—'}`,
+                      `助教 ${course.assistants.join('、') || '—'}`,
+                    ].join(' · ')}
+                  </span>
+                </span>
+              </button>
+              <LessonMeta
+                chapterTitle={lessonMeta.chapterTitle}
+                content={lessonMeta.content}
+                note={lessonMeta.note}
+                photos={lessonMeta.photos}
+                courseware={lessonMeta.courseware}
+                preview={preview}
+              />
+            </div>
             <div className="schedule-detail-students">
               <h4>{hasRecordedAttendance
                 ? `出勤 ${presentStudentCount}/${students.length} · 计费 ${chargedCount} · 试听 ${trialCount}`
@@ -200,7 +255,7 @@ export function ScheduleDetailSheet({
                         tag: student.tag,
                         photo: student.photo,
                         phone: student.phone,
-                        category: student.tag === '试听' ? '试听' : undefined,
+                        category: student.category,
                         absenceCount: student.absenceCount,
                         note: student.note,
                       }}
@@ -209,13 +264,13 @@ export function ScheduleDetailSheet({
                       locked={hasRecordedAttendance}
                       onSaveNote={hasRecordedAttendance ? note => onSaveStudentNote(student.name, note) : undefined}
                       onTempTransfer={() => onTempTransfer?.(student.name)}
-                      onSetTrial={onSetTrial ? () => onSetTrial(student.name) : undefined}
+                      onSetTrial={onSetTrial ? trial => onSetTrial(student.name, trial) : undefined}
                       noteDialogStacked
                       onRemove={() => setRemoveStudent(student.name)}
                       trigger={
                         <button type="button" className="schedule-detail-student-avatar" aria-label={`查看${student.name}的学员资料`}>
                           <Avatar name={student.name} identity={student.name} src={student.photo ? `${import.meta.env.BASE_URL}${student.photo.slice(1)}` : undefined} />
-                          {student.tag && <span className="schedule-detail-student-tag" data-tag={student.tag}>{student.tag}</span>}
+                          <StudentLessonBadges mark={student.tag} className="schedule-detail-student-tag" />
                         </button>
                       }
                     />
@@ -229,21 +284,6 @@ export function ScheduleDetailSheet({
                           <Icon name={student.present ? 'check-circle-fill' : 'exclamation-polygon-fill'} size="sm" />
                           {student.present ? '出勤' : '缺勤'}
                         </span>
-                        {!student.present && (
-                          <button
-                            type="button"
-                            className="schedule-detail-absence-reason"
-                            aria-label={`${student.name}的缺勤原因`}
-                            aria-haspopup="dialog"
-                            data-selected={Boolean(absenceReasons?.[student.name]) || undefined}
-                            onClick={event => {
-                              reasonTrigger.current = event.currentTarget;
-                              setPickingReasonFor(student.name);
-                            }}
-                          >
-                            {absenceReasons?.[student.name] ?? '缺勤原因'}<Icon name="down" size="xs" />
-                          </button>
-                        )}
                       </div>
                     )}
                   </li>
@@ -280,7 +320,7 @@ export function ScheduleDetailSheet({
             </div>
           </div>
         )}
-      </BottomSheet>
+      </AppPage>
 
       {course && removeStudent && (
         <Dialog
@@ -308,32 +348,59 @@ export function ScheduleDetailSheet({
         <Dialog
           open
           stacked
+          className="schedule-undo-dialog"
           title="撤销上课"
-          onOpenChange={open => { if (!open) setUndoConfirmOpen(false); }}
+          onOpenChange={open => { if (!open) { setUndoConfirmOpen(false); setUndoReason(''); } }}
           actions={[
             { label: '取消' },
             {
               label: '确认撤销',
               danger: true,
+              closeOnSelect: false,
               onSelect: () => {
+                const reason = undoReason.trim();
+                if (!reason) {
+                  showToast({ message: '请输入撤销原因' });
+                  return;
+                }
                 setUndoConfirmOpen(false);
-                onUndoAttendance();
+                onUndoAttendance(reason);
               },
             },
           ]}
         >
-          撤销后将回到未点名状态，确认继续吗？
+          <p className="schedule-undo-dialog-text">撤销后将回到未点名状态，确认继续吗？</p>
+          <div className="schedule-undo-reason-wrap">
+            <Input label="撤销原因" hideLabel multiline layout="external" className="schedule-undo-reason-input"
+              placeholder="请输入撤销原因" maxLength={200}
+              value={undoReason} onValueChange={next => setUndoReason(next.slice(0, 200))} />
+            <div className="schedule-undo-reason-count">{undoReason.length}/200</div>
+          </div>
         </Dialog>
       )}
 
-      {course && pickingReasonFor && (
-        <AbsenceReasonSheet name={pickingReasonFor} value={absenceReasons?.[pickingReasonFor]}
-          finalFocus={reasonTrigger}
-          onSelect={reason => {
-            onSaveAbsenceReason?.(pickingReasonFor, reason);
-            setPickingReasonFor(null);
+      {course && editSheetOpen && onSaveLesson && (
+        <RollCallLessonEditSheet
+          open={editSheetOpen}
+          onOpenChange={setEditSheetOpen}
+          preview={preview}
+          initialValue={{
+            instructor: course.instructor,
+            assistants: course.assistants,
+            date: course.date,
+            start: course.start,
+            end: course.end,
+            chapterTitle: lessonMeta.chapterTitle,
+            content: lessonMeta.content ?? '',
+            courseware: lessonMeta.courseware ?? '',
+            photos: lessonMeta.photos ?? [],
+            note: lessonMeta.note ?? '',
           }}
-          onClose={() => setPickingReasonFor(null)} />
+          onSave={patch => {
+            onSaveLesson(patch);
+            showToast({ message: '已保存修改' });
+          }}
+        />
       )}
     </>
   );

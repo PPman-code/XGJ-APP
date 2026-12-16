@@ -27,3 +27,16 @@ Figma `6418:11705`：`tab-home.svg`（子节点6418:11708，原18.4286×19.7146�
 「订单管理」入口使用用户提供的 `todo-line.svg`，本地文件为 `charge-hub-orders.svg`。保留 24 × 24 原始 SVG，通过 Icon 遮罩以 18 px 单元格图标规格显示。
 
 老师选择的校区和部门行使用用户提供的 `organization-chart.svg`。保留 24 × 24 原稿，通过 Icon 遮罩以 18px 显示，外层沿用 40 × 40 的方形头像规格。
+
+## 拍照打卡标记（2026-12-15）
+
+用户提供「拍照打卡标记.svg」（扫码取景框 + 笑脸，16 × 16），本地文件为 `photo-checkin.svg`，Icon 名称 `photo-checkin`，单色 alpha 遮罩，颜色跟随 `--color-icon-brand`（品牌色）。用于点名页学员姓名右侧标识拍照打卡学员。
+
+
+## 试听耳机图标（2026-12-16）
+
+`headphone-fill.svg` 由用户提供，保留 24 × 24 原稿。Icon 名称为 `headphone-fill`，用于学员头像气泡中的试听操作。图标通过 alpha 遮罩取色，已设为试听时用警示色，其他时候沿用气泡白色。
+
+## 拍照点名图标（2026-12-16）
+
+用户提供 `camera-ai-2-fill.svg`、`camera-ai-2-line.svg`（24 × 24 相机 + AI 闪光），本地文件为 `camera-ai-fill.svg`、`camera-ai-line.svg`，Icon 名称 `photo-checkin-fill` / `photo-checkin-line`，单色 alpha 遮罩（跟随语义色）。外面入口（点名页「学员列表」标题旁 24px 高的拍照点名按钮）用面性 fill，菜单里面（导航「更多操作」里的拍照点名菜单项）用线性 line。

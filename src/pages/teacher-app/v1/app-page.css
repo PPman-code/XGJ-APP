@@ -30,7 +30,7 @@ html:has(.app-page--preview .ios-status-bar) {
   background: var(--color-border-bold);
 }
 [data-phase='ongoing'] .app-course-dot { background: var(--color-icon-brand); }
-[data-phase='upcoming'] .app-course-dot { background: var(--color-icon-warning); }
+[data-phase='upcoming'] .app-course-dot { background: var(--color-icon-brand); }
 
 .app-page-top { flex-shrink: 0; background: var(--color-background-surface); color: var(--color-text); }
 .app-page-top[data-background='brand'] { background: var(--color-fill-brand-bold); color: var(--color-text-inverse); }

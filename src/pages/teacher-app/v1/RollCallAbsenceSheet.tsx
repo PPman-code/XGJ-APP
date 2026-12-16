@@ -15,8 +15,6 @@ export function RollCallAbsenceSheet({
   absentChargedCount,
   absentChargedStudents = [],
   presentUnchargedStudents = [],
-  trialCount,
-  trialChargedCount,
   notifyParents,
   initialReasons,
   onCancel,
@@ -28,8 +26,6 @@ export function RollCallAbsenceSheet({
   absentChargedCount: number;
   absentChargedStudents?: readonly { name: string; photo?: string; chargeUnits: number }[];
   presentUnchargedStudents?: readonly { name: string; photo?: string }[];
-  trialCount: number;
-  trialChargedCount: number;
   notifyParents?: boolean;
   initialReasons?: Readonly<Record<string, string>>;
   onCancel: () => void;
@@ -44,7 +40,6 @@ export function RollCallAbsenceSheet({
     students.length > 0 && reasons[students[0].name] && students.every(s => reasons[s.name] === reasons[students[0].name])
       ? reasons[students[0].name]
       : undefined;
-  void trialChargedCount;
 
   function selectReason(value: string) {
     if (!pickingReasonFor) return;
@@ -67,23 +62,21 @@ export function RollCallAbsenceSheet({
       description={notifyParents ? '提交后将向家长推送出勤结果' : undefined} descriptionPlacement="under-title"
       onOpenChange={open => { if (!open && !pickingAnyReason) onCancel(); }}
       onCloseRequest={() => { if (!pickingAnyReason) onCancel(); }}
-      footer={<SheetActions secondary={{ label: '取消', onClick: onCancel }} primary={{ label: '确认提交', onClick: submit }} />}>
-      <div className="rollcall-confirm-stats" role="group" aria-label="点名统计">
+      footer={<SheetActions secondary={{ label: '取消', onClick: onCancel }} primary={{ label: '确认点名', onClick: submit }} />}>
+      <div className="rollcall-confirm-stats" data-count={students.length > 0 ? 3 : 2} role="group" aria-label="点名统计">
         <div className="rollcall-confirm-stat">
-          <strong className="rollcall-confirm-stat-value">{presentCount}</strong>
           <span className="rollcall-confirm-stat-label">出勤</span>
+          <strong className="rollcall-confirm-stat-value">{presentCount}</strong>
         </div>
+        {students.length > 0 && (
+          <div className="rollcall-confirm-stat" data-tone="danger">
+            <span className="rollcall-confirm-stat-label">缺勤</span>
+            <strong className="rollcall-confirm-stat-value">{students.length}</strong>
+          </div>
+        )}
         <div className="rollcall-confirm-stat">
-          <strong className="rollcall-confirm-stat-value">{students.length}</strong>
-          <span className="rollcall-confirm-stat-label">缺勤</span>
-        </div>
-        <div className="rollcall-confirm-stat">
-          <strong className="rollcall-confirm-stat-value">{chargedCount}</strong>
           <span className="rollcall-confirm-stat-label">计费</span>
-        </div>
-        <div className="rollcall-confirm-stat">
-          <strong className="rollcall-confirm-stat-value">{trialCount}</strong>
-          <span className="rollcall-confirm-stat-label">试听</span>
+          <strong className="rollcall-confirm-stat-value">{chargedCount}</strong>
         </div>
       </div>
       {(presentUnchargedStudents.length > 0 || absentChargedStudents.length > 0) && (
@@ -134,7 +127,7 @@ export function RollCallAbsenceSheet({
                   reasonTrigger.current = event.currentTarget;
                   setPickingReasonFor(name);
                 }}>
-                {reasons[name] ?? '选填'}<Icon name="right" size="sm" />
+                {reasons[name] ?? '请选择'}<Icon name="down" size="sm" />
               </Button>} />)}
           </CellGroup>
         </div>

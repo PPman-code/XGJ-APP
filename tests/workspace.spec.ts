@@ -1115,7 +1115,7 @@ test('business image preview uses fixed dark canvas, swipe and delete confirmati
   }
 });
 
-test('roll call page config fills demo lesson materials and keeps 32px thumbnails', async ({ page }) => {
+test('roll call page config fills demo lesson materials and keeps 24px thumbnails', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/#/?page=teacher-app&theme=light');
   const preview = page.frameLocator('iframe');
@@ -1126,12 +1126,13 @@ test('roll call page config fills demo lesson materials and keeps 32px thumbnail
   await preview.getByRole('region', { name: '常用功能', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
   await preview.getByRole('button', { name: '周', exact: true }).click();
   await preview.locator('.schedule-week-lesson').filter({ hasText: '少儿水彩 · B 班' }).click();
-  await preview.getByRole('dialog', { name: '排课详情', exact: true }).getByRole('button', { name: '点名', exact: true }).click();
-  const meta = preview.locator('.rollcall-lesson-meta');
-  await expect(meta).toContainText('暂无内容');
-  await expect(meta).toContainText('暂无备注');
-  await expect(meta).toContainText('暂无照片');
-  await expect(meta).toContainText('暂无课件');
+  await preview.locator('.schedule-detail-page').getByRole('button', { name: '点名', exact: true }).click();
+  const meta = preview.locator('.rollcall-page .rollcall-lesson-meta');
+  // 开关默认关闭、排课里也没填过资料：点名页这块整块不显示（不显示四个「-」占位），
+  // 底下仍留着的排课详情页保留空状态（四个「-」）。
+  await expect(meta).toHaveCount(0);
+  const detailMeta = preview.locator('.schedule-detail-page .rollcall-lesson-meta');
+  await expect(detailMeta.locator('.rollcall-lesson-meta-value[data-empty]')).toHaveText(['-', '-', '-', '-']);
 
   // 右侧页面配置（点名 v1）里打开开关，四项自动填入演示资料。
   const config = page.getByRole('region', { name: '页面配置' });
@@ -1141,21 +1142,31 @@ test('roll call page config fills demo lesson materials and keeps 32px thumbnail
   await expect(toggle).toBeChecked();
   await expect(meta).toContainText('学习户外风景取景构图');
   await expect(meta).toContainText('04 风景写生与光影层次：①风景写生构图');
-  await expect(meta.locator('.rollcall-lesson-meta-more')).toHaveText(['+3', '+4']);
-  await expect(meta.locator('.rollcall-lesson-meta-photo-btn img').first()).toHaveCSS('width', '32px');
-  await expect(meta.locator('.rollcall-lesson-meta-photo-btn img').first()).toHaveCSS('height', '32px');
-  await expect(meta.locator('.rollcall-lesson-meta-file-btn').first()).toHaveCSS('width', '32px');
-  await expect(meta.locator('.rollcall-lesson-meta-file-icon').first()).toHaveCSS('height', '32px');
+  await expect(meta.locator('.rollcall-lesson-meta-more')).toHaveText(['+4', '+4']);
+  await expect(meta.locator('.rollcall-lesson-meta-photo-btn img').first()).toHaveCSS('width', '24px');
+  await expect(meta.locator('.rollcall-lesson-meta-photo-btn img').first()).toHaveCSS('height', '24px');
+  await expect(meta.locator('.rollcall-lesson-meta-file-btn').first()).toHaveCSS('width', '24px');
+  await expect(meta.locator('.rollcall-lesson-meta-file-icon').first()).toHaveCSS('height', '24px');
 
   // 备注与课件同源：第 4 章的 6 个课件，照片是 5 个头像。
-  await preview.getByRole('button', { name: '查看全部课件', exact: true }).click();
+  // 详情页也在栈底、同样带出演示资料，限定在点名页自己的资料块里点开课件弹层。
+  await meta.getByRole('button', { name: '查看全部课件', exact: true }).click();
   const courseware = preview.getByRole('dialog', { name: /上课课件/ });
   await expect(courseware.locator('.rollcall-courseware-sheet-icon')).toHaveCount(6);
   await expect(courseware).toContainText('第4章-风景写生构图.pptx');
   await page.keyboard.press('Escape');
 
   await toggle.click();
-  await expect(meta).toContainText('暂无内容');
-  await expect(meta).toContainText('暂无照片');
-  await expect(meta).toContainText('暂无课件');
+  await expect(meta).toHaveCount(0);
+  await expect(detailMeta.locator('.rollcall-lesson-meta-value[data-empty]')).toHaveText(['-', '-', '-', '-']);
+
+  // 开关同时控制详情页：回到排课详情，打开开关详情页也显示这份演示资料，关闭回到空状态。
+  await preview.getByRole('button', { name: '返回课表', exact: true }).click();
+  const detail = preview.locator('.schedule-detail-page');
+  await expect(detail).toBeVisible();
+  await toggle.click();
+  await expect(detailMeta).toContainText('学习户外风景取景构图');
+  await expect(detailMeta.locator('.rollcall-lesson-meta-value[data-empty]')).toHaveCount(0);
+  await toggle.click();
+  await expect(detailMeta.locator('.rollcall-lesson-meta-value[data-empty]')).toHaveText(['-', '-', '-', '-']);
 });

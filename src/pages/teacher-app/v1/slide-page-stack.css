@@ -1,0 +1,11 @@
+/* 新页面滑入的叠层：底层页面留在下面不动，上层页面盖在上面。 */
+.slide-page-stack {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.slide-page-stack-layer {
+  position: absolute;
+  inset: 0;
+}
