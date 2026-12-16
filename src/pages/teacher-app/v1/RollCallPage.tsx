@@ -21,7 +21,7 @@ import { ScheduleDetailPage } from './ScheduleDetailPage';
 import { ScheduleRollCallPage, type RollCallDraft, type RollCallLesson, type RollCallStudent } from './ScheduleRollCallPage';
 import { StudentPickerPage } from './StudentPickerPage';
 import { SlidePageStack } from './SlidePageStack';
-import { hasLessonTrial, type StudentLessonMark } from './student-statuses';
+import type { StudentLessonMark } from './student-statuses';
 import './roll-call.css';
 
 type CoursePhase = 'upcoming' | 'ongoing' | 'finished';
@@ -605,6 +605,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
             end: detailCourse.end,
             campus: detailCourse.campus,
             room: detailCourse.room,
+            chargeUnit: detailCourse.chargeUnit,
             instructor: detailCourse.instructor,
             head: detailCourse.head,
             assistants: detailCourse.assistants,
@@ -617,6 +618,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
           students={detailStudents.map(s => ({
             ...s,
             present: presentSet.has(s.name),
+            chargeUnits: savedDraft?.chargeUnits?.[s.name] ?? (presentSet.has(s.name) ? 1 : 0),
           }))}
           onClose={() => setDetailCourseId(null)}
           onRollCall={() => {
@@ -656,7 +658,6 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
             }
           }}
           onSaveStudentNote={(name, note) => saveStudentNote(detailCourse.id, name, note)}
-          trialCount={detailStudents.filter(student => hasLessonTrial(student.tag)).length}
           onRemoveSingleStudent={name => removeStudent(detailCourse.id, name)}
           onSetTrial={(name, trial) => setStudentTrial(detailCourse.id, name, trial)}
         />

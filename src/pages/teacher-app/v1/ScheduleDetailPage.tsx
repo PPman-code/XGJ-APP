@@ -15,7 +15,11 @@ import { StudentAvatarPopover } from './StudentAvatarPopover';
 import { useSlidePageExit } from './useSlidePageExit';
 import type { StudentLessonMark } from './student-statuses';
 import { StudentLessonBadges } from './StudentLessonBadges';
+import { parseIso } from './schedule-date';
 import './schedule.css';
+
+const navDateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' });
+const chargeNumberFormat = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 10 });
 
 export type ScheduleDetailStudent = {
   name: string;
@@ -25,6 +29,8 @@ export type ScheduleDetailStudent = {
   category?: string;
   absenceCount: number;
   present: boolean;
+  /** 这节课该学员的课消数量（0 表示不课消）；只有已点名时展示。 */
+  chargeUnits?: number;
   note?: string;
 };
 
@@ -40,6 +46,8 @@ export type ScheduleDetailCourse = {
   end: string;
   campus: string;
   room: string;
+  /** 课消单位（课时 / 次），缺省按课时。 */
+  chargeUnit?: '课时' | '次';
   instructor: string;
   head?: string;
   assistants: readonly string[];
@@ -66,16 +74,12 @@ export function ScheduleDetailPage({
   onDeleteSchedule,
   onRemoveSingleStudent,
   onSaveStudentNote,
-  chargedCount = 0,
-  trialCount = 0,
   onTempTransfer,
   onSetTrial,
 }: {
   course: ScheduleDetailCourse | null;
   preview?: boolean;
   students: readonly ScheduleDetailStudent[];
-  chargedCount?: number;
-  trialCount?: number;
   onTempTransfer?: (name: string) => void;
   onSetTrial?: (name: string, trial: boolean) => void;
   onClose: () => void;
@@ -129,6 +133,10 @@ export function ScheduleDetailPage({
 
   const hasRecordedAttendance = course?.phase === 'finished';
   const presentStudentCount = students.filter(s => s.present).length;
+  // 「内容」这行按章节 + 内容的拼接结果判断有没有值，和 LessonMeta 里的显示规则保持一致。
+  const metaContentText = [lessonMeta.chapterTitle, lessonMeta.content?.trim()].filter(Boolean).join(' · ');
+  // 内容、备注都没数据时，整个灰底资料块可点，点了弹出「修改排课」；已点名课节没有修改排课入口，不响应。
+  const metaEditable = !hasRecordedAttendance && Boolean(onSaveLesson) && !metaContentText && !lessonMeta.note?.trim();
 
   const viewRemovedStudentsAction = onViewRemovedStudents
     ? [{
@@ -199,6 +207,19 @@ export function ScheduleDetailPage({
         onBack={() => exit(onClose)}
         className="schedule-page schedule-detail-page"
         scrollKey="schedule-detail"
+        solidNavOnScroll
+        // 上滑后导航换成班级名称 + 日期时间，两行标题的样式和点名页一致；留在顶部时仍显示「排课详情」。
+        navTitle={<div className="schedule-detail-nav-title">
+          <strong className="app-page-title schedule-detail-nav-idle">排课详情</strong>
+          {course && (
+            <div className="person-picker-nav-title schedule-detail-nav-scrolled">
+              <strong className="app-page-title">{course.title}</strong>
+              <p className="person-picker-availability-time">
+                <time dateTime={course.date}>{navDateFormat.format(parseIso(course.date))}</time> {course.start}–{course.end}
+              </p>
+            </div>
+          )}
+        </div>}
         footer={pageFooter}
       >
         {course && (
@@ -211,8 +232,7 @@ export function ScheduleDetailPage({
               <p className="schedule-detail-time">
                 {course.dateLabel} · {course.start}–{course.end}
               </p>
-            </div>
-            <div className="schedule-detail-meta">
+              {/* 校区 / 任课老师两行紧跟在时间下面（不再和课程资料一起放进灰底块）。 */}
               <button
                 type="button"
                 className="schedule-detail-meta-toggle"
@@ -226,14 +246,20 @@ export function ScheduleDetailPage({
                 <span className="schedule-detail-meta-row">
                   <Icon name="user" size="sm" />
                   <span>
-                    {[
-                      `任课 ${course.instructor}`,
-                      `班主任 ${course.head || '—'}`,
-                      `助教 ${course.assistants.join('、') || '—'}`,
-                    ].join(' · ')}
+                    {/* 老师行不再标角色字样，按「任课 → 助教 → 班主任」的默认顺序用「、」连起来列姓名。 */}
+                    {[...new Set([course.instructor, ...course.assistants, course.head].filter(Boolean))].join('、')}
                   </span>
                 </span>
               </button>
+            </div>
+            <div
+              className={`schedule-detail-meta${metaEditable ? ' schedule-detail-meta--editable' : ''}`}
+              onClick={metaEditable ? event => {
+                // 内容 / 备注都没填时，点灰底块的空白处也打开「修改排课」；照片 / 课件等按钮各管各的，不抢点击。
+                if ((event.target as HTMLElement).closest('button')) return;
+                setEditSheetOpen(true);
+              } : undefined}
+            >
               <LessonMeta
                 chapterTitle={lessonMeta.chapterTitle}
                 content={lessonMeta.content}
@@ -245,7 +271,7 @@ export function ScheduleDetailPage({
             </div>
             <div className="schedule-detail-students">
               <h4>{hasRecordedAttendance
-                ? `出勤 ${presentStudentCount}/${students.length} · 计费 ${chargedCount} · 试听 ${trialCount}`
+                ? `出勤 ${presentStudentCount}/${students.length}`
                 : `上课学员（${students.length} 人）`}</h4>
               {students.length === 0 && <p className="schedule-detail-empty">暂无上课学员</p>}
               <ul className={hasRecordedAttendance ? 'schedule-detail-student-list' : 'schedule-detail-student-grid'} aria-label="上课学员名单">
@@ -285,6 +311,12 @@ export function ScheduleDetailPage({
                         <span className="schedule-detail-attendance-status" data-tone={student.present ? 'success' : 'danger'}>
                           <Icon name={student.present ? 'check-circle-fill' : 'exclamation-polygon-fill'} size="sm" />
                           {student.present ? '出勤' : '缺勤'}
+                        </span>
+                        {/* 出勤 / 缺勤下方显示这节课的课消数量：没有课消写「不课消」，有则写「x 课时 / x 次」。 */}
+                        <span className="schedule-detail-attendance-charge">
+                          {(student.chargeUnits ?? 0) > 0
+                            ? `${chargeNumberFormat.format(student.chargeUnits ?? 0)} ${course.chargeUnit ?? '课时'}`
+                            : '不课消'}
                         </span>
                       </div>
                     )}

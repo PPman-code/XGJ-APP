@@ -448,7 +448,7 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
       navTitle={<div className="person-picker-nav-title">
         <strong className="app-page-title">{activeLesson.title}</strong>
         <p className="person-picker-availability-time">
-          上课时间 <time dateTime={activeLesson.date}>{dateFormat.format(parseIso(activeLesson.date))}</time> {activeLesson.start}–{activeLesson.end}
+          <time dateTime={activeLesson.date}>{dateFormat.format(parseIso(activeLesson.date))}</time> {activeLesson.start}–{activeLesson.end}
         </p>
       </div>}
       actions={

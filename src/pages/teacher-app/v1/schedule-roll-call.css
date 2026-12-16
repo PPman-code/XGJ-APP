@@ -131,14 +131,14 @@
 }
 .rollcall-list-actions > button > svg { width: 20px; height: 20px; }
 
-/* 顶部统计条：左侧全选和人数，右侧展示计费标题。 */
+/* 顶部统计条：左侧「全选出勤」和人数、右侧「全选课消」，整行用浅灰底和下面的白色学员行区分开。 */
 .rollcall-stats {
   display: flex;
   align-items: center;
   gap: 10px;
   height: var(--rollcall-stats-height);
   padding: 0 16px;
-  background: var(--color-background-surface);
+  background: var(--color-fill-neutral-subtle);
   box-shadow: inset 0 -1px var(--color-border-subtle);
 }
 .rollcall-stats-text {

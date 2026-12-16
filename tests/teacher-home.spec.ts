@@ -640,11 +640,32 @@ test('schedule roll-call scene brings over the attendance date bar and status ta
   await recordedCard.locator('.roll-call-course-detail').click();
   const detail = page.locator('.schedule-detail-page');
   await expect(detail).toBeVisible();
-  // 校区 / 老师两行和课程资料四行同在一个灰底容器里；详情页没有资料时四行仍是「-」占位。
+  // 校区 / 任课老师两行紧跟在时间下面（在头部区域里，不在灰底资料块内）；灰底块只放课程资料四行，没有资料时四行仍是「-」占位。
+  const detailHead = detail.locator('.schedule-detail-head');
+  const detailRows = detailHead.locator('.schedule-detail-meta-row');
+  await expect(detailRows).toHaveCount(2);
+  // 老师行不写「任课 / 班主任 / 助教」角色字样，直接按「任课 → 助教 → 班主任」顺序用「、」连起来列姓名。
+  await expect(detailRows.nth(1)).toHaveText('李老师、王老师、陈老师、周老师');
+  // 图标（14px）和 20px 行高的文字居中对齐：上边距 3px。
+  await expect(detailRows.first().locator('svg')).toHaveCSS('margin-top', '3px');
+  await expect(detailRows.nth(1).locator('svg')).toHaveCSS('margin-top', '3px');
+  const detailTime = detail.locator('.schedule-detail-time');
+  expect((await detailRows.first().boundingBox())!.y).toBeGreaterThan((await detailTime.boundingBox())!.y);
+  // 校区 / 老师两行的字号、行高与时间行一致。
+  await expect(detailTime).toHaveCSS('font-size', '14px');
+  // 头部时间行用 1 号文字色（主文字色 rgb(29, 33, 41)）。
+  await expect(detailTime).toHaveCSS('color', 'rgb(29, 33, 41)');
+  await expect(detailRows.first()).toHaveCSS('font-size', '14px');
+  await expect(detailRows.first()).toHaveCSS('line-height', '20px');
+  // 校区 / 老师两行文字和图标用 3 号色（--color-text-subtlest / --color-icon-subtlest）。
+  await expect(detailRows.first()).toHaveCSS('color', 'rgb(134, 144, 156)');
   const detailMeta = detail.locator('.schedule-detail-meta');
-  await expect(detailMeta.locator('.schedule-detail-meta-row')).toHaveCount(2);
+  await expect(detailMeta.locator('.schedule-detail-meta-row')).toHaveCount(0);
   await expect(detailMeta.locator('.rollcall-lesson-meta-value[data-empty]')).toHaveText(['-', '-', '-', '-']);
-  await expect(detail.locator('.schedule-detail-students h4')).toHaveText('出勤 6/6 · 计费 6 · 试听 0');
+  // 已点名标题只保留出勤人数，不再带计费 / 试听统计。
+  await expect(detail.locator('.schedule-detail-students h4')).toHaveText('出勤 6/6');
+  // 出勤 / 缺勤状态下方显示这节课的课消数量：全员出勤默认各 1 课时。
+  await expect(detail.locator('.schedule-detail-attendance-charge')).toHaveText(['1 课时', '1 课时', '1 课时', '1 课时', '1 课时', '1 课时']);
   await expect(detail.locator('.schedule-detail-actions button')).toHaveText(['更多', '修改点名']);
   await detail.getByRole('button', { name: '返回', exact: true }).click();
   const overdue = list.getByRole('listitem').filter({ hasText: '阅读写作' });
@@ -652,6 +673,24 @@ test('schedule roll-call scene brings over the attendance date bar and status ta
   await overdue.locator('.roll-call-course-detail').click();
   await expect(detail.locator('.schedule-detail-students h4')).toHaveText('上课学员（40 人）');
   await expect(detail.locator('.schedule-detail-actions button')).toHaveText(['更多', '修改排课', '点名']);
+  // 内容 / 备注都还是「-」时，整个灰底资料块可点，点空白处弹「修改排课」。
+  await expect(detailMeta).toHaveClass(/schedule-detail-meta--editable/);
+  await expect(detailMeta).toHaveCSS('cursor', 'pointer');
+  await detailMeta.click({ position: { x: 8, y: 8 } });
+  const metaEditSheet = page.getByRole('dialog', { name: '修改排课', exact: true });
+  await expect(metaEditSheet).toBeVisible();
+  await metaEditSheet.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(metaEditSheet).toHaveCount(0);
+  // 排课详情留在顶部时导航写「排课详情」；上滑后导航换成班级名称 + 日期时间，和点名页的两行标题一样。
+  const detailNavIdle = detail.locator('.schedule-detail-nav-idle');
+  const detailNavScrolled = detail.locator('.schedule-detail-nav-scrolled');
+  await expect(detailNavIdle).toBeVisible();
+  await expect(detailNavScrolled).toBeHidden();
+  await detail.locator('main.product-scroll').evaluate(el => { el.scrollTo(0, 120); });
+  await expect(detailNavScrolled).toBeVisible();
+  await expect(detailNavIdle).toBeHidden();
+  await expect(detailNavScrolled.locator('.app-page-title')).toHaveText('阅读写作 · 青少年阅读理解与创意写作专项提升强化 B 班');
+  await expect(detailNavScrolled.locator('.person-picker-availability-time')).toHaveText('11月25日 09:40–10:30');
   await detail.getByRole('button', { name: '返回', exact: true }).click();
 
   // 点名就地打开，返回仍落回点名课表场景。
@@ -2410,9 +2449,14 @@ test('schedule detail opens a student roll call page built from shared controls'
   await expect(rollCall).toBeVisible();
   await expect(page.getByRole('button', { name: '点名上课（0）', exact: true })).toBeVisible();
   // 标题换成班级名，下面一行小字提示沿用「选择老师」的组合。
-  await expect(page.locator('.person-picker-nav-title .app-page-title')).toHaveText('少儿水彩 · B 班');
-  await expect(page.locator('.person-picker-nav-title .person-picker-availability-time')).toContainText('14:00–15:00');
+  await expect(page.locator('.rollcall-page .person-picker-nav-title .app-page-title')).toHaveText('少儿水彩 · B 班');
+  const rollCallNavTime = page.locator('.rollcall-page .person-picker-nav-title .person-picker-availability-time');
+  await expect(rollCallNavTime).toContainText('14:00–15:00');
+  // 导航时间行不再带「上课时间」前缀，直接是日期 + 时间。
+  await expect(rollCallNavTime).not.toContainText('上课时间');
   const stats = page.locator('.rollcall-stats');
+  // 全选出勤 / 全选课消这一行用浅灰底（3 号浅灰填充 #F7F8FA）。
+  await expect(stats).toHaveCSS('background-color', 'rgb(247, 248, 250)');
   await expect(stats).toContainText(`出勤 0/${detailNames.length}`);
   await expect(stats.locator('.rollcall-stats-end')).toHaveText('课消');
   await expect(stats.locator('.rollcall-stats-end').getByRole('checkbox', { name: '全选课消', exact: true })).toBeVisible();
@@ -2617,6 +2661,10 @@ test('schedule detail opens a student roll call page built from shared controls'
   // 点名提交后回到这一节的排课详情。
   await expect(details.getByRole('heading', { name: /^出勤 5\/6/ })).toBeVisible();
   await expect(details.getByRole('listitem').filter({ hasText: '陈小宇' })).toContainText('缺勤');
+  // 详情右侧课消数量跟着点名保存的值走：周子涵 2 课时、缺勤但课消的陈小宇 0.5 课时、出勤但课消为 0 的林可不课消。
+  await expect(details.getByRole('listitem').filter({ hasText: '周子涵' }).locator('.schedule-detail-attendance-charge')).toHaveText('2 课时');
+  await expect(details.getByRole('listitem').filter({ hasText: '陈小宇' }).locator('.schedule-detail-attendance-charge')).toHaveText('0.5 课时');
+  await expect(details.getByRole('listitem').filter({ hasText: '林可' }).locator('.schedule-detail-attendance-charge')).toHaveText('不课消');
   const detailProfileTrigger = details.getByRole('button', { name: '查看陈小宇的学员资料', exact: true });
   await detailProfileTrigger.click();
   const detailProfile = page.getByRole('dialog', { name: '陈小宇的学员资料', exact: true });
@@ -2701,8 +2749,21 @@ test('finished lesson detail hides absence reason editing under the absent label
   const details = page.locator('.schedule-detail-page');
   const attendanceHeading = details.getByRole('heading', { name: /^出勤 5\/8/ });
   await expect(attendanceHeading).toBeVisible();
-  await expect(attendanceHeading).toContainText('计费');
-  await expect(attendanceHeading).toContainText('试听');
+  await expect(attendanceHeading).not.toContainText('计费');
+  await expect(attendanceHeading).not.toContainText('试听');
+  // 出勤 / 缺勤状态下方：出勤显示「1 课时」，缺勤默认不课消显示「不课消」。
+  await expect(details.locator('.schedule-detail-attendance-charge')).toHaveCount(8);
+  const attendanceCharges = await details.locator('.schedule-detail-student-list .schedule-detail-student').evaluateAll(rows => rows.map(row => ({
+    tone: row.querySelector('.schedule-detail-attendance-status')?.getAttribute('data-tone'),
+    charge: row.querySelector('.schedule-detail-attendance-charge')?.textContent,
+  })));
+  expect(attendanceCharges.filter(item => item.tone === 'success').every(item => item.charge === '1 课时')).toBe(true);
+  expect(attendanceCharges.filter(item => item.tone === 'danger').every(item => item.charge === '不课消')).toBe(true);
+  // 已点名名单：学员姓名用 16 号字，右侧「出勤 / 缺勤」保持原来的 14 号字，下方课消数量仍是 12 号。
+  const firstStudentRow = details.locator('.schedule-detail-student-list .schedule-detail-student').first();
+  await expect(firstStudentRow.locator('.schedule-detail-student-name')).toHaveCSS('font-size', '16px');
+  await expect(firstStudentRow.locator('.schedule-detail-attendance-status')).toHaveCSS('font-size', '14px');
+  await expect(firstStudentRow.locator('.schedule-detail-attendance-charge')).toHaveCSS('font-size', '12px');
   // 出勤是实心圆勾、缺勤是实心惊叹图标，跟着状态色走。
   await expect(details.locator('.schedule-detail-attendance-status[data-tone="success"] use').first())
     .toHaveAttribute('href', /SSX-check-circle-fill$/);

@@ -1157,13 +1157,6 @@ export function SchedulePage({
   const visibleDetailStudents = [...detailStudents].sort((first, second) => (
     Number(Boolean(getStudentPortrait(second))) - Number(Boolean(getStudentPortrait(first)))
   ));
-  // 已点名名单标题上的「计费 / 试听」：计费跟着保存下来的课消走，试听看头像角标。
-  const detailChargedCount = detailCourse?.phase === 'finished'
-    ? (detailCourse.chargeUnits
-      ? Object.values(detailCourse.chargeUnits).filter(units => units > 0).length
-      : getRecordedAttendance(detailCourse).length)
-    : 0;
-  const detailTrialCount = visibleDetailStudents.filter(name => hasLessonTrial(detailStudentTags[name])).length;
 
   const detailPage = detailCourse ? (
     <ScheduleDetailPage
@@ -1180,6 +1173,7 @@ export function SchedulePage({
         end: detailCourse.end,
         campus: detailCourse.campus,
         room: detailCourse.room,
+        chargeUnit: detailCourse.chargeUnit,
         instructor: detailCourse.instructor,
         head: detailCourse.head,
         assistants: detailCourse.assistants,
@@ -1203,6 +1197,7 @@ export function SchedulePage({
           phone,
           absenceCount,
           present: presentStudents.has(name),
+          chargeUnits: (detailCourse.phase === 'finished' ? detailCourse.chargeUnits?.[name] : undefined) ?? (presentStudents.has(name) ? 1 : 0),
           note: detailCourse.studentNotes?.[name],
         };
       })}
@@ -1238,8 +1233,6 @@ export function SchedulePage({
       onDeleteSchedule={() => deleteSchedule(detailCourse)}
       onRemoveSingleStudent={name => applyRosterChange(detailCourse, 'remove', [name])}
       onSaveStudentNote={(name, note) => saveStudentNote(detailCourse.id, name, note)}
-      chargedCount={detailChargedCount}
-      trialCount={detailTrialCount}
       onTempTransfer={name => setTempTransfer({ studentName: name, courseId: detailCourse.id })}
       onSetTrial={(name, trial) => setStudentTrial(detailCourse, name, trial)}
     />
