@@ -140,7 +140,11 @@ export function ScheduleDetailPage({
     : [];
 
   const moreActions = hasRecordedAttendance
-    ? viewRemovedStudentsAction
+    ? [
+        ...viewRemovedStudentsAction,
+        // 撤销上课收进「更多」菜单里（危险色），底部只保留「更多 + 修改点名」两个入口。
+        ...(onUndoAttendance ? [{ key: 'undo', label: '撤销上课', icon: 'schedule-cancel' as const, danger: true, onSelect: () => { setUndoReason(''); setUndoConfirmOpen(true); } }] : []),
+      ]
     : [
         ...(onAddStudent ? [{ key: 'add-student', label: '加入学员', icon: 'schedule-student-add' as const, onSelect: onAddStudent }] : []),
         ...(onRemoveStudent ? [{ key: 'remove-student', label: '移出学员', icon: 'schedule-student-remove' as const, onSelect: onRemoveStudent }] : []),
@@ -169,9 +173,7 @@ export function ScheduleDetailPage({
             actions={moreActions}
           />
         )}
-        {hasRecordedAttendance
-          ? (onUndoAttendance && <Button variant="text" tone="danger" icon="schedule-cancel" onClick={() => { setUndoReason(''); setUndoConfirmOpen(true); }}>撤销上课</Button>)
-          : (onSaveLesson && <Button variant="text" icon="schedule-edit" onClick={() => setEditSheetOpen(true)}>修改排课</Button>)}
+        {!hasRecordedAttendance && onSaveLesson && <Button variant="text" icon="schedule-edit" onClick={() => setEditSheetOpen(true)}>修改排课</Button>}
         <Button
           className={hasRecordedAttendance ? undefined : 'schedule-detail-rollcall-btn'}
           variant="text"

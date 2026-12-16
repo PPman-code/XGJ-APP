@@ -645,7 +645,7 @@ test('schedule roll-call scene brings over the attendance date bar and status ta
   await expect(detailMeta.locator('.schedule-detail-meta-row')).toHaveCount(2);
   await expect(detailMeta.locator('.rollcall-lesson-meta-value[data-empty]')).toHaveText(['-', '-', '-', '-']);
   await expect(detail.locator('.schedule-detail-students h4')).toHaveText('出勤 6/6 · 计费 6 · 试听 0');
-  await expect(detail.locator('.schedule-detail-actions button')).toHaveText(['更多', '撤销上课', '修改点名']);
+  await expect(detail.locator('.schedule-detail-actions button')).toHaveText(['更多', '修改点名']);
   await detail.getByRole('button', { name: '返回', exact: true }).click();
   const overdue = list.getByRole('listitem').filter({ hasText: '阅读写作' });
   await expect(overdue.locator('.roll-call-attendance-count')).toContainText('出勤：0/40');
@@ -1404,13 +1404,22 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   const more = details.getByRole('button', { name: '更多', exact: true });
   const operations = page.getByRole('menu', { name: '排课操作', exact: true });
   const detailActions = details.locator('.schedule-detail-footer').getByRole('button');
-  await expect(detailActions).toHaveText(['更多', '撤销上课', '修改点名']);
+  await expect(detailActions).toHaveText(['更多', '修改点名']);
+  // 两个按钮平分整行：等宽，宽度之和 + 12px 间距 = 底部操作栏内容宽度。
+  const actionLayout = await details.locator('.schedule-detail-actions').evaluate(el => {
+    const buttons = [...el.querySelectorAll('button')].map(button => button.getBoundingClientRect().width);
+    const style = getComputedStyle(el);
+    return { buttons, row: el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), gap: parseFloat(style.columnGap) };
+  });
+  expect(actionLayout.buttons).toHaveLength(2);
+  expect(Math.abs(actionLayout.buttons[0] - actionLayout.buttons[1])).toBeLessThan(1);
+  expect(Math.abs(actionLayout.buttons[0] * 2 + actionLayout.gap - actionLayout.row)).toBeLessThan(1);
   await expect(details.getByRole('button', { name: '修改点名', exact: true })).toHaveCSS('color', bodyColor);
-  const undoClass = details.getByRole('button', { name: '撤销上课', exact: true });
-  await expect(undoClass).toHaveClass(/button--danger/);
+  // 撤销上课收进「更多」菜单里，底部只保留「更多 + 修改点名」。
+  await expect(details.getByRole('button', { name: '撤销上课', exact: true })).toHaveCount(0);
   await expect(details.getByRole('button', { name: /^(添加|移出)学员$/ })).toHaveCount(0);
   await more.click();
-  await expect(operations.getByRole('menuitem')).toHaveText(['已调出学员']);
+  await expect(operations.getByRole('menuitem')).toHaveText(['已调出学员', '撤销上课']);
   await operations.getByRole('menuitem', { name: '已调出学员', exact: true }).click();
   // 已调出学员现在是和「添加学员」同一个整页：列表在 main 里，底部操作栏是 main 的兄弟，
   // 所以整页取容器，别只取 main，否则勾选和按钮都落在外面。
@@ -1421,6 +1430,9 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(removed.getByRole('checkbox')).toHaveCount(0);
   await expect(removed.getByRole('button', { name: '撤销调出', exact: true })).toHaveCount(0);
   await removed.getByRole('button', { name: '关闭', exact: true }).click();
+  await more.click();
+  const undoClass = operations.getByRole('menuitem', { name: '撤销上课', exact: true });
+  await expect(undoClass).toHaveAttribute('data-danger', 'true');
   await undoClass.click();
   const undoDialog = page.getByRole('dialog', { name: '撤销上课', exact: true });
   await expect(undoDialog).toContainText('回到未点名状态');
