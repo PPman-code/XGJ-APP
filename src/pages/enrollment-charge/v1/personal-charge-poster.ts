@@ -2,7 +2,7 @@
 // fixed print colors so it looks the same when saved from either theme.
 const paymentLogo = `${import.meta.env.BASE_URL}pages/enrollment-charge/v1/wechat-pay-lockup.png`;
 const bodyFont = '-apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-const numberFont = '"DIN Alternate", "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+const numberFont = '"TCloudNumber", sans-serif';
 
 async function loadImage(source: string) {
   const image = new Image();

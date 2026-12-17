@@ -1,7 +1,6 @@
 import { useId, useRef, useState, type RefObject } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
-import { Cell } from '../../../components/ui/Cell';
 import { Checkbox } from '../../../components/ui/Checkbox';
 import { Icon } from '../../../components/ui/Icon';
 import { Popover } from '../../../components/ui/Popover';
@@ -10,7 +9,9 @@ import { Tag } from '../../../components/ui/Tag';
 import { Tabs } from '../../../components/ui/Tabs';
 import {
   colorDimensionOptions,
+  hasScheduleTabChanges,
   isCustomColorDimension,
+  resetScheduleColorTab,
   scheduleCardColor,
   scheduleCardDetails,
   scheduleCategoryColor,
@@ -128,6 +129,11 @@ export function ScheduleColorSheet({ value, finalFocus, onOpenChange, onConfirm 
     { value: 'info', label: '展示信息', id: `${id}-tab-info`, panelId: `${id}-panel-info` },
   ];
   const activeTab = tabItems.find(item => item.value === tab) ?? tabItems[0];
+  // 「恢复默认」放在「选择颜色」标题右边（展示信息页签放在选项上方右对齐），只在当前页签有改动时出现，
+  // 点击只恢复当前页签下的操作，不影响其它页签和底部的同步选项。
+  const resetAction = hasScheduleTabChanges(tab, draft)
+    ? <Button variant="text" size="sm" icon="refresh" className="schedule-color-reset" onClick={() => setDraft(current => resetScheduleColorTab(tab, current))}>恢复默认</Button>
+    : null;
 
   function selectDimension(value: string) {
     const next = value as ColorDimension;
@@ -138,6 +144,7 @@ export function ScheduleColorSheet({ value, finalFocus, onOpenChange, onConfirm 
   }
 
   return (<>
+    {/* 标题下的提示：设置只对当前老师生效，不影响其他人。 */}
     <BottomSheet
       open
       onOpenChange={next => {
@@ -145,18 +152,10 @@ export function ScheduleColorSheet({ value, finalFocus, onOpenChange, onConfirm 
         onOpenChange(next);
       }}
       title="周课表显示设置"
+      description="设置的效果仅对你生效，不影响其他人，请放心修改！"
+      descriptionPlacement="under-title"
       finalFocus={finalFocus}
       className="schedule-color-sheet"
-      subHeader={
-        // 和表单里的选择行一样用公共 Cell（单行 56px，右侧当前值和箭头）。
-        <Cell
-          buttonRef={dimensionTrigger}
-          label="配色方式"
-          value={dimensionLabel}
-          arrow
-          onClick={() => setDimensionOpen(true)}
-        />
-      }
       footer={<div className="schedule-color-footer">
         <div className="schedule-color-sync">
           <Checkbox
@@ -179,6 +178,7 @@ export function ScheduleColorSheet({ value, finalFocus, onOpenChange, onConfirm 
         <Button className="schedule-color-apply" onClick={() => onConfirm(draft)}>应用</Button>
       </div>}
     >
+      {/* 预览区不再显示「效果预览」标题，直接展示微型课节卡；「恢复默认」按页签放在「选择颜色」标题右边（只恢复当前页签的操作）。 */}
       <section className="schedule-color-preview" aria-label="效果预览">
         <div className="schedule-week-lesson schedule-color-preview-card" data-phase={previewPhase} {...previewColor}>
           <b>10:30–11:30</b>
@@ -200,6 +200,21 @@ export function ScheduleColorSheet({ value, finalFocus, onOpenChange, onConfirm 
       />
 
       <div className="schedule-color-panel" role="tabpanel" id={activeTab.panelId} aria-labelledby={activeTab.id}>
+        {/* 「配色方式」只属于「背景色」：控制课节卡片的底色来源，放到背景色页签的最上面（标签颜色 / 展示信息与它无关，不再常驻在页签上方）。
+            左边是 14px 分组标题，右边是当前方式 + 下拉图标（和以前一样文字加下拉图标，点开二级选择弹层）。 */}
+        {tab === 'background' && <div className="schedule-color-section-head">
+          <span className="schedule-color-section-title">配色方式</span>
+          <button
+            type="button"
+            ref={dimensionTrigger}
+            className="schedule-color-dimension-trigger"
+            aria-label={`配色方式：${dimensionLabel}`}
+            aria-haspopup="dialog"
+            onClick={() => setDimensionOpen(true)}
+          >
+            {dimensionLabel}<Icon name="down" size="sm" />
+          </button>
+        </div>}
         {editingLabels && <div className="schedule-color-capsules" role="group" aria-label="选择标签状态">
           {scheduleColorPhases.map(option => <button
             key={option.value}
@@ -227,8 +242,16 @@ export function ScheduleColorSheet({ value, finalFocus, onOpenChange, onConfirm 
         </div>}
 
         {(editingLabels || (tab === 'background' && customDimension)) && <>
-          <div className="schedule-color-swatch-label">选择颜色</div>
-          <div className="schedule-color-swatches" role="group" aria-label="选择颜色">
+          <div className="schedule-color-swatch-label">
+            <span className="schedule-color-section-title">选择颜色</span>
+            {resetAction}
+          </div>
+          {/* 背景色页签的色块用浅色底 + 左侧实色条（和课节卡背景一致）；标签颜色页签用实色色块。 */}
+          <div
+            className={`schedule-color-swatches ${editingLabels ? 'schedule-color-swatches--solid' : 'schedule-color-swatches--fill'}`}
+            role="group"
+            aria-label="选择颜色"
+          >
             {/* 「默认」放第一格：没单独选过颜色时就是选中态，色块按当前分类展示课表默认色，下面带「默认」小字标明。 */}
             <button
               type="button"
@@ -272,22 +295,33 @@ export function ScheduleColorSheet({ value, finalFocus, onOpenChange, onConfirm 
               : '按上课教室自动分配颜色，同一教室的课节保持同一种颜色。'}
         </p>}
 
-        {tab === 'info' && <div className="schedule-color-options">
-          {scheduleInfoOptions.map(option => (
-            <Checkbox
-              key={option.value}
-              variant="square"
-              label={option.label}
-              checked={draft.visibleInfo.includes(option.value)}
-              onChange={checked => setDraft(current => ({
-                ...current,
-                visibleInfo: checked
-                  ? [...current.visibleInfo, option.value]
-                  : current.visibleInfo.filter(field => field !== option.value),
-              }))}
-            />
-          ))}
-        </div>}
+        {/* 展示信息页签：左边「勾选展示字段」标题 + 右边「恢复默认」（和「选择颜色」标题行一致，只恢复本页签的展示项）；
+            选项和筛选弹层的平铺选项一样（无勾选图标、一行三个、选中品牌浅底 + 品牌边框文字）。 */}
+        {tab === 'info' && <>
+          <div className="schedule-color-swatch-label schedule-color-swatch-label--lead">
+            <span className="schedule-color-section-title">勾选展示字段</span>
+            {resetAction}
+          </div>
+          <div className="schedule-color-options sheet-filter-chips" role="group" aria-label="勾选展示字段">
+            {scheduleInfoOptions.map(option => {
+              const selected = draft.visibleInfo.includes(option.value);
+              return <Button
+                key={option.value}
+                variant="soft"
+                className="sheet-choice-option"
+                aria-pressed={selected}
+                onClick={() => setDraft(current => ({
+                  ...current,
+                  visibleInfo: selected
+                    ? current.visibleInfo.filter(field => field !== option.value)
+                    : [...current.visibleInfo, option.value],
+                }))}
+              >
+                {option.label}
+              </Button>;
+            })}
+          </div>
+        </>}
       </div>
 
     </BottomSheet>

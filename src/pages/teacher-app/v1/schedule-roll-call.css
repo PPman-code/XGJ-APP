@@ -264,19 +264,19 @@
   width: auto;
   min-width: var(--rollcall-fixed-charge-width);
 }
-/* 点名 v2：课消勾选（或编辑）单元格 26px、下面「课程选择」摘要 20px、中间不留间距（26 + 20 = 46，整列在 48px 行内垂直居中，视觉上和 48px 头像对齐）。
+/* 点名 v2：课消勾选（或编辑）单元格 26px、下面「课程选择」摘要 20px、中间留 4px 间距（26 + 4 + 20 = 50，整列在 48px 行内垂直居中，视觉上和 48px 头像对齐）。
    右侧计费列上下各用 -12px 外边距 + 12px 内边距撑满整行（含行内上下 12px 内边距）：
    单元格上面的空白算课消勾选（动态课消是编辑单元格）的点击范围，摘要下面的空白算「课程选择」的点击范围。 */
 .rollcall-page.is-charge-check .rollcall-billing {
-  row-gap: 0;
+  row-gap: 4px;
   align-self: stretch;
   grid-template-rows: 26px minmax(20px, 1fr);
   margin-block: -12px;
   padding-block: 12px;
 }
-/* 点名 v2：课消摘要排在右侧计费列、课消勾选（或编辑）单元格下面，铺满整列宽度，底边再往外 -12px 盖住行底部内边距，
-   和上方单元格同宽同右缘；文字行贴顶（和上方单元格下沿相接），下面的空白由摘要区域承接点击（见 onClick），
-   文字和右侧箭头仍按原来的 20px 行高居中对齐。 */
+/* 点名 v2：课消摘要排在右侧计费列、课消勾选（或编辑）单元格下面（间距 4px，见 .rollcall-billing 的 row-gap），
+   铺满整列宽度，底边再往外 -12px 盖住行底部内边距，和上方单元格同宽同右缘；文字行贴顶（在 4px 间距下方），
+   下面的空白由摘要区域承接点击（见 onClick），文字和右侧箭头仍按原来的 20px 行高居中对齐。 */
 .rollcall-page.is-charge-check .rollcall-billing-summary {
   justify-self: stretch;
   align-self: stretch;

@@ -202,7 +202,7 @@
   --space-6: 24px;
   --space-8: 32px;
   --typography-font-family-mono: "SFMono-Regular", "Consolas", "Liberation Mono", monospace;
-  --typography-font-family-numeric: "XgjNumber-Bold", "DIN Alternate", "Arial Narrow", "Helvetica Neue", "Arial", sans-serif;
+  --typography-font-family-numeric: "TCloudNumber", sans-serif;
   --typography-font-family-sans: -apple-system, "BlinkMacSystemFont", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Helvetica Neue", "Helvetica", "Arial", "Hiragino Sans GB", "Microsoft Yahei", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --typography-font-size-badge: 11px;
   --typography-font-size-body: 16px;

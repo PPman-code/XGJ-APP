@@ -75,7 +75,8 @@
 
 ## 数字专用字体自托管
 - 项目数字字体为 `TCloudNumber-Regular.ttf`，存放于 `public/fonts/numeric/`。`fonts.css` 用 `TCloudNumber` 从同源 URL 加载，登记 Regular 400。
-- `--typography-font-family-numeric` 用于专用数字展示场景。字体覆盖数字、百分号、冒号等字符，人民币符号由回退字族显示。
+- `--typography-font-family-numeric` 用于专用数字展示场景，取值固定为 `"TCloudNumber", sans-serif`：只用自托管的 TCloudNumber（Regular 400），不再保留 `XgjNumber-Bold` / `DIN Alternate` 等中间字族，仅留通用 `sans-serif` 作为缺失字形（如人民币符号）的系统回退（2026-12-17 用户确认）。
+- 普通文本 `--typography-font-family-sans` 仍是一串字体家族：App 端跟随系统字体，H5 模拟环境没有系统字体约定，所以保留 `-apple-system` / `PingFang SC` 等作为回退栈（2026-12-17 用户说明）。
 - 现有消费点包括课程主价格与弹窗价格、首页待办指标、出勤统计及组件示例中的专用数字。普通价格明细、原价、徽标不新增专用字体。
 - 2026-11-23 用户指定教师端 App 工作台「今日课程」的时间段使用专用数字字体。范围为课程时段中的数字。
 

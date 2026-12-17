@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react';
-import type { TagPaletteColor, TagTone } from '../../../components/ui/Tag';
 import palette from '../../../../design-system/tokens/palette.json';
 import specializedTokens from '../../../../design-system/tokens/tokens-specialized.json';
 import { CLASS_FORMS, type ClassForm } from './class-choice-model';
@@ -63,12 +62,13 @@ export const scheduleColorCategories = {
 
 export type ScheduleColorTab = 'background' | 'label' | 'info';
 
+// 展示信息选项顺序：上排「班级 / 任课老师 / 教室」，下排「学员 / 校区 / 学管师」。
 export const scheduleInfoOptions = [
   { value: 'className', label: '班级' },
-  { value: 'campus', label: '校区' },
+  { value: 'instructor', label: '任课老师' },
   { value: 'room', label: '教室' },
   { value: 'students', label: '学员' },
-  { value: 'instructor', label: '任课老师' },
+  { value: 'campus', label: '校区' },
   { value: 'advisor', label: '学管师' },
 ] as const;
 
@@ -89,6 +89,44 @@ export const defaultScheduleColorValue: ScheduleColorValue = {
   applyToOthers: false,
 };
 
+/**
+ * 当前配色草稿是否已偏离初始默认值（配色方式、卡片背景色、标签颜色、展示信息、同步选项任一不同），
+ * 用来决定预览区右上角是否显示「恢复默认」。
+ */
+export function hasScheduleColorChanges(value: ScheduleColorValue) {
+  if (value.dimension !== defaultScheduleColorValue.dimension) return true;
+  if (value.applyToOthers !== defaultScheduleColorValue.applyToOthers) return true;
+  const visibleInfoSame = value.visibleInfo.length === defaultScheduleColorValue.visibleInfo.length
+    && defaultScheduleColorValue.visibleInfo.every(field => value.visibleInfo.includes(field));
+  if (!visibleInfoSame) return true;
+  const hasBackgroundSwatches = Object.values(value.swatches).some(
+    dimensionSwatches => Object.keys(dimensionSwatches ?? {}).length > 0,
+  );
+  if (hasBackgroundSwatches) return true;
+  return Object.keys(value.labelSwatches ?? {}).length > 0;
+}
+
+/** 当前页签下的设置是否相对初始默认值有改动（决定页签内「恢复默认」是否出现）。 */
+export function hasScheduleTabChanges(tab: ScheduleColorTab, value: ScheduleColorValue) {
+  if (tab === 'background') {
+    return value.dimension !== defaultScheduleColorValue.dimension
+      || Object.values(value.swatches).some(dimensionSwatches => Object.keys(dimensionSwatches ?? {}).length > 0);
+  }
+  if (tab === 'label') return Object.keys(value.labelSwatches ?? {}).length > 0;
+  const visibleInfoSame = value.visibleInfo.length === defaultScheduleColorValue.visibleInfo.length
+    && defaultScheduleColorValue.visibleInfo.every(field => value.visibleInfo.includes(field));
+  return !visibleInfoSame;
+}
+
+/** 「恢复默认」只恢复当前页签下的操作：背景色 = 配色方式 + 背景色板，标签颜色 = 标签色，展示信息 = 展示项。 */
+export function resetScheduleColorTab(tab: ScheduleColorTab, value: ScheduleColorValue) {
+  if (tab === 'background') {
+    return { ...value, dimension: defaultScheduleColorValue.dimension, swatches: {} };
+  }
+  if (tab === 'label') return { ...value, labelSwatches: {} };
+  return { ...value, visibleInfo: defaultScheduleColorValue.visibleInfo };
+}
+
 export function scheduleCardDetails(lesson: {
   campus: string;
   room: string;
@@ -104,7 +142,8 @@ export function scheduleCardDetails(lesson: {
       : students.join('、'),
     advisor: lesson.advisor ? `学管师 ${lesson.advisor}` : '',
   };
-  return (['campus', 'instructor', 'room', 'students', 'advisor'] as const)
+  // 周课表卡片内的信息顺序固定为：校区 → 教室 → 任课老师 → 学管师 → 学员（教室紧跟在校区下面）。
+  return (['campus', 'room', 'instructor', 'advisor', 'students'] as const)
     .filter(field => visibleInfo.includes(field) && values[field])
     .map(field => ({ field, text: values[field] }));
 }
@@ -163,28 +202,23 @@ export function scheduleStatusColor(phase: ScheduleColorPhase, value: ScheduleCo
   return swatch ? { 'data-label-swatch': swatch, style: paletteStyles.get(swatch) } : {};
 }
 
-// 周课表状态标签用实色填充：主色底 + 实色上的文字（浅色白字、暗色深字）。
-function solidTagStyle(fill: string, text: string): CSSProperties {
-  return { '--tag-soft': fill, '--tag-text': text } as CSSProperties;
+// 周课表状态标签统一白底，配置颜色只改变文字颜色。
+function statusTagStyle(text: string): CSSProperties {
+  return { '--tag-soft': 'var(--color-background-surface)', '--tag-text': text } as CSSProperties;
 }
 
 export function scheduleStatusTagProps(phase: ScheduleColorPhase, value: ScheduleColorValue) {
   const swatch = value.labelSwatches?.[phase];
-  const tone: TagTone = phase === 'upcoming' ? 'brand' : 'neutral';
   if (!swatch) {
-    return phase === 'upcoming'
-      ? { tone, style: solidTagStyle('var(--color-fill-brand-bold)', 'var(--color-text-on-solid)') }
-      : { tone, style: solidTagStyle('var(--color-fill-neutral-bold)', 'var(--color-text)') };
+    // 默认标签色：未上课用品牌色文字，已上课 / 已取消用中性灰文字。
+    return {
+      style: statusTagStyle(phase === 'upcoming'
+        ? 'var(--color-text-brand)'
+        : 'var(--color-schedule-palette-gray-main)'),
+    };
   }
   const family = swatch.slice('palette-'.length).replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
-  const solidStyle = solidTagStyle(
-    `var(--color-schedule-palette-${family}-main)`,
-    'var(--color-text-on-solid)',
-  );
-  if (swatch === 'palette-purple') return { paletteColor: 'violet' as const, style: solidStyle };
-  // 校管家紫不在 Tag 的分类色里，直接用实色样式，不传 paletteColor。
-  if (swatch === 'palette-xiaoguanjiaPurple') return { style: solidStyle };
-  return { paletteColor: swatch.slice('palette-'.length) as TagPaletteColor, style: solidStyle };
+  return { style: statusTagStyle(`var(--color-schedule-palette-${family}-main)`) };
 }
 
 // 自动配色（按任课老师 / 按课程 / 按上课教室）从「选择颜色」这组彩色里随机取色，排除中性灰。

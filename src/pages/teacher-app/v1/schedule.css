@@ -836,14 +836,15 @@
   background: var(--color-fill-brand-subtle);
   color: var(--color-text);
   text-align: left;
-  font-size: 11px;
+  /* 课节卡内所有文字（时间 / 班级 / 详情 / 状态标签）统一 12px，和状态标签字号一致。 */
+  font-size: 12px;
   line-height: 1.35;
   cursor: pointer;
 }
 
 .schedule-week-lesson b {
   font-family: var(--typography-font-family-numeric);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--color-text-subtle);
 }
 
@@ -854,12 +855,12 @@
 }
 
 .schedule-week-lesson strong {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--typography-font-weight-medium);
 }
 
 .schedule-week-lesson .schedule-week-detail {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--color-text-subtle);
 }
 
@@ -874,22 +875,27 @@
   background: var(--color-fill-neutral-subtle);
 }
 
-/* 已取消课节的基本信息用禁用色，状态标签沿用 Tag 配色。 */
+/* 已取消课节的基本信息用禁用色；状态标签统一白底，配置色只改文字颜色。 */
 .schedule-week-lesson[data-phase='canceled'],
 .schedule-week-lesson[data-phase='canceled'] :is(b, strong, .schedule-week-detail) {
   color: var(--color-text-disabled);
 }
 
+/* 状态标签和上面的信息再加 2px 间距（卡片纵向 gap 2px + 这里的 2px = 4px），预览卡复用同样式。 */
 .schedule-week-lesson .schedule-week-status {
   align-self: flex-start;
+  margin-top: 2px;
 }
 
-/* 时段剩余时间的新增入口：格子最下面的虚线框，中间一个加号。 */
+/* 时段剩余时间的新增入口：格子最下面的虚线框，中间一个加号。
+   现在高度跟着格子里剩下的空白走：最小 30px，上方还有空白就撑满（flex: 1），
+   同一行里只要有一格被课节卡撑高，其它格的加号也会一起长到格子底部。 */
 .schedule-week-add {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
+  flex: 1 1 auto;
   min-height: 30px;
   margin-top: auto;
   padding: 0;

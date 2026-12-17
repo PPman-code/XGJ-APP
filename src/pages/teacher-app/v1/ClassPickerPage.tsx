@@ -407,7 +407,8 @@ export function ClassPickerPage({
               ))}
             </div>
             <p className="sheet-filter-label">班级类型</p>
-            <div className="sheet-filter-chips" data-columns="4" role="group" aria-label="班级类型">
+            {/* 班级类型的标签都是四个字，四列太窄会折成两行；改成一行两个，文字不再折行。 */}
+            <div className="sheet-filter-chips" data-columns="2" role="group" aria-label="班级类型">
               <Button
                 className="sheet-choice-option"
                 variant="soft"

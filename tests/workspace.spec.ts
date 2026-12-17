@@ -612,9 +612,41 @@ test('business class picker works without a course and filters by type', async (
   const statuses = filterSheet.getByRole('group', { name: '班级状态' }).getByRole('button');
   await expect(statuses).toHaveText(['不含结业班级', '含结业班级']);
   await expect(statuses.first()).toHaveAttribute('aria-pressed', 'true');
-  const types = filterSheet.getByRole('group', { name: '班级类型' }).getByRole('button');
+  const typesGroup = filterSheet.getByRole('group', { name: '班级类型' });
+  const types = typesGroup.getByRole('button');
   await expect(types).toHaveText(['全部', '常规班级', '补课班级', '试听班级']);
   await expect(types.first()).toHaveAttribute('aria-pressed', 'true');
+  // 班级类型的标签都是四个字，改成一行两个（两列）：四项排成 2×2，每项单行不折行。
+  await expect(typesGroup).toHaveAttribute('data-columns', '2');
+  await expect(typesGroup).toHaveCSS('gap', '10px');
+  const typeLayout = await typesGroup.evaluate(group => {
+    const items = [...group.querySelectorAll<HTMLElement>('.sheet-choice-option')].map(node => {
+      const rect = node.getBoundingClientRect();
+      const label = node.textContent ?? '';
+      const lineHeight = parseFloat(getComputedStyle(node).lineHeight);
+      return {
+        label,
+        left: Math.round(rect.left),
+        top: Math.round(rect.top),
+        width: rect.width,
+        height: rect.height,
+        lineHeight,
+      };
+    });
+    return { items, width: group.getBoundingClientRect().width };
+  });
+  expect(typeLayout.items).toHaveLength(4);
+  // 第一行：全部 + 常规班级；第二行：补课班级 + 试听班级。
+  expect(typeLayout.items[0].top).toBe(typeLayout.items[1].top);
+  expect(typeLayout.items[2].top).toBe(typeLayout.items[3].top);
+  expect(typeLayout.items[2].top).toBeGreaterThan(typeLayout.items[0].top);
+  expect(typeLayout.items[0].left).toBe(typeLayout.items[2].left);
+  expect(typeLayout.items[1].left).toBe(typeLayout.items[3].left);
+  for (const item of typeLayout.items) {
+    // 两列等宽，每项文字一行放得下（高度就是选项自身 40px，没有被文字撑高成两行）。
+    expect(item.width).toBeCloseTo((typeLayout.width - 10) / 2, 1);
+    expect(item.height).toBeCloseTo(40, 1);
+  }
   // 选具体类型会取消「全部」，且可以多选。
   await types.nth(2).click();
   await expect(types.first()).toHaveAttribute('aria-pressed', 'false');
@@ -1293,7 +1325,7 @@ test('roll call page config switches between roll call v1 and v2 for the fixed c
   expect(fixedLayout.withTag.billingKids[0]).toMatch(/rollcall-row-charge/);
   expect(fixedLayout.withTag.billingKids[1]).toBe('rollcall-billing-summary');
   expect(fixedLayout.withTag.summaryText).toContain('1 课程');
-  // 右侧 26px 高的单元格和姓名行顶部对齐；摘要紧贴单元格下方（中间不留间距），占满剩余高度（至少 20px 文字行）、
+  // 右侧 26px 高的单元格和姓名行顶部对齐；摘要排在单元格下方、中间留 4px 间距，占满剩余高度（至少 20px 文字行）、
   // 一直延伸到行底（下面空白也是它的点击热区），和单元格同列宽、右缘对齐。
   // 右侧计费列整列撑满整行：单元格上面的空白归课消勾选，摘要下面的空白归课程选择。
   expect(fixedLayout.withTag.cell.top).toBeCloseTo(fixedLayout.withTag.name.top, 1);
@@ -1308,7 +1340,7 @@ test('roll call page config switches between roll call v1 and v2 for the fixed c
   expect(centerOf(fixedLayout.withoutTag.nameText)).toBeCloseTo(centerOf(fixedLayout.withoutTag.select), 1);
   expect(fixedLayout.withTag.avatar.width).toBeCloseTo(48, 1);
   expect(fixedLayout.withTag.avatar.height).toBeCloseTo(48, 1);
-  expect(fixedLayout.withTag.summary.top).toBeCloseTo(fixedLayout.withTag.cell.bottom, 1);
+  expect(fixedLayout.withTag.summary.top - fixedLayout.withTag.cell.bottom).toBeCloseTo(4, 1);
   expect(fixedLayout.withTag.summary.height).toBeGreaterThanOrEqual(32);
   expect(fixedLayout.withTag.summary.bottom).toBeCloseTo(fixedLayout.withTag.row.bottom, 1);
   expect(fixedLayout.withTag.summary.right).toBeCloseTo(fixedLayout.withTag.cell.right, 1);
@@ -1602,7 +1634,7 @@ test('roll call v2 renders dynamic charge as an editable bordered cell with a gr
   expect(dynamicLayout.billingKids[1]).toBe('rollcall-billing-summary');
   expect(dynamicLayout.summaryText).toContain('1 课程');
   expect(dynamicLayout.summaryBelowCell).toBe(true);
-  expect(dynamicLayout.summaryGap).toBeCloseTo(0, 1);
+  expect(dynamicLayout.summaryGap).toBeCloseTo(4, 1);
   expect(dynamicLayout.summaryRight).toBeCloseTo(dynamicLayout.cellRight, 1);
   expect(dynamicLayout.buttonWidth).toBeCloseTo(dynamicLayout.billingWidth, 1);
   expect(dynamicLayout.buttonRight).toBeCloseTo(dynamicLayout.summaryRight, 1);

@@ -68,7 +68,9 @@
   .app-page:has(.teacher-workbench) .workbench-campus-switch { transition: none; }
 }
 .teacher-workbench { min-height: 100%; gap: 12px; padding: 0 12px 20px; background: transparent; color: var(--color-text); }
-.teacher-workbench--v4 { padding-inline: 0; }
+/* v4 紧凑首页统一四处纵向间距为 16px：快捷入口 → 我的待办标题、我的待办标题 → 待办格子、
+   待办格子 → 今日上课标题、今日上课标题 → 首张课程卡（标题上半 / 下半各 12px + 行间 4px 组合成 16px）。 */
+.teacher-workbench--v4 { padding-inline: 0; row-gap: 4px; }
 :is(.teacher-workbench, .workbench-modules) .home-card {
   border-radius: var(--radius-lg);
   background: var(--color-background-surface);
@@ -190,6 +192,8 @@
   border: 1px solid color-mix(in srgb, var(--color-border-subtle) 60%, transparent);
   background: var(--color-background-surface);
 }
+/* 待办格子下面不再额外留 14px，格子 → 今日上课标题 = 0 + 4（agenda row-gap）+ 12（标题上半）= 16px。 */
+.teacher-workbench--v4 .workbench-home-agenda .home-todos { padding-bottom: 0; }
 .teacher-workbench--v4 .workbench-course-detail {
   background: var(--color-background-surface);
   box-shadow: inset 0 0 0 0.5px var(--color-border-subtle);
