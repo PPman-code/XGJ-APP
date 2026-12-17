@@ -1193,19 +1193,19 @@ test('roll call page config switches between roll call v1 and v2 for the fixed c
   const rowCharge = rollCall.locator('.rollcall-row-charge').first();
   const headCharge = rollCall.locator('.rollcall-select-charge');
   const name = rollCall.locator('.rollcall-name').first();
-  // 默认点名 v2：固定课消的行内勾选是带边框的单元格（高 40px、圆角 var(--radius-sm) 4px、左边文字左右各 12px、竖分隔线、右边 16px 纯勾）；
+  // 默认点名 v2：固定课消的行内勾选是带边框的单元格（高 26px、圆角 var(--radius-sm) 4px、左边文字左右各 12px、竖分隔线、右边 16px 纯勾）；
   // 表头「课消」不做这个单元格，保持「课消」文字 + 4px 间距 + 16px 纯勾的整体控件。
   await expect(version).toHaveValue('v2');
   await expect(rollCall).toHaveClass(/is-charge-check/);
   await expect(rowCharge).toHaveClass(/ssx-checkbox--check/);
   await expect(rowCharge).toHaveClass(/is-check/);
-  await expect(rowCharge).toHaveCSS('height', '40px');
-  await expect(rowCharge).toHaveCSS('min-height', '40px');
+  await expect(rowCharge).toHaveCSS('height', '26px');
+  await expect(rowCharge).toHaveCSS('min-height', '26px');
   await expect(rowCharge).toHaveCSS('border-top-width', '0px');
   await expect(rowCharge).toHaveCSS('box-shadow', 'rgb(229, 230, 235) 0px 0px 0px 1px inset');
   await expect(rowCharge).toHaveCSS('border-radius', '4px');
   await expect(rowCharge).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(rowCharge.locator('.ssx-checkbox-label')).toHaveText('1 课时');
+  await expect(rowCharge.locator('.ssx-checkbox-label')).toHaveText('不课消');
   await expect(rowCharge.locator('.ssx-checkbox-label')).toHaveCSS('font-size', '14px');
   await expect(rowCharge.locator('.ssx-checkbox-label')).toHaveCSS('line-height', '24px');
   await expect(rowCharge.locator('.ssx-checkbox-label')).toHaveCSS('color', 'rgb(201, 205, 212)');
@@ -1238,92 +1238,137 @@ test('roll call page config switches between roll call v1 and v2 for the fixed c
       checkToRight: markRect.right - checkRect.right,
     };
   });
-  // 单元格宽度随文字内容：文字左右各留 12px（文字和右侧勾区不显拥挤），右侧勾区 25px（竖线 1px + 4 + 16 + 4），高 40px。
-  expect(metrics.cellHeight).toBeCloseTo(40, 1);
-  expect(metrics.labelLeft).toBeCloseTo(12, 1);
-  expect(metrics.labelToDivider).toBeCloseTo(12, 1);
-  expect(metrics.cellWidth).toBeCloseTo(metrics.labelWidth + 24 + 25, 1);
+  // 单元格宽度随文字内容：文字左右各留 8px，右侧勾区 25px（竖线 1px + 4 + 16 + 4），高 26px。
+  expect(metrics.cellHeight).toBeCloseTo(26, 1);
+  expect(metrics.labelLeft).toBeCloseTo(8, 1);
+  expect(metrics.labelToDivider).toBeCloseTo(8, 1);
+  expect(metrics.cellWidth).toBeCloseTo(metrics.labelWidth + 16 + 25, 1);
   expect(metrics.markWidth).toBeCloseTo(25, 1);
-  expect(metrics.markHeight).toBeCloseTo(40, 1);
-  // 16px 纯勾在 40px 高里垂直居中（距上、下边框各 12px），在右侧 25px 勾区（竖线 1px + 4 + 16 + 4）里水平居中。
+  expect(metrics.markHeight).toBeCloseTo(26, 1);
+  // 16px 纯勾在 26px 高里垂直居中（距上、下边框各 5px），在右侧 25px 勾区（竖线 1px + 4 + 16 + 4）里水平居中。
   expect(metrics.checkWidth).toBeCloseTo(16, 1);
   expect(metrics.checkHeight).toBeCloseTo(16, 1);
-  expect(metrics.checkTop).toBeCloseTo(12, 1);
-  expect(metrics.checkBottom).toBeCloseTo(12, 1);
+  expect(metrics.checkTop).toBeCloseTo(5, 1);
+  expect(metrics.checkBottom).toBeCloseTo(5, 1);
   expect(metrics.checkToLine).toBeCloseTo(4, 1);
   expect(metrics.checkToRight).toBeCloseTo(4, 1);
-  // 点名 v2 把课消摘要（「1 课程」等，含「跨」标签与箭头）挪到姓名 / 标签下方：信息区顺序是 姓名 → 标签 → 摘要；
-  // 没有标签的学员直接排在姓名下方，右侧计费列只剩课消勾选单元格。
+  // 点名 v2 的课消摘要（「1 课程」等，含「跨」标签与箭头）留在右侧计费列、课消勾选单元格下面，靠右对齐；
+  // 左侧信息区回到 姓名 → 标签 / 备注，不再放摘要，右侧计费列是 勾选单元格 → 摘要 两行。
   const fixedLayout = await rollCall.evaluate(el => {
     const rows = [...el.querySelectorAll('.rollcall-row')];
     const collect = (row: Element) => {
       const info = row.querySelector('.rollcall-student-info')!;
+      const billing = row.querySelector('.rollcall-billing')!;
       const rect = (selector: string) => {
         const target = row.querySelector(selector);
         if (!target) return null;
         const box = target.getBoundingClientRect();
-        return { top: box.top, bottom: box.bottom, left: box.left, height: box.height };
+        return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, width: box.width, height: box.height };
       };
+      const button = row.querySelector('.rollcall-billing .rollcall-course-btn') as HTMLElement;
+      const rowBox = row.getBoundingClientRect();
       return {
+        row: { top: rowBox.top, bottom: rowBox.bottom },
         infoKids: [...info.children].map(child => child.className),
+        // Base UI 的 Checkbox 会多渲染一个隐藏 input，这里只统计可见子元素（勾选单元格 / 编辑单元格 + 摘要）。
+        billingKids: [...billing.children].filter(child => child.tagName !== 'INPUT').map(child => child.className),
         name: rect('.rollcall-name-row')!,
+        nameText: rect('.rollcall-name')!,
+        avatar: rect('.rollcall-avatar')!,
+        select: rect('.rollcall-select')!,
         tags: rect('.rollcall-student-meta-tags'),
-        summary: rect('.rollcall-student-info .rollcall-billing-summary')!,
-        billingSummary: row.querySelector('.rollcall-billing .rollcall-billing-summary') !== null,
-        summaryText: row.querySelector('.rollcall-student-info .rollcall-billing-summary')!.textContent,
         cell: rect('.rollcall-row-charge')!,
+        summary: rect('.rollcall-billing-summary')!,
+        button: rect('.rollcall-billing .rollcall-course-btn')!,
+        billing: rect('.rollcall-billing')!,
+        summaryText: row.querySelector('.rollcall-billing-summary')!.textContent,
+        after: getComputedStyle(button, '::after').content,
       };
     };
     return { withTag: collect(rows[0]), withoutTag: collect(rows.find(row => !row.querySelector('.rollcall-student-meta-tags'))!) };
   });
-  expect(fixedLayout.withTag.infoKids.slice(0, 3)).toEqual(['rollcall-name-row', 'rollcall-student-meta-tags', 'rollcall-billing-summary']);
-  expect(fixedLayout.withTag.summary.top).toBeCloseTo(fixedLayout.withTag.tags!.bottom + 2, 1);
-  expect(fixedLayout.withoutTag.infoKids.slice(0, 2)).toEqual(['rollcall-name-row', 'rollcall-billing-summary']);
-  expect(fixedLayout.withoutTag.summary.top).toBeCloseTo(fixedLayout.withoutTag.name.bottom + 2, 1);
-  expect(fixedLayout.withTag.billingSummary).toBe(false);
+  expect(fixedLayout.withTag.infoKids.slice(0, 2)).toEqual(['rollcall-name-row', 'rollcall-student-meta-tags']);
+  expect(fixedLayout.withTag.infoKids).not.toContain('rollcall-billing-summary');
+  expect(fixedLayout.withoutTag.infoKids).toEqual(['rollcall-name-row']);
+  expect(fixedLayout.withTag.billingKids[0]).toMatch(/rollcall-row-charge/);
+  expect(fixedLayout.withTag.billingKids[1]).toBe('rollcall-billing-summary');
   expect(fixedLayout.withTag.summaryText).toContain('1 课程');
-  // 右侧 40px 高的单元格和姓名行顶部对齐。
+  // 右侧 26px 高的单元格和姓名行顶部对齐；摘要紧贴单元格下方（中间不留间距），占满剩余高度（至少 20px 文字行）、
+  // 一直延伸到行底（下面空白也是它的点击热区），和单元格同列宽、右缘对齐。
+  // 右侧计费列整列撑满整行：单元格上面的空白归课消勾选，摘要下面的空白归课程选择。
   expect(fixedLayout.withTag.cell.top).toBeCloseTo(fixedLayout.withTag.name.top, 1);
-  expect(fixedLayout.withTag.cell.height).toBeCloseTo(40, 1);
-  // 点名 v2 下摘要的点击热区：按钮铺满摘要所在行的整宽（信息区宽度），文字行高 20px 上下各往外扩 2px（落在行间距里），
-  // 点摘要右侧空白 / 上下边缘也打开计费弹层，不再落到整行出勤热区；点姓名、标签仍切换出勤。
-  const summaryHit = await rollCall.evaluate(el => {
+  expect(fixedLayout.withTag.cell.height).toBeCloseTo(26, 1);
+  expect(fixedLayout.withTag.billing.top).toBeCloseTo(fixedLayout.withTag.row.top, 1);
+  expect(fixedLayout.withTag.billing.bottom).toBeCloseTo(fixedLayout.withTag.row.bottom, 1);
+  expect(fixedLayout.withTag.cell.top - fixedLayout.withTag.billing.top).toBeCloseTo(12, 1);
+  // 姓名下面有标签时整行顶对齐；姓名下面没有标签 / 备注时，姓名与左侧 48px 头像、出勤勾垂直居中。
+  const centerOf = (box: { top: number; height: number }) => box.top + box.height / 2;
+  expect(centerOf(fixedLayout.withTag.nameText)).toBeLessThan(centerOf(fixedLayout.withTag.avatar));
+  expect(centerOf(fixedLayout.withoutTag.nameText)).toBeCloseTo(centerOf(fixedLayout.withoutTag.avatar), 1);
+  expect(centerOf(fixedLayout.withoutTag.nameText)).toBeCloseTo(centerOf(fixedLayout.withoutTag.select), 1);
+  expect(fixedLayout.withTag.avatar.width).toBeCloseTo(48, 1);
+  expect(fixedLayout.withTag.avatar.height).toBeCloseTo(48, 1);
+  expect(fixedLayout.withTag.summary.top).toBeCloseTo(fixedLayout.withTag.cell.bottom, 1);
+  expect(fixedLayout.withTag.summary.height).toBeGreaterThanOrEqual(32);
+  expect(fixedLayout.withTag.summary.bottom).toBeCloseTo(fixedLayout.withTag.row.bottom, 1);
+  expect(fixedLayout.withTag.summary.right).toBeCloseTo(fixedLayout.withTag.cell.right, 1);
+  expect(fixedLayout.withTag.cell.right).toBeCloseTo(fixedLayout.withTag.billing.right, 1);
+  expect(fixedLayout.withTag.cell.left).toBeGreaterThanOrEqual(fixedLayout.withTag.billing.left - 0.5);
+  expect(fixedLayout.withTag.summary.right).toBeLessThanOrEqual(fixedLayout.withTag.billing.right + 0.5);
+  // 点名 v2 下摘要：按钮铺满右侧计费列的整宽（和上方课消单元格同宽）、保持 20px 行高（文字和右侧箭头垂直居中对齐），
+  // 贴在上方单元格下沿；摘要容器的剩余高度（文字下面空白）由摘要区域承接点击——点摘要右侧空白 / 下方空白也打开计费弹层，
+  // 不会落到整行出勤热区或上方课消勾选上；点姓名仍切换出勤。
+  expect(fixedLayout.withTag.button.width).toBeCloseTo(fixedLayout.withTag.billing.width, 1);
+  expect(fixedLayout.withTag.button.height).toBeCloseTo(20, 1);
+  expect(fixedLayout.withTag.button.top).toBeCloseTo(fixedLayout.withTag.summary.top, 1);
+  expect(fixedLayout.withTag.button.top).toBeGreaterThanOrEqual(fixedLayout.withTag.cell.bottom - 0.5);
+  expect(fixedLayout.withTag.button.right).toBeLessThanOrEqual(fixedLayout.withTag.billing.right + 0.5);
+  expect(fixedLayout.withTag.after).toBe('none');
+  // 摘要文字和右侧箭头垂直居中对齐（中心线一致）。
+  const summaryAlign = await rollCall.evaluate(el => {
     const row = el.querySelector('.rollcall-row')!;
-    const bo = (selector: string) => {
+    const center = (selector: string) => {
       const node = row.querySelector(selector) as HTMLElement;
       const box = node.getBoundingClientRect();
-      return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+      return box.top + box.height / 2;
     };
-    const button = bo('.rollcall-student-info .rollcall-course-btn');
-    const summary = bo('.rollcall-student-info .rollcall-billing-summary');
-    const tags = bo('.rollcall-student-meta-tags');
-    const info = bo('.rollcall-student-info');
-    return { button, summary, tags, info, after: getComputedStyle(row.querySelector('.rollcall-student-info .rollcall-course-btn')!, '::after').content };
+    return { text: center('.rollcall-billing-summary .rollcall-course-summary'), arrow: center('.rollcall-billing-summary .rollcall-charge-icon') };
   });
-  expect(summaryHit.button.width).toBeCloseTo(summaryHit.info.width, 1);
-  expect(summaryHit.button.height).toBeCloseTo(summaryHit.summary.height + 4, 1);
-  expect(summaryHit.button.top).toBeCloseTo(summaryHit.summary.top - 2, 1);
-  expect(summaryHit.button.bottom).toBeCloseTo(summaryHit.summary.bottom + 2, 1);
-  // 上扩 2px 正好填满摘要和标签之间的 2px 行间距，不会压到标签上；右侧不再额外越过信息区。
-  expect(summaryHit.button.top).toBeGreaterThanOrEqual(summaryHit.tags.bottom - 0.5);
-  expect(summaryHit.button.right).toBeLessThanOrEqual(summaryHit.info.right + 0.5);
-  expect(summaryHit.after).toBe('none');
+  expect(summaryAlign.text).toBeCloseTo(summaryAlign.arrow, 1);
   const chenRow = rollCall.locator('.rollcall-row').filter({ hasText: '陈嘉' }).first();
-  const chenSummaryBtn = chenRow.locator('.rollcall-student-info .rollcall-course-btn');
+  const chenSummaryBtn = chenRow.locator('.rollcall-billing .rollcall-course-btn');
   const chenAttendance = rollCall.getByRole('checkbox', { name: '陈嘉 出勤', exact: true });
+  const chenCharge = chenRow.getByRole('checkbox', { name: '陈嘉 课消', exact: true });
   await expect(chenAttendance).not.toBeChecked();
-  // 点摘要文字右侧的空白（信息区最右侧）→ 打开原来的计费弹层，不切换出勤。
-  await chenSummaryBtn.click({ position: { x: summaryHit.button.width - 8, y: summaryHit.button.height / 2 } });
+  await expect(chenCharge).not.toBeChecked();
+  // 点摘要文字右侧的空白（整列最右侧）→ 打开原来的计费弹层，不切换出勤。
+  await chenSummaryBtn.click({ position: { x: fixedLayout.withTag.button.width - 8, y: fixedLayout.withTag.button.height / 2 } });
   const sheet = preview.getByRole('dialog', { name: '陈嘉的课消', exact: true });
   await expect(sheet).toBeVisible();
   await sheet.getByRole('button', { name: '关闭弹层' }).click();
   await expect(sheet).toHaveCount(0);
   await expect(chenAttendance).not.toBeChecked();
-  // 点摘要行上扩的热区（文字行上方 1px，仍在标签下方）同样打开计费弹层，不切换出勤。
-  await chenSummaryBtn.click({ position: { x: 20, y: 1 } });
+  // 点摘要按钮左上角（紧贴上方单元格下沿、仍属于摘要按钮）同样打开计费弹层，不切换出勤、不改变课消勾选。
+  await chenSummaryBtn.click({ position: { x: 8, y: 1 } });
   await expect(sheet).toBeVisible();
   await sheet.getByRole('button', { name: '关闭弹层' }).click();
   await expect(sheet).toHaveCount(0);
+  await expect(chenAttendance).not.toBeChecked();
+  await expect(chenCharge).not.toBeChecked();
+  // 点摘要文字下方空白（摘要容器底部，行底部内边距区域）同样打开计费弹层，不切换出勤、不改变课消勾选。
+  await chenRow.locator('.rollcall-billing-summary').click({ position: { x: fixedLayout.withTag.button.width - 8, y: fixedLayout.withTag.summary.height - 2 } });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: '关闭弹层' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(chenAttendance).not.toBeChecked();
+  await expect(chenCharge).not.toBeChecked();
+  // 点课消勾选单元格上面的空白（行顶部内边距区域）同样切换课消勾选，不切换出勤。
+  const chenBilling = chenRow.locator('.rollcall-billing');
+  await chenBilling.click({ position: { x: fixedLayout.withTag.billing.width - 8, y: 4 } });
+  await expect(chenCharge).toBeChecked();
+  await expect(chenAttendance).not.toBeChecked();
+  await chenBilling.click({ position: { x: fixedLayout.withTag.billing.width - 8, y: 4 } });
+  await expect(chenCharge).not.toBeChecked();
   await expect(chenAttendance).not.toBeChecked();
   // 点姓名仍切换出勤（不打开弹层），点完再切回原状态。
   await rollCall.locator('.rollcall-name').first().click();
@@ -1368,22 +1413,26 @@ test('roll call page config switches between roll call v1 and v2 for the fixed c
   expect(headMetrics.headCheckRight).toBeCloseTo(headMetrics.rowCheckRight, 1);
   expect(headMetrics.headRectLeft).toBeCloseTo(322, 1);
   expect(headMetrics.headRight - headMetrics.headCheckRight).toBeCloseTo(4, 1);
-  // 点名 v2 下点表头文字同样切换全选：所有行内单元格变成勾选态（文字主色 + 品牌紫勾），再点一次全部取消。
+  // 点名 v2 下点表头文字同样切换全选：所有行内单元格变成勾选态（文字变主色「1 课时」+ 品牌紫勾），再点一次全部取消（文字回置灰「不课消」）。
   const headLabel = headCharge.locator('.ssx-checkbox-label');
   await headLabel.click();
   await expect(headCharge).toBeChecked();
   await expect(rollCall.locator('.rollcall-row-charge[aria-checked="true"]')).toHaveCount(6);
+  await expect(rowCharge.locator('.ssx-checkbox-label')).toHaveText('1 课时');
   await expect(rowCharge.locator('.ssx-checkbox-label')).toHaveCSS('color', 'rgb(29, 33, 41)');
   await expect(rowCharge.locator('.ssx-checkbox-mark')).toHaveCSS('color', 'rgb(117, 104, 255)');
   await headLabel.click();
   await expect(headCharge).not.toBeChecked();
   await expect(rollCall.locator('.rollcall-row-charge[aria-checked="true"]')).toHaveCount(0);
+  await expect(rowCharge.locator('.ssx-checkbox-label')).toHaveText('不课消');
+  await expect(rowCharge.locator('.ssx-checkbox-label')).toHaveCSS('color', 'rgb(201, 205, 212)');
   await expect(name).toHaveCSS('line-height', '24px');
-  // 可访问名称仍是「陈嘉 课消」「全选课消」，v2 下勾上：文字变主文字色、右侧纯勾变品牌紫，出勤勾不受影响。
+  // 可访问名称仍是「陈嘉 课消」「全选课消」，v2 下勾上：文字变「1 课时」主文字色、右侧纯勾变品牌紫，出勤勾不受影响。
   await expect(rollCall.getByRole('checkbox', { name: '全选课消', exact: true })).toBeVisible();
   await rollCall.getByRole('checkbox', { name: '陈嘉 课消', exact: true }).click();
   await expect(rollCall.getByRole('checkbox', { name: '陈嘉 课消', exact: true })).toBeChecked();
   await expect(rollCall.getByRole('checkbox', { name: '陈嘉 出勤', exact: true })).not.toBeChecked();
+  await expect(rowCharge.locator('.ssx-checkbox-label')).toHaveText('1 课时');
   await expect(rowCharge.locator('.ssx-checkbox-label')).toHaveCSS('color', 'rgb(29, 33, 41)');
   await expect(rowCharge.locator('.ssx-checkbox-mark')).toHaveCSS('color', 'rgb(117, 104, 255)');
 
@@ -1461,8 +1510,8 @@ test('roll call v2 renders dynamic charge as an editable bordered cell with a gr
   // 点名 v2 下动态课消行内也换成和固定课消同款的带边框单元格：高 24px、圆角 2px、白底、1px 边框；
   // 左边默认「不课消」（无课时置灰），竖分隔线后右侧是灰色编辑图标。
   await expect(cell).toHaveClass(/is-edit-cell/);
-  await expect(cell).toHaveCSS('height', '40px');
-  await expect(cell).toHaveCSS('min-height', '40px');
+  await expect(cell).toHaveCSS('height', '26px');
+  await expect(cell).toHaveCSS('min-height', '26px');
   await expect(cell).toHaveCSS('border-top-width', '0px');
   await expect(cell).toHaveCSS('box-shadow', 'rgb(229, 230, 235) 0px 0px 0px 1px inset');
   await expect(cell).toHaveCSS('border-radius', '4px');
@@ -1501,41 +1550,77 @@ test('roll call v2 renders dynamic charge as an editable bordered cell with a gr
       svgToRight: editRect.right - svgRect.right,
     };
   });
-  expect(metrics.cellHeight).toBeCloseTo(40, 1);
+  expect(metrics.cellHeight).toBeCloseTo(26, 1);
   expect(metrics.labelLeft).toBeCloseTo(0, 1);
-  expect(metrics.labelPaddingLeft).toBeCloseTo(12, 1);
-  expect(metrics.labelPaddingRight).toBeCloseTo(12, 1);
+  expect(metrics.labelPaddingLeft).toBeCloseTo(8, 1);
+  expect(metrics.labelPaddingRight).toBeCloseTo(8, 1);
   expect(metrics.editWidth).toBeCloseTo(25, 1);
   expect(metrics.editRight).toBeCloseTo(0, 1);
-  // 16px 编辑图标和固定课消的 16px 纯勾一致：在 40px 高里垂直居中（距上下边框各 12px），距竖线、右边框各 4px。
-  expect(metrics.svgTop).toBeCloseTo(12, 1);
-  expect(metrics.svgBottom).toBeCloseTo(12, 1);
+  // 16px 编辑图标和固定课消的 16px 纯勾一致：在 26px 高里垂直居中（距上下边框各 5px），距竖线、右边框各 4px。
+  expect(metrics.svgTop).toBeCloseTo(5, 1);
+  expect(metrics.svgBottom).toBeCloseTo(5, 1);
   expect(metrics.svgToLine).toBeCloseTo(4, 1);
   expect(metrics.svgToRight).toBeCloseTo(4, 1);
-  // 动态课消的「1 课程 / 剩 x / 欠 x」摘要同样挪到姓名 / 标签下方，右侧计费列只剩编辑单元格。
+  // 动态课消的「1 课程 / 剩 x / 欠 x」摘要同样在右侧计费列、编辑单元格下面，靠右对齐；信息区只有姓名 / 标签 / 备注。
   const dynamicLayout = await rollCall.evaluate(el => {
     const rowEl = [...el.querySelectorAll('.rollcall-row')].find(item => item.textContent?.includes('陈嘉'))!;
     const info = rowEl.querySelector('.rollcall-student-info')!;
-    const summary = rowEl.querySelector('.rollcall-student-info .rollcall-billing-summary') as HTMLElement;
-    const nameRow = rowEl.querySelector('.rollcall-name-row') as HTMLElement;
-    const tags = rowEl.querySelector('.rollcall-student-meta-tags') as HTMLElement;
+    const billing = rowEl.querySelector('.rollcall-billing')!;
+    const cellEl = billing.querySelector('.rollcall-charge-main') as HTMLElement;
+    const summary = billing.querySelector('.rollcall-billing-summary') as HTMLElement;
+    const button = summary.querySelector('.rollcall-course-btn') as HTMLElement;
+    const cellRect = cellEl.getBoundingClientRect();
+    const summaryRect = summary.getBoundingClientRect();
+    const buttonRect = button.getBoundingClientRect();
+    const billingRect = billing.getBoundingClientRect();
     return {
       infoKids: [...info.children].map(child => child.className),
+      billingKids: [...billing.children].filter(child => child.tagName !== 'INPUT').map(child => child.className),
       summaryText: summary.textContent,
-      summaryBelowName: summary.getBoundingClientRect().top >= nameRow.getBoundingClientRect().bottom,
-      summaryBelowTags: !tags || summary.getBoundingClientRect().top >= tags.getBoundingClientRect().bottom,
-      billingSummary: rowEl.querySelector('.rollcall-billing .rollcall-billing-summary') !== null,
-      billingKids: rowEl.querySelector('.rollcall-billing')!.children.length,
+      summaryBelowCell: summaryRect.top >= cellRect.bottom,
+      summaryGap: summaryRect.top - cellRect.bottom,
+      summaryRight: summaryRect.right,
+      cellRight: cellRect.right,
+      buttonWidth: buttonRect.width,
+      buttonHeight: buttonRect.height,
+      buttonTop: buttonRect.top,
+      billingWidth: billingRect.width,
+      buttonRight: buttonRect.right,
+      summaryTop: summaryRect.top,
+      summaryHeight: summaryRect.height,
+      summaryBottom: summaryRect.bottom,
+      billingBottom: billingRect.bottom,
+      infoHasSummary: info.querySelector('.rollcall-billing-summary') !== null,
       summaryHasArrow: summary.querySelectorAll('svg').length,
+      after: getComputedStyle(button, '::after').content,
     };
   });
-  expect(dynamicLayout.infoKids).toContain('rollcall-billing-summary');
+  expect(dynamicLayout.infoKids).not.toContain('rollcall-billing-summary');
+  expect(dynamicLayout.infoHasSummary).toBe(false);
+  expect(dynamicLayout.billingKids).toHaveLength(2);
+  expect(dynamicLayout.billingKids[0]).toContain('rollcall-charge-main');
+  expect(dynamicLayout.billingKids[1]).toBe('rollcall-billing-summary');
   expect(dynamicLayout.summaryText).toContain('1 课程');
-  expect(dynamicLayout.summaryBelowName).toBe(true);
-  expect(dynamicLayout.summaryBelowTags).toBe(true);
-  expect(dynamicLayout.billingSummary).toBe(false);
-  expect(dynamicLayout.billingKids).toBe(1);
+  expect(dynamicLayout.summaryBelowCell).toBe(true);
+  expect(dynamicLayout.summaryGap).toBeCloseTo(0, 1);
+  expect(dynamicLayout.summaryRight).toBeCloseTo(dynamicLayout.cellRight, 1);
+  expect(dynamicLayout.buttonWidth).toBeCloseTo(dynamicLayout.billingWidth, 1);
+  expect(dynamicLayout.buttonRight).toBeCloseTo(dynamicLayout.summaryRight, 1);
+  expect(dynamicLayout.buttonHeight).toBeCloseTo(20, 1);
+  expect(dynamicLayout.buttonTop).toBeCloseTo(dynamicLayout.summaryTop, 1);
+  expect(dynamicLayout.summaryBottom).toBeCloseTo(dynamicLayout.billingBottom, 1);
   expect(dynamicLayout.summaryHasArrow).toBe(1);
+  expect(dynamicLayout.after).toBe('none');
+  // 动态课消摘要的文字和右侧箭头同样垂直居中对齐。
+  const dynamicAlign = await row.evaluate(rowEl => {
+    const center = (selector: string) => {
+      const node = rowEl.querySelector(selector) as HTMLElement;
+      const box = node.getBoundingClientRect();
+      return box.top + box.height / 2;
+    };
+    return { text: center('.rollcall-billing-summary .rollcall-course-summary'), arrow: center('.rollcall-billing-summary .rollcall-charge-icon') };
+  });
+  expect(dynamicAlign.text).toBeCloseTo(dynamicAlign.arrow, 1);
   // 动态课消的「剩 x / 欠 x」（此处为手动分配默认的「1 课程」）右侧保留向右箭头，和固定课消的摘要一致。
   await expect(row.locator('.rollcall-billing-summary svg')).toHaveCount(1);
   await expect(row.locator('.rollcall-billing-summary .rollcall-charge-icon')).toBeVisible();

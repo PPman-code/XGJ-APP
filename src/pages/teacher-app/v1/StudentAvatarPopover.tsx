@@ -8,6 +8,7 @@ import { Tag } from '../../../components/ui/Tag';
 import { useToast } from '../../../components/ui/useToast';
 import { canSetLessonTrial, hasLessonTrial, type StudentLessonMark } from './student-statuses';
 import './schedule-roll-call.css';
+import './rollcall-lesson-edit.css';
 
 export interface StudentAvatarPopoverStudent {
   name: string;
@@ -126,8 +127,14 @@ export function StudentAvatarPopover({
             showToast({ message: note ? '已保存备注' : '已清空备注' });
           } },
         ]}>
-        <Input label="备注" hideLabel multiline layout="external"
-          placeholder="请输入本节课备注" value={noteDraft} onValueChange={setNoteDraft} />
+        {/* 备注输入和「修改排课 → 备注」同款：灰底输入块、默认三行文字高度（3 × 24px）、字数计数落在色块内右下角，最多 100 字。 */}
+        <div className="rollcall-content-input-wrap">
+          <Input label="备注" hideLabel multiline layout="external"
+            className="rollcall-content-textarea"
+            placeholder="请输入本节课备注" maxLength={100}
+            value={noteDraft} onValueChange={next => setNoteDraft(next.slice(0, 100))} />
+          <div className="rollcall-content-count">{noteDraft.length}/100</div>
+        </div>
       </Dialog>
     )}
   </>;

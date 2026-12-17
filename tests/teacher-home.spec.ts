@@ -61,9 +61,30 @@ test('v2 today courses keep the four design states regardless of the device time
   const courses = page.getByRole('tabpanel', { name: /今日课程/ });
   await expect(courses.getByRole('button', { name: '课程 5，已点名 2，待点名 3', exact: true })).toBeVisible();
   await expect(courses.locator('.workbench-course-time strong')).toHaveText(['08:00–08:45', '09:00–09:45', '10:00–11:00', '14:00–14:45', '16:00–16:45']);
-  await expect(courses.locator('.workbench-course-title-row > .workbench-status-tag')).toHaveText(['已点名', '超时未点名', '已点名', '未点名', '未点名']);
+  // 今日课程的状态标签和课表（点名课表）同一套说法：已点名 → 已上课（中性灰底），其余（未点名 / 超时未点名）→ 未上课（品牌色）。
+  const workbenchTags = courses.locator('.workbench-course-title-row > .workbench-status-tag');
+  await expect(workbenchTags).toHaveText(['已上课', '未上课', '已上课', '未上课', '未上课']);
+  await expect(workbenchTags.first()).toHaveAttribute('data-tone', 'neutral');
+  await expect(workbenchTags.nth(1)).toHaveAttribute('data-tone', 'brand');
+  await expect(workbenchTags.nth(3)).toHaveAttribute('data-tone', 'brand');
+  await expect(workbenchTags.nth(4)).toHaveAttribute('data-tone', 'brand');
   await expect(courses.locator('.workbench-course-detail .workbench-attendance-count')).toHaveText(['出勤：7/10', '出勤：0/10', '出勤：7/10', '出勤：0/10', '出勤：0/10']);
-  await expect(courses.getByRole('button', { name: '点名', exact: true })).toHaveCount(5);
+  // 操作按钮和点名课表保持一致：未上课（含超时未点名）是品牌实色「点名」，已上课（已点名）是中性描边「修改点名」；
+  // 两者同宽同高（72px 定宽），状态切换时按钮不跳宽。
+  const workbenchRollCallButtons = courses.getByRole('button', { name: '点名', exact: true });
+  const workbenchEditButtons = courses.getByRole('button', { name: '修改点名', exact: true });
+  await expect(workbenchRollCallButtons).toHaveCount(3);
+  await expect(workbenchEditButtons).toHaveCount(2);
+  await expect(workbenchRollCallButtons.first()).toHaveClass(/button--primary/);
+  await expect(workbenchRollCallButtons.first()).toHaveCSS('background-color', 'rgb(117, 104, 255)');
+  await expect(workbenchEditButtons.first()).toHaveClass(/button--secondary/);
+  await expect(workbenchEditButtons.first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  const workbenchActionSizes = await courses.locator('.workbench-course-action').evaluateAll(els => els.map(el => {
+    const rect = el.getBoundingClientRect();
+    return `${Math.round(rect.width)}x${Math.round(rect.height)}`;
+  }));
+  expect(new Set(workbenchActionSizes)).toEqual(new Set(['72x30']));
+  await expect(courses.locator('.workbench-course-action')).toHaveText(['修改点名', '点名', '修改点名', '点名', '点名']);
   const before = (await courses.textContent())!;
   await page.clock.setFixedTime(new Date('2026-11-24T21:00:00+08:00'));
   await page.reload();
@@ -2857,15 +2878,59 @@ test('schedule detail opens a student roll call page built from shared controls'
   await expect(rollCall.locator('.rollcall-list-sticky')).toHaveCSS('position', 'sticky');
   await expect(rollCall.locator('.rollcall-name')).toHaveText([...detailNames].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN')));
   await expect(rollCall.locator('.ssx-avatar')).toHaveCount(detailNames.length);
-  // 默认点名 v2，一个都不勾：固定课消行内是带边框的计费单元格（未勾选时「1 课时」置灰），右侧只剩这一个单元格。
+  // 默认点名 v2，一个都不勾：固定课消行内是带边框的计费单元格（高 26px；未勾选时显示置灰的「不课消」，勾上后才显示「1 课时」）；
+  // 课消摘要（「1 课程」等）在右侧计费列、单元格下面，不再占左侧信息区。
   await expect(rollCall.locator('.rollcall-select[data-checked]')).toHaveCount(0);
   await expect(rollCall.locator('.rollcall-row-charge')).toHaveCount(detailNames.length);
   await expect(rollCall.locator('.rollcall-row-charge[data-checked]')).toHaveCount(0);
   for (const cell of await rollCall.locator('.rollcall-row-charge').all()) {
-    await expect(cell.locator('.ssx-checkbox-label')).toHaveText('1 课时');
-    await expect(cell).toHaveCSS('height', '40px');
+    await expect(cell.locator('.ssx-checkbox-label')).toHaveText('不课消');
+    await expect(cell).toHaveCSS('height', '26px');
   }
-  await expect(rollCall.locator('.rollcall-billing .rollcall-billing-summary')).toHaveCount(0);
+  await expect(rollCall.locator('.rollcall-student-info .rollcall-billing-summary')).toHaveCount(0);
+  await expect(rollCall.locator('.rollcall-billing .rollcall-billing-summary')).toHaveCount(detailNames.length);
+  const firstSummaryLayout = await rollCall.evaluate(el => {
+    const row = el.querySelector('.rollcall-row')!;
+    const box = (selector: string) => (row.querySelector(selector) as HTMLElement).getBoundingClientRect();
+    const cell = box('.rollcall-row-charge');
+    const summary = box('.rollcall-billing-summary');
+    const button = box('.rollcall-billing .rollcall-course-btn');
+    const billing = box('.rollcall-billing');
+    return {
+      gap: summary.top - cell.bottom,
+      summaryHeight: summary.height,
+      summaryBottom: summary.bottom,
+      billingBottom: billing.bottom,
+      cellRight: cell.right,
+      summaryRight: summary.right,
+      buttonRight: button.right,
+      buttonWidth: button.width,
+      buttonHeight: button.height,
+      buttonTop: button.top,
+      summaryTop: summary.top,
+      billingWidth: billing.width,
+    };
+  });
+  expect(firstSummaryLayout.gap).toBeCloseTo(0, 1);
+  // 摘要行至少 20px，并一直延伸到行底（下面空白也是点击热区）。
+  expect(firstSummaryLayout.summaryHeight).toBeGreaterThanOrEqual(32);
+  expect(firstSummaryLayout.summaryBottom).toBeCloseTo(firstSummaryLayout.billingBottom, 1);
+  expect(firstSummaryLayout.summaryRight).toBeCloseTo(firstSummaryLayout.cellRight, 1);
+  expect(firstSummaryLayout.buttonRight).toBeCloseTo(firstSummaryLayout.cellRight, 1);
+  expect(firstSummaryLayout.buttonWidth).toBeCloseTo(firstSummaryLayout.billingWidth, 1);
+  // 摘要按钮保持 20px 行高，贴在单元格下沿；文字和右箭头垂直居中。
+  expect(firstSummaryLayout.buttonHeight).toBeCloseTo(20, 1);
+  expect(firstSummaryLayout.buttonTop).toBeCloseTo(firstSummaryLayout.summaryTop, 1);
+  const firstSummaryAlign = await rollCall.evaluate(el => {
+    const row = el.querySelector('.rollcall-row')!;
+    const center = (selector: string) => {
+      const node = row.querySelector(selector) as HTMLElement;
+      const box = node.getBoundingClientRect();
+      return box.top + box.height / 2;
+    };
+    return { text: center('.rollcall-billing-summary .rollcall-course-summary'), arrow: center('.rollcall-billing-summary .rollcall-charge-icon') };
+  });
+  expect(firstSummaryAlign.text).toBeCloseTo(firstSummaryAlign.arrow, 1);
   await expect(rollCall.locator('.rollcall-trial, .rollcall-tags, .rollcall-camera')).toHaveCount(0);
   await expect(rollCall.getByRole('heading', { name: '学员列表' })).toBeVisible();
   // 学员列表标题右边是 28px 高、全圆角（胶囊形）的拍照点名按钮（带相机图标），点击提示暂未接入。
@@ -3286,8 +3351,49 @@ test('roll call centers a standalone name and aligns both columns when student i
   const profile = page.getByRole('dialog', { name: '陈嘉的学员资料', exact: true });
   await profile.getByRole('button', { name: '添加备注', exact: true }).click();
   const editor = page.getByRole('dialog', { name: '陈嘉的上课备注', exact: true });
+  // 备注输入沿用「修改排课 → 备注」的样式：灰底输入块、默认三行文字高度（3 × 24px 行高）、
+  // 字数计数落在色块内右下角，最多 100 字。
+  const noteInput = editor.getByRole('textbox', { name: '备注', exact: true });
+  await expect(editor.locator('.rollcall-content-input-wrap')).toHaveCSS('background-color', 'rgb(247, 248, 250)');
+  await expect(noteInput).toHaveAttribute('maxlength', '100');
+  await expect(editor.locator('.rollcall-content-count')).toHaveText('0/100');
+  const noteField = await editor.evaluate(dialog => {
+    const wrap = dialog.querySelector('.rollcall-content-input-wrap')!;
+    const body = wrap.querySelector('.ssx-input-body') as HTMLElement;
+    const count = wrap.querySelector('.rollcall-content-count') as HTMLElement;
+    const box = (node: Element) => {
+      const rect = node.getBoundingClientRect();
+      return { right: rect.right, bottom: rect.bottom, top: rect.top, height: rect.height };
+    };
+    const wrapBox = box(wrap);
+    const bodyBox = box(body);
+    const countBox = box(count);
+    return {
+      bodyMinHeight: getComputedStyle(body).minHeight,
+      bodyHeight: bodyBox.height,
+      bodyBackground: getComputedStyle(body).backgroundColor,
+      countRight: wrapBox.right - countBox.right,
+      countBottom: wrapBox.bottom - countBox.bottom,
+      countBelowBody: countBox.top >= bodyBox.bottom,
+      countAlign: getComputedStyle(count).textAlign,
+      countColor: getComputedStyle(count).color,
+    };
+  });
+  expect(noteField.bodyMinHeight).toBe('72px');
+  expect(noteField.bodyHeight).toBeCloseTo(72, 1);
+  expect(noteField.bodyBackground).toBe('rgba(0, 0, 0, 0)');
+  expect(noteField.countRight).toBeCloseTo(14, 1);
+  expect(noteField.countBottom).toBeCloseTo(12, 1);
+  expect(noteField.countBelowBody).toBe(true);
+  expect(noteField.countAlign).toBe('right');
+  expect(noteField.countColor).toBe('rgb(134, 144, 156)');
+  // 输入超过 100 字会被截断并实时计数。
+  await noteInput.fill('备注'.repeat(60));
+  await expect(noteInput).toHaveValue('备注'.repeat(50));
+  await expect(editor.locator('.rollcall-content-count')).toHaveText('100/100');
   const note = '下节课补练色彩搭配，先看完课堂示范，再完成两种不同构图的练习并带来课堂交流。';
-  await editor.getByRole('textbox', { name: '备注', exact: true }).fill(note);
+  await noteInput.fill(note);
+  await expect(editor.locator('.rollcall-content-count')).toHaveText(`${note.length}/100`);
   await editor.getByRole('button', { name: '保存', exact: true }).click();
 
   const compactNote = row.locator('.rollcall-student-info .schedule-student-note');

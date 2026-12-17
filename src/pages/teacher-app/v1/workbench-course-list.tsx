@@ -7,7 +7,9 @@ import './home-page.css';
 import './teacher-workbench.css';
 
 const courseStatuses = { finished: '已上课', ongoing: '上课中', upcoming: '待上课' };
-const attendanceLabels: Record<AttendanceStatus, string> = { recorded: '已点名', overdue: '超时未点名', pending: '未点名' };
+// 状态标签和课表同一套说法：已点名 → 已上课（中性），其余（含超时未点名）→ 未上课（品牌色）。
+const attendanceLabels: Record<AttendanceStatus, string> = { recorded: '已上课', overdue: '未上课', pending: '未上课' };
+const attendanceTones: Record<AttendanceStatus, 'neutral' | 'brand'> = { recorded: 'neutral', overdue: 'brand', pending: 'brand' };
 
 export function WorkbenchCourseList({ items, onRollCall, showTimeline = true }: {
   items: readonly WorkbenchCourse[];
@@ -30,7 +32,7 @@ export function WorkbenchCourseList({ items, onRollCall, showTimeline = true }: 
               <div className="workbench-course-title-row">
                 <p className="workbench-course-name">{className}</p>
                 {showTimeline && (
-                  <Tag size="sm" className="workbench-status-tag" tone={attendance === 'recorded' ? 'success' : attendance === 'overdue' ? 'danger' : 'warning'}>
+                  <Tag size="sm" className="workbench-status-tag" tone={attendanceTones[attendance]}>
                     {attendanceLabels[attendance]}
                   </Tag>
                 )}
@@ -43,7 +45,10 @@ export function WorkbenchCourseList({ items, onRollCall, showTimeline = true }: 
               <div className="workbench-course-attendance">
                 <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/{total}</strong></span>
               </div>
-              <Button variant="soft" size="sm" className="workbench-course-action touch-target" onClick={onRollCall}>点名</Button>
+              {/* 按钮和点名课表卡片一致：未上课是品牌实色「点名」，已上课（已点名）是中性描边「修改点名」。 */}
+              <Button variant={attendance === 'recorded' ? 'secondary' : 'primary'} size="sm" className="workbench-course-action touch-target" onClick={onRollCall}>
+                {attendance === 'recorded' ? '修改点名' : '点名'}
+              </Button>
             </div>
           </div>
         </div>

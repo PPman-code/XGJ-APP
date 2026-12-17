@@ -23,7 +23,9 @@ const courses = [
 const reportPreviews = ['运营日报', '校区报表', '招生转化', '课消收入'];
 const workbenchDate = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' });
 const courseStatuses = { finished: '已上课', ongoing: '上课中', upcoming: '待上课' };
-const attendanceLabels: Record<AttendanceStatus, string> = { recorded: '已点名', overdue: '超时未点名', pending: '未点名' };
+// 状态标签和课表同一套说法：已点名 → 已上课（中性），其余（含超时未点名）→ 未上课（品牌色）。
+const attendanceLabels: Record<AttendanceStatus, string> = { recorded: '已上课', overdue: '未上课', pending: '未上课' };
+const attendanceTones: Record<AttendanceStatus, 'neutral' | 'brand'> = { recorded: 'neutral', overdue: 'brand', pending: 'brand' };
 
 export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, onOpenMyRollCall, onOpenPendingRollCall, onOpenOrders, onOpenFollowUp, onOpenApproval, onOpenReport, reportRef, showReport }: {
   onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenMyRollCall: () => void; onOpenPendingRollCall?: () => void; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
@@ -123,11 +125,10 @@ export function WorkbenchCourseSummary({ total, recorded }: { total: number; rec
   </span>;
 }
 
-export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedule, compactHome = false }: {
+export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedule }: {
   onOpenEntry: () => void;
   onOpenMyRollCall: () => void;
   onOpenSchedule?: () => void;
-  compactHome?: boolean;
 }) {
   return <section className="home-card" aria-labelledby="workbench-courses">
     <div className="home-card-heading">
@@ -152,7 +153,7 @@ export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedu
               <div>
                 <div className="workbench-course-title-row">
                   <p className="workbench-course-name">{className}</p>
-                  <Tag size="sm" className="workbench-status-tag" tone={attendance === 'recorded' ? 'success' : attendance === 'overdue' ? 'danger' : 'warning'}>
+                  <Tag size="sm" className="workbench-status-tag" tone={attendanceTones[attendance]}>
                     {attendanceLabels[attendance]}
                   </Tag>
                 </div>
@@ -164,7 +165,10 @@ export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedu
                 <div className="workbench-course-attendance">
                   <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/10</strong></span>
                 </div>
-                <Button variant={compactHome ? 'secondary' : 'soft'} size="sm" className="workbench-course-action touch-target" onClick={onOpenEntry}>点名</Button>
+                {/* 按钮和点名课表卡片一致：未上课是品牌实色「点名」，已上课（已点名）是中性描边「修改点名」。 */}
+                <Button variant={attendance === 'recorded' ? 'secondary' : 'primary'} size="sm" className="workbench-course-action touch-target" onClick={onOpenEntry}>
+                  {attendance === 'recorded' ? '修改点名' : '点名'}
+                </Button>
               </div>
             </div>
           </div>

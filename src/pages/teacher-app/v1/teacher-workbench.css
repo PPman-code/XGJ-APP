@@ -215,7 +215,8 @@
   color: var(--color-text-subtle);
   font-weight: var(--typography-font-weight-medium);
 }
-.teacher-workbench .workbench-course-action { flex: none; min-height: 30px; height: 30px; padding: 0 12px; border-radius: 6px; font-size: var(--typography-font-size-caption); white-space: nowrap; }
+/* 与点名课表卡片的操作按钮同一个尺寸约定：宽度按「修改点名」四字定死为 72px，点名 / 修改点名切换时不跳宽。 */
+.teacher-workbench .workbench-course-action { flex: none; width: 72px; min-height: 30px; height: 30px; padding: 0; border-radius: 6px; font-size: var(--typography-font-size-caption); white-space: nowrap; }
 .workbench-course[data-phase='finished'] .workbench-course-time strong,
 .workbench-course[data-phase='finished'] .workbench-course-name,
 .workbench-course[data-phase='finished'] .workbench-course-description { color: var(--color-text-subtlest); }

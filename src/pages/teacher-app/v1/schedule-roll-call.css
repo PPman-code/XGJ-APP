@@ -222,8 +222,22 @@
   min-height: 44px;
   gap: 8px;
 }
+/* 姓名下面有第二行（标签 / 备注 / 摘要）时顶对齐；只有姓名一行时保持垂直居中，和左侧头像居中。 */
 .rollcall-content:has(.rollcall-student-info > :nth-child(2)):has(.rollcall-billing-summary) {
   align-items: flex-start;
+}
+/* 点名 v2：头像放大到 48px（头像列 48px、出勤勾区 48px 高），右侧课消勾选 26px + 摘要 20px 合计 46px，整行 48px 出头。
+   姓名下面没有标签 / 备注时，姓名和左侧 48px 头像、出勤勾垂直居中。 */
+.rollcall-page.is-charge-check .rollcall-row { grid-template-columns: 20px 48px minmax(0, 1fr); }
+.rollcall-page.is-charge-check .rollcall-select { height: 48px; }
+.rollcall-page.is-charge-check .rollcall-avatar { width: 48px; height: 48px; }
+.rollcall-page.is-charge-check .rollcall-content { min-height: 48px; }
+.rollcall-page.is-charge-check .rollcall-row:has(.rollcall-student-info > :only-child) {
+  align-items: center;
+}
+.rollcall-page.is-charge-check .rollcall-row:has(.rollcall-student-info > :only-child) .rollcall-select,
+.rollcall-page.is-charge-check .rollcall-row:has(.rollcall-student-info > :only-child) .rollcall-avatar {
+  align-self: center;
 }
 .rollcall-student-info,
 .rollcall-billing {
@@ -243,6 +257,33 @@
 /* 固定课消整个右侧计费区块都是计费勾选热区，鼠标显示可点击。 */
 .rollcall-billing.is-fixed { cursor: pointer; }
 .rollcall-billing.is-fixed:has(.rollcall-cross-course-tag) { width: calc(var(--rollcall-fixed-charge-width) + 22px); }
+/* 点名 v2：固定课消的勾选单元格（文字 + 竖线 + 勾）比 v1 的圆形勾宽，右侧计费列宽度改为随内容（至少保留原来的 84px），
+   单元格和下方摘要共用同一列宽、右缘对齐；有「跨」标签时摘要仍装得下，不再额外加宽列。 */
+.rollcall-page.is-charge-check .rollcall-billing.is-fixed,
+.rollcall-page.is-charge-check .rollcall-billing.is-fixed:has(.rollcall-cross-course-tag) {
+  width: auto;
+  min-width: var(--rollcall-fixed-charge-width);
+}
+/* 点名 v2：课消勾选（或编辑）单元格 26px、下面「课程选择」摘要 20px、中间不留间距（26 + 20 = 46，整列在 48px 行内垂直居中，视觉上和 48px 头像对齐）。
+   右侧计费列上下各用 -12px 外边距 + 12px 内边距撑满整行（含行内上下 12px 内边距）：
+   单元格上面的空白算课消勾选（动态课消是编辑单元格）的点击范围，摘要下面的空白算「课程选择」的点击范围。 */
+.rollcall-page.is-charge-check .rollcall-billing {
+  row-gap: 0;
+  align-self: stretch;
+  grid-template-rows: 26px minmax(20px, 1fr);
+  margin-block: -12px;
+  padding-block: 12px;
+}
+/* 点名 v2：课消摘要排在右侧计费列、课消勾选（或编辑）单元格下面，铺满整列宽度，底边再往外 -12px 盖住行底部内边距，
+   和上方单元格同宽同右缘；文字行贴顶（和上方单元格下沿相接），下面的空白由摘要区域承接点击（见 onClick），
+   文字和右侧箭头仍按原来的 20px 行高居中对齐。 */
+.rollcall-page.is-charge-check .rollcall-billing-summary {
+  justify-self: stretch;
+  align-self: stretch;
+  align-items: flex-start;
+  min-height: 20px;
+  margin-bottom: -12px;
+}
 .rollcall-billing-summary {
   display: flex;
   align-items: center;
@@ -319,7 +360,7 @@
 /* 不扩展点击热区：勾选框只占自身 20×22，避免盖到下方课程 / 剩余课时的点击。 */
 .rollcall-row .ssx-checkbox.rollcall-row-charge::after { content: none; }
 /* 点名 v2 下，固定课消的行内勾选改成带边框的单元格：
-   高度 40px、圆角 var(--radius-sm)（4px），左边文字（「1 课时」，左右各留 12px），中间竖分隔线，右边 16px 纯勾垂直居中；
+   高度 26px、圆角 var(--radius-sm)（4px），左边文字（「1 课时」/「不课消」，左右各留 8px），中间竖分隔线，右边 16px 纯勾垂直居中；
    勾上时文字深色 + 品牌紫勾，未勾选时文字和勾都置灰。单元格宽度随文字内容，靠右缘对齐。
    边框和竖分隔线都用 1px inset 阴影画，不占布局尺寸。
    表头「课消」不做这个单元格，保持原来的文字 + 全选勾，只把 20px 圆形勾换成 16px 纯勾。默认关闭全是原来的圆形勾。 */
@@ -334,8 +375,8 @@
 .rollcall-stats .ssx-checkbox.rollcall-select-charge.is-check-head .ssx-checkbox-check { width: 16px; height: 16px; }
 .rollcall-row .ssx-checkbox.rollcall-row-charge.is-check {
   width: auto;
-  height: 40px;
-  min-height: 40px;
+  height: 26px;
+  min-height: 26px;
   padding: 0;
   gap: 0;
   align-items: center;
@@ -347,15 +388,18 @@
 .rollcall-row .ssx-checkbox.rollcall-row-charge.is-check:active {
   box-shadow: inset 0 0 0 1px var(--color-border), inset 0 0 0 999px var(--color-overlay-pressed);
 }
-.rollcall-row .ssx-checkbox.rollcall-row-charge.is-check .ssx-checkbox-content { align-items: center; justify-content: center; padding: 0 12px; }
+.rollcall-row .ssx-checkbox.rollcall-row-charge.is-check .ssx-checkbox-content { align-items: center; justify-content: center; padding: 0 8px; }
+/* 文字在「不课消」与「1 课时」之间切换，给个能装下两者中较宽者的最小宽度，勾选 / 取消时单元格宽度不跳。 */
 .rollcall-row .ssx-checkbox.rollcall-row-charge.is-check .ssx-checkbox-label {
+  min-width: 42px;
   color: var(--color-text-disabled);
   font-size: var(--typography-font-size-secondary);
   line-height: 24px;
   white-space: nowrap;
+  text-align: center;
 }
 .rollcall-row .ssx-checkbox.rollcall-row-charge.is-check[data-checked] .ssx-checkbox-label { color: var(--color-text); }
-/* 右侧勾区 25px：竖线 1px + 勾左 4px + 勾 16px + 勾右 4px，高度撑满 40px，勾垂直居中。 */
+/* 右侧勾区 25px：竖线 1px + 勾左 4px + 勾 16px + 勾右 4px，高度撑满 26px，勾垂直居中（距上下边框各 5px）。 */
 .rollcall-row .ssx-checkbox.rollcall-row-charge.is-check .ssx-checkbox-mark {
   width: 25px;
   height: auto;
@@ -394,12 +438,12 @@
   min-height: 22px;
 }
 .rollcall-charge-edit { display: inline-flex; align-items: center; align-self: stretch; }
-/* 点名 v2：动态课消也换成和固定课消同款的带边框单元格——高 40px、圆角 var(--radius-sm)（4px）、白底、1px 边框，
-   左边课时文字（「2 课时」/ 默认「不课消」，左右各 12px），竖分隔线后右侧换成 16px 灰色编辑图标；
-   点击整个单元格仍触发原来的计费弹层（摘要已挪到姓名 / 标签下方）。 */
+/* 点名 v2：动态课消也换成和固定课消同款的带边框单元格——高 26px、圆角 var(--radius-sm)（4px）、白底、1px 边框，
+   左边课时文字（「2 课时」/ 默认「不课消」，左右各 8px），竖分隔线后右侧换成 16px 灰色编辑图标；
+   点击整个单元格仍触发原来的计费弹层（摘要排在单元格下方）。 */
 .rollcall-page.is-charge-check .rollcall-charge-main.is-edit-cell {
-  height: 40px;
-  min-height: 40px;
+  height: 26px;
+  min-height: 26px;
   padding: 0;
   gap: 0;
   align-items: center;
@@ -408,7 +452,7 @@
   box-shadow: inset 0 0 0 1px var(--color-border);
 }
 .rollcall-page.is-charge-check .rollcall-charge-main.is-edit-cell > span:first-child {
-  padding: 0 12px;
+  padding: 0 8px;
   color: var(--color-text-disabled);
   font-size: var(--typography-font-size-secondary);
   line-height: 24px;
@@ -422,7 +466,7 @@
   justify-content: center;
   box-shadow: inset 1px 0 0 var(--color-border-subtle);
 }
-/* 编辑图标统一 16px（原 sm 14px）：和固定课消 16px 纯勾一样在 40px 高里居中，距竖线 / 右边框各 4px。 */
+/* 编辑图标统一 16px（原 sm 14px）：和固定课消 16px 纯勾一样在 26px 高里居中（距上下边框各 5px），距竖线 / 右边框各 4px。 */
 .rollcall-page.is-charge-check .rollcall-charge-main.is-edit-cell .rollcall-charge-icon { width: 16px; height: 16px; }
 /* 动态课消表头「课消」后面的批量设置编辑图标同样 16px，和行内编辑图标一致；
    右边留 4px，让 16px 图标右缘落在 370（和下面 40px 编辑单元格里的 16px 图标同 x），不再贴到 374 的边框上。 */
@@ -469,14 +513,13 @@
   bottom: -14px;
   left: -36px;
 }
-/* 点名 v2 摘要挪到姓名 / 标签下方后不再用负外边距扩展热区，避免盖到头像、标签或右侧单元格；
-   改成让摘要按钮铺满所在行的整宽（信息区宽度），上下各往外扩 2px（正好落在行间距里，不压姓名 / 标签 / 备注），
-   这样点摘要文字右侧的空白、以及摘要行上下边缘也是打开计费弹层，不会落到整行出勤热区上。 */
-.rollcall-page.is-charge-check .rollcall-student-info .rollcall-course-btn::after { content: none; }
-.rollcall-page.is-charge-check .rollcall-student-info .rollcall-course-btn {
+/* 点名 v2 摘要移到右侧计费列后不再用负外边距扩展热区，避免盖到上方课消单元格或左侧信息区；
+   改成按钮铺满整列宽度、保持 20px 行高（文字和右侧箭头垂直居中对齐）、内容靠右对齐；
+   摘要文字下面的空白由摘要容器承接点击打开计费弹层，不落到整行出勤热区或课消勾选上。 */
+.rollcall-page.is-charge-check .rollcall-billing .rollcall-course-btn::after { content: none; }
+.rollcall-page.is-charge-check .rollcall-billing .rollcall-course-btn {
   width: 100%;
-  margin-block: -2px;
-  padding-block: 2px;
+  justify-content: flex-end;
 }
 /* 手动分配课消时的行内汇总文案（课消 n 课程）；没有课消订单时显示「无课消收据」。 */
 .rollcall-course-summary, .rollcall-no-order { min-width: 0; max-inline-size: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

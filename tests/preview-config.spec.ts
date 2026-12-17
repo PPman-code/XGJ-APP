@@ -193,7 +193,13 @@ test('teacher App lists complete home version names and loads the shared empty i
   for (const task of await tasks.locator('.home-todos button').all()) {
     await expect(task).toHaveCSS('background-color', cardSurface);
   }
-  await expect(today.getByRole('button', { name: '点名', exact: true }).first()).toHaveCSS('background-color', cardSurface);
+  // 操作按钮和点名课表保持一致：未上课是品牌实色「点名」，已上课（已点名）是中性描边「修改点名」（白底卡片色）。
+  const todayRollCallButtons = today.getByRole('button', { name: '点名', exact: true });
+  const todayEditButtons = today.getByRole('button', { name: '修改点名', exact: true });
+  await expect(todayRollCallButtons).toHaveCount(2);
+  await expect(todayEditButtons).toHaveCount(2);
+  await expect(todayRollCallButtons.first()).toHaveCSS('background-color', 'rgb(117, 104, 255)');
+  await expect(todayEditButtons.first()).toHaveCSS('background-color', cardSurface);
   await expect(frame.getByRole('tablist', { name: '我的待办' })).toHaveCount(0);
   await tasks.getByRole('button', { name: /待点名/ }).click();
   await expect(frame.getByRole('main', { name: '点名课表', exact: true })).toBeVisible();
@@ -291,13 +297,17 @@ test('manual roll call allocation defaults on and switches to read-only order de
   await expect(dynamicCharge).toBeChecked();
   await expect(toggle).not.toBeChecked();
   await expect(frame.getByRole('checkbox', { name: '鲍可 出勤', exact: true })).toBeChecked();
-  // 自动分配 + 动态课消（点名默认 v2）：行内计费入口是带边框的编辑单元格，和摘要（挪到姓名 / 标签下方）分开；
-  // 点单元格仍打开同一个计费弹层。
+  // 自动分配 + 动态课消（点名默认 v2）：行内计费入口是带边框的编辑单元格，和摘要分开；
+  // 摘要（「欠5.5」+ 箭头）在右侧计费列、编辑单元格下面；点单元格仍打开同一个计费弹层。
   const keRow = frame.locator('.rollcall-row[data-student-name="鲍可"]');
   const editCharge = frame.getByRole('button', { name: '编辑鲍可的课消', exact: true });
   await expect(editCharge).toHaveClass(/is-edit-cell/);
-  await expect(keRow.locator('.rollcall-billing button')).toHaveCount(1);
-  await expect(keRow.locator('.rollcall-student-info .rollcall-billing-summary')).toHaveText('欠5.5');
+  await expect(keRow.locator('.rollcall-student-info .rollcall-billing-summary')).toHaveCount(0);
+  await expect(keRow.locator('.rollcall-billing .rollcall-billing-summary')).toHaveText('欠5.5');
+  await expect(keRow.locator('.rollcall-billing button')).toHaveCount(2);
+  const editBox = (await editCharge.boundingBox())!;
+  const keSummaryBox = (await keRow.locator('.rollcall-billing .rollcall-billing-summary').boundingBox())!;
+  expect(keSummaryBox.y).toBeGreaterThanOrEqual(editBox.y + editBox.height);
   await editCharge.click();
   await expect(orderEditor.locator('.rollcall-allocation-course')).toHaveCount(2);
   await expect(orderEditor.getByRole('textbox', { name: '课消', exact: true })).toHaveValue('1');
@@ -307,7 +317,7 @@ test('manual roll call allocation defaults on and switches to read-only order de
   await orderEditor.getByRole('textbox', { name: '课消', exact: true }).fill('2');
   await orderEditor.getByRole('button', { name: '确定', exact: true }).click();
   await expect(editCharge).toContainText('2 课时');
-  await expect(keRow.locator('.rollcall-student-info .rollcall-billing-summary')).toHaveText('欠5.5');
+  await expect(keRow.locator('.rollcall-billing .rollcall-billing-summary')).toHaveText('欠5.5');
 
   // 余额 19 的首个订单先扣完，剩余 1 课时自动分到第二个订单。
   await frame.getByRole('checkbox', { name: '全选', exact: true }).check();

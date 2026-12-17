@@ -685,8 +685,8 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
           const visibleMeta = metaOverflow > 0 ? metaItems.slice(0, 2) : metaItems;
           const hasStudentTags = visibleMeta.length > 0;
           const note = student.note && <span className="schedule-student-note" title={student.note}>{student.note}</span>;
-          // 课消摘要（剩 x / 欠 x 或「n 课程」，含「跨」标签与右侧箭头）：v1 在右侧计费列下方；
-          // 点名 v2 挪到姓名 / 标签下方，右侧计费列只留课消勾选或编辑单元格。
+          // 课消摘要（剩 x / 欠 x 或「n 课程」，含「跨」标签与右侧箭头）：固定 / 动态课消都放在右侧计费列、
+          // 课消勾选（或编辑）单元格下面，靠右对齐；左侧信息区只放姓名 / 标签 / 备注。
           const billingSummary = (
             <div className="rollcall-billing-summary">
               <button
@@ -766,7 +766,6 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
                     {metaOverflow > 0 && <Tag size="sm" tone="neutral">+{metaOverflow}</Tag>}
                   </div>
                 )}
-                {chargeCheckStyle && !dailyCharge && billingSummary}
                 {note}
                 {dailyCharge && (
                   <span className="rollcall-daily-expiry">有效期至 {student.dailyExpiry}</span>
@@ -775,10 +774,14 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
               {!dailyCharge && (
                 <div
                   className={`rollcall-billing${dynamicCharge ? '' : ' is-fixed'}`}
-                  // 固定课消：整个右侧计费区块都是计费勾选的热区（勾选框左侧空白也能点），
-                  // 下方课程 / 订单摘要按钮仍只打开计费弹层、不切换计费勾选。
-                  onClick={dynamicCharge ? undefined : event => {
-                    if ((event.target as Element).closest('button, .ssx-checkbox')) return;
+                  // 固定课消：整个右侧计费区块都是计费勾选的热区（勾选单元格上方 / 左侧空白也能点），
+                  // 下方课程 / 订单摘要（含摘要下面的空白区域）仍只打开计费弹层、不切换计费勾选。
+                  // 点名 v2 动态课消：编辑单元格上下方的空白同样打开计费弹层（等同点编辑单元格）。
+                  onClick={dynamicCharge && !chargeCheckStyle ? undefined : event => {
+                    const target = event.target as Element;
+                    if (target.closest('button, .ssx-checkbox')) return;
+                    if (target.closest('.rollcall-billing-summary')) { openAllocation(dynamicCharge); return; }
+                    if (dynamicCharge) { openAllocation(true); return; }
                     markManualCharge(student.name);
                     setChargeUnits(current => ({
                       ...current,
@@ -788,7 +791,7 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
                 >
                   {dynamicCharge && !manualAllocation && !chargeCheckStyle ? (
                     /* 动态课消 + 自动分配（点名 v1）：计费课时与下方剩余数量本来就是同一个弹层，合成一整块按钮作为点击区域。
-                       点名 v2 下摘要挪到姓名 / 标签下方，这里只剩课消编辑单元格。 */
+                       点名 v2 走下面分开的编辑单元格 + 摘要，摘要仍在单元格下方。 */
                     <button
                       type="button"
                       className="rollcall-charge rollcall-billing-trigger"
@@ -821,13 +824,13 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
                       </button>
                     ) : (
                       /* 固定课时：默认行内右边只保留圆形勾选框，不再显示「1 课时」文字；勾选即按固定课时计费。
-                         点名 v2 下改成带边框的单元格：左边「1 课时」、竖线、右边 18px 纯勾。 */
+                         点名 v2 下改成带边框的单元格：左边文字（未勾选「不课消」、勾选后「1 课时」）、竖线、右边 16px 纯勾。 */
                       chargeCheckStyle ? (
                         <Checkbox
                           className="rollcall-row-charge is-check"
                           variant="check"
                           placement="right"
-                          label={`${demoLessonChargeUnits} ${chargeUnit}`}
+                          label={total > 0 ? `${demoLessonChargeUnits} ${chargeUnit}` : '不课消'}
                           ariaLabel={`${student.name} 课消`}
                           checked={total > 0}
                           onChange={checked => {
@@ -855,7 +858,7 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
                         />
                       )
                     )}
-                    {!chargeCheckStyle && billingSummary}
+                    {billingSummary}
                   </>}
                 </div>
               )}
