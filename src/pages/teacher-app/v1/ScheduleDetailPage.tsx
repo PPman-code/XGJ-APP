@@ -426,9 +426,11 @@ export function ScheduleDetailPage({
           open={editSheetOpen}
           onOpenChange={setEditSheetOpen}
           preview={preview}
+          campus={course.campus}
           initialValue={{
             instructor: course.instructor,
             assistants: course.assistants,
+            room: course.room,
             date: course.date,
             start: course.start,
             end: course.end,

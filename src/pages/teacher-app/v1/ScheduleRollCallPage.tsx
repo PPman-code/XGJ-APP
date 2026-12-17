@@ -969,9 +969,11 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
           open={editSheetOpen}
           onOpenChange={setEditSheetOpen}
           preview={preview}
+          campus={activeLesson.campus}
           initialValue={{
             instructor: activeLesson.instructor,
             assistants: activeLesson.assistants ?? [],
+            room: activeLesson.room,
             date: activeLesson.date,
             start: activeLesson.start,
             end: activeLesson.end,

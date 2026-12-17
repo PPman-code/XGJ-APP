@@ -1509,7 +1509,7 @@ test('weekly schedule applies custom and automatic colors in the display setting
   await expect(infoOption('校区')).toHaveCSS('background-color', 'rgb(242, 243, 245)');
   for (const [label, sample] of [
     ['校区', '城东校区'],
-    ['学员', '陈小宇、周子涵'],
+    ['学员', '2 个学员'],
     ['学管师', '学管师 吴老师'],
   ]) {
     await infoOption(label).click();
@@ -1524,7 +1524,7 @@ test('weekly schedule applies custom and automatic colors in the display setting
   await expect(lessonWithInfo.locator('strong')).toHaveCount(0);
   await expect(lessonWithInfo.locator('[data-field="room"], [data-field="instructor"]')).toHaveCount(0);
   await expect(lessonWithInfo.locator('[data-field="campus"]')).toHaveText('城东校区');
-  await expect(lessonWithInfo.locator('[data-field="students"]')).toContainText('等6人');
+  await expect(lessonWithInfo.locator('[data-field="students"]')).toHaveText('6 个学员');
   await expect(lessonWithInfo.locator('[data-field="advisor"]')).toHaveText('学管师 吴老师');
   // 周课表卡片内信息顺序固定为 校区 → 教室 → 任课老师 → 学管师 → 学员（教室紧跟校区下面）。
   // 当前只展示 校区 / 学员 / 学管师，顺序应是 校区、学管师、学员。
@@ -2191,6 +2191,7 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(editSheet).toBeVisible();
   await expect(editSheet.getByRole('button', { name: /任课老师/ })).toBeVisible();
   await expect(editSheet.getByRole('button', { name: /助教/ })).toBeVisible();
+  await expect(editSheet.getByRole('button', { name: /上课教室/ })).toBeVisible();
   await expect(editSheet.getByRole('button', { name: /上课日期/ })).toBeVisible();
   await expect(editSheet.getByRole('button', { name: /上课时段/ })).toBeVisible();
   await expect(editSheet.getByRole('button', { name: '保存', exact: true })).toBeVisible();
@@ -3384,6 +3385,54 @@ test('undoing a removal can check the slot conflict first', async ({ page }) => 
   await expect(roster.filter({ hasText: '王梓涵' })).toBeVisible();
 });
 
+test('修改排课可以在助教下面更换上课教室', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('region', { name: '常用功能', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '周', exact: true }).click();
+  await page.locator('.schedule-week-lesson').filter({ hasText: '少儿水彩 · B 班' }).click();
+  const details = page.locator('.schedule-detail-page');
+  await details.getByRole('button', { name: '修改排课', exact: true }).click();
+  const editSheet = page.getByRole('dialog', { name: '修改排课', exact: true });
+  await expect(editSheet).toBeVisible();
+  // 上课教室排在助教下面、上课日期上面，点开是带搜索的教室弹层。
+  const editLabels = editSheet.locator('.rollcall-lesson-edit-body .base-cell-label');
+  await expect(editLabels.nth(0)).toHaveText('任课老师');
+  await expect(editLabels.nth(1)).toHaveText('助教');
+  await expect(editLabels.nth(2)).toHaveText('上课教室');
+  await expect(editLabels.nth(3)).toHaveText('上课日期');
+  const roomButton = editSheet.getByRole('button', { name: /上课教室/ });
+  await expect(roomButton).toContainText('教室 01');
+  await roomButton.click();
+  const roomSheet = page.getByRole('dialog', { name: '选择上课教室', exact: true });
+  await expect(roomSheet).toBeVisible();
+  // 只列课节所在校区（城东）的教室，并在列表上方写清校区约束。
+  await expect(roomSheet.getByText('班级所在校区：城东校区', { exact: true })).toBeVisible();
+  await expect(roomSheet.getByRole('radio', { name: '教室 05', exact: true })).toBeVisible();
+  await expect(roomSheet.getByRole('radio', { name: '教室 04', exact: true })).toHaveCount(0);
+  // 教室弹层自带遮罩，且压在「修改排课」弹层之上：父层视口 z-index 不能高过这层遮罩。
+  const stack = await page.evaluate(() => {
+    const parentViewport = document.querySelector('.rollcall-lesson-edit-sheet')!.closest('.sheet-viewport')!;
+    const stackedBackdrop = document.querySelector('.sheet-backdrop--stacked')!;
+    return {
+      parent: Number(getComputedStyle(parentViewport).zIndex),
+      backdrop: Number(getComputedStyle(stackedBackdrop).zIndex),
+    };
+  });
+  expect(stack.backdrop).toBeGreaterThanOrEqual(stack.parent);
+  await roomSheet.getByRole('radio', { name: '教室 05', exact: true }).click();
+  await expect(roomSheet).toHaveCount(0);
+  await expect(roomButton).toContainText('教室 05');
+  await editSheet.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(editSheet).toHaveCount(0);
+  await expect(page.getByText('已保存修改', { exact: true })).toBeVisible();
+  await expect(details).toContainText('城东校区 · 教室 05');
+});
+
 test('schedule detail opens a student roll call page built from shared controls', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
@@ -3717,6 +3766,7 @@ test('schedule detail opens a student roll call page built from shared controls'
   const lessonEditSheet = page.getByRole('dialog', { name: '修改排课', exact: true });
   await expect(lessonEditSheet.getByRole('button', { name: /任课老师/ })).toBeVisible();
   await expect(lessonEditSheet.getByRole('button', { name: /助教/ })).toBeVisible();
+  await expect(lessonEditSheet.getByRole('button', { name: /上课教室/ })).toBeVisible();
   await expect(lessonEditSheet.getByRole('button', { name: /上课日期/ })).toBeVisible();
   await expect(lessonEditSheet.getByRole('button', { name: /上课时段/ })).toBeVisible();
   await lessonEditSheet.getByRole('button', { name: '保存', exact: true }).click();

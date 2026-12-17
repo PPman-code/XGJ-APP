@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
+import { BottomSheet } from '../../../../components/ui/BottomSheet';
 import { Button } from '../../../../components/ui/Button';
 import { Cell, CellGroup } from '../../../../components/ui/Cell';
 import { Checkbox } from '../../../../components/ui/Checkbox';
@@ -21,7 +22,6 @@ import { StudentPickerPage } from '../StudentPickerPage';
 import {
   CHARGE_TYPES,
   ENROLLMENT_CATALOGUE,
-  ENROLLMENT_PROJECT_KINDS,
   RECEIPT_TAGS,
   buildCartItemFromEntry,
   buildPackageItems,
@@ -49,6 +49,7 @@ import {
   validateNextPaymentDate,
   validateReceiptSplit,
   validityLabel,
+  type CatalogueEntry,
   type EnrollmentCampusId,
   type EnrollmentCartItem,
   type EnrollmentOrder,
@@ -66,8 +67,8 @@ import {
   OfferSheet,
   OwnerAllocationSheet,
   PickerFilterSheet,
-  type PickerFilterValues,
   ProjectKindSheet,
+  type PickerFilterValues,
   ReceiptSplitSheet,
   WalletDeductionDialog,
 } from './EnrollmentModals';
@@ -88,6 +89,28 @@ type EnrollmentView =
   | 'receipt'
   | 'contract'
   | 'contractSign';
+
+/** 项目右侧的价格（收费模板没有价格；班级行的明细里已有人数，不显示价格）。 */
+function pickerEntryPrice(entry: CatalogueEntry): string {
+  if (entry.type === '收费模板' || entry.type === '班级') return '';
+  if (entry.count) return `人数 ${entry.count}`;
+  return `¥${formatMoney(entry.price)}/${entry.unit}`;
+}
+
+/** 列表行与已选清单里每项的第二行：课程显示「类型 · 所属校区」，其它类型显示类别。 */
+function pickerEntryMeta(entry: CatalogueEntry): string {
+  const campus = campusLabel(entry.campus || 'east');
+  if (entry.type === '课程') return [entry.courseKind ?? entry.category, campus].filter(Boolean).join(' · ');
+  if (entry.type === '物品') return entry.category;
+  if (entry.type === '套餐') return entry.detail ?? '';
+  if (entry.type === '收费模板') {
+    return (entry.components ?? [])
+      .map((c) => ENROLLMENT_CATALOGUE.find((e) => e.id === c.id)?.name)
+      .filter(Boolean)
+      .join('; ');
+  }
+  return `${entry.category} · ${campus}`;
+}
 
 export function EnrollmentFlowPage({
   preview,
@@ -111,7 +134,6 @@ export function EnrollmentFlowPage({
 
   const [campusSheetOpen, setCampusSheetOpen] = useState(false);
   const [pendingCampus, setPendingCampus] = useState<EnrollmentCampusId | null>(null);
-  const [kindSheetOpen, setKindSheetOpen] = useState(false);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editorBatch, setEditorBatch] = useState<{ ids: string[]; index: number } | null>(null);
   const [quickOfferItemId, setQuickOfferItemId] = useState<string | null>(null);
@@ -134,7 +156,13 @@ export function EnrollmentFlowPage({
   const [pickerKind, setPickerKind] = useState<EnrollmentProjectKind>('课程');
   const [pickerFilters, setPickerFilters] = useState<PickerFilterValues>({});
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  // 顶部导航标题（当前类型 + 下拉箭头）点开的项目类型弹窗，切换收费类型。
+  const [kindSheetOpen, setKindSheetOpen] = useState(false);
+  const kindSheetButton = useRef<HTMLButtonElement>(null);
   const [pickedIds, setPickedIds] = useState<string[]>([]);
+  // 底栏「已选 N 项」点开的已选清单弹层，参考业务组件「选择学员（多选）」。
+  const [pickedSheetOpen, setPickedSheetOpen] = useState(false);
+  const pickedSheetButton = useRef<HTMLButtonElement>(null);
 
   const [orderDiscount, setOrderDiscount] = useState<ItemDiscount>({ mode: 'none', value: 0, gift: 0 });
   const [orderOfferOpen, setOrderOfferOpen] = useState(false);
@@ -486,11 +514,54 @@ export function EnrollmentFlowPage({
     setView('result');
   }
 
+  /** 点击「收费项目」直接进入项目选择页；收费类型在顶部导航标题下拉里用项目类型弹窗切换。 */
+  function openPicker() {
+    if (!student) {
+      showToast({ message: '请先选择收费学员。' });
+      return;
+    }
+    // 已购项目决定可选范围：有储值卡只能继续选储值卡，否则默认从课程开始。
+    const nextKind: EnrollmentProjectKind = items.some((x) => x.type === '储值卡') ? '储值卡' : '课程';
+    setPickerKind(nextKind);
+    setPickerFilters({});
+    setPickedIds([]);
+    setPickedSheetOpen(false);
+    setKindSheetOpen(false);
+    setView('picker');
+  }
+
+  /** 切换收费项目类型（来自顶部标题下拉的项目类型弹窗）：储值卡与其它项目不能同单，清空筛选与已选。 */
+  function selectPickerKind(kind: EnrollmentProjectKind) {
+    if (kind === pickerKind) return;
+    const hasStored = items.some((x) => x.type === '储值卡');
+    const hasNonStored = items.some((x) => x.type !== '储值卡');
+    if ((kind === '储值卡' && hasNonStored) || (kind !== '储值卡' && hasStored)) {
+      showToast({ message: '储值卡需单独购买。' });
+      return;
+    }
+    setPickerKind(kind);
+    setPickerFilters({});
+    setPickedIds([]);
+    setPickedSheetOpen(false);
+  }
+
+  /** 多选：点一次加入，再点取消；套餐 / 收费模板仍为单选。 */
+  function togglePicked(id: string) {
+    if (isSingleKind) setPickedIds([id]);
+    else setPickedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  /** 在已选清单弹层里移除一项；删空后弹层保留并显示空态，与学员多选一致。 */
+  function removePicked(id: string) {
+    setPickedIds((prev) => prev.filter((x) => x !== id));
+  }
+
   function handleAddPickedItems() {
     if (!pickedIds.length) {
       showToast({ message: '请先选择至少一个项目。' });
       return;
     }
+    setPickedSheetOpen(false);
     if (pickerKind === '套餐') {
       const pkg = ENROLLMENT_CATALOGUE.find((x) => x.id === pickedIds[0]);
       if (!pkg) return;
@@ -618,6 +689,84 @@ export function EnrollmentFlowPage({
     return true;
   });
 
+  // 已选清单弹层里的项目：按项目列表的顺序排（和学员多选的已选名单一样跟列表顺序一致）。
+  const pickedEntries = ENROLLMENT_CATALOGUE.filter((x) => pickedIds.includes(x.id));
+
+  // 班级明细：和业务组件「选择班级」一致的两行（课程 + 人数 / 任课老师 + 校区），列表与已选清单共用。
+  function renderClassDetail(entry: CatalogueEntry) {
+    const [enrolledCount, capacityCount] = (entry.count ?? '').split('/').map(Number);
+    return (
+      <ClassDetailLines
+        teacher={entry.teacher}
+        campus={campusLabel(entry.campus || 'east')}
+        course={entry.course}
+        enrolled={Number.isFinite(enrolledCount) ? enrolledCount : undefined}
+        capacity={Number.isFinite(capacityCount) ? capacityCount : undefined}
+      />
+    );
+  }
+
+  // 项目列表行：列表和搜索结果共用。课程和班级统一用多选行（勾选对齐标题）：
+  // 课程是「课程名称 / 类型 · 所属校区 / 价格」，班级是「班级名称 / 班级明细（与选择班级一致）」。
+  // `onPicked` 用于搜索结果里点选后收起搜索页（学员多选同款）。
+  function renderPickerEntry(entry: CatalogueEntry, onPicked?: () => void) {
+    const selected = pickedIds.includes(entry.id);
+    const togglePick = () => {
+      togglePicked(entry.id);
+      // 参考学员多选：搜索里点未选的直接选中并收起搜索页；点已选的只是取消，留在搜索页里方便继续调整。
+      if (isSingleKind || !selected) onPicked?.();
+    };
+    if (entry.type === '课程' || entry.type === '班级') {
+      return (
+        <button
+          key={entry.id}
+          type="button"
+          className="ce-picker-row field-divider"
+          onClick={togglePick}
+        >
+          <span className="ce-picker-row-check" onClick={(event) => event.stopPropagation()}>
+            <Checkbox label={entry.name} hideLabel checked={selected} onChange={togglePick} />
+          </span>
+          <span className="ce-picker-row-main">
+            <span className="ce-picker-row-title">
+              <strong>{entry.name}</strong>
+            </span>
+            {entry.type === '班级' ? renderClassDetail(entry) : <span className="ce-picker-row-meta">{pickerEntryMeta(entry)}</span>}
+          </span>
+          {entry.type === '课程' && <span className="ce-picker-row-price">{pickerEntryPrice(entry)}</span>}
+        </button>
+      );
+    }
+    const desc =
+      entry.type === '收费模板'
+        ? (entry.components ?? [])
+            .map((c) => ENROLLMENT_CATALOGUE.find((e) => e.id === c.id)?.name)
+            .filter(Boolean)
+            .join('; ')
+        : entry.type === '物品'
+          ? entry.category
+          : entry.type === '套餐'
+            ? entry.detail
+            : `${entry.category} · ${campusLabel(entry.campus || 'east')}`;
+    return (
+      <Cell
+        key={entry.id}
+        label={entry.name}
+        description={[desc, entry.schedule].filter(Boolean).join(' · ')}
+        multiline
+        leading={<Checkbox label={entry.name} hideLabel checked={selected} onChange={togglePick} />}
+        value={
+          entry.type !== '收费模板' ? (
+            <span className="ce-picker-price">
+              {entry.count ? `人数 ${entry.count}` : `¥${formatMoney(entry.price)}/${entry.unit}`}
+            </span>
+          ) : undefined
+        }
+        onClick={togglePick}
+      />
+    );
+  }
+
   const editingItem = items.find((x) => x.id === editingItemId) ?? null;
   const quickOfferItem = items.find((x) => x.id === quickOfferItemId) ?? null;
 
@@ -703,7 +852,19 @@ export function EnrollmentFlowPage({
       return (
         <footer className="ce-footer product-footer product-footer--row">
           <div className="ce-footer-summary">
-            <span>{isSingleKind ? `已选：${selectedSingle?.name || '未选择'}` : `已选 ${pickedIds.length} 项`}</span>
+            {/* 参考业务组件「选择学员（多选）」的底栏：左边「已选 N 项」，点开弹层查看已选并逐项移除。 */}
+            <button
+              ref={pickedSheetButton}
+              type="button"
+              className="ce-picked-toggle"
+              disabled={!pickedIds.length}
+              aria-haspopup="dialog"
+              aria-expanded={pickedSheetOpen}
+              onClick={() => setPickedSheetOpen(true)}
+            >
+              <span>{isSingleKind ? `已选：${selectedSingle?.name || '未选择'}` : `已选 ${pickedIds.length} 项`}</span>
+              <Icon name={pickedSheetOpen ? 'down' : 'up'} size="sm" />
+            </button>
           </div>
           <Button variant="primary" onClick={handleAddPickedItems}>
             确定
@@ -1011,16 +1172,41 @@ export function EnrollmentFlowPage({
       backLabel="返回"
       onBack={handlePageBack}
       headerExtra={progressHeader}
+      navTitle={
+        view === 'picker' ? (
+          <>
+            <h1 className="sr-only">选择项目</h1>
+            {/* 收费类型收进顶部导航标题：显示当前类型 + 下拉箭头，点开项目类型弹窗切换。 */}
+            <Button
+              ref={kindSheetButton}
+              variant="text"
+              className="ce-picker-kind-button"
+              aria-label={`切换收费项目类型：${pickerKind}`}
+              aria-haspopup="dialog"
+              aria-expanded={kindSheetOpen}
+              onClick={() => setKindSheetOpen(true)}
+            >
+              <span>{pickerKind}</span>
+              <Icon name="down" size="sm" />
+            </Button>
+          </>
+        ) : undefined
+      }
       actions={
         view === 'picker' ? (
-          <AppSearch label="搜索" placeholder="搜索" preview={preview === true} iconOnly>
+          <>
+            {/* 筛选放导航右边：搜索在前、筛选在搜索右边并贴右上角；套餐 / 收费模板没有筛选维度。 */}
+            <AppSearch label="搜索" placeholder="搜索" preview={preview === true} iconOnly>
             {(query, close) => {
               if (!query) return null;
               const lower = query.toLowerCase();
-              const matched = ENROLLMENT_CATALOGUE.filter((x) =>
-                [x.name, x.course, x.category, x.subject, x.grade, x.teacher]
-                  .filter(Boolean)
-                  .some((field) => field!.toLowerCase().includes(lower)),
+              // 搜索只查导航标题当前收费类型下的项目，结果沿用当前类型自己的列表行。
+              const matched = ENROLLMENT_CATALOGUE.filter(
+                (x) =>
+                  x.type === pickerKind
+                  && [x.name, x.course, x.category, x.subject, x.grade, x.teacher, x.courseKind]
+                    .filter(Boolean)
+                    .some((field) => field!.toLowerCase().includes(lower)),
               );
               if (!matched.length) {
                 return (
@@ -1030,74 +1216,35 @@ export function EnrollmentFlowPage({
                   </div>
                 );
               }
-              const groups = ENROLLMENT_PROJECT_KINDS.map((kind) => ({
-                kind,
-                items: matched.filter((x) => x.type === kind),
-              })).filter((g) => g.items.length > 0);
               return (
                 <div className="ce-search-groups">
-                  {groups.map((group) => (
-                    <section key={group.kind} className="ce-search-group">
-                      <div className="ce-search-group-header">
-                        <span>{group.kind}</span>
-                        <span>{group.items.length} 项</span>
-                      </div>
-                      <CellGroup variant="block">
-                        {group.items.map((entry) => {
-                          const selected = pickedIds.includes(entry.id);
-                          const selectFromSearch = () => {
-                            if (entry.type !== pickerKind) {
-                              setPickerKind(entry.type);
-                              setPickerFilters({});
-                              setPickedIds([entry.id]);
-                            } else if (entry.type === '套餐' || entry.type === '收费模板') {
-                              setPickedIds([entry.id]);
-                            } else {
-                              setPickedIds((prev) =>
-                                prev.includes(entry.id) ? prev : [...prev, entry.id],
-                              );
-                            }
-                            close();
-                          };
-                          return (
-                            <Cell
-                              key={entry.id}
-                              label={entry.name}
-                              description={
-                                entry.type === '课程'
-                                  ? [entry.grade, entry.subject ?? entry.category, entry.courseKind, entry.form]
-                                      .filter(Boolean)
-                                      .join(' / ')
-                                  : entry.type === '班级'
-                                    ? `${entry.course} · ${campusLabel(entry.campus || 'east')}`
-                                    : entry.category
-                              }
-                              leading={
-                                <Checkbox
-                                  label={entry.name}
-                                  hideLabel
-                                  checked={selected}
-                                  onChange={selectFromSearch}
-                                />
-                              }
-                              value={
-                                entry.type !== '收费模板' ? (
-                                  <span className="ce-picker-price">
-                                    {entry.count ? `人数 ${entry.count}` : `¥${formatMoney(entry.price)}/${entry.unit}`}
-                                  </span>
-                                ) : undefined
-                              }
-                              onClick={selectFromSearch}
-                            />
-                          );
-                        })}
-                      </CellGroup>
-                    </section>
-                  ))}
+                  <section className="ce-search-group">
+                    <div className="ce-search-group-header">
+                      <span>{pickerKind}</span>
+                      <span>{matched.length} 项</span>
+                    </div>
+                    <div className="cell-group cell-group--block ce-picker-list">
+                      {matched.map((entry) => renderPickerEntry(entry, close))}
+                    </div>
+                  </section>
                 </div>
               );
             }}
-          </AppSearch>
+            </AppSearch>
+            {!isSingleKind && (
+              <button
+                type="button"
+                className="app-page-icon-button ce-picker-filter-button"
+                aria-label="筛选"
+                aria-haspopup="dialog"
+                aria-expanded={filterSheetOpen}
+                data-active={Object.values(pickerFilters).some(Boolean) ? 'true' : undefined}
+                onClick={() => setFilterSheetOpen(true)}
+              >
+                <Icon name="list-filter" size="md" />
+              </button>
+            )}
+          </>
         ) : undefined
       }
       scrollKey={`enrollment-${view}`}
@@ -1181,13 +1328,7 @@ export function EnrollmentFlowPage({
                     type="button"
                     className="ce-student-add-square"
                     aria-label="添加收费项目"
-                    onClick={() => {
-                      if (!student) {
-                        showToast({ message: '请先选择收费学员。' });
-                        return;
-                      }
-                      setKindSheetOpen(true);
-                    }}
+                    onClick={openPicker}
                   >
                     <Icon name="plus" size="md" />
                   </button>
@@ -1201,13 +1342,7 @@ export function EnrollmentFlowPage({
                 type="button"
                 className="ce-student-add-square"
                 aria-label="添加收费项目"
-                onClick={() => {
-                  if (!student) {
-                    showToast({ message: '请先选择收费学员。' });
-                    return;
-                  }
-                  setKindSheetOpen(true);
-                }}
+                onClick={openPicker}
               >
                 <Icon name="plus" size="md" />
               </button>
@@ -1452,118 +1587,19 @@ export function EnrollmentFlowPage({
 
       {view === 'picker' && (
         <>
-          <div className="ce-picker-controls">
-            <Tabs
-              label="收费项目类型"
-              className="ce-picker-tabs"
-              size="primary"
-              layout="content"
-              value={pickerKind}
-              onValueChange={(kind) => {
-                setPickerKind(kind);
-                setPickerFilters({});
-                setPickedIds([]);
-              }}
-              items={ENROLLMENT_PROJECT_KINDS.map((kind) => ({
-                value: kind,
-                label: kind,
-                id: `ce-picker-tab-${kind}`,
-                panelId: `ce-picker-panel-${kind}`,
-              }))}
-            />
-          </div>
           <div className="ce-picker-subbar">
             <span className="ce-picker-count">共 {filteredCatalogue.length} 项</span>
-            {!isSingleKind && (
-              <button
-                type="button"
-                className="ce-picker-filter-trigger"
-                aria-label="筛选"
-                aria-haspopup="dialog"
-                aria-expanded={filterSheetOpen}
-                data-active={Object.values(pickerFilters).some(Boolean) ? 'true' : undefined}
-                onClick={() => setFilterSheetOpen(true)}
-              >
-                <Icon name="list-filter" size="sm" />
-                <span>筛选</span>
-              </button>
-            )}
           </div>
           <div
             id={`ce-picker-panel-${pickerKind}`}
-            role="tabpanel"
-            aria-labelledby={`ce-picker-tab-${pickerKind}`}
+            role="region"
+            aria-label={`${pickerKind}项目列表`}
             className="ce-picker-panel"
           >
             {filteredCatalogue.length ? (
-              <CellGroup variant="block">
-                {filteredCatalogue.map((entry) => {
-                  const selected = pickedIds.includes(entry.id);
-                  const togglePick = () => {
-                    if (isSingleKind) setPickedIds([entry.id]);
-                    else setPickedIds((prev) => (prev.includes(entry.id) ? prev.filter((x) => x !== entry.id) : [...prev, entry.id]));
-                  };
-                  if (entry.type === '班级') {
-                    const [enrolledCount, capacityCount] = (entry.count ?? '').split('/').map(Number);
-                    return (
-                      <div key={entry.id} className="ce-class-row field-divider" onClick={togglePick}>
-                        <div className="ce-class-check" onClick={(e) => e.stopPropagation()}>
-                          <Checkbox label={entry.name} hideLabel checked={selected} onChange={togglePick} />
-                        </div>
-                        <div className="ce-class-main">
-                          <div className="ce-class-title">
-                            <strong>{entry.name}</strong>
-                          </div>
-                          <ClassDetailLines
-                            teacher={entry.teacher}
-                            campus={campusLabel(entry.campus || 'east')}
-                            course={entry.course}
-                            enrolled={Number.isFinite(enrolledCount) ? enrolledCount : undefined}
-                            capacity={Number.isFinite(capacityCount) ? capacityCount : undefined}
-                          />
-                        </div>
-                      </div>
-                    );
-                  }
-                  const desc =
-                    entry.type === '课程'
-                      ? [entry.grade, entry.subject ?? entry.category, entry.courseKind, entry.form].filter(Boolean).join(' / ')
-                      : entry.type === '收费模板'
-                        ? (entry.components ?? [])
-                            .map((c) => ENROLLMENT_CATALOGUE.find((e) => e.id === c.id)?.name)
-                            .filter(Boolean)
-                            .join('; ')
-                        : entry.type === '物品'
-                          ? entry.category
-                          : entry.type === '套餐'
-                            ? entry.detail
-                            : `${entry.category} · ${campusLabel(entry.campus || 'east')}`;
-                  return (
-                    <Cell
-                      key={entry.id}
-                      label={entry.name}
-                      description={[desc, entry.schedule].filter(Boolean).join(' · ')}
-                      multiline
-                      leading={
-                        <Checkbox
-                          label={entry.name}
-                          hideLabel
-                          checked={selected}
-                          onChange={togglePick}
-                        />
-                      }
-                      value={
-                        entry.type !== '收费模板' ? (
-                          <span className="ce-picker-price">
-                            {entry.count ? `人数 ${entry.count}` : `¥${formatMoney(entry.price)}/${entry.unit}`}
-                          </span>
-                        ) : undefined
-                      }
-                      onClick={togglePick}
-                    />
-                  );
-                })}
-              </CellGroup>
+              <div className="cell-group cell-group--block ce-picker-list">
+                {filteredCatalogue.map((entry) => renderPickerEntry(entry))}
+              </div>
             ) : (
               <div className="ce-caption">
                 暂无符合条件的项目
@@ -2355,17 +2391,54 @@ export function EnrollmentFlowPage({
         </p>
       </Dialog>
 
+      {/* 项目类型弹窗（复用原来的项目类型选择弹层）：顶部导航标题下拉后用它切换收费类型。 */}
       <ProjectKindSheet
-        open={kindSheetOpen}
+        open={view === 'picker' && kindSheetOpen}
         onOpenChange={setKindSheetOpen}
         items={items}
-        onSelectKind={(kind) => {
-          setPickerKind(kind);
-          setPickerFilters({});
-          setPickedIds([]);
-          setView('picker');
-        }}
+        current={pickerKind}
+        onSelectKind={selectPickerKind}
       />
+
+      {/* 已选清单弹层：参考业务组件「选择学员（多选）」的「已选学员」弹层，逐项可移除，删空显示空态。 */}
+      <BottomSheet
+        open={view === 'picker' && pickedSheetOpen}
+        onOpenChange={setPickedSheetOpen}
+        title={`已选${pickerKind}（${pickedEntries.length} 项）`}
+        finalFocus={pickedSheetButton}
+      >
+        {pickedEntries.length ? (
+          <div className="ce-picked-sheet-list ce-picker-list" aria-label="已选项目列表">
+            {pickedEntries.map((entry) => {
+              const price = pickerEntryPrice(entry);
+              return (
+                <div key={entry.id} className="ce-picker-row field-divider">
+                  <span className="ce-picker-row-check">
+                    <Checkbox label={entry.name} hideLabel checked onChange={() => removePicked(entry.id)} />
+                  </span>
+                  <span className="ce-picker-row-main">
+                    <span className="ce-picker-row-title">
+                      <strong>{entry.name}</strong>
+                      <button
+                        type="button"
+                        className="ce-picked-remove-btn touch-target"
+                        aria-label={`移除${entry.name}`}
+                        onClick={() => removePicked(entry.id)}
+                      >
+                        <Icon name="close-circle-fill" size="md" />
+                      </button>
+                    </span>
+                    {entry.type === '班级' ? renderClassDetail(entry) : <span className="ce-picker-row-meta">{pickerEntryMeta(entry)}</span>}
+                  </span>
+                  {price && <span className="ce-picker-row-price">{price}</span>}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="ce-picked-sheet-empty">暂未选择项目</p>
+        )}
+      </BottomSheet>
 
       <PickerFilterSheet
         open={filterSheetOpen}

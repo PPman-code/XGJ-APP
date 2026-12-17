@@ -126,12 +126,14 @@
   opacity: 0.65;
 }
 
+/* 收费学员 / 收费项目的加号模块：32×32；单元格高 56、左右内边距 16，按钮居中后上下各 12，向右收 4 让右侧也是 12。 */
 .ce-student-add-square {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  margin-right: -8px;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin-right: -4px;
   border: 0;
   border-radius: 6px;
   background: var(--color-fill-neutral);
@@ -491,17 +493,20 @@
   flex-shrink: 0;
 }
 
-.ce-picker-controls {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  background: var(--color-background-surface);
+/* 顶部导航标题上的收费类型下拉：显示当前类型 + 下拉箭头（同课表的范围下拉）。 */
+.button.ce-picker-kind-button {
+  --button-tone-text: var(--color-text);
+  gap: 4px;
+  min-height: 40px;
+  padding-inline: 8px;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: var(--typography-font-weight-medium);
 }
 
 .ce-picker-subbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   height: 40px;
   padding: 0 16px;
@@ -514,23 +519,9 @@
   line-height: 16px;
 }
 
-.ce-picker-filter-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-subtle);
-  font-size: 13px;
-  line-height: 18px;
-  cursor: pointer;
-}
-
-.ce-picker-filter-trigger[data-active='true'] {
+/* 导航右侧的筛选图标按钮（搜索右边，复用 .app-page-icon-button 的 40×40 与按压反馈）：筛选生效时转成品牌色。 */
+.app-page-nav .app-page-icon-button.ce-picker-filter-button[data-active='true'] {
   color: var(--color-text-brand);
-  font-weight: 500;
 }
 
 .ce-search-groups {
@@ -549,72 +540,7 @@
   line-height: 16px;
 }
 
-.ce-picker-tabs {
-  --tabs-item-padding: 0 14px;
-  padding-inline: 4px;
-  border-bottom: 1px solid var(--color-border-subtle);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.ce-picker-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.ce-picker-price {
-  color: var(--color-text);
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.ce-class-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  background: var(--color-background-surface);
-  cursor: pointer;
-}
-
-.ce-class-row:active {
-  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
-}
-
-.ce-class-check {
-  padding-top: 2px;
-  flex-shrink: 0;
-}
-
-.ce-class-main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-
-.ce-class-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.ce-class-title strong {
-  overflow: hidden;
-  color: var(--color-text);
-  font-size: var(--typography-font-size-body);
-  font-weight: 500;
-  line-height: 24px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ce-class-main .class-detail-course {
-  color: var(--color-text-placeholder);
-}
-
+/* 项目类型弹窗里的类型网格（3 列）：每格图标 + 类型名，当前类型高亮，储值卡与其它项目互斥时禁用。 */
 .ce-kind-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -638,12 +564,167 @@
   font-weight: 600;
 }
 
+.ce-kind-tile[aria-pressed='true'] {
+  border-color: var(--color-border-brand-subtle);
+  background: var(--color-fill-brand-subtle);
+  color: var(--color-text-brand);
+}
+
 .ce-kind-tile:active:not(:disabled) {
   box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
 }
 
 .ce-kind-tile:disabled {
   opacity: 0.45;
+}
+
+.ce-picker-price {
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 项目多选行（课程 / 班级统一结构）：左勾选、中间两行（名称 / 类型 · 所属校区）、右侧价格。 */
+.ce-picker-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  box-sizing: border-box;
+  border: 0;
+  background: var(--color-background-surface);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ce-picker-row:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+}
+
+/* 勾选框 20px，撑成与标题同高（24px）并垂直居中，勾选中心对齐标题文字中心。 */
+.ce-picker-row-check {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.ce-picker-row-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* 标题行：课程名 + 已选清单里紧跟标题的删除图标；过长时课程名单行省略，图标不压缩。 */
+.ce-picker-row-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ce-picker-row-title strong {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  font-weight: 500;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 简介文字与「选择班级」列表的明细行一致：14px / 20px、placeholder 灰；
+   班级行的课程 / 老师 / 校区明细本来就是这套字号，两种行统一。 */
+.ce-picker-row-meta {
+  overflow: hidden;
+  color: var(--color-text-placeholder);
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 班级行底下的两行明细（课程 + 人数 / 任课老师 + 校区）沿用选择班级的明细样式；
+   列表里的课程和老师、校区一样是灰的，不单独加深（同「选择班级」）。 */
+.ce-picker-row-main .class-detail-course {
+  color: var(--color-text-placeholder);
+}
+
+/* 价格贴右、和简介同一行对齐；字号与颜色对齐班级行右边的人数（14px / 20px、placeholder 灰、常规字重），
+   不再又粗又大（用户：「右边的价格也不要那么粗大」→「大小颜色」对齐班级右边的数字）。 */
+.ce-picker-row-price {
+  flex-shrink: 0;
+  align-self: flex-end;
+  color: var(--color-text-placeholder);
+  font-size: var(--typography-font-size-secondary);
+  font-weight: var(--typography-font-weight-regular);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 底栏左边「已选 N 项」：沿用业务组件「选择学员（多选）」的底栏计数按钮（14px / 20px 主文字色、尾部箭头
+   「收起时朝上、展开时朝下」），点开弹层查看已选并逐项移除。 */
+.ce-footer-summary .ce-picked-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.ce-footer-summary .ce-picked-toggle > span {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.ce-footer-summary .ce-picked-toggle:disabled {
+  color: var(--color-text-subtlest);
+  cursor: default;
+}
+
+.ce-footer-summary .ce-picked-toggle > svg {
+  flex: none;
+}
+
+/* 已选项目弹层里的清单：贴边显示（抵掉弹层内容区 16px 左右留白），每行与选择列表同结构（勾选 + 名称行 + 价格）。 */
+.ce-picked-sheet-list {
+  margin: 0 -16px;
+}
+
+.ce-picked-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-icon-subtlest);
+  cursor: pointer;
+}
+
+.ce-picked-remove-btn:active {
+  color: var(--color-icon-subtle);
+}
+
+.ce-picked-sheet-empty {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
 }
 
 .ce-sheet-stack {

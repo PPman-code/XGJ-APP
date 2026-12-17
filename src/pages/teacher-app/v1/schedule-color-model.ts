@@ -137,9 +137,8 @@ export function scheduleCardDetails(lesson: {
   const { students } = lesson;
   const values = {
     ...lesson,
-    students: students.length > 2
-      ? `${students.slice(0, 2).join('、')}等${students.length}人`
-      : students.join('、'),
+    // 周课表卡片窄，学员直接显示人数（「x 个学员」），不列名字；没有学员时整行不展示。
+    students: students.length > 0 ? `${students.length} 个学员` : '',
     advisor: lesson.advisor ? `学管师 ${lesson.advisor}` : '',
   };
   // 周课表卡片内的信息顺序固定为：校区 → 教室 → 任课老师 → 学管师 → 学员（教室紧跟在校区下面）。

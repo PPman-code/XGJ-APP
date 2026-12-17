@@ -31,6 +31,7 @@ import { ScheduleColorSheet } from './ScheduleColorSheet';
 import { defaultScheduleColorValue, scheduleCardColor, scheduleCardDetails, scheduleStatusTagProps, type ScheduleColorValue, type ScheduleOpeningStatus } from './schedule-color-model';
 import { defaultBusyRanges, defaultWeekRanges, firstRangeConflict, weekSlotRemainingTime, type WeekLayout, type WeekRange } from './schedule-display-model';
 import { ScheduleChoiceSheet } from './ScheduleChoiceSheet';
+import { scheduleRooms } from './schedule-rooms';
 import { ScheduleFormPage } from './ScheduleFormPage';
 import { TeacherPickerPage } from './TeacherPickerPage';
 import { TempTransferPage } from './TempTransferPage';
@@ -456,8 +457,6 @@ const scheduleAvailabilitySamples: readonly ScheduleBookings[] = [
   { date: todayIso, start: '11:00', end: '12:00', title: '创意手工公开课', campus: '城西校区', room: '教室 06', instructor: '谢文静', assistants: [] },
   { date: todayIso, start: '14:30', end: '15:30', title: '音乐体验班', campus: '城东校区', room: '教室 05', instructor: '吴老师', assistants: [] },
 ];
-const scheduleRooms = [...new Map([...sampleCourses, ...scheduleAvailabilitySamples]
-  .map(({ campus, room }) => [`${campus} · ${room}`, { campus, room }])).values()];
 
 function formatSelectedDateLabel(iso: string) {
   const d = parseIso(iso);
@@ -1233,6 +1232,7 @@ export function SchedulePage({
           ...item,
           instructor: patch.instructor ?? item.instructor,
           assistants: [...patch.assistants],
+          room: patch.room ?? item.room,
           date: patch.date,
           start: patch.start,
           end: patch.end,
@@ -1410,6 +1410,7 @@ export function SchedulePage({
                 ...item,
                 instructor: patch.instructor ?? item.instructor,
                 assistants: [...patch.assistants],
+                room: patch.room ?? item.room,
                 date: patch.date,
                 start: patch.start,
                 end: patch.end,

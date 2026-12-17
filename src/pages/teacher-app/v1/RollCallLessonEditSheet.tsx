@@ -11,12 +11,15 @@ import { useToast } from '../../../components/ui/useToast';
 import { demoTeacherSchool } from '../../../mocks/teacher-organization';
 import { getOrganizationTeachers } from './teacher-organization';
 import { ScheduleTimeSheet, ScheduleTimeSummary } from './ScheduleTimeSheet';
+import { ScheduleChoiceSheet } from './ScheduleChoiceSheet';
+import { scheduleRooms } from './schedule-rooms';
 import { TeacherPickerPage } from './TeacherPickerPage';
 import './rollcall-lesson-edit.css';
 
 export type RollCallLessonEditPatch = {
   instructor?: string;
   assistants: readonly string[];
+  room?: string;
   date: string;
   start: string;
   end: string;
@@ -79,12 +82,15 @@ export function RollCallLessonEditSheet({
   onOpenChange,
   initialValue,
   preview,
+  campus,
   onSave,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialValue: RollCallLessonEditPatch;
   preview?: boolean;
+  /** 课节所在校区：上课教室只列这个校区的教室。 */
+  campus?: string;
   onSave: (patch: RollCallLessonEditPatch) => void;
 }) {
   const { showToast } = useToast();
@@ -93,6 +99,9 @@ export function RollCallLessonEditSheet({
   const [assistantIds, setAssistantIds] = useState<string[]>(
     () => initialValue.assistants.map(teacherIdOf).filter(Boolean),
   );
+  // 在线课的教室固定是「在线课堂」，不占教室，不给换。
+  const [room, setRoom] = useState(initialValue.room ?? '');
+  const isOnlineRoom = room === '在线课堂';
   const [date, setDate] = useState(initialValue.date);
   const [draftDate, setDraftDate] = useState(initialValue.date);
   const [time, setTime] = useState<[string, string]>([initialValue.start, initialValue.end]);
@@ -110,7 +119,7 @@ export function RollCallLessonEditSheet({
   const [chaptersExpanded, setChaptersExpanded] = useState(true);
   const [photos, setPhotos] = useState<string[]>(() => [...initialValue.photos]);
   const [note, setNote] = useState(initialValue.note);
-  const [subPicker, setSubPicker] = useState<'instructor' | 'assistants' | 'date' | 'time' | 'content' | null>(null);
+  const [subPicker, setSubPicker] = useState<'instructor' | 'assistants' | 'room' | 'date' | 'time' | 'content' | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
 
   const selectedChapter = demoCourseChapters.find(item => item.id === chapterId);
@@ -128,6 +137,7 @@ export function RollCallLessonEditSheet({
 
   const dirty = instructorName !== (initialValue.instructor ?? '')
     || assistantNames.join(',') !== initialValue.assistants.join(',')
+    || room !== (initialValue.room ?? '')
     || date !== initialValue.date
     || time[0] !== initialValue.start
     || time[1] !== initialValue.end
@@ -141,6 +151,7 @@ export function RollCallLessonEditSheet({
     onSave({
       instructor: instructorName || undefined,
       assistants: assistantNames,
+      room: room || undefined,
       date,
       start: time[0],
       end: time[1],
@@ -165,6 +176,8 @@ export function RollCallLessonEditSheet({
   }
 
   return <>
+    {/* stacked 只给全屏选老师页用（下方有 CSS 把它降到老师页下面）；日期 / 时段 / 教室这些子弹层
+        靠自己的 stacked 遮罩压在编辑弹层之上，父层不能挂 stacked，否则父层视口会盖住子层遮罩。 */}
     <BottomSheet
       open={open}
       onOpenChange={next => { if (!next && !subPicker) onOpenChange(false); }}
@@ -194,6 +207,16 @@ export function RollCallLessonEditSheet({
             arrow
             onClick={() => setSubPicker('assistants')}
           />
+          {isOnlineRoom ? (
+            <Cell label="上课教室" value={room} />
+          ) : (
+            <Cell
+              label="上课教室"
+              value={room || <span className="rollcall-lesson-edit-placeholder">请选择</span>}
+              arrow
+              onClick={() => setSubPicker('room')}
+            />
+          )}
           <Cell
             label="上课日期"
             value={date}
@@ -326,6 +349,20 @@ export function RollCallLessonEditSheet({
         value={time}
         onOpenChange={next => { if (!next) setSubPicker(null); }}
         onConfirm={next => { setTime(next); setSubPicker(null); }}
+      />
+    )}
+
+    {subPicker === 'room' && (
+      <ScheduleChoiceSheet
+        stacked
+        kind="room"
+        open
+        title="选择上课教室"
+        campus={campus ? { id: campus, label: campus } : undefined}
+        options={scheduleRooms.map(item => ({ value: item.room, campus: item.campus }))}
+        value={room}
+        onOpenChange={next => { if (!next) setSubPicker(null); }}
+        onSelect={value => { setRoom(value); setSubPicker(null); }}
       />
     )}
 

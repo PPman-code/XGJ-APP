@@ -86,15 +86,19 @@ const KIND_ICON_MAP: Record<EnrollmentProjectKind, IconName> = {
   收费模板: 'file-copy-line',
 };
 
+/** 收费项目类型弹窗：选择项目页点顶部导航标题（当前类型 + 下拉箭头）后弹出，选中即切换类型。 */
 export function ProjectKindSheet({
   open,
   onOpenChange,
   items,
+  current,
   onSelectKind,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   items: EnrollmentCartItem[];
+  /** 当前停在哪个类型，弹窗里高亮它。 */
+  current?: EnrollmentProjectKind;
   onSelectKind: (kind: EnrollmentProjectKind) => void;
 }) {
   const hasStoredCard = items.some((x) => x.type === '储值卡');
@@ -103,12 +107,12 @@ export function ProjectKindSheet({
     <BottomSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="添加收费项目"
+      title="收费项目类型"
       description="储值卡和套餐需单独购买。"
       descriptionPlacement="under-title"
       mode="selection"
     >
-      <div className="ce-kind-grid">
+      <div className="ce-kind-grid" role="group" aria-label="收费项目类型">
         {ENROLLMENT_PROJECT_KINDS.map((kind) => {
           const incompatible = kind === '储值卡' ? hasNonStored : hasStoredCard;
           return (
@@ -117,6 +121,7 @@ export function ProjectKindSheet({
               type="button"
               className="ce-kind-tile"
               disabled={incompatible}
+              aria-pressed={kind === current}
               title={incompatible ? '储值卡需单独购买' : undefined}
               onClick={() => {
                 onOpenChange(false);
@@ -544,9 +549,6 @@ export function ItemEditorSheet({
               <strong>¥{formatCents(nowCents)}</strong>
             </div>
             <div className="ce-footer-actions">
-              <Button variant="soft" onClick={() => onOpenChange(false)}>
-                取消
-              </Button>
               <Button
                 variant="primary"
                 onClick={() => {
