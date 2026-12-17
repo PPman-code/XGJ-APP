@@ -24,6 +24,7 @@ import { useSlidePageExit } from './useSlidePageExit';
 import { hasLessonTrial, type StudentLessonMark } from './student-statuses';
 import { StudentLessonBadges } from './StudentLessonBadges';
 import { parseIso } from './schedule-date';
+import { resolveRollcallVersion } from './rollcall-version';
 import './schedule-roll-call.css';
 
 export type RollCallStudent = {
@@ -183,6 +184,8 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
   const manualAllocation = params.get('manualAllocation') !== '0';
   const [previewDynamicCharge, setPreviewDynamicCharge] = useState<boolean>();
   const dynamicCharge = previewDynamicCharge ?? (params.get('dynamicCharge') === '1');
+  // 点名版本：v1 是原来的固定课消勾选（圆形勾）；v2 换成带边框的课消勾选单元格（表头只把圆形勾换成 18px 纯勾）。右侧页面配置里切换。
+  const chargeCheckStyle = resolveRollcallVersion(params.get('rollcallVersion')) === 'v2';
   // 返回 / 提交点名时先原路滑出，动画结束再让上层把这一页卸掉。
   const { exiting, exit, complete } = useSlidePageExit();
   const chargeUnit = lesson.chargeUnit ?? '课时';
@@ -231,6 +234,9 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
   const [batchUnitsText, setBatchUnitsText] = useState(String(demoLessonChargeUnits));
   // 动态课消里批量设置过计费数量后记下这个值：之后再勾选 / 取消出勤不再改计费，保留批量结果。
   const [batchChargeUnits, setBatchChargeUnits] = useState<number | null>(null);
+  // 在右侧单独给学员设过课消的名单（固定课消点课消勾选 / 点右侧计费区、动态课消在弹层里改课时）：
+  // 右边设置的权重最高，之后左侧出勤勾选 / 取消、左侧全选出勤都不再覆盖右侧设好的课消。
+  const [manualChargeNames, setManualChargeNames] = useState<Record<string, boolean>>({});
   const [sortSheetOpen, setSortSheetOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -295,6 +301,7 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
       .filter(student => present[student.name])
       .map(student => [student.name, demoLessonChargeUnits])));
     setBatchChargeUnits(null);
+    setManualChargeNames({});
     setChargeAllocations(defaultChargeAllocations());
   }, [defaultChargeAllocations, dynamicCharge, present, students]);
   const sortedStudents = useMemo(() => {
@@ -329,6 +336,8 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
   function toggleAllCharge() {
     const nextUnits = allCharged ? 0 : demoLessonChargeUnits;
     setChargeUnits(Object.fromEntries(students.map(student => [student.name, nextUnits])));
+    // 表头全选课消本身就是批量把课消设统一值，清掉逐个设置过的记录。
+    setManualChargeNames({});
     setBatchChargeUnits(null);
   }
 
@@ -340,9 +349,10 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
     }
     setChargeUnits(Object.fromEntries(students.map(student => [student.name, nextUnits])));
     setChargeAllocations({});
+    setManualChargeNames({});
     setBatchChargeUnits(nextUnits);
     setBatchChargeOpen(false);
-    showToast({ message: nextUnits > 0 ? `已批量设置全部学员为 ${nextUnits} ${chargeUnit}` : '已批量设为不计课消' });
+    showToast({ message: nextUnits > 0 ? `已批量设置全部学员为 ${nextUnits} ${chargeUnit}` : '已批量设为不课消' });
   }
 
   function getChargeUnits(name: string) {
@@ -412,18 +422,30 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
 
   function selectAll(checked: boolean) {
     setPresent(Object.fromEntries(students.map(student => [student.name, checked])));
-    // 批量设置过计费数量时，全选出勤 / 取消全选也不覆盖已批量设好的计费。
+    // 批量设置过计费数量时，全选出勤 / 取消全选也不覆盖已批量设好的计费；
+    // 在右侧单独设过课消的学员同样保留右侧的值（右边设置的权重最高）。
     if (batchChargeUnits === null) {
-      setChargeUnits(Object.fromEntries(students.map(student => [student.name, checked ? demoLessonChargeUnits : 0])));
+      setChargeUnits(current => Object.fromEntries(students.map(student => [
+        student.name,
+        manualChargeNames[student.name]
+          ? current[student.name] ?? (present[student.name] ? demoLessonChargeUnits : 0)
+          : checked ? demoLessonChargeUnits : 0,
+      ])));
     }
   }
 
   function toggleStudentPresent(name: string, checked: boolean) {
     setPresent(current => ({ ...current, [name]: checked }));
-    // 动态课消里批量设置过计费数量后，勾选 / 取消出勤不再把该学员的计费改回默认值。
-    if (batchChargeUnits === null) {
+    // 批量设置过计费数量后，勾选 / 取消出勤不再把该学员的计费改回默认值；
+    // 在右侧单独设过课消的学员也保留右侧设的值。
+    if (batchChargeUnits === null && !manualChargeNames[name]) {
       setChargeUnits(current => ({ ...current, [name]: checked ? demoLessonChargeUnits : 0 }));
     }
+  }
+
+  // 右侧改了某个学员的课消：记下这个学员，之后左侧出勤勾选 / 取消、全选出勤都不再覆盖。
+  function markManualCharge(name: string) {
+    setManualChargeNames(current => current[name] ? current : { ...current, [name]: true });
   }
 
   function openAddStudent(event: MouseEvent<HTMLButtonElement>) {
@@ -442,7 +464,7 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
       backLabel="返回课表"
       onBack={() => exit(onBack)}
       solidNavOnScroll
-      className="rollcall-page"
+      className={`rollcall-page${chargeCheckStyle ? ' is-charge-check' : ''}`}
       scrollKey="schedule-roll-call"
       // 标题 + 下面一行小字提示，跟「选择老师」页的标题与时段提示同一套字号组合。
       navTitle={<div className="person-picker-nav-title">
@@ -462,16 +484,16 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
           }
           actions={[
             {
-              key: 'photo-checkin',
-              label: '拍照点名',
-              icon: 'photo-checkin-line',
-              onSelect: () => showToast({ message: '拍照点名暂未接入' }),
-            },
-            {
               key: 'edit-schedule',
               label: '修改排课',
               icon: 'schedule-edit',
               onSelect: () => setEditSheetOpen(true),
+            },
+            {
+              key: 'photo-checkin',
+              label: '拍照点名',
+              icon: 'photo-checkin-line',
+              onSelect: () => showToast({ message: '拍照点名暂未接入' }),
             },
             {
               key: 'sort-students',
@@ -598,18 +620,17 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
                   <Icon name="schedule-edit" size="sm" className="rollcall-charge-icon" />
                 </button>
               ) : (
-                <>
-                  {/* 固定课消：表头写「课消」（不再带「（1 课时）」），全选勾放在后面，和行内勾选对齐成同一列。 */}
-                  <span>课消</span>
-                  <Checkbox
-                    className="rollcall-select-charge"
-                    variant="circle"
-                    hideLabel
-                    label="全选课消"
-                    checked={allCharged}
-                    onChange={toggleAllCharge}
-                  />
-                </>
+                /* 固定课消：表头「课消」和全选勾是同一个勾选控件的整体，点文字或点勾都能切换全选。
+                   表头不做行内那种带边框单元格：点名 v2 下只把 20px 圆形勾换成 18px 纯勾。 */
+                <Checkbox
+                  className={`rollcall-select-charge is-head${chargeCheckStyle ? ' is-check-head' : ''}`}
+                  variant={chargeCheckStyle ? 'check' : 'circle'}
+                  placement="right"
+                  label="课消"
+                  ariaLabel="全选课消"
+                  checked={allCharged}
+                  onChange={toggleAllCharge}
+                />
               )}
             </span>
           )}
@@ -664,6 +685,34 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
           const visibleMeta = metaOverflow > 0 ? metaItems.slice(0, 2) : metaItems;
           const hasStudentTags = visibleMeta.length > 0;
           const note = student.note && <span className="schedule-student-note" title={student.note}>{student.note}</span>;
+          // 课消摘要（剩 x / 欠 x 或「n 课程」，含「跨」标签与右侧箭头）：v1 在右侧计费列下方；
+          // 点名 v2 挪到姓名 / 标签下方，右侧计费列只留课消勾选或编辑单元格。
+          const billingSummary = (
+            <div className="rollcall-billing-summary">
+              <button
+                type="button"
+                className="rollcall-course-btn"
+                aria-label={manualAllocation ? `选择${student.name}的课消课程` : `查看${student.name}的课消订单`}
+                aria-description={hasCrossCourseOrders ? '含跨课程订单' : undefined}
+                // 动态课消时行内「计费课时」入口与这里的订单摘要共用同一个计费弹层（都能改计费课时并查看订单）。
+                onClick={() => openAllocation(dynamicCharge)}
+              >
+                {manualAllocation ? (
+                  courses.length > 0 ? (
+                    <span className="rollcall-course-summary">{courseCount} 课程</span>
+                  ) : (
+                    <span className="rollcall-no-order">无课消收据</span>
+                  )
+                ) : (
+                  <RollCallBalance balance={totalBalance} unit={chargeUnit} showUnit={false} />
+                )}
+                {hasCrossCourseOrders && <Tag className="rollcall-cross-course-tag" size="sm" tone="warning">跨</Tag>}
+                {/* 动态课消时上方计费入口带编辑图标、与这里是同一个弹层，v1 不再重复展示向右箭头；
+                    点名 v2 上方改成带边框的单元格后，这里的「剩 x / 欠 x」摘要保留向右箭头（和固定课消的摘要一致）。 */}
+                {(!dynamicCharge || chargeCheckStyle) && <Icon name="right" size="xs" className="rollcall-charge-icon" />}
+              </button>
+            </div>
+          );
           return <li
             key={student.name}
             className="rollcall-row"
@@ -717,6 +766,7 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
                     {metaOverflow > 0 && <Tag size="sm" tone="neutral">+{metaOverflow}</Tag>}
                   </div>
                 )}
+                {chargeCheckStyle && !dailyCharge && billingSummary}
                 {note}
                 {dailyCharge && (
                   <span className="rollcall-daily-expiry">有效期至 {student.dailyExpiry}</span>
@@ -729,25 +779,28 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
                   // 下方课程 / 订单摘要按钮仍只打开计费弹层、不切换计费勾选。
                   onClick={dynamicCharge ? undefined : event => {
                     if ((event.target as Element).closest('button, .ssx-checkbox')) return;
+                    markManualCharge(student.name);
                     setChargeUnits(current => ({
                       ...current,
                       [student.name]: total > 0 ? 0 : demoLessonChargeUnits,
                     }));
                   }}
                 >
-                  {dynamicCharge && !manualAllocation ? (
-                    /* 动态课消 + 自动分配：计费课时与下方剩余数量本来就是同一个弹层，合成一整块按钮作为点击区域。 */
+                  {dynamicCharge && !manualAllocation && !chargeCheckStyle ? (
+                    /* 动态课消 + 自动分配（点名 v1）：计费课时与下方剩余数量本来就是同一个弹层，合成一整块按钮作为点击区域。
+                       点名 v2 下摘要挪到姓名 / 标签下方，这里只剩课消编辑单元格。 */
                     <button
                       type="button"
                       className="rollcall-charge rollcall-billing-trigger"
                       aria-label={`编辑${student.name}的${chargeLabel}`}
-                      aria-description={total > 0 ? `当前 ${total} ${chargeUnit}` : '当前不计课消'}
+                      aria-description={total > 0 ? `当前 ${total} ${chargeUnit}` : '当前不课消'}
                       onClick={() => openAllocation(true)}
                     >
                       <span className="rollcall-charge-main">
-                        <span>{total > 0 ? `${total} ${chargeUnit}` : '不计课消'}</span>
-                        <Icon name="schedule-edit" size="sm" className="rollcall-charge-icon" />
+                        <span>{total > 0 ? `${total} ${chargeUnit}` : '不课消'}</span>
+                        <span className="rollcall-charge-edit"><Icon name="schedule-edit" size="sm" className="rollcall-charge-icon" /></span>
                       </span>
+                      {/* 合并按钮里不能嵌套摘要按钮，这里仍用纯展示的摘要（剩余 / 欠数量 + 跨标签）。 */}
                       <span className="rollcall-billing-summary">
                         <RollCallBalance balance={totalBalance} unit={chargeUnit} showUnit={false} />
                         {hasCrossCourseOrders && <Tag className="rollcall-cross-course-tag" size="sm" tone="warning">跨</Tag>}
@@ -757,51 +810,52 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
                     {dynamicCharge ? (
                       <button
                         type="button"
-                        className="rollcall-charge rollcall-charge-main"
+                        className={`rollcall-charge rollcall-charge-main${chargeCheckStyle ? ' is-edit-cell' : ''}`}
+                        data-charged={total > 0 ? '' : undefined}
                         aria-label={`编辑${student.name}的${chargeLabel}`}
-                        aria-description={total > 0 ? `当前 ${total} ${chargeUnit}` : '当前不计课消'}
+                        aria-description={total > 0 ? `当前 ${total} ${chargeUnit}` : '当前不课消'}
                         onClick={() => openAllocation(true)}
                       >
-                        <span>{total > 0 ? `${total} ${chargeUnit}` : '不计课消'}</span>
-                        <Icon name="schedule-edit" size="sm" className="rollcall-charge-icon" />
+                        <span>{total > 0 ? `${total} ${chargeUnit}` : '不课消'}</span>
+                        <span className="rollcall-charge-edit"><Icon name="schedule-edit" size="sm" className="rollcall-charge-icon" /></span>
                       </button>
                     ) : (
-                      /* 固定课时：行内右边只保留勾选框，不再显示「1 课时」文字；勾选即按固定课时计费。 */
-                      <Checkbox
-                        className="rollcall-row-charge"
-                        variant="circle"
-                        hideLabel
-                        label={`${student.name} 课消`}
-                        checked={total > 0}
-                        onChange={checked => setChargeUnits(current => ({
-                          ...current,
-                          [student.name]: checked ? demoLessonChargeUnits : 0,
-                        }))}
-                      />
+                      /* 固定课时：默认行内右边只保留圆形勾选框，不再显示「1 课时」文字；勾选即按固定课时计费。
+                         点名 v2 下改成带边框的单元格：左边「1 课时」、竖线、右边 18px 纯勾。 */
+                      chargeCheckStyle ? (
+                        <Checkbox
+                          className="rollcall-row-charge is-check"
+                          variant="check"
+                          placement="right"
+                          label={`${demoLessonChargeUnits} ${chargeUnit}`}
+                          ariaLabel={`${student.name} 课消`}
+                          checked={total > 0}
+                          onChange={checked => {
+                            markManualCharge(student.name);
+                            setChargeUnits(current => ({
+                              ...current,
+                              [student.name]: checked ? demoLessonChargeUnits : 0,
+                            }));
+                          }}
+                        />
+                      ) : (
+                        <Checkbox
+                          className="rollcall-row-charge"
+                          variant="circle"
+                          hideLabel
+                          label={`${student.name} 课消`}
+                          checked={total > 0}
+                          onChange={checked => {
+                            markManualCharge(student.name);
+                            setChargeUnits(current => ({
+                              ...current,
+                              [student.name]: checked ? demoLessonChargeUnits : 0,
+                            }));
+                          }}
+                        />
+                      )
                     )}
-                    <div className="rollcall-billing-summary">
-                      <button
-                        type="button"
-                        className="rollcall-course-btn"
-                        aria-label={manualAllocation ? `选择${student.name}的课消课程` : `查看${student.name}的课消订单`}
-                        aria-description={hasCrossCourseOrders ? '含跨课程订单' : undefined}
-                        // 动态课消时行内「计费课时」入口与这里的订单摘要共用同一个计费弹层（都能改计费课时并查看订单）。
-                        onClick={() => openAllocation(dynamicCharge)}
-                      >
-                        {manualAllocation ? (
-                          courses.length > 0 ? (
-                            <span className="rollcall-course-summary">{courseCount} 课程</span>
-                          ) : (
-                            <span className="rollcall-no-order">无课消收据</span>
-                          )
-                        ) : (
-                          <RollCallBalance balance={totalBalance} unit={chargeUnit} showUnit={false} />
-                        )}
-                        {hasCrossCourseOrders && <Tag className="rollcall-cross-course-tag" size="sm" tone="warning">跨</Tag>}
-                        {/* 动态课消时上方计费入口带编辑图标、与这里是同一个弹层，不再重复展示向右箭头。 */}
-                        {!dynamicCharge && <Icon name="right" size="xs" className="rollcall-charge-icon" />}
-                      </button>
-                    </div>
+                    {!chargeCheckStyle && billingSummary}
                   </>}
                 </div>
               )}
@@ -857,6 +911,8 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
         onConfirm={(total, allocation) => {
           if (allocationMode === 'orders') return;
           setChargeUnits(current => ({ ...current, [allocationEditor.name]: total }));
+          // 在右侧弹层改过课时的学员记下来：之后左侧出勤勾选 / 取消、全选出勤都不覆盖这里的课时。
+          markManualCharge(allocationEditor.name);
           if (allocationMode === 'allocation' || total !== getChargeUnits(allocationEditor.name)) {
             setChargeAllocations(current => ({ ...current, [allocationEditor.name]: allocation }));
           }

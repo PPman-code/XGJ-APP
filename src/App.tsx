@@ -3,6 +3,7 @@ import { SamplesPage } from './pages/samples/v1/SamplesPage';
 import { useEffect, useLayoutEffect } from 'react';
 import { Link, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { workbenchVersions } from './pages/teacher-app/v1/workbench-version';
+import { rollcallVersions } from './pages/teacher-app/v1/rollcall-version';
 import { Workspace } from './pages/Workspace';
 import { MobilePreview } from './pages/MobilePreview';
 import { getPreviewBrand } from './theme-preview';
@@ -20,9 +21,10 @@ export function App() {
       if (event.origin !== window.location.origin || event.source !== window.parent) return;
       if (event.data?.type !== 'ssx-preview-config' || location.pathname !== '/pages/teacher-app/v1') return;
       const { key, value }: { key: unknown; value: unknown } = event.data;
-      if (key !== 'workbenchReport' && key !== 'workbenchVersion' && key !== 'manualAllocation' && key !== 'dynamicCharge') return;
+      if (key !== 'workbenchReport' && key !== 'workbenchVersion' && key !== 'rollcallVersion' && key !== 'manualAllocation' && key !== 'dynamicCharge') return;
       const allowedValues = {
         workbenchVersion: ['', ...workbenchVersions],
+        rollcallVersion: ['', ...rollcallVersions],
         workbenchReport: ['', 'hidden'],
         manualAllocation: ['', '0'],
         dynamicCharge: ['', '1'],

@@ -41,11 +41,13 @@ export type ScheduleFormInitialLesson = {
   end: string;
 };
 
-export function ScheduleFormPage({ preview, initialDate, today, initialLesson, classes, rooms, bookings, onBack, onSave }: {
+export function ScheduleFormPage({ preview, initialDate, today, initialLesson, initialTime, classes, rooms, bookings, onBack, onSave }: {
   preview: boolean;
   initialDate: string;
   today: string;
   initialLesson?: ScheduleFormInitialLesson;
+  /** 新增排课时的预填时段（周课表点某时段最下面的加号时，带出这个时段的剩余时间）。 */
+  initialTime?: readonly [string, string];
   classes: readonly ScheduleClass[];
   rooms: readonly { campus: string; room: string }[];
   bookings: readonly ScheduleBookings[];
@@ -73,7 +75,9 @@ export function ScheduleFormPage({ preview, initialDate, today, initialLesson, c
   }));
   const [draftDate, setDraftDate] = useState(initialLesson?.date ?? initialDate);
   const [time, setTime] = useState<[string, string] | null>(
-    initialLesson ? [initialLesson.start, initialLesson.end] : null,
+    initialLesson
+      ? [initialLesson.start, initialLesson.end]
+      : initialTime ? [initialTime[0], initialTime[1]] : null,
   );
   const [room, setRoom] = useState(initialRoom);
   const [online, setOnline] = useState(Boolean(initialLesson?.online));
@@ -105,7 +109,8 @@ export function ScheduleFormPage({ preview, initialDate, today, initialLesson, c
         || !checkConflicts
       )
     : !!(group || course || instructor || assistants.length || repeatEdited
-      || time || room || online || !checkConflicts);
+      || time?.[0] !== initialTime?.[0] || time?.[1] !== initialTime?.[1]
+      || room || online || !checkConflicts);
   const repeatSummary = describeScheduleRepeat(repeat);
 
   function openField(next: Field) {

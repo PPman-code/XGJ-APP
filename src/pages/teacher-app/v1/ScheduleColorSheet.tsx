@@ -1,26 +1,31 @@
-import { useId, useState, type RefObject } from 'react';
+import { useId, useRef, useState, type RefObject } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
+import { Cell } from '../../../components/ui/Cell';
 import { Checkbox } from '../../../components/ui/Checkbox';
 import { Icon } from '../../../components/ui/Icon';
 import { Popover } from '../../../components/ui/Popover';
-import { PopoverMenu } from '../../../components/ui/PopoverMenu';
+import { SheetSelectionList } from '../../../components/ui/SheetContent';
+import { Tag } from '../../../components/ui/Tag';
 import { Tabs } from '../../../components/ui/Tabs';
 import {
   colorDimensionOptions,
-  hasCustomScheduleColors,
   isCustomColorDimension,
   scheduleCardColor,
   scheduleCardDetails,
   scheduleCategoryColor,
   scheduleColorCategories,
   scheduleColorPhases,
+  scheduleDefaultSwatch,
   scheduleInfoOptions,
+  scheduleStatusColor,
+  scheduleStatusTagProps,
   scheduleSwatches,
+  type ColorDimension,
   type ScheduleColorPhase,
   type ScheduleColorTab,
   type ScheduleColorValue,
-  type ScheduleSwatch,
+  type SchedulePaletteSwatch,
 } from './schedule-color-model';
 import './schedule-color.css';
 
@@ -42,32 +47,71 @@ export function ScheduleColorSheet({ value, finalFocus, onOpenChange, onConfirm 
   onConfirm: (value: ScheduleColorValue) => void;
 }) {
   const id = useId();
+  const dimensionTrigger = useRef<HTMLButtonElement>(null);
   const [draft, setDraft] = useState(value);
   const [tab, setTab] = useState<ScheduleColorTab>('background');
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [labelPhase, setLabelPhase] = useState<ScheduleColorPhase>('upcoming');
+  const [dimensionOpen, setDimensionOpen] = useState(false);
+  const editingLabels = tab === 'label';
 
   const dimension = draft.dimension;
   const dimensionLabel = colorDimensionOptions.find(option => option.value === dimension)?.label;
   const customDimension = isCustomColorDimension(dimension) ? dimension : null;
   const categories: readonly { value: string; label: string }[] = customDimension ? scheduleColorCategories[customDimension] : [];
   const category = categories.find(item => item.value === activeCategory) ?? categories[0];
-  const previewPhase = dimension === 'state' ? category.value as ScheduleColorPhase : 'upcoming';
-  const previewColor = customDimension
-    ? scheduleCategoryColor(customDimension, category.value, draft)
-    : scheduleCardColor({ ...previewLesson, phase: previewPhase }, draft);
-  const previewStatus = customDimension ? category.label : scheduleColorPhases[0].label;
-  const editingSwatch = customDimension ? draft.swatches[customDimension]?.[category.value] : undefined;
+  const previewPhase = editingLabels ? labelPhase : dimension === 'state' ? category.value as ScheduleColorPhase : 'upcoming';
+  // 按任课老师 / 按课程 / 按上课教室是随机分色，预览统一用品牌色（tone-a 走课节默认的品牌浅底 + 品牌色条）。
+  const previewColor = !customDimension
+    ? { 'data-tone': 'tone-a' as const }
+    : editingLabels
+      ? scheduleCardColor({ ...previewLesson, phase: previewPhase }, draft)
+      : scheduleCategoryColor(customDimension, category.value, draft);
+  const previewStatus = !editingLabels && customDimension
+    ? category.label
+    : scheduleColorPhases.find(item => item.value === previewPhase)?.label;
+  const previewStatusColor = editingLabels || !customDimension || customDimension === 'state'
+    ? scheduleStatusTagProps(previewPhase, draft)
+    : { tone: 'brand' as const };
+  const editingSwatch = editingLabels
+    ? draft.labelSwatches?.[labelPhase]
+    : customDimension ? draft.swatches[customDimension]?.[category.value] : undefined;
+  const defaultSwatch = scheduleDefaultSwatch(
+    editingLabels ? null : customDimension,
+    editingLabels ? labelPhase : category?.value ?? '',
+  );
+  // 默认色和下面色板重复的那一格（校管家紫 / 中性灰）只保留第一格「默认」，色板里去掉重复项。
+  const paletteSwatches = scheduleSwatches.filter(swatch => swatch.value !== defaultSwatch.duplicateSwatch);
 
-  function restoreCurrentColors() {
+  function selectDefaultSwatch() {
+    if (editingLabels) {
+      // 回到默认：去掉这个状态的标签自定义色，跟随状态自带的品牌 / 中性色。
+      setDraft(current => {
+        if (!current.labelSwatches?.[labelPhase]) return current;
+        const labelSwatches = { ...current.labelSwatches };
+        delete labelSwatches[labelPhase];
+        return { ...current, labelSwatches };
+      });
+      return;
+    }
     if (!customDimension) return;
     setDraft(current => {
-      const swatches = { ...current.swatches };
-      delete swatches[customDimension];
-      return { ...current, swatches };
+      const currentSwatches = current.swatches[customDimension];
+      if (!currentSwatches?.[category.value]) return current;
+      const dimensionSwatches = { ...currentSwatches };
+      delete dimensionSwatches[category.value];
+      return { ...current, swatches: { ...current.swatches, [customDimension]: dimensionSwatches } };
     });
   }
 
-  function selectSwatch(swatch: ScheduleSwatch) {
+  function selectSwatch(swatch: SchedulePaletteSwatch) {
+    if (editingLabels) {
+      setDraft(current => ({
+        ...current,
+        labelSwatches: { ...current.labelSwatches, [labelPhase]: swatch },
+      }));
+      return;
+    }
     if (!customDimension) return;
     setDraft(current => ({
       ...current,
@@ -80,35 +124,39 @@ export function ScheduleColorSheet({ value, finalFocus, onOpenChange, onConfirm 
 
   const tabItems: { value: ScheduleColorTab; label: string; id: string; panelId: string }[] = [
     { value: 'background', label: '背景色', id: `${id}-tab-background`, panelId: `${id}-panel-background` },
+    { value: 'label', label: '标签颜色', id: `${id}-tab-label`, panelId: `${id}-panel-label` },
     { value: 'info', label: '展示信息', id: `${id}-tab-info`, panelId: `${id}-panel-info` },
   ];
   const activeTab = tabItems.find(item => item.value === tab) ?? tabItems[0];
 
-  return (
+  function selectDimension(value: string) {
+    const next = value as ColorDimension;
+    setDimensionOpen(false);
+    if (next === dimension) return;
+    setDraft(current => ({ ...current, dimension: next }));
+    setActiveCategory(null);
+  }
+
+  return (<>
     <BottomSheet
       open
-      onOpenChange={onOpenChange}
+      onOpenChange={next => {
+        if (!next && dimensionOpen) return;
+        onOpenChange(next);
+      }}
       title="周课表显示设置"
       finalFocus={finalFocus}
       className="schedule-color-sheet"
-      subHeader={<div className="schedule-color-dimensions">
-        <span>配色方式</span>
-        <PopoverMenu
+      subHeader={
+        // 和表单里的选择行一样用公共 Cell（单行 56px，右侧当前值和箭头）。
+        <Cell
+          buttonRef={dimensionTrigger}
           label="配色方式"
-          trigger={<button type="button" className="schedule-color-dimension-trigger" aria-label={`配色方式：${dimensionLabel}`}>
-            {dimensionLabel}<Icon name="down" size="sm" />
-          </button>}
-          actions={colorDimensionOptions.map(option => ({
-            key: option.value,
-            label: option.label,
-            onSelect: () => {
-              if (dimension === option.value) return;
-              setDraft(current => ({ ...current, dimension: option.value }));
-              setActiveCategory(null);
-            },
-          }))}
+          value={dimensionLabel}
+          arrow
+          onClick={() => setDimensionOpen(true)}
         />
-      </div>}
+      }
       footer={<div className="schedule-color-footer">
         <div className="schedule-color-sync">
           <Checkbox
@@ -132,19 +180,13 @@ export function ScheduleColorSheet({ value, finalFocus, onOpenChange, onConfirm 
       </div>}
     >
       <section className="schedule-color-preview" aria-label="效果预览">
-        <div className="schedule-color-preview-heading">
-          <span className="schedule-color-preview-label">效果预览</span>
-          {hasCustomScheduleColors(dimension, draft) && <button type="button" className="schedule-color-reset" onClick={restoreCurrentColors}>
-            恢复默认
-          </button>}
-        </div>
         <div className="schedule-week-lesson schedule-color-preview-card" data-phase={previewPhase} {...previewColor}>
           <b>10:30–11:30</b>
           {draft.visibleInfo.includes('className') && <strong>{previewLesson.course} · A 班</strong>}
           {scheduleCardDetails(previewLesson, draft.visibleInfo).map(({ field, text }) => (
             <span key={field} className="schedule-week-detail" data-field={field}>{text}</span>
           ))}
-          <span className="schedule-week-status">{previewStatus}</span>
+          <Tag size="sm" className="schedule-week-status" {...previewStatusColor}>{previewStatus}</Tag>
         </div>
       </section>
 
@@ -158,47 +200,77 @@ export function ScheduleColorSheet({ value, finalFocus, onOpenChange, onConfirm 
       />
 
       <div className="schedule-color-panel" role="tabpanel" id={activeTab.panelId} aria-labelledby={activeTab.id}>
-        {tab === 'background' && <>
-          {customDimension && <div className="schedule-color-capsules" role="group" aria-label="选择配色对象">
-            {categories.map(option => <button
-              key={option.value}
-              type="button"
-              className="schedule-color-capsule"
-              aria-pressed={category.value === option.value}
-              onClick={() => setActiveCategory(option.value)}
-            >
-              <span className="schedule-color-chip" {...scheduleCategoryColor(customDimension, option.value, draft)} aria-hidden="true" />
-              <span>{option.label}</span>
-            </button>)}
-          </div>}
+        {editingLabels && <div className="schedule-color-capsules" role="group" aria-label="选择标签状态">
+          {scheduleColorPhases.map(option => <button
+            key={option.value}
+            type="button"
+            className="schedule-color-capsule"
+            aria-pressed={labelPhase === option.value}
+            onClick={() => setLabelPhase(option.value)}
+          >
+            <span className="schedule-color-chip" data-tone={option.value === 'upcoming' ? undefined : 'tone-neutral'}
+              {...scheduleStatusColor(option.value, draft)} aria-hidden="true" />
+            <span>{option.label}</span>
+          </button>)}
+        </div>}
+        {tab === 'background' && customDimension && <div className="schedule-color-capsules" role="group" aria-label="选择配色对象">
+          {categories.map(option => <button
+            key={option.value}
+            type="button"
+            className="schedule-color-capsule"
+            aria-pressed={category.value === option.value}
+            onClick={() => setActiveCategory(option.value)}
+          >
+            <span className="schedule-color-chip" {...scheduleCategoryColor(customDimension, option.value, draft)} aria-hidden="true" />
+            <span>{option.label}</span>
+          </button>)}
+        </div>}
 
-          {customDimension ? <>
-            <div className="schedule-color-swatch-label">选择颜色</div>
-            <div className="schedule-color-swatches" role="group" aria-label="选择颜色">
-              {scheduleSwatches.map(swatch => {
-                const selected = editingSwatch === swatch.value;
-                return <button
-                  key={swatch.value}
-                  type="button"
-                  className="schedule-color-swatch"
-                  aria-label={swatch.label}
-                  aria-pressed={selected}
-                  onClick={() => selectSwatch(swatch.value)}
-                >
-                  <span className="schedule-color-swatch-chip" style={swatch.style}>
-                    {selected && <Icon name="check" size="sm" className="schedule-color-swatch-check" />}
-                  </span>
-                </button>;
-              })}
-            </div>
-          </> : <p className="schedule-color-hint">
-            {draft.dimension === 'instructor'
-              ? '按任课老师自动分配颜色，同一老师的课节保持同一种颜色。'
-              : draft.dimension === 'course'
-                ? '按上课课程自动分配颜色，同一课程的课节保持同一种颜色。'
-                : '按上课教室自动分配颜色，同一教室的课节保持同一种颜色。'}
-          </p>}
+        {(editingLabels || (tab === 'background' && customDimension)) && <>
+          <div className="schedule-color-swatch-label">选择颜色</div>
+          <div className="schedule-color-swatches" role="group" aria-label="选择颜色">
+            {/* 「默认」放第一格：没单独选过颜色时就是选中态，色块按当前分类展示课表默认色，下面带「默认」小字标明。 */}
+            <button
+              type="button"
+              className="schedule-color-swatch schedule-color-swatch--default"
+              aria-label="默认"
+              aria-pressed={editingSwatch === undefined}
+              onClick={selectDefaultSwatch}
+            >
+              <span
+                className="schedule-color-swatch-chip"
+                data-swatch={defaultSwatch.swatch}
+                style={defaultSwatch.style}
+              >
+                {editingSwatch === undefined && <Icon name="check-circle-fill" size="sm" className="schedule-color-swatch-check" />}
+                <span className="schedule-color-swatch-default-tag" aria-hidden="true">默认</span>
+              </span>
+            </button>
+            {paletteSwatches.map(swatch => {
+              const selected = editingSwatch === swatch.value;
+              return <button
+                key={swatch.value}
+                type="button"
+                className="schedule-color-swatch"
+                data-swatch={swatch.value}
+                aria-label={swatch.label}
+                aria-pressed={selected}
+                onClick={() => selectSwatch(swatch.value)}
+              >
+                <span className="schedule-color-swatch-chip" style={swatch.style}>
+                  {selected && <Icon name="check-circle-fill" size="sm" className="schedule-color-swatch-check" />}
+                </span>
+              </button>;
+            })}
+          </div>
         </>}
+        {tab === 'background' && !customDimension && <p className="schedule-color-hint">
+          {draft.dimension === 'instructor'
+            ? '按任课老师自动分配颜色，同一老师的课节保持同一种颜色。'
+            : draft.dimension === 'course'
+              ? '按上课课程自动分配颜色，同一课程的课节保持同一种颜色。'
+              : '按上课教室自动分配颜色，同一教室的课节保持同一种颜色。'}
+        </p>}
 
         {tab === 'info' && <div className="schedule-color-options">
           {scheduleInfoOptions.map(option => (
@@ -219,5 +291,22 @@ export function ScheduleColorSheet({ value, finalFocus, onOpenChange, onConfirm 
       </div>
 
     </BottomSheet>
-  );
+    {dimensionOpen && <BottomSheet
+      open
+      stacked
+      stackLevel={2}
+      mode="selection"
+      title="配色方式"
+      onOpenChange={open => { if (!open) setDimensionOpen(false); }}
+      finalFocus={dimensionTrigger}
+    >
+      <SheetSelectionList
+        label="配色方式"
+        options={colorDimensionOptions.map(option => ({ value: option.value, label: option.label }))}
+        value={dimension}
+        onChange={selectDimension}
+        onReselect={() => setDimensionOpen(false)}
+      />
+    </BottomSheet>}
+  </>);
 }

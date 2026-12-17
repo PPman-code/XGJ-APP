@@ -858,7 +858,7 @@
   font-weight: var(--typography-font-weight-medium);
 }
 
-.schedule-week-lesson span {
+.schedule-week-lesson .schedule-week-detail {
   font-size: 10px;
   color: var(--color-text-subtle);
 }
@@ -874,14 +874,34 @@
   background: var(--color-fill-neutral-subtle);
 }
 
-/* 周视图的已取消课程同样退成禁用态；三个子元素的颜色是各自写死的，需要一起覆盖。 */
+/* 已取消课节的基本信息用禁用色，状态标签沿用 Tag 配色。 */
 .schedule-week-lesson[data-phase='canceled'],
-.schedule-week-lesson[data-phase='canceled'] :is(b, strong, span) {
+.schedule-week-lesson[data-phase='canceled'] :is(b, strong, .schedule-week-detail) {
   color: var(--color-text-disabled);
 }
 
-.schedule-week-lesson[data-phase='upcoming'] .schedule-week-status {
-  color: var(--color-text-brand);
+.schedule-week-lesson .schedule-week-status {
+  align-self: flex-start;
+}
+
+/* 时段剩余时间的新增入口：格子最下面的虚线框，中间一个加号。 */
+.schedule-week-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 30px;
+  margin-top: auto;
+  padding: 0;
+  border: 1px dashed var(--color-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-icon-subtle);
+  cursor: pointer;
+}
+
+.schedule-week-add:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
 }
 
 .schedule-week-hint {
@@ -1014,12 +1034,65 @@
   font-weight: var(--typography-font-weight-regular);
 }
 
+/* 忙 / 部分忙 和详情弹层里的状态标签一致，都带浅底色胶囊（危险 / 警示词色 + 对应 subtle 填充）。 */
+.schedule-busy-status[data-tone='busy'],
+.schedule-busy-status[data-tone='partial'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
 .schedule-busy-status[data-tone='busy'] {
   color: var(--color-text-danger);
+  background: var(--color-fill-danger-subtle);
 }
 
 .schedule-busy-status[data-tone='partial'] {
   color: var(--color-text-warning);
+  background: var(--color-fill-warning-subtle);
+}
+
+/* 忙闲详情：状态标签下面一行的时段进度条——整段浅灰轨道，被课程占用的区间用橙色标出（整段都忙时改用红色，和状态标签语义一致），下方标出时段起止时间。 */
+.schedule-busy-detail-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.schedule-busy-progress {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-fill-neutral);
+}
+
+.schedule-busy-progress-busy {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--color-fill-warning-bold);
+}
+
+.schedule-busy-detail-timeline[data-tone='busy'] .schedule-busy-progress-busy {
+  background: var(--color-fill-danger-bold);
+}
+
+.schedule-busy-detail-timeline-range {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+  color: var(--color-text-subtle);
+  font-family: var(--typography-font-family-numeric);
 }
 
 .schedule-busy-detail {
@@ -1047,39 +1120,74 @@
   list-style: none;
 }
 
+/* 卡片沿用当天课表条目的排法：左边一列上下两行起止时间（起点 18/24 主色 500 字重、终点 12/16 最弱文字色），
+   右边内容块左边一条 2px 竖色杠 + 12px 内边距，里面是班级名（16/22 中等字重、单行省略）和第二行「任课 / 助教 · 校区 · 教室」（12/20 次要文字色）。 */
 .schedule-busy-detail-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
   background: var(--color-background-page);
   border: 1px solid var(--color-border-subtle);
 }
 
-.schedule-busy-detail-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 14px;
+.schedule-busy-detail-timing {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  font-family: var(--typography-font-family-numeric);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.schedule-busy-detail-time {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--typography-font-weight-medium);
   color: var(--color-text);
 }
 
-.schedule-busy-detail-role {
-  flex-shrink: 0;
-  font-size: 12px;
-  color: var(--color-text-subtle);
+.schedule-busy-detail-end {
+  font-size: var(--typography-font-size-caption);
+  line-height: 16px;
+  color: var(--color-text-subtlest);
+}
+
+.schedule-busy-detail-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 42px;
+  border-inline-start: 2px solid var(--color-border-brand-bold);
+  padding-inline-start: 12px;
+}
+
+.schedule-busy-detail-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--typography-font-size-body);
+  line-height: 22px;
+  font-weight: var(--typography-font-weight-medium);
+  color: var(--color-text);
+}
+
+.schedule-busy-detail-sep {
+  flex: none;
+  color: var(--color-text-subtlest);
 }
 
 .schedule-busy-detail-sub {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
+  gap: 4px;
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
   color: var(--color-text-subtle);
-  font-family: var(--typography-font-family-numeric);
 }
 
 .schedule-busy-picker-layer {
@@ -1217,8 +1325,14 @@
 .schedule-detail-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  /* 顶部对齐：班级名换行时，右侧状态标签跟着首行文字走，不落到两行中间。 */
+  align-items: start;
   gap: 4px 8px;
+}
+
+/* 状态标签 18px，标题首行 22px：补 2px 上边距，让标签在首行文字里垂直居中。 */
+.schedule-detail-head > .ssx-tag {
+  margin-top: 2px;
 }
 
 .schedule-detail-head h3 {

@@ -619,6 +619,39 @@ test('schedule roll-call scene brings over the attendance date bar and status ta
   await dateTrigger.click();
   const datePicker = page.getByRole('dialog', { name: '选择上课日期', exact: true });
   await expect(datePicker.getByRole('button', { name: '确定', exact: true })).toHaveCount(0);
+  // 日期日历上「有课」的日期在数字下方打一个品牌色小圆点（4px、圆形，不占文字、不影响按钮文本与可访问名）。
+  const markedDay = datePicker.getByRole('button', { name: '2026-11-26', exact: true });
+  const unmarkedDay = datePicker.getByRole('button', { name: '2026-11-22', exact: true });
+  await expect(markedDay).toHaveAttribute('data-marked', 'true');
+  await expect(markedDay).toHaveText('26');
+  await expect(markedDay.locator('.calendar-day-dot')).toHaveCount(1);
+  await expect(unmarkedDay).not.toHaveAttribute('data-marked');
+  await expect(unmarkedDay.locator('.calendar-day-dot')).toHaveCount(0);
+  const markedDot = markedDay.locator('.calendar-day-dot');
+  await expect(markedDot).toHaveCSS('width', '4px');
+  await expect(markedDot).toHaveCSS('height', '4px');
+  await expect(markedDot).toHaveCSS('background-color', 'rgb(117, 104, 255)');
+  await expect(markedDot).toHaveCSS('border-radius', '999px');
+  const dotMetrics = await markedDay.evaluate(el => {
+    const dayRect = el.getBoundingClientRect();
+    const dotRect = (el.querySelector('.calendar-day-dot') as HTMLElement).getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(el.firstChild as Node);
+    const textRect = range.getBoundingClientRect();
+    return {
+      centerOffset: dotRect.left + dotRect.width / 2 - (dayRect.left + dayRect.width / 2),
+      bottomGap: dayRect.bottom - dotRect.bottom,
+      belowText: dotRect.top - textRect.bottom,
+    };
+  });
+  expect(Math.abs(dotMetrics.centerOffset)).toBeLessThan(0.5);
+  expect(dotMetrics.bottomGap).toBeCloseTo(10, 1);
+  expect(dotMetrics.belowText).toBeGreaterThan(0);
+  // 选中的日期是品牌色实心底：圆点改用反色（白色），不会被底色吞掉。
+  const selectedMarkedDay = datePicker.getByRole('button', { name: '2026-11-25', exact: true });
+  await expect(selectedMarkedDay).toHaveAttribute('data-marked', 'true');
+  await expect(selectedMarkedDay).toHaveAttribute('aria-pressed', 'true');
+  await expect(selectedMarkedDay.locator('.calendar-day-dot')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await datePicker.getByRole('button', { name: '2026-11-26', exact: true }).click();
   await expect(datePicker).toHaveCount(0);
   await expect(dateTrigger).toContainText('11-26 周四');
@@ -644,6 +677,24 @@ test('schedule roll-call scene brings over the attendance date bar and status ta
   const detailHead = detail.locator('.schedule-detail-head');
   const detailRows = detailHead.locator('.schedule-detail-meta-row');
   await expect(detailRows).toHaveCount(2);
+  // 标题和状态标签：标签 18px、标题首行 22px，标签补 2px 上边距对齐首行；班级名换行时也跟着首行文字，不落到两行中间。
+  await expect(detailHead).toHaveCSS('align-items', 'start');
+  const headTag = detailHead.locator('.ssx-tag');
+  await expect(headTag).toHaveCSS('margin-top', '2px');
+  const headTagAlign = () => detailHead.evaluate(el => {
+    const title = el.querySelector('h3') as HTMLElement;
+    const tag = el.querySelector('.ssx-tag') as HTMLElement;
+    const titleRect = title.getBoundingClientRect();
+    const tagRect = tag.getBoundingClientRect();
+    const firstLineHeight = parseFloat(getComputedStyle(title).lineHeight);
+    return {
+      lines: Math.round(titleRect.height / firstLineHeight),
+      centerOffset: (tagRect.top + tagRect.height / 2) - (titleRect.top + firstLineHeight / 2),
+    };
+  });
+  // 单行标题：标签在首行里垂直居中（18px 标签 + 2px 上边距 = 22px 首行）。
+  expect((await headTagAlign()).lines).toBe(1);
+  expect(Math.abs((await headTagAlign()).centerOffset)).toBeLessThan(0.5);
   // 老师行不写「任课 / 班主任 / 助教」角色字样，直接按「任课 → 助教 → 班主任」顺序用「、」连起来列姓名。
   await expect(detailRows.nth(1)).toHaveText('李老师、王老师、陈老师、周老师');
   // 图标（14px）和 20px 行高的文字居中对齐：上边距 3px。
@@ -673,6 +724,9 @@ test('schedule roll-call scene brings over the attendance date bar and status ta
   await overdue.locator('.roll-call-course-detail').click();
   await expect(detail.locator('.schedule-detail-students h4')).toHaveText('上课学员（40 人）');
   await expect(detail.locator('.schedule-detail-actions button')).toHaveText(['更多', '修改排课', '点名']);
+  // 长班级名换行（两行以上）：状态标签仍和第一行文字居中对齐，不随两行整体居中。
+  await expect.poll(async () => (await headTagAlign()).lines).toBeGreaterThan(1);
+  expect(Math.abs((await headTagAlign()).centerOffset)).toBeLessThan(0.5);
   // 内容 / 备注都还是「-」时，整个灰底资料块可点，点空白处弹「修改排课」。
   await expect(detailMeta).toHaveClass(/schedule-detail-meta--editable/);
   await expect(detailMeta).toHaveCSS('cursor', 'pointer');
@@ -999,18 +1053,20 @@ test('weekly schedule applies custom and automatic colors in the display setting
   await page.getByRole('button', { name: '周', exact: true }).click();
   const colorButton = page.getByRole('button', { name: '配色', exact: true });
   const colorSheet = page.getByRole('dialog', { name: '周课表显示设置', exact: true });
-  const modeTrigger = colorSheet.getByRole('button', { name: /^配色方式：/ });
-  const modeMenu = page.getByRole('menu', { name: '配色方式', exact: true });
+  const modeTrigger = colorSheet.getByRole('button', { name: /^配色方式/ });
+  const modePick = page.getByRole('dialog', { name: '配色方式', exact: true });
   async function chooseMode(name: string) {
     await modeTrigger.click();
-    await expect(modeMenu.getByRole('menuitem')).toHaveCount(6);
-    await modeMenu.getByRole('menuitem', { name, exact: true }).click();
-    await expect(modeMenu).toHaveCount(0);
-    await expect(modeTrigger).toHaveText(name);
+    await expect(modePick).toBeVisible();
+    await expect(modePick.getByRole('radio')).toHaveCount(6);
+    // 选择弹层里的「按上课状态」等选项也是 16 号字。
+    await expect(modePick.locator('.ssx-radio-text').first()).toHaveCSS('font-size', '16px');
+    await modePick.getByRole('radio', { name, exact: true }).click();
+    await expect(modePick).toHaveCount(0);
+    await expect(modeTrigger.locator('.base-cell-value')).toHaveText(name);
   }
   const apply = colorSheet.getByRole('button', { name: '应用', exact: true });
   const preview = colorSheet.getByRole('region', { name: '效果预览' });
-  const restoreDefaults = preview.getByRole('button', { name: '恢复默认', exact: true });
   const weekLessons = page.locator('button.schedule-week-lesson');
   for (const [mode, category, color, swatch, lesson] of [
     ['按上课状态', '未上课', '品红', 'palette-magenta', '未上课'],
@@ -1020,14 +1076,69 @@ test('weekly schedule applies custom and automatic colors in the display setting
     await colorButton.click();
     await expect(colorSheet).toBeVisible();
     await expect(page.getByRole('dialog', { name: '周课表配色', exact: true })).toHaveCount(0);
+    // 「配色方式」用公共选择单元格：单行 56px，左侧标签与右侧当前值都是 16 号字。
+    await expect(modeTrigger).toHaveCSS('height', '56px');
+    await expect(modeTrigger.locator('.base-cell-inner')).toHaveCSS('min-height', '56px');
+    await expect(modeTrigger.locator('.base-cell-label')).toHaveCSS('font-size', '16px');
+    await expect(modeTrigger.locator('.base-cell-value')).toHaveCSS('font-size', '16px');
+    await expect(modeTrigger.locator('.base-cell-arrow svg use')).toHaveAttribute('href', /SSX-right$/);
+    // 分类 Tab 用公共 Tabs 默认的 48px 高度，不再压成 42px。
+    await expect(colorSheet.locator('.schedule-color-tabs')).toHaveCSS('height', '48px');
     await chooseMode(mode);
     await expect(colorSheet.locator('.sheet-handle')).toBeVisible();
     await colorSheet.getByRole('button', { name: category, exact: true }).click();
-    await expect(restoreDefaults).toHaveCount(0);
-    await expect(colorSheet.getByRole('group', { name: '选择颜色' }).getByRole('button')).toHaveCount(15);
-    await expect(colorSheet.getByText('课表默认色', { exact: true })).toHaveCount(0);
+    // 配色弹层不再提供「恢复默认」按钮，避免误点把辛苦配好的颜色一键清掉。
+    await expect(colorSheet.getByRole('button', { name: '恢复默认', exact: true })).toHaveCount(0);
+    const colorGroup = colorSheet.getByRole('group', { name: '选择颜色' });
+    // 「默认」在色板第一格：没单独选过颜色时就是选中态，「默认」两个字直接写在色块里。
+    const defaultChip = colorGroup.getByRole('button', { name: '默认', exact: true });
+    await expect(colorGroup.getByRole('button').first()).toHaveAccessibleName('默认');
+    await expect(defaultChip).toHaveAttribute('aria-pressed', 'true');
+    await expect(defaultChip.locator('.schedule-color-swatch-chip .schedule-color-swatch-default-tag')).toHaveText('默认');
+    // 色块放大到 34px 高，「默认」文字在色块内部，固定白色文字。
+    await expect(defaultChip.locator('.schedule-color-swatch-chip')).toHaveCSS('height', '34px');
+    await expect(defaultChip.locator('.schedule-color-swatch-default-tag')).toHaveCSS('font-size', '12px');
+    await expect(defaultChip.locator('.schedule-color-swatch-default-tag')).toHaveCSS('color', 'rgb(255, 255, 255)');
+    // 默认色块的颜色跟着当前分类的课表默认色走：教学形式一对多 → 仙野绿（绿色）、集体班 → 品牌紫（校管家紫）、一对一 → 活力橙；开课状态未开课 → 中性灰；上课状态未上课 → 品牌主色。
+    if (mode === '按教学形式') {
+      await expect(defaultChip.locator('.schedule-color-swatch-chip')).toHaveAttribute('data-swatch', 'palette-green');
+      await expect(colorGroup.getByRole('button')).toHaveCount(15);
+      await expect(colorGroup.getByRole('button', { name: '仙野绿', exact: true })).toHaveCount(0);
+      // 集体班默认品牌紫（校管家紫），去掉重复的「校管家紫」色块，暗夜紫仍在色板里。
+      await colorSheet.getByRole('button', { name: '集体班', exact: true }).click();
+      await expect(defaultChip.locator('.schedule-color-swatch-chip')).toHaveAttribute('data-swatch', 'palette-xiaoguanjiaPurple');
+      await expect(defaultChip.locator('.schedule-color-swatch-chip')).toHaveCSS('background-color', 'rgb(117, 104, 255)');
+      await expect(colorGroup.getByRole('button')).toHaveCount(15);
+      await expect(colorGroup.getByRole('button', { name: '校管家紫', exact: true })).toHaveCount(0);
+      await expect(colorGroup.getByRole('button', { name: '暗夜紫', exact: true })).toHaveCount(1);
+      await colorSheet.getByRole('button', { name: '一对一', exact: true }).click();
+      await expect(defaultChip.locator('.schedule-color-swatch-chip')).toHaveAttribute('data-swatch', 'palette-orange');
+      await expect(colorGroup.getByRole('button')).toHaveCount(15);
+      await expect(colorGroup.getByRole('button', { name: '活力橙', exact: true })).toHaveCount(0);
+      await colorSheet.getByRole('button', { name: '一对多', exact: true }).click();
+    } else if (mode === '按开课状态') {
+      await expect(defaultChip.locator('.schedule-color-swatch-chip')).toHaveAttribute('data-swatch', 'palette-gray');
+      await expect(colorGroup.getByRole('button')).toHaveCount(15);
+      await expect(colorGroup.getByRole('button', { name: '中性灰', exact: true })).toHaveCount(0);
+      // 已开课默认品牌紫（校管家紫），去掉重复的「校管家紫」色块。
+      await colorSheet.getByRole('button', { name: '已开课', exact: true }).click();
+      await expect(defaultChip.locator('.schedule-color-swatch-chip')).toHaveAttribute('data-swatch', 'palette-xiaoguanjiaPurple');
+      await expect(colorGroup.getByRole('button')).toHaveCount(15);
+      await expect(colorGroup.getByRole('button', { name: '校管家紫', exact: true })).toHaveCount(0);
+      await expect(colorGroup.getByRole('button', { name: '中性灰', exact: true })).toHaveCount(1);
+      await colorSheet.getByRole('button', { name: '未开课', exact: true }).click();
+    } else {
+      await expect(defaultChip.locator('.schedule-color-swatch-chip')).toHaveCSS('background-color', 'rgb(117, 104, 255)');
+      // 未上课的默认色就是校管家紫：色板里去掉重复的「校管家紫」，只保留第一格「默认」。
+      await expect(colorGroup.getByRole('button')).toHaveCount(15);
+      await expect(colorGroup.getByRole('button', { name: '校管家紫', exact: true })).toHaveCount(0);
+    }
     await colorSheet.getByRole('button', { name: color, exact: true }).click();
-    await expect(restoreDefaults).toBeVisible();
+    await expect(defaultChip).toHaveAttribute('aria-pressed', 'false');
+    // 选中色块居中显示白色实心圆勾。
+    const selectedCheck = colorSheet.locator('.schedule-color-swatch[aria-pressed="true"] .schedule-color-swatch-check');
+    await expect(selectedCheck).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(selectedCheck.locator('use')).toHaveAttribute('href', /SSX-check-circle-fill$/);
     await expect(colorSheet.locator('.schedule-color-preview-card')).toHaveAttribute('data-swatch', swatch);
     await apply.click();
     await expect(weekLessons.filter({ hasText: lesson }).first()).toHaveAttribute('data-swatch', swatch);
@@ -1037,8 +1148,21 @@ test('weekly schedule applies custom and automatic colors in the display setting
     await colorButton.click();
     await chooseMode(mode);
     await expect(colorSheet.getByRole('group', { name: '选择颜色' })).toHaveCount(0);
+    // 随机配色的这几种方式，预览统一用品牌色（品牌浅底 + 品牌色条），不预览随机取到的那一格色板色。
+    const previewCard = preview.locator('.schedule-color-preview-card');
+    await expect(previewCard).toHaveAttribute('data-tone', 'tone-a');
+    await expect(previewCard).not.toHaveAttribute('data-swatch', /./);
+    await expect(previewCard).toHaveCSS('background-color', 'rgb(240, 239, 255)');
+    await expect(previewCard).toHaveCSS('border-left-color', 'rgb(117, 104, 255)');
     await apply.click();
+    // 自动配色用的就是「选择颜色」那组彩色色板（不含中性灰）。
     await expect(colorSheet).toHaveCount(0);
+    const swatches = await weekLessons.evaluateAll(cards => cards.map(card => card.getAttribute('data-swatch')));
+    expect(swatches.length).toBeGreaterThan(0);
+    for (const swatch of swatches) {
+      expect(swatch).toMatch(/^palette-/);
+      expect(swatch).not.toBe('palette-gray');
+    }
   }
   const roomLessons = weekLessons.filter({ hasText: '教室 01' });
   const roomSwatch = await roomLessons.first().getAttribute('data-swatch');
@@ -1064,7 +1188,6 @@ test('weekly schedule applies custom and automatic colors in the display setting
   await expect(sync).toBeChecked();
 
   await expect(colorSheet.getByRole('tab', { name: '展示信息' })).toHaveAttribute('aria-selected', 'true');
-  await expect(restoreDefaults).toHaveCount(0);
   const options = colorSheet.getByRole('tabpanel').getByRole('checkbox');
   await expect(options).toHaveCount(6);
   const infoOption = (name: string) => colorSheet.getByRole('checkbox', { name, exact: true });
@@ -1072,34 +1195,36 @@ test('weekly schedule applies custom and automatic colors in the display setting
   await expect(preview).not.toContainText('教室 02');
   await chooseMode('按上课状态');
   await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-swatch', 'palette-magenta');
-  await restoreDefaults.click();
-  await expect(restoreDefaults).toHaveCount(0);
-  await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-tone', 'tone-a');
-  await expect(infoOption('教室')).not.toBeChecked();
   await colorSheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
 
   await colorButton.click();
   await expect(sync).not.toBeChecked();
-  await expect(modeTrigger).toHaveText('按上课教室');
+  await expect(modeTrigger.locator('.base-cell-value')).toHaveText('按上课教室');
   await chooseMode('按上课状态');
   await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-swatch', 'palette-magenta');
   await colorSheet.getByRole('button', { name: '已取消', exact: true }).click();
   await colorSheet.getByRole('button', { name: '活力橙', exact: true }).click();
-  await restoreDefaults.click();
-  await expect(restoreDefaults).toHaveCount(0);
+  await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-swatch', 'palette-orange');
+  // 没有「恢复默认」按钮后，点色板第一格「默认」即可回到该分类的默认色。
+  await colorSheet.getByRole('group', { name: '选择颜色' }).getByRole('button', { name: '默认', exact: true }).click();
+  await colorSheet.getByRole('button', { name: '已取消', exact: true }).click();
   await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-tone', 'tone-neutral');
   await colorSheet.getByRole('button', { name: '未上课', exact: true }).click();
+  await colorSheet.getByRole('group', { name: '选择颜色' }).getByRole('button', { name: '默认', exact: true }).click();
   await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-tone', 'tone-a');
 
   await chooseMode('按教学形式');
   await colorSheet.getByRole('button', { name: '一对多', exact: true }).click();
-  await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-swatch', 'palette-cyan');
+  await colorSheet.getByRole('group', { name: '选择颜色' }).getByRole('button', { name: '默认', exact: true }).click();
+  await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-swatch', 'palette-green');
   await chooseMode('按开课状态');
   await colorSheet.getByRole('button', { name: '未开课', exact: true }).click();
-  await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-swatch', 'palette-lime');
+  await colorSheet.getByRole('group', { name: '选择颜色' }).getByRole('button', { name: '默认', exact: true }).click();
+  await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-swatch', 'palette-gray');
+  await colorSheet.getByRole('button', { name: '已开课', exact: true }).click();
+  await expect(preview.locator('.schedule-color-preview-card')).toHaveAttribute('data-swatch', 'palette-xiaoguanjiaPurple');
   await chooseMode('按任课老师');
   await expect(colorSheet.getByRole('group', { name: '选择颜色' })).toHaveCount(0);
-  await expect(restoreDefaults).toHaveCount(0);
 
   await chooseMode('按上课状态');
   await apply.click();
@@ -1128,6 +1253,55 @@ test('weekly schedule applies custom and automatic colors in the display setting
   await expect(lessonWithInfo.locator('[data-field="campus"]')).toHaveText('城东校区');
   await expect(lessonWithInfo.locator('[data-field="students"]')).toContainText('等6人');
   await expect(lessonWithInfo.locator('[data-field="advisor"]')).toHaveText('学管师 吴老师');
+
+  await colorButton.click();
+  await colorSheet.getByRole('tab', { name: '标签颜色' }).click();
+  const previewLabel = preview.locator('.schedule-week-status');
+  // 标签颜色页的色板同样第一格是「默认」且默认选中。
+  const labelGroup = colorSheet.getByRole('group', { name: '选择颜色' });
+  const labelDefault = labelGroup.getByRole('button', { name: '默认', exact: true });
+  await expect(labelDefault).toHaveAttribute('aria-pressed', 'true');
+  // 未上课的默认标签色是校管家紫，去掉重复的「校管家紫」色块。
+  await expect(labelGroup.getByRole('button', { name: '校管家紫', exact: true })).toHaveCount(0);
+  await colorSheet.getByRole('button', { name: '已上课', exact: true }).click();
+  await expect(previewLabel).toHaveText('已上课');
+  await expect(labelDefault).toHaveAttribute('aria-pressed', 'true');
+  // 已上课 / 已取消的默认是中性灰，去掉重复的「中性灰」色块，保留「校管家紫」。
+  await expect(labelGroup.getByRole('button', { name: '中性灰', exact: true })).toHaveCount(0);
+  await expect(labelGroup.getByRole('button', { name: '校管家紫', exact: true })).toHaveCount(1);
+  await colorSheet.getByRole('button', { name: '活力橙', exact: true }).click();
+  await expect(previewLabel).toHaveClass(/ssx-tag/);
+  await expect(previewLabel).toHaveAttribute('data-palette-color', 'orange');
+  await expect(previewLabel).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(labelDefault).toHaveAttribute('aria-pressed', 'false');
+  // 点「默认」回到默认标签色（不再带自定义色），再选回活力橙继续后面的断言。
+  await labelDefault.click();
+  await expect(labelDefault).toHaveAttribute('aria-pressed', 'true');
+  await expect(previewLabel).not.toHaveAttribute('data-palette-color');
+  await colorSheet.getByRole('button', { name: '活力橙', exact: true }).click();
+  await expect(previewLabel).toHaveAttribute('data-palette-color', 'orange');
+  // 周课表状态标签用实色填充：主色底 + 实色上的白色文字。
+  await expect(previewLabel).toHaveCSS('background-color', 'rgb(255, 125, 0)');
+  await expect(previewLabel).toHaveCSS('color', 'rgb(255, 255, 255)');
+  // 默认状态的实色标签：未上课品牌紫底白字、已上课中性灰底深色字。
+  await expect(weekLessons.filter({ hasText: '未上课' }).first().locator('.schedule-week-status')).toHaveCSS('background-color', 'rgb(117, 104, 255)');
+  await expect(weekLessons.filter({ hasText: '未上课' }).first().locator('.schedule-week-status')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(weekLessons.filter({ hasText: '已上课' }).first().locator('.schedule-week-status')).toHaveCSS('background-color', 'rgb(201, 205, 212)');
+  await expect(weekLessons.filter({ hasText: '已上课' }).first().locator('.schedule-week-status')).toHaveCSS('color', 'rgb(29, 33, 41)');
+  const labelColor = await previewLabel.evaluate(label => getComputedStyle(label).color);
+  await apply.click();
+  const finishedCard = weekLessons.filter({ hasText: '已上课' }).first();
+  await expect(finishedCard).toHaveAttribute('data-tone', 'tone-neutral');
+  await expect(finishedCard.locator('.schedule-week-status')).toHaveCSS('color', labelColor);
+  await expect(weekLessons.filter({ hasText: '未上课' }).first().locator('.schedule-week-status')).not.toHaveAttribute('data-palette-color');
+
+  await colorButton.click();
+  await colorSheet.getByRole('tab', { name: '标签颜色' }).click();
+  await colorSheet.getByRole('button', { name: '已上课', exact: true }).click();
+  await colorSheet.getByRole('group', { name: '选择颜色' }).getByRole('button', { name: '默认', exact: true }).click();
+  await expect(previewLabel).not.toHaveAttribute('data-palette-color');
+  await apply.click();
+  await expect(finishedCard.locator('.schedule-week-status')).not.toHaveAttribute('data-palette-color');
 });
 
 test('schedule navigation title and date dropdowns use neutral text', async ({ page }) => {
@@ -1309,13 +1483,182 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   const liTeacherBtn = busyMain.getByRole('button', { name: '李老师', exact: true });
   await expect(liTeacherBtn).toHaveAttribute('aria-expanded', 'true');
   await expect(busyMain.getByText('08:00')).toBeVisible();
+  // 忙 / 部分忙 状态标签带浅底色胶囊（危险红底 + 红字 / 警示橙底 + 橙字，高 18px、圆角 4px），
+  // 和详情弹层里的状态标签同一套语义色；「闲」保持纯文字无底色。
+  const busyChip = busyMain.locator('.schedule-busy-status[data-tone="busy"]').first();
+  const partialChip = busyMain.locator('.schedule-busy-status[data-tone="partial"]').first();
+  await expect(busyChip).toHaveText('忙');
+  await expect(busyChip).toHaveCSS('background-color', 'rgb(255, 236, 232)');
+  await expect(busyChip).toHaveCSS('color', 'rgb(245, 63, 63)');
+  await expect(busyChip).toHaveCSS('height', '18px');
+  await expect(busyChip).toHaveCSS('border-radius', '4px');
+  await expect(busyChip).toHaveCSS('padding-left', '6px');
+  await expect(busyChip).toHaveCSS('padding-right', '6px');
+  await expect(partialChip).toHaveText('部分忙');
+  await expect(partialChip).toHaveCSS('background-color', 'rgb(255, 247, 232)');
+  await expect(partialChip).toHaveCSS('color', 'rgb(255, 125, 0)');
+  await expect(partialChip).toHaveCSS('height', '18px');
+  await expect(partialChip).toHaveCSS('border-radius', '4px');
+  await expect(busyMain.locator('.schedule-busy-status[data-tone="free"]').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  // 进度条只在忙闲详情弹层里，外面的忙闲格子本身不加。
+  await expect(busyMain.locator('.schedule-busy-cell .schedule-busy-progress')).toHaveCount(0);
   // 点击「部分忙」打开详情底部弹窗
-  await busyMain.getByRole('button', { name: '李老师 2026-11-25 08:00–10:00 部分忙，查看详情', exact: true }).click();
+  const partialBtn = busyMain.getByRole('button', { name: '李老师 2026-11-25 08:00–10:00 部分忙，查看详情', exact: true });
+  await partialBtn.click();
   const busyDetailSheet = page.getByRole('dialog', { name: '李老师 · 忙闲详情', exact: true });
   await expect(busyDetailSheet).toBeVisible();
   await expect(busyDetailSheet).toContainText('少儿水彩 · A 班');
+  // 详情卡片沿用当天课表条目的排法：左边一列上下两行起止时间（起点 08:30 用 18px / 24px 主文字色 500 字重，
+  // 终点 09:20 用 12px / 16px 最弱文字色），右边内容块左侧一条 2px 竖色杠 + 12px 内边距，
+  // 第一行班级名（16px / 22px 单行省略）、第二行「任课 / 助教 · 校区 · 教室」（12px / 20px 次要文字色）。
+  const detailCard = busyDetailSheet.locator('.schedule-busy-detail-item').first();
+  const detailStart = detailCard.locator('.schedule-busy-detail-time');
+  const detailEnd = detailCard.locator('.schedule-busy-detail-end');
+  const detailInfo = detailCard.locator('.schedule-busy-detail-info');
+  const detailTitle = detailCard.locator('.schedule-busy-detail-title');
+  const detailSub = detailCard.locator('.schedule-busy-detail-sub');
+  await expect(detailStart).toHaveText('08:30');
+  await expect(detailEnd).toHaveText('09:20');
+  await expect(detailStart).toHaveCSS('font-size', '18px');
+  await expect(detailStart).toHaveCSS('line-height', '24px');
+  await expect(detailStart).toHaveCSS('font-weight', '500');
+  await expect(detailStart).toHaveCSS('color', 'rgb(29, 33, 41)');
+  await expect(detailEnd).toHaveCSS('font-size', '12px');
+  await expect(detailEnd).toHaveCSS('line-height', '16px');
+  await expect(detailEnd).toHaveCSS('color', 'rgb(134, 144, 156)');
+  await expect(detailTitle).toHaveText('少儿水彩 · A 班');
+  await expect(detailTitle).toHaveCSS('font-size', '16px');
+  await expect(detailTitle).toHaveCSS('line-height', '22px');
+  await expect(detailTitle).toHaveCSS('font-weight', '500');
+  await expect(detailTitle).toHaveCSS('white-space', 'nowrap');
+  await expect(detailTitle).toHaveCSS('text-overflow', 'ellipsis');
+  await expect(detailInfo).toHaveCSS('border-inline-start-width', '2px');
+  await expect(detailInfo).toHaveCSS('padding-inline-start', '12px');
+  await expect(detailSub.locator('span')).toHaveText(['任课', '·', '城东校区', '·', '教室 01']);
+  await expect(detailSub).toHaveCSS('font-size', '12px');
+  await expect(detailSub).toHaveCSS('line-height', '20px');
+  await expect(detailSub).toHaveCSS('color', 'rgb(78, 89, 105)');
+  const detailCardLayout = await detailCard.evaluate(el => {
+    const box = (selector: string) => {
+      const node = el.querySelector(selector) as HTMLElement;
+      const rect = node.getBoundingClientRect();
+      const style = getComputedStyle(node);
+      return { top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height, left: rect.left, right: rect.right, display: style.display, wrap: style.flexWrap, borderLeft: style.borderInlineStartWidth || style.borderLeftWidth, borderLeftColor: style.borderInlineStartColor || style.borderLeftColor };
+    };
+    const item = el.getBoundingClientRect();
+    return { item, timing: box('.schedule-busy-detail-timing'), start: box('.schedule-busy-detail-time'), end: box('.schedule-busy-detail-end'), info: box('.schedule-busy-detail-info'), title: box('.schedule-busy-detail-title'), sub: box('.schedule-busy-detail-sub'), cardDisplay: getComputedStyle(el).display, cardColumns: getComputedStyle(el).gridTemplateColumns, cardGap: parseFloat(getComputedStyle(el).gap) };
+  });
+  // 卡片改成两列网格：左列 46px 时间栏、间距 8px，右边内容块撑满剩余宽度。
+  expect(detailCardLayout.cardDisplay).toBe('grid');
+  expect(detailCardLayout.timing.width).toBeCloseTo(46, 1);
+  expect(detailCardLayout.cardGap).toBeCloseTo(8, 1);
+  expect(detailCardLayout.info.left - detailCardLayout.timing.right).toBeCloseTo(8, 1);
+  expect(detailCardLayout.info.right).toBeCloseTo(detailCardLayout.item.right - 13, 1);
+  expect(detailCardLayout.timing.top).toBeCloseTo(detailCardLayout.item.top + 11, 1);
+  expect(detailCardLayout.timing.left).toBeCloseTo(detailCardLayout.item.left + 13, 1);
+  // 左列上下两行时间：起点在上、终点在下，间距 2px。
+  expect(detailCardLayout.end.top - detailCardLayout.start.bottom).toBeCloseTo(2, 1);
+  // 右边内容块：竖色杠占 2px，班级名与第二行从竖杠右侧 12px 开始；班级名在上、第二行在其下 2px。
+  expect(detailCardLayout.info.borderLeft).toBe('2px');
+  expect(detailCardLayout.info.borderLeftColor).toBe('rgb(117, 104, 255)');
+  expect(detailCardLayout.title.left).toBeCloseTo(detailCardLayout.info.left + 14, 1);
+  expect(detailCardLayout.sub.left).toBeCloseTo(detailCardLayout.title.left, 1);
+  expect(detailCardLayout.info.top).toBeCloseTo(detailCardLayout.item.top + 11, 1);
+  expect(detailCardLayout.sub.top).toBeCloseTo(detailCardLayout.title.bottom + 2, 1);
+  expect(detailCardLayout.info.height).toBeGreaterThanOrEqual(42);
+  expect(detailCardLayout.info.bottom).toBeLessThanOrEqual(detailCardLayout.item.bottom - 11 + 0.5);
+  expect(detailCardLayout.sub.wrap).toBe('wrap');
+  // 班级名单行不换行：第二张卡片的班级名很长（「阅读写作 · 青少年阅读理解与创意写作专项提升强化 B 班」），
+  // 仍然只占一行（16px 字号、22px 行高），在右侧剩余宽度里省略号截断，不会把左侧时间挤走。
+  const longTitleCard = busyDetailSheet.locator('.schedule-busy-detail-item').nth(1);
+  const longTitle = longTitleCard.locator('.schedule-busy-detail-title');
+  await expect(longTitle).toHaveText('阅读写作 · 青少年阅读理解与创意写作专项提升强化 B 班');
+  await expect(longTitle).toHaveCSS('white-space', 'nowrap');
+  await expect(longTitle).toHaveCSS('overflow', 'hidden');
+  await expect(longTitle).toHaveCSS('text-overflow', 'ellipsis');
+  const longHeadMetrics = await longTitleCard.evaluate(el => {
+    const time = el.querySelector('.schedule-busy-detail-time') as HTMLElement;
+    const info = el.querySelector('.schedule-busy-detail-info') as HTMLElement;
+    const title = el.querySelector('.schedule-busy-detail-title') as HTMLElement;
+    const rect = (node: HTMLElement) => node.getBoundingClientRect();
+    return {
+      titleHeight: rect(title).height,
+      infoRight: rect(info).right,
+      timeLeft: rect(time).left,
+      timeRight: rect(time).right,
+      titleTop: rect(title).top,
+      timeTop: rect(time).top,
+      titleLeft: rect(title).left,
+      titleRight: rect(title).right,
+      titleScrollWidth: title.scrollWidth,
+      titleClientWidth: title.clientWidth,
+      titleText: title.textContent,
+    };
+  });
+  expect(longHeadMetrics.titleHeight).toBeCloseTo(22, 1);
+  expect(longHeadMetrics.timeTop).toBeCloseTo(longHeadMetrics.titleTop, 1);
+  expect(longHeadMetrics.titleLeft).toBeGreaterThan(longHeadMetrics.timeRight);
+  expect(longHeadMetrics.titleRight).toBeLessThanOrEqual(longHeadMetrics.infoRight + 0.5);
+  expect(longHeadMetrics.titleScrollWidth).toBeGreaterThan(longHeadMetrics.titleClientWidth);
+  expect(longHeadMetrics.titleText).toBe('阅读写作 · 青少年阅读理解与创意写作专项提升强化 B 班');
+  // 状态标签（部分忙）下面一行是时段进度条：整个时段是浅灰轨道（rgb(242, 243, 245)、6px 高、胶囊圆角），
+  // 被课程占用的区间用橙色（rgb(255, 125, 0)）标出，下面一行标出时段起止时间。
+  const timeline = busyDetailSheet.locator('.schedule-busy-detail-timeline');
+  await expect(timeline).toHaveAttribute('data-tone', 'partial');
+  const timelineTrack = timeline.locator('.schedule-busy-progress');
+  await expect(timelineTrack).toHaveCount(1);
+  await expect(timelineTrack).toHaveCSS('height', '6px');
+  await expect(timelineTrack).toHaveCSS('background-color', 'rgb(242, 243, 245)');
+  await expect(timelineTrack).toHaveCSS('border-radius', '999px');
+  const timelineSegs = timeline.locator('.schedule-busy-progress-busy');
+  await expect(timelineSegs).toHaveCount(2);
+  await expect(timelineSegs.first()).toHaveCSS('background-color', 'rgb(255, 125, 0)');
+  await expect(timeline.locator('.schedule-busy-detail-timeline-range span')).toHaveText(['08:00', '10:00']);
+  const timelineMetrics = await busyDetailSheet.evaluate(sheet => {
+    const meta = sheet.querySelector('.schedule-busy-detail-meta')!.getBoundingClientRect();
+    const wrap = sheet.querySelector('.schedule-busy-detail-timeline')!.getBoundingClientRect();
+    const track = sheet.querySelector('.schedule-busy-detail-timeline .schedule-busy-progress')!.getBoundingClientRect();
+    const card = sheet.querySelector('.schedule-busy-detail-item')!.getBoundingClientRect();
+    const segs = [...sheet.querySelectorAll('.schedule-busy-detail-timeline .schedule-busy-progress-busy')].map(seg => {
+      const rect = seg.getBoundingClientRect();
+      return { left: (rect.left - track.left) / track.width, width: rect.width / track.width };
+    });
+    return { belowMeta: wrap.top - meta.bottom, aboveCards: card.top - wrap.bottom, trackWidth: track.width, segs };
+  });
+  // 进度条排在状态标签那一行下面、课程卡片上面，宽度铺满内容区。
+  expect(timelineMetrics.belowMeta).toBeCloseTo(12, 1);
+  expect(timelineMetrics.aboveCards).toBeCloseTo(12, 1);
+  // 08:00–10:00 时段里两节课各占一段：08:30–09:20 落在 25% 起、占 41.7%；09:40–10:30 落在 83.3% 起、占 16.7%。
+  expect(timelineMetrics.segs[0].left).toBeCloseTo(30 / 120, 2);
+  expect(timelineMetrics.segs[0].width).toBeCloseTo(50 / 120, 2);
+  expect(timelineMetrics.segs[1].left).toBeCloseTo(100 / 120, 2);
+  expect(timelineMetrics.segs[1].width).toBeCloseTo(20 / 120, 2);
   await busyDetailSheet.getByRole('button', { name: '知道了', exact: true }).click();
+  // 李老师 11-24 10:00–14:00 是给周老师的阅读写作当助教：第二行开头是「助教 · 校区 · 教室」。
+  await busyMain.getByRole('button', { name: '李老师 2026-11-24 10:00–14:00 部分忙，查看详情', exact: true }).click();
+  const assistantSheet = page.getByRole('dialog', { name: '李老师 · 忙闲详情', exact: true });
+  await expect(assistantSheet).toBeVisible();
+  await expect(assistantSheet.locator('.schedule-busy-detail-item').first().locator('.schedule-busy-detail-sub span')).toHaveText(['助教', '·', '城东校区', '·', '教室 02']);
+  await assistantSheet.getByRole('button', { name: '知道了', exact: true }).click();
   await expect(busyDetailSheet).toHaveCount(0);
+  // 整段时间都忙（11-24 08:00–10:00 被一门 08:00–10:00 的课占满）时，进度条整段用红色（rgb(245, 63, 63)）而不是橙色。
+  await busyMain.getByRole('button', { name: '李老师 2026-11-24 08:00–10:00 忙，查看详情', exact: true }).click();
+  const fullBusySheet = page.getByRole('dialog', { name: '李老师 · 忙闲详情', exact: true });
+  await expect(fullBusySheet).toBeVisible();
+  const fullBusyTimeline = fullBusySheet.locator('.schedule-busy-detail-timeline');
+  await expect(fullBusyTimeline).toHaveAttribute('data-tone', 'busy');
+  const fullBusySeg = fullBusyTimeline.locator('.schedule-busy-progress-busy');
+  await expect(fullBusySeg).toHaveCount(1);
+  await expect(fullBusySeg).toHaveCSS('background-color', 'rgb(245, 63, 63)');
+  const fullBusyMetrics = await fullBusySheet.evaluate(sheet => {
+    const track = sheet.querySelector('.schedule-busy-detail-timeline .schedule-busy-progress')!.getBoundingClientRect();
+    const seg = sheet.querySelector('.schedule-busy-detail-timeline .schedule-busy-progress-busy')!.getBoundingClientRect();
+    return { left: (seg.left - track.left) / track.width, width: seg.width / track.width };
+  });
+  expect(fullBusyMetrics.left).toBeCloseTo(0, 2);
+  expect(fullBusyMetrics.width).toBeCloseTo(1, 2);
+  await fullBusySheet.getByRole('button', { name: '知道了', exact: true }).click();
+  await expect(fullBusySheet).toHaveCount(0);
   // 收起李老师后显示汇总
   await liTeacherBtn.click();
   await expect(liTeacherBtn).toHaveAttribute('aria-expanded', 'false');
@@ -1722,6 +2065,49 @@ test('v4 workbench groups modules below the overview and returns from its tools'
 
   await modules.getByRole('button', { name: '上课点评' }).click();
   await expect(page.getByText('功能暂未接入', { exact: true })).toBeVisible();
+});
+
+test('week schedule cells add a dashed plus shortcut for the remaining slot time', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学' }).getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '周', exact: true }).click();
+  // 3 个时段 × 7 天，每格最下面都有一个虚线加号。
+  await expect(page.locator('button.schedule-week-add')).toHaveCount(21);
+  // 上午有一节 09:00–10:00：剩下的 10:00–12:00 才能排。
+  const morningBusy = page.getByRole('button', { name: '在 2026-11-23 10:00–12:00 新增排课', exact: true });
+  await expect(morningBusy).toBeVisible();
+  await expect(morningBusy).toHaveCSS('border-top-style', 'dashed');
+  await expect(morningBusy).toHaveCSS('border-top-width', '1px');
+  await expect(morningBusy).toHaveCSS('min-height', '30px');
+  // 虚线框正中间是 14px 的加号。
+  const addIcon = morningBusy.locator('svg');
+  await expect(addIcon.locator('use')).toHaveAttribute('href', /SSX-plus$/);
+  await expect(addIcon).toHaveCSS('font-size', '14px');
+  // 虚线框贴在格子最下面：离格子底边 5px（4px 下内边距 + 1px 底边框）。
+  const cell = morningBusy.locator('xpath=..');
+  const [cellBox, addBox] = await Promise.all([cell.boundingBox(), morningBusy.boundingBox()]);
+  expect(Math.round(cellBox!.y + cellBox!.height - (addBox!.y + addBox!.height))).toBe(5);
+  // 没课的格子整段都能排；上午按 08:00–12:00 的默认窗口算，不从 00:00 起算。
+  await expect(page.getByRole('button', { name: '在 2026-11-26 08:00–12:00 新增排课', exact: true })).toBeVisible();
+  // 上午最后一节 10:45–11:40 结束后的剩余时间。
+  await expect(page.getByRole('button', { name: '在 2026-11-25 11:40–12:00 新增排课', exact: true })).toBeVisible();
+  // 点一下打开新增排课：日期、上课时段都带出来。
+  await morningBusy.click();
+  const form = page.getByRole('main', { name: '新增排课' });
+  await expect(form).toBeVisible();
+  await expect(form.getByRole('button', { name: /上课时段/ })).toContainText('10:00–12:00');
+  await expect(form.getByRole('button', { name: /重复规则/ })).toContainText('2026-11-23');
+  // 预填不算改动：直接返回不弹「放弃排课修改？」。
+  const back = page.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '返回', exact: true });
+  await back.click();
+  await expect(page.getByRole('dialog', { name: '放弃排课修改？' })).toHaveCount(0);
+  await expect(form).toHaveCount(0);
 });
 
 test('new scheduling form takes the class first and saves weekly lessons', async ({ page }) => {
@@ -2471,13 +2857,15 @@ test('schedule detail opens a student roll call page built from shared controls'
   await expect(rollCall.locator('.rollcall-list-sticky')).toHaveCSS('position', 'sticky');
   await expect(rollCall.locator('.rollcall-name')).toHaveText([...detailNames].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN')));
   await expect(rollCall.locator('.ssx-avatar')).toHaveCount(detailNames.length);
-  // 默认一个都不勾；固定课消行内右侧只保留计费勾选，不再显示「1 课时」文字。
+  // 默认点名 v2，一个都不勾：固定课消行内是带边框的计费单元格（未勾选时「1 课时」置灰），右侧只剩这一个单元格。
   await expect(rollCall.locator('.rollcall-select[data-checked]')).toHaveCount(0);
   await expect(rollCall.locator('.rollcall-row-charge')).toHaveCount(detailNames.length);
   await expect(rollCall.locator('.rollcall-row-charge[data-checked]')).toHaveCount(0);
-  for (const text of await rollCall.locator('.rollcall-billing').allInnerTexts()) {
-    expect(text).not.toContain('1 课时');
+  for (const cell of await rollCall.locator('.rollcall-row-charge').all()) {
+    await expect(cell.locator('.ssx-checkbox-label')).toHaveText('1 课时');
+    await expect(cell).toHaveCSS('height', '40px');
   }
+  await expect(rollCall.locator('.rollcall-billing .rollcall-billing-summary')).toHaveCount(0);
   await expect(rollCall.locator('.rollcall-trial, .rollcall-tags, .rollcall-camera')).toHaveCount(0);
   await expect(rollCall.getByRole('heading', { name: '学员列表' })).toBeVisible();
   // 学员列表标题右边是 28px 高、全圆角（胶囊形）的拍照点名按钮（带相机图标），点击提示暂未接入。
@@ -2613,7 +3001,7 @@ test('schedule detail opens a student roll call page built from shared controls'
   await expect(stats.getByRole('checkbox', { name: '全选', exact: true })).not.toBeChecked();
   const editAbsentCharge = rollCall.getByRole('button', { name: '编辑陈小宇的课消', exact: true });
   const singleChargeEditor = page.getByRole('dialog', { name: '陈小宇的课消', exact: true });
-  await expect(editAbsentCharge).toContainText('不计课消');
+  await expect(editAbsentCharge).toContainText('不课消');
   await editAbsentCharge.click();
   // 动态课消下计费课时为 0 时，有订单的学员仍展示订单列表（不因 0 课时把订单藏掉）。
   await expect(singleChargeEditor.locator('.rollcall-allocation-course').first()).toBeVisible();
@@ -2631,7 +3019,7 @@ test('schedule detail opens a student roll call page built from shared controls'
   const linkeEditor = page.getByRole('dialog', { name: '林可的课消', exact: true });
   await linkeEditor.getByRole('textbox', { name: '课消', exact: true }).fill('0');
   await linkeEditor.getByRole('button', { name: '确定', exact: true }).click();
-  await expect(editZeroCharge).toContainText('不计课消');
+  await expect(editZeroCharge).toContainText('不课消');
   await expect(rollCall.getByRole('checkbox', { name: '林可 出勤', exact: true })).toBeChecked();
   await expect(stats).toContainText('出勤 5/6');
   // 前面已切到动态课消，表头回到「课消 + 批量设置」。
@@ -2726,7 +3114,7 @@ test('schedule detail opens a student roll call page built from shared controls'
   await expect(stats).toContainText('出勤 5/6');
   await expect(editCharge).toContainText('2 课时');
   await expect(editAbsentCharge).toContainText('0.5 课时');
-  await expect(editZeroCharge).toContainText('不计课消');
+  await expect(editZeroCharge).toContainText('不课消');
   await firstStudent.click();
   await page.getByRole('button', { name: '返回课表', exact: true }).click();
   await expect(rollCall).toHaveCount(0);
@@ -2855,7 +3243,7 @@ test('temp transfer opens the class schedule picker and asks for a second confir
 
 test('roll call centers a standalone name and aligns both columns when student info has a second line', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app&rollcallVersion=v1');
   await page.getByRole('button', { name: '账号登录', exact: true }).click();
   await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
   await page.getByLabel('密码', { exact: true }).fill('888888');
@@ -2873,7 +3261,7 @@ test('roll call centers a standalone name and aligns both columns when student i
   await expect(tags).toBeVisible();
   const billingToggle = row.getByRole('checkbox', { name: '陈嘉 课消', exact: true });
   await expect(billingToggle).toBeChecked();
-  // 固定课消行内右侧只保留计费勾选，不再显示「1 课时」文字。
+  // 点名 v1 布局（本用例显式带 rollcallVersion=v1）：固定课消行内右侧只保留计费勾选，不再显示「1 课时」文字。
   await expect(row.locator('.rollcall-billing')).not.toContainText('1 课时');
   await expect(billingSummary.locator('.rollcall-course-summary')).toHaveText('1 课程');
   await expect(billingSummary.locator('.rollcall-cross-course-tag')).toHaveCount(0);
@@ -2942,7 +3330,7 @@ test('roll call centers a standalone name and aligns both columns when student i
 
 test('roll call attendance toggle covers the whole left layout but leaves controls alone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app&rollcallVersion=v1');
   await page.getByRole('button', { name: '账号登录', exact: true }).click();
   await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
   await page.getByLabel('密码', { exact: true }).fill('888888');
@@ -3206,12 +3594,12 @@ test('dynamic charge batch amount survives attendance toggles', async ({ page })
   const row = page.locator('.rollcall-row').filter({ has: page.getByRole('checkbox', { name: '陈嘉 出勤', exact: true }) });
   const attendance = row.getByRole('checkbox', { name: '陈嘉 出勤', exact: true });
   const charge = row.getByRole('button', { name: '编辑陈嘉的课消', exact: true });
-  // 动态课消时计费入口已有编辑图标，行内摘要不再重复展示向右箭头（与上方是同一弹层）。
-  await expect(row.locator('.rollcall-billing-summary svg')).toHaveCount(0);
+  // 点名默认 v2 动态课消：摘要挪到姓名 / 标签下方并保留向右箭头（和固定课消摘要一致）。
+  await expect(row.locator('.rollcall-billing-summary svg')).toHaveCount(1);
   // 修改点名进来默认全员出勤：取消出勤后计费归 0，再勾选按默认计 1 课时。
   await expect(charge).toContainText('1 课时');
   await attendance.uncheck();
-  await expect(charge).toContainText('不计课消');
+  await expect(charge).toContainText('不课消');
   await attendance.check();
   await expect(charge).toContainText('1 课时');
 

@@ -27,6 +27,8 @@ interface Props {
   initialMonth?: string;
   /** 单选场景点一天就提交并关闭，不渲染底部操作栏。 */
   confirmOnSelect?: boolean;
+  /** 需要打点的日期（ISO）：日期数字下面显示一个品牌色小圆点，用来标出「这天有课」。 */
+  markedDates?: readonly string[];
 }
 const pad = (value: number) => String(value).padStart(2, '0');
 const monthNumber = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
@@ -127,9 +129,10 @@ export function Calendar(props: Props) {
     )}
   </>;
 }
-function CalendarMonths({ value, onChange, multiple, mode, values, onValuesChange, onOpenChange, minDate, maxDate, today, focusMonth, confirmOnSelect }: Omit<Props, 'initialMonth'> & { focusMonth?: number }) {
+function CalendarMonths({ value, onChange, multiple, mode, values, onValuesChange, onOpenChange, minDate, maxDate, today, focusMonth, confirmOnSelect, markedDates }: Omit<Props, 'initialMonth'> & { focusMonth?: number }) {
   const weekMode = mode === 'week';
   const rangeMode = mode === 'range';
+  const markedSet = markedDates?.length ? new Set(markedDates) : null;
   const [rangeStart, rangeEnd] = rangeMode ? [values?.[0], values?.[1]] : [];
   const minimum = monthNumber(minDate);
   const maximum = maxDate ? monthNumber(maxDate) : (Math.floor(minimum / 12) + 101) * 12 - 1;
@@ -257,9 +260,11 @@ function CalendarMonths({ value, onChange, multiple, mode, values, onValuesChang
               ? date === rangeStart || date === rangeEnd
               : weekMode || multiple ? (values ?? []).includes(date) : value === date;
             const inRange = rangeMode && !!rangeStart && !!rangeEnd && date > rangeStart && date < rangeEnd;
+            const marked = !!markedSet?.has(date);
             return <button type="button" className="calendar-day" key={date} aria-label={date} aria-pressed={pressed}
               aria-current={date === today ? 'date' : undefined}
               data-in-range={inRange || undefined}
+              data-marked={marked || undefined}
               disabled={date < minDate || (!!maxDate && date > maxDate)} onClick={() => {
                 if (weekMode) {
                   onValuesChange?.(weekRange(date));
@@ -280,7 +285,7 @@ function CalendarMonths({ value, onChange, multiple, mode, values, onValuesChang
                 onChange?.(date);
                 // 单选即时生效：点完就收起日历，不再走底部「确定」。
                 if (confirmOnSelect) onOpenChange(false);
-              }}>{day + 1}</button>;
+              }}>{day + 1}{marked && <span className="calendar-day-dot" aria-hidden="true" />}</button>;
           })}
         </div>
       </section>;

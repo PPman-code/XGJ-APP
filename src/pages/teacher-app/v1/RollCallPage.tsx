@@ -113,12 +113,14 @@ function formatDateHeading(iso: string, separator = '/') {
 
 const extraStudentNames = ['宋雨', '赵悦', '何沐', '王磊', '徐畅', '张悦', '陈宇', '林夕'] as const;
 
-export function RollCallPage({ preview, initialTeachers = [], initialDate = defaultDate, onDateChange, coursesOnDate, backLabel = '返回首页', onBack, onOpenAira, onOpenCourseRollCall, onOpenCourseDetail, title = '上课点名', navTitle, dateBarLayout = 'stepper', scrollKey = 'roll-call', scrollTopRef, className, overlays }: {
+export function RollCallPage({ preview, initialTeachers = [], initialDate = defaultDate, onDateChange, coursesOnDate, markedDates, backLabel = '返回首页', onBack, onOpenAira, onOpenCourseRollCall, onOpenCourseDetail, title = '上课点名', navTitle, dateBarLayout = 'stepper', scrollKey = 'roll-call', scrollTopRef, className, overlays }: {
   preview?: boolean;
   initialTeachers?: readonly string[];
   initialDate?: string;
   onDateChange?: (date: string) => void;
   coursesOnDate?: (date: string) => readonly RollCallCourse[];
+  /** 有课的日期（ISO）：日期选择日历上用品牌色圆点标出来。 */
+  markedDates?: readonly string[];
   backLabel?: string;
   onBack: () => void;
   onOpenAira: () => void;
@@ -444,6 +446,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
       value={usesScheduleDateBar ? date : draftDate}
       onChange={usesScheduleDateBar ? setDate : setDraftDate}
       confirmOnSelect={usesScheduleDateBar}
+      markedDates={markedDates}
       onConfirm={() => setDate(draftDate)} minDate="2026-01-01" maxDate="2026-12-31" today={defaultDate} />
 
     <FilterSheet open={filterOpen} onOpenChange={setFilterOpen} title="筛选条件" finalFocus={filterButtonRef}

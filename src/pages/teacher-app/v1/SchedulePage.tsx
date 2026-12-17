@@ -28,8 +28,8 @@ import { courseDurationMinutes, timeOverlaps, type CourseTimeSlot } from './cour
 import { WeekPickerSheet } from './WeekPickerSheet';
 import { ScheduleDisplaySheet, TimeRangeList } from './ScheduleDisplaySheet';
 import { ScheduleColorSheet } from './ScheduleColorSheet';
-import { defaultScheduleColorValue, scheduleCardColor, scheduleCardDetails, type ScheduleColorValue, type ScheduleOpeningStatus } from './schedule-color-model';
-import { defaultBusyRanges, defaultWeekRanges, firstRangeConflict, type WeekLayout, type WeekRange } from './schedule-display-model';
+import { defaultScheduleColorValue, scheduleCardColor, scheduleCardDetails, scheduleStatusTagProps, type ScheduleColorValue, type ScheduleOpeningStatus } from './schedule-color-model';
+import { defaultBusyRanges, defaultWeekRanges, firstRangeConflict, weekSlotRemainingTime, type WeekLayout, type WeekRange } from './schedule-display-model';
 import { ScheduleChoiceSheet } from './ScheduleChoiceSheet';
 import { ScheduleFormPage } from './ScheduleFormPage';
 import { TeacherPickerPage } from './TeacherPickerPage';
@@ -510,6 +510,12 @@ export function SchedulePage({
     }));
   }, [setData]);
   const [scheduleFormOpen, setScheduleFormOpen] = useState(false);
+  // 周课表格子里的加号带出来的预填：那天、那个时段的剩余时间；从别处进新增排课时为 null。
+  const [scheduleFormPrefill, setScheduleFormPrefill] = useState<{ date: string; time: [string, string] } | null>(null);
+  function openScheduleForm(prefill?: { date: string; time: [string, string] }) {
+    setScheduleFormPrefill(prefill ?? null);
+    setScheduleFormOpen(true);
+  }
 
   // 顶部范围切换（我的课表 / 全部课表 / 老师课表 / 教室课表 / 点名课表）
   const [scope, setScope] = useState<ScheduleScope>(initialScope);
@@ -753,6 +759,8 @@ export function SchedulePage({
     teacher: string;
     date: string;
     slotLabel: string;
+    slotStart: string;
+    slotEnd: string;
     status: '忙' | '部分忙';
     matches: ScheduleCourse[];
   } | null>(null);
@@ -912,6 +920,7 @@ export function SchedulePage({
     setScope('all');
     setFilters(emptyScheduleFilters);
     setScheduleFormOpen(false);
+    setScheduleFormPrefill(null);
     showToast({ message: `已新增 ${added.length} 节课` });
   }
 
@@ -951,6 +960,11 @@ export function SchedulePage({
           courseType: total <= 1 ? '一对一' : total <= 6 ? '一对多' : '集体班',
         };
       });
+  }
+
+  // 点名课表日历上要打点的日期：有课的日期（不算已取消），和点名课表的课次同源。
+  function getRollCallMarkedDates(): string[] {
+    return Array.from(new Set(courses.filter(course => course.phase !== 'canceled').map(course => course.date)));
   }
 
   // 取消不是删：这节课还留在课表里，只是整条转成「已取消」的灰。课表按月/周看，灰着的那节
@@ -1125,12 +1139,15 @@ export function SchedulePage({
   }
 
   if (scheduleFormOpen || editingCourse) {
-    return <ScheduleFormPage preview={preview === true} initialDate={editingCourse ? editingCourse.date : selectedDate} today={todayIso}
+    return <ScheduleFormPage preview={preview === true}
+      initialDate={editingCourse ? editingCourse.date : scheduleFormPrefill?.date ?? selectedDate} today={todayIso}
       initialLesson={editingCourse ?? undefined}
+      initialTime={editingCourse ? undefined : scheduleFormPrefill?.time}
       classes={scheduleClasses} rooms={scheduleRooms}
       bookings={[...courses.filter(course => course.phase !== 'canceled' && course.id !== editingCourse?.id), ...scheduleAvailabilitySamples]}
       onBack={() => {
         setScheduleFormOpen(false);
+        setScheduleFormPrefill(null);
         setEditingCourse(null);
         if (rollCallReturn) {
           const target = courses.find(c => c.id === rollCallReturn.courseId);
@@ -1411,7 +1428,7 @@ export function SchedulePage({
     } else if (removedEditor) {
       // 落到下面的已调出学员分支。
     } else {
-      const rollCallListPage = <RollCallPage preview={preview} initialDate={rollCall.date} coursesOnDate={rollCall.date ? getRollCallCourses : undefined}
+      const rollCallListPage = <RollCallPage preview={preview} initialDate={rollCall.date} coursesOnDate={rollCall.date ? getRollCallCourses : undefined} markedDates={getRollCallMarkedDates()}
         onBack={() => setRollCall(null)} backLabel="返回课表" onOpenAira={onOpenAira}
         onOpenCourseRollCall={course => setRollCall({ courseId: course.id })}
         onOpenCourseDetail={course => setDetailCourseId(course.id)} />;
@@ -1588,6 +1605,19 @@ export function SchedulePage({
     const getSlotStatus = (matches: ScheduleCourse[], start: string, end: string): '闲' | '忙' | '部分忙' => {
       if (matches.length === 0) return '闲';
       return matches.some(c => c.start <= start && c.end >= end) ? '忙' : '部分忙';
+    };
+
+    // 忙闲详情的进度条：把该时段里被课程占用的区间按百分比画出来（灰色轨道 = 整个时段，橙色段 = 忙的部分）。
+    const busyProgressSegments = (matches: ScheduleCourse[], start: string, end: string) => {
+      const total = courseDurationMinutes(start, end) || 1;
+      return matches.map(course => {
+        const from = course.start <= start ? 0 : courseDurationMinutes(start, course.start);
+        const to = course.end >= end ? total : courseDurationMinutes(start, course.end);
+        return {
+          left: Math.max(0, Math.min(100, (from / total) * 100)),
+          width: Math.max(0, Math.min(100, ((to - from) / total) * 100)),
+        };
+      });
     };
 
     return (
@@ -1769,6 +1799,8 @@ export function SchedulePage({
                                       teacher,
                                       date: day.iso,
                                       slotLabel: `${slot.start}–${slot.end}`,
+                                      slotStart: slot.start,
+                                      slotEnd: slot.end,
                                       status,
                                       matches,
                                     })
@@ -1873,21 +1905,40 @@ export function SchedulePage({
                   {busyDetail.status}
                 </Tag>
               </div>
+              {/* 状态标签下面一行：时段进度条——灰色轨道是整个时段，被课程占用的区间按状态着色（忙用红色、部分忙用橙色），下方标出时间区间。 */}
+              <div className="schedule-busy-detail-timeline" data-tone={busyDetail.status === '忙' ? 'busy' : 'partial'}>
+                <span className="schedule-busy-progress" aria-hidden="true">
+                  {busyProgressSegments(busyDetail.matches, busyDetail.slotStart, busyDetail.slotEnd).map((segment, index) => (
+                    <span
+                      key={index}
+                      className="schedule-busy-progress-busy"
+                      style={{ left: `${segment.left}%`, width: `${segment.width}%` }}
+                    />
+                  ))}
+                </span>
+                <div className="schedule-busy-detail-timeline-range">
+                  <span>{busyDetail.slotStart}</span>
+                  <span>{busyDetail.slotEnd}</span>
+                </div>
+              </div>
               <ul className="schedule-busy-detail-list">
                 {busyDetail.matches.map(item => (
                   <li key={item.id} className="schedule-busy-detail-item">
-                    <div className="schedule-busy-detail-head">
-                      <strong>{item.title}</strong>
-                      <span className="schedule-busy-detail-role">
-                        {item.instructor === busyDetail.teacher ? '任课老师' : '助教'}
+                    {/* 沿用当天课表条目的排法：左边上下两行起止时间，右边一条竖色杠 + 班级名 / 任课·校区·教室。 */}
+                    <span className="schedule-busy-detail-timing">
+                      <time className="schedule-busy-detail-time" dateTime={item.start}>{item.start}</time>
+                      <time className="schedule-busy-detail-end" dateTime={item.end}>{item.end}</time>
+                    </span>
+                    <span className="schedule-busy-detail-info">
+                      <strong className="schedule-busy-detail-title">{item.title}</strong>
+                      <span className="schedule-busy-detail-sub">
+                        <span>{item.instructor === busyDetail.teacher ? '任课' : '助教'}</span>
+                        <span className="schedule-busy-detail-sep" aria-hidden="true">·</span>
+                        <span>{item.campus}</span>
+                        <span className="schedule-busy-detail-sep" aria-hidden="true">·</span>
+                        <span>{item.room}</span>
                       </span>
-                    </div>
-                    <div className="schedule-busy-detail-sub">
-                      <span>{item.start}–{item.end}</span>
-                      <span>
-                        {item.campus} · {item.room}
-                      </span>
-                    </div>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -1971,6 +2022,7 @@ export function SchedulePage({
           initialDate={selectedDate}
           onDateChange={setSelectedDate}
           coursesOnDate={getRollCallCourses}
+          markedDates={getRollCallMarkedDates()}
           dateBarLayout="schedule"
           className="schedule-page schedule-page--rollcall"
           onOpenCourseRollCall={(course, date) => setRollCall({ date, courseId: course.id })}
@@ -1998,7 +2050,7 @@ export function SchedulePage({
             type="button"
             className="app-page-icon-button"
             aria-label="快速排课"
-            onClick={() => setScheduleFormOpen(true)}
+            onClick={() => openScheduleForm()}
           >
             <Icon name="plus-circle" />
           </button>
@@ -2287,7 +2339,7 @@ export function SchedulePage({
               {formatSelectedDateLabel(selectedDate)}
               <span>（共{dayCourses.length}节课）</span>
             </h2>
-            <button type="button" className="schedule-day-add-btn" aria-label="添加排课" onClick={() => setScheduleFormOpen(true)}>
+            <button type="button" className="schedule-day-add-btn" aria-label="添加排课" onClick={() => openScheduleForm()}>
               <Icon name="plus" size="base" />
             </button>
           </header>
@@ -2366,7 +2418,7 @@ export function SchedulePage({
               ))}
             </ul>
           )}
-          <button type="button" className="schedule-day-add-row" onClick={() => setScheduleFormOpen(true)}>新增排课…</button>
+          <button type="button" className="schedule-day-add-row" onClick={() => openScheduleForm()}>新增排课…</button>
         </section>
       ) : (
         <div className="schedule-week-wrap">
@@ -2488,6 +2540,12 @@ export function SchedulePage({
                       const cellCourses = resCourses
                         .filter(c => c.date === day.iso && c.start >= slot.start && c.start < slot.end)
                         .sort((a, b) => a.start.localeCompare(b.start));
+                      // 这一格还能排课的剩余时间：按「按时间范围」的默认窗口算（上午 08:00–12:00 等），
+                      // 免得「按时段」的上午从 00:00 起算，把整段凌晨算成剩余时间。
+                      const fillSlot = weekLayout === 'period'
+                        ? (defaultWeekRanges.find(range => range.id === slot.id) ?? slot)
+                        : slot;
+                      const remaining = weekSlotRemainingTime(fillSlot, cellCourses);
 
                       return (
                         <div key={day.iso} className="schedule-week-cell" data-today={day.iso === todayIso || undefined}>
@@ -2512,9 +2570,19 @@ export function SchedulePage({
                               }, colorSetting.visibleInfo).map(({ field, text }) => (
                                 <span key={field} className="schedule-week-detail" data-field={field}>{text}</span>
                               ))}
-                              <span className="schedule-week-status">{phaseLabel[course.phase]}</span>
+                              <Tag size="sm" className="schedule-week-status" {...scheduleStatusTagProps(course.phase, colorSetting)}>{phaseLabel[course.phase]}</Tag>
                             </button>
                           ))}
+                          {remaining && (
+                            <button
+                              type="button"
+                              className="schedule-week-add"
+                              aria-label={`在 ${day.iso} ${remaining[0]}–${remaining[1]} 新增排课`}
+                              onClick={() => openScheduleForm({ date: day.iso, time: remaining })}
+                            >
+                              <Icon name="plus" size="sm" />
+                            </button>
+                          )}
                         </div>
                       );
                     })}

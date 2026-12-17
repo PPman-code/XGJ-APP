@@ -458,9 +458,13 @@ html:has(.mobile-page)::-webkit-scrollbar { display: none; }
 .calendar-month { margin: 16px 0; }
 .calendar-month h3 { margin: 0 0 8px; font-size: 14px; line-height: 22px; font-weight: 500; color: var(--color-text); }
 .calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px 4px; }
-.calendar-day { display: flex; align-items: center; justify-content: center; width: 100%; height: 60px; padding: 4px 0; border: 0; border-radius: 6px; background: transparent; color: var(--color-text); font: inherit; font-size: 16px; line-height: 24px; }
+.calendar-day { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 60px; padding: 4px 0; border: 0; border-radius: 6px; background: transparent; color: var(--color-text); font: inherit; font-size: 16px; line-height: 24px; }
 .calendar-day[aria-current="date"] { color: var(--color-text-brand); }
 .calendar-day[aria-pressed="true"] { color: var(--color-text-on-solid); background: var(--color-fill-brand-bold); }
+/* 有课的日期在数字下方点一个品牌色小圆点；选中实心底上用反色点，禁用日期退成禁用色。 */
+.calendar-day[data-marked] .calendar-day-dot { position: absolute; left: 50%; bottom: 10px; width: 4px; height: 4px; border-radius: var(--radius-full); background: var(--color-fill-brand-bold); transform: translateX(-50%); }
+.calendar-day[aria-pressed="true"][data-marked] .calendar-day-dot { background: var(--color-text-on-solid); }
+.calendar-day:disabled[data-marked] .calendar-day-dot { background: var(--color-icon-disabled); }
 /* 区间选择：端点实心，中间日期用浅底连成一段 */
 .calendar-day[data-in-range] { color: var(--color-text-brand); background: var(--color-fill-brand-subtle); font-weight: var(--typography-font-weight-medium); }
 .calendar-day:disabled { color: var(--color-text-disabled); }

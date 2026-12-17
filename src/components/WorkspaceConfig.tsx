@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { defaultWorkbenchVersion, isWorkbenchVersion, workbenchVersions, type WorkbenchVersion } from '../pages/teacher-app/v1/workbench-version';
+import { defaultRollcallVersion, isRollcallVersion, rollcallVersions, type RollcallVersion } from '../pages/teacher-app/v1/rollcall-version';
 import { readLoginSession } from '../pages/teacher-app/v1/login-session';
 import { TeacherLoginDemoConfig } from './TeacherLoginDemoConfig';
 import { Icon } from './ui/Icon';
@@ -37,9 +38,11 @@ interface Props {
   onShowStudentTagsChange?: (enabled: boolean) => void;
   rollCallDemoFill?: boolean;
   onRollCallDemoFillChange?: (enabled: boolean) => void;
+  rollcallVersion?: RollcallVersion;
+  onRollcallVersionChange?: (version: RollcallVersion) => void;
 }
 
-export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, workbenchVersion = defaultWorkbenchVersion, onShowWorkbenchReportChange, onWorkbenchVersionChange, showAvailability = true, onShowAvailabilityChange, showCampusLocation = true, onShowCampusLocationChange, dynamicCharge = false, onDynamicChargeChange, manualAllocation = true, onManualAllocationChange, dailyCharge = false, onDailyChargeChange, showStudentTags = true, onShowStudentTagsChange, rollCallDemoFill = false, onRollCallDemoFillChange }: Props) {
+export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, workbenchVersion = defaultWorkbenchVersion, onShowWorkbenchReportChange, onWorkbenchVersionChange, showAvailability = true, onShowAvailabilityChange, showCampusLocation = true, onShowCampusLocationChange, dynamicCharge = false, onDynamicChargeChange, manualAllocation = true, onManualAllocationChange, dailyCharge = false, onDailyChargeChange, showStudentTags = true, onShowStudentTagsChange, rollCallDemoFill = false, onRollCallDemoFillChange, rollcallVersion = defaultRollcallVersion, onRollcallVersionChange }: Props) {
   const [teacherAppContext, setTeacherAppContext] = useState<TeacherAppContext>(() => (readLoginSession().schoolId ? 'workbench' : 'login'));
   const [teacherAppTitle, setTeacherAppTitle] = useState<string>(() => (readLoginSession().schoolId ? '首页' : '登录'));
   const [rollCallActive, setRollCallActive] = useState(false);
@@ -82,7 +85,14 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
             {workbenchVersions.map(version => <option key={version} value={version}>{teacherAppTitle} {version}</option>)}
           </select>
           <Icon name="down" size="xs" className="config-version-chevron" />
-        </> : <span>{(showRollCallConfig ? '点名 v1' : pageId === 'business-components' && businessPicker ? businessPickerLabels[businessPicker] : pageName) || '组件预览'}</span>}
+        </> : showRollCallConfig ? <>
+          <select aria-label="页面版本" value={rollcallVersion} onChange={event => {
+            if (isRollcallVersion(event.target.value)) onRollcallVersionChange?.(event.target.value);
+          }}>
+            {rollcallVersions.map(version => <option key={version} value={version}>点名 {version}</option>)}
+          </select>
+          <Icon name="down" size="xs" className="config-version-chevron" />
+        </> : <span>{(pageId === 'business-components' && businessPicker ? businessPickerLabels[businessPicker] : pageName) || '组件预览'}</span>}
       </div>
     </div>
     {showRollCallConfig && (

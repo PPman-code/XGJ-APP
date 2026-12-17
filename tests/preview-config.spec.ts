@@ -291,12 +291,13 @@ test('manual roll call allocation defaults on and switches to read-only order de
   await expect(dynamicCharge).toBeChecked();
   await expect(toggle).not.toBeChecked();
   await expect(frame.getByRole('checkbox', { name: '鲍可 出勤', exact: true })).toBeChecked();
-  // 自动分配 + 动态课消：计费课时与下方剩余数量合成一整块按钮，整块都可点击并打开同一个计费弹层。
+  // 自动分配 + 动态课消（点名默认 v2）：行内计费入口是带边框的编辑单元格，和摘要（挪到姓名 / 标签下方）分开；
+  // 点单元格仍打开同一个计费弹层。
   const keRow = frame.locator('.rollcall-row[data-student-name="鲍可"]');
   const editCharge = frame.getByRole('button', { name: '编辑鲍可的课消', exact: true });
-  await expect(editCharge).toHaveClass(/rollcall-billing-trigger/);
+  await expect(editCharge).toHaveClass(/is-edit-cell/);
   await expect(keRow.locator('.rollcall-billing button')).toHaveCount(1);
-  await expect(editCharge.locator('.rollcall-billing-summary')).toHaveText('欠5.5');
+  await expect(keRow.locator('.rollcall-student-info .rollcall-billing-summary')).toHaveText('欠5.5');
   await editCharge.click();
   await expect(orderEditor.locator('.rollcall-allocation-course')).toHaveCount(2);
   await expect(orderEditor.getByRole('textbox', { name: '课消', exact: true })).toHaveValue('1');
@@ -305,8 +306,8 @@ test('manual roll call allocation defaults on and switches to read-only order de
   await expect(orderEditor.locator('.rollcall-allocation-header')).toHaveText('学员剩余数量明细');
   await orderEditor.getByRole('textbox', { name: '课消', exact: true }).fill('2');
   await orderEditor.getByRole('button', { name: '确定', exact: true }).click();
-  await expect(editCharge.locator('.rollcall-charge-main')).toHaveText('2 课时');
-  await expect(editCharge.locator('.rollcall-billing-summary')).toHaveText('欠5.5');
+  await expect(editCharge).toContainText('2 课时');
+  await expect(keRow.locator('.rollcall-student-info .rollcall-billing-summary')).toHaveText('欠5.5');
 
   // 余额 19 的首个订单先扣完，剩余 1 课时自动分到第二个订单。
   await frame.getByRole('checkbox', { name: '全选', exact: true }).check();
@@ -339,7 +340,7 @@ test('manual roll call allocation defaults on and switches to read-only order de
   await frame.getByRole('list', { name: '上课点名课程列表' }).getByRole('listitem').filter({ hasText: '阅读写作' })
     .getByRole('button', { name: '修改点名', exact: true }).click();
   await expect(toggle).not.toBeChecked();
-  await expect(frame.getByRole('button', { name: '编辑白子涵的课消', exact: true }).locator('.rollcall-charge-main')).toHaveText('20 课时');
+  await expect(frame.getByRole('button', { name: '编辑白子涵的课消', exact: true })).toContainText('20 课时');
 
   await toggle.click();
   await expect(toggle).toBeChecked();

@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import type { TagPaletteColor, TagTone } from '../../../components/ui/Tag';
 import palette from '../../../../design-system/tokens/palette.json';
 import specializedTokens from '../../../../design-system/tokens/tokens-specialized.json';
 import { CLASS_FORMS, type ClassForm } from './class-choice-model';
@@ -20,10 +21,10 @@ export function isCustomColorDimension(dimension: ColorDimension): dimension is 
 }
 
 type SchedulePaletteColor = keyof typeof specializedTokens.color.schedule.palette;
-type LegacyScheduleSwatch = 'blue' | 'leaf' | 'apricot' | 'coral' | 'butter' | 'sakura' | 'lotus'
-  | 'mint' | 'lemon' | 'lilac' | 'sky' | 'cloud' | 'silver' | 'graphite';
 
-export type ScheduleSwatch = LegacyScheduleSwatch | `palette-${SchedulePaletteColor}`;
+export type SchedulePaletteSwatch = `palette-${SchedulePaletteColor}`;
+// 旧色系 swatch（blue / leaf / apricot …）已全部迁到色板 palette-*，不再有旧色号。
+export type ScheduleSwatch = SchedulePaletteSwatch;
 
 export const scheduleSwatches = (Object.keys(specializedTokens.color.schedule.palette) as SchedulePaletteColor[])
   .map(family => {
@@ -60,7 +61,7 @@ export const scheduleColorCategories = {
   ],
 } satisfies Record<CustomColorDimension, readonly { value: string; label: string }[]>;
 
-export type ScheduleColorTab = 'background' | 'info';
+export type ScheduleColorTab = 'background' | 'label' | 'info';
 
 export const scheduleInfoOptions = [
   { value: 'className', label: '班级' },
@@ -76,6 +77,7 @@ type ScheduleInfoField = (typeof scheduleInfoOptions)[number]['value'];
 export type ScheduleColorValue = {
   dimension: ColorDimension;
   swatches: Partial<Record<CustomColorDimension, Partial<Record<string, ScheduleSwatch>>>>;
+  labelSwatches?: Partial<Record<ScheduleColorPhase, SchedulePaletteSwatch>>;
   visibleInfo: readonly ScheduleInfoField[];
   applyToOthers: boolean;
 };
@@ -108,15 +110,45 @@ export function scheduleCardDetails(lesson: {
 }
 
 const defaultCategorySwatches: Partial<Record<CustomColorDimension, Record<string, ScheduleSwatch>>> = {
-  teaching: { 集体班: 'lilac', 一对一: 'blue', 一对多: 'leaf' },
-  opening: { 'not-started': 'apricot', started: 'mint' },
+  // 教学形式：集体班默认品牌紫（校管家紫）、一对一默认橙色（活力橙）、一对多默认绿色（仙野绿）。
+  teaching: { 集体班: 'palette-xiaoguanjiaPurple', 一对一: 'palette-orange', 一对多: 'palette-green' },
+  // 开课状态：未开课默认中性灰，已开课默认品牌紫（校管家紫）。
+  opening: { 'not-started': 'palette-gray', started: 'palette-xiaoguanjiaPurple' },
 };
 
-export function hasCustomScheduleColors(dimension: ColorDimension, value: ScheduleColorValue) {
-  if (!isCustomColorDimension(dimension)) return false;
-  const defaults = defaultCategorySwatches[dimension];
-  return Object.entries(value.swatches[dimension] ?? {}).some(([category, swatch]) =>
-    swatch !== undefined && swatch !== defaults?.[category]);
+/**
+ * 「选择颜色」第一项「默认」的色块：教学形式按分类展示默认色；
+ * 上课状态 / 开课状态 / 标签颜色按状态展示品牌色（未上课、已开课）或中性色（已上课 / 已取消、未开课）。
+ * `duplicateSwatch` 是默认色在下面的色板里对应的那一格，展示时要把重复的那格去掉。
+ */
+export function scheduleDefaultSwatch(dimension: CustomColorDimension | null, category: string): {
+  swatch?: ScheduleSwatch;
+  style?: CSSProperties;
+  duplicateSwatch?: SchedulePaletteSwatch;
+} {
+  const swatch = dimension ? defaultCategorySwatches[dimension]?.[category] : undefined;
+  // 开课状态默认色直接是色板里的灰色 / 校管家紫，和色板重复，要去掉重复的那格；色板色要靠内联样式上色。
+  if (swatch) {
+    return swatch.startsWith('palette-')
+      ? { swatch, style: paletteStyles.get(swatch), duplicateSwatch: swatch as SchedulePaletteSwatch }
+      : { swatch };
+  }
+  if (category === 'upcoming') {
+    return {
+      duplicateSwatch: 'palette-xiaoguanjiaPurple',
+      style: {
+        '--schedule-swatch-fill': 'var(--color-fill-brand-subtle)',
+        '--schedule-swatch-bar': 'var(--color-fill-brand-bold)',
+      } as CSSProperties,
+    };
+  }
+  return {
+    duplicateSwatch: 'palette-gray',
+    style: {
+      '--schedule-swatch-fill': 'var(--color-schedule-palette-gray-fill)',
+      '--schedule-swatch-bar': 'var(--color-schedule-palette-gray-main)',
+    } as CSSProperties,
+  };
 }
 
 export function scheduleCategoryColor(dimension: CustomColorDimension, category: string, value: ScheduleColorValue) {
@@ -126,7 +158,37 @@ export function scheduleCategoryColor(dimension: CustomColorDimension, category:
     : { 'data-tone': category === 'upcoming' ? 'tone-a' : 'tone-neutral' };
 }
 
-const autoSwatches = ['blue', 'leaf', 'apricot', 'coral', 'butter', 'sakura', 'lotus', 'mint', 'lemon', 'lilac', 'sky'] as const;
+export function scheduleStatusColor(phase: ScheduleColorPhase, value: ScheduleColorValue) {
+  const swatch = value.labelSwatches?.[phase];
+  return swatch ? { 'data-label-swatch': swatch, style: paletteStyles.get(swatch) } : {};
+}
+
+// 周课表状态标签用实色填充：主色底 + 实色上的文字（浅色白字、暗色深字）。
+function solidTagStyle(fill: string, text: string): CSSProperties {
+  return { '--tag-soft': fill, '--tag-text': text } as CSSProperties;
+}
+
+export function scheduleStatusTagProps(phase: ScheduleColorPhase, value: ScheduleColorValue) {
+  const swatch = value.labelSwatches?.[phase];
+  const tone: TagTone = phase === 'upcoming' ? 'brand' : 'neutral';
+  if (!swatch) {
+    return phase === 'upcoming'
+      ? { tone, style: solidTagStyle('var(--color-fill-brand-bold)', 'var(--color-text-on-solid)') }
+      : { tone, style: solidTagStyle('var(--color-fill-neutral-bold)', 'var(--color-text)') };
+  }
+  const family = swatch.slice('palette-'.length).replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+  const solidStyle = solidTagStyle(
+    `var(--color-schedule-palette-${family}-main)`,
+    'var(--color-text-on-solid)',
+  );
+  if (swatch === 'palette-purple') return { paletteColor: 'violet' as const, style: solidStyle };
+  // 校管家紫不在 Tag 的分类色里，直接用实色样式，不传 paletteColor。
+  if (swatch === 'palette-xiaoguanjiaPurple') return { style: solidStyle };
+  return { paletteColor: swatch.slice('palette-'.length) as TagPaletteColor, style: solidStyle };
+}
+
+// 自动配色（按任课老师 / 按课程 / 按上课教室）从「选择颜色」这组彩色里随机取色，排除中性灰。
+const autoSwatches = scheduleSwatches.filter(swatch => swatch.value !== 'palette-gray');
 
 type ColorCourse = {
   phase: ScheduleColorPhase;
@@ -148,5 +210,6 @@ export function scheduleCardColor(course: ColorCourse, value: ScheduleColorValue
   // 按身份稳定分色，切换日期或筛选时，同一项保留原色。
   const key = dimension === 'instructor' ? course.instructor : dimension === 'course' ? course.course : `${course.campus} · ${course.room}`;
   const hash = [...key].reduce((sum, ch) => (Math.imul(sum, 31) + ch.charCodeAt(0)) >>> 0, 0);
-  return { 'data-swatch': autoSwatches[hash % autoSwatches.length] };
+  const swatch = autoSwatches[hash % autoSwatches.length];
+  return { 'data-swatch': swatch.value, style: paletteStyles.get(swatch.value) };
 }

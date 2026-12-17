@@ -43,3 +43,19 @@ export function firstRangeConflict(ranges: readonly WeekRange[]) {
   }
   return null;
 }
+
+/**
+ * 周课表某个时段（某天的一格）里还能排课的剩余时间：
+ * 从时段内最后一节课结束（没有课就从时段开始）到时段结束。
+ * 已经被排满（最后一节课结束已到或超过时段结束）返回 null，这一格就不再出头+ 入口。
+ */
+export function weekSlotRemainingTime(
+  slot: { start: string; end: string },
+  courses: readonly { start: string; end: string }[],
+): [string, string] | null {
+  let start = slot.start;
+  for (const course of courses) {
+    if (course.end > start) start = course.end;
+  }
+  return start < slot.end ? [start, slot.end] : null;
+}
