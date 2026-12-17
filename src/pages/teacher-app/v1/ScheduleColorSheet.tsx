@@ -152,8 +152,6 @@ export function ScheduleColorSheet({ value, finalFocus, onOpenChange, onConfirm 
         onOpenChange(next);
       }}
       title="周课表显示设置"
-      description="设置的效果仅对你生效，不影响其他人，请放心修改！"
-      descriptionPlacement="under-title"
       finalFocus={finalFocus}
       className="schedule-color-sheet"
       footer={<div className="schedule-color-footer">
@@ -180,6 +178,11 @@ export function ScheduleColorSheet({ value, finalFocus, onOpenChange, onConfirm 
     >
       {/* 预览区不再显示「效果预览」标题，直接展示微型课节卡；「恢复默认」按页签放在「选择颜色」标题右边（只恢复当前页签的操作）。 */}
       <section className="schedule-color-preview" aria-label="效果预览">
+        {/* 设置只对当前老师生效这条提示贴近预览：放在预览卡上方、和预览卡左缘对齐。 */}
+        <p className="schedule-color-preview-hint">
+          <Icon name="info-circle" size="xs" />
+          <span>设置的效果仅对你生效，不影响其他人，请放心修改！</span>
+        </p>
         <div className="schedule-week-lesson schedule-color-preview-card" data-phase={previewPhase} {...previewColor}>
           <b>10:30–11:30</b>
           {draft.visibleInfo.includes('className') && <strong>{previewLesson.course} · A 班</strong>}

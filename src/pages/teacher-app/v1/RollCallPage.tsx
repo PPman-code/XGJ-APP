@@ -36,6 +36,7 @@ export type RollCallCourse = {
   courseType: CourseType;
   campus: string;
   room: string;
+  online?: boolean;
   instructor: string;
   head: string;
   assistants: readonly string[];
@@ -608,6 +609,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
             end: detailCourse.end,
             campus: detailCourse.campus,
             room: detailCourse.room,
+            online: detailCourse.online,
             chargeUnit: detailCourse.chargeUnit,
             instructor: detailCourse.instructor,
             head: detailCourse.head,

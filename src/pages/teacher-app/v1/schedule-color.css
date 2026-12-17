@@ -1,12 +1,28 @@
-/* 标题下的提示：居中、14px 次要浅色文字；去掉说明自带的左右 4px 内边距，390 宽下整句一行显示。 */
-.schedule-color-sheet .sheet-heading--with-description > .sheet-description { padding-inline: 0; }
-/* 预览区上下留白收紧：标题与预览卡片之间、预览卡片与页签之间各留 12px（内容区上 4 + 预览上 8、预览下 8 + 页签上 4）。 */
+/* 预览区上下留白收紧：内容区上 4 + 预览上 8 = 12px。
+   预览区左右不加内边距，预览卡和下方页签、面板左缘对齐（都在内容区 16px 处）。 */
 .schedule-color-sheet .sheet-content { padding-top: 4px; }
-/* 预览区：不再显示「效果预览」标题，直接放微型课节卡。 */
 .schedule-color-preview {
   display: flex;
   flex-direction: column;
-  padding: 8px 12px;
+  gap: 4px;
+  padding: 8px 0;
+}
+/* 贴近预览的提示：在预览卡上方、和预览卡左缘对齐左对齐；
+   浅色小字 12px / 20px，前面带一枚 12px 的 info 小图标，390 宽下整句一行显示。 */
+.schedule-color-preview-hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+  text-align: start;
+}
+.schedule-color-preview-hint > svg {
+  flex: none;
+  font-size: var(--component-icon-size-xs);
+  color: var(--color-icon-subtlest);
 }
 /* 「恢复默认」文字前面带刷新图标（左侧 14px 图标 + 4px 间距），不用品牌色、和分组标题一样的 14px 次要文字色。 */
 .schedule-color-reset.button--text {

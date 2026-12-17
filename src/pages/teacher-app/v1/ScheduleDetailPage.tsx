@@ -46,6 +46,8 @@ export type ScheduleDetailCourse = {
   end: string;
   campus: string;
   room: string;
+  /** 线上课：头部在上课状态左边多挂一枚「线上课」文字标签。 */
+  online?: boolean;
   /** 课消单位（课时 / 次），缺省按课时。 */
   chargeUnit?: '课时' | '次';
   instructor: string;
@@ -226,9 +228,15 @@ export function ScheduleDetailPage({
           <div className="schedule-detail-sheet">
             <div className="schedule-detail-head">
               <h3>{course.title}</h3>
-              <Tag size="sm" tone={course.phaseTone}>
-                {course.phaseLabel}
-              </Tag>
+              {/* 右侧标签组：文字标签「线上课」紧挨在上课状态左边。 */}
+              <span className="schedule-detail-head-tags">
+                {course.online && (
+                  <Tag size="sm" tone="info" className="schedule-online-tag">线上课</Tag>
+                )}
+                <Tag size="sm" tone={course.phaseTone}>
+                  {course.phaseLabel}
+                </Tag>
+              </span>
               <p className="schedule-detail-time">
                 {course.dateLabel} · {course.start}–{course.end}
               </p>

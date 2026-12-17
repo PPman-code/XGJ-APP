@@ -278,7 +278,8 @@ const sampleCourses: readonly ScheduleCourse[] = [
   // 11-25 周三（今天，覆盖 已上课 / 未上课 / 已取消 三种排课状态）
   { id: 's-25-1', date: '2026-11-25', start: '08:30', end: '09:20', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师', '陈老师'], head: '周老师', advisor: '吴老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 0), isMine: true },
   { id: 's-25-2', date: '2026-11-25', start: '09:40', end: '10:30', title: '阅读写作 · 青少年阅读理解与创意写作专项提升强化 B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: ['周老师', '王老师', '陈老师', '赵老师', '孙老师', '钱老师'], head: '刘老师', advisor: '冯老师', phase: 'upcoming', attended: 0, total: 40, students: fortyStudentRoster, isMine: true },
-  { id: 's-25-3', date: '2026-11-25', start: '10:45', end: '11:40', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '李老师', assistants: ['王老师'], head: '周老师', advisor: '郑老师', phase: 'finished', attended: 5, total: 8, students: makeStudents(8, 1), isMine: true },
+  // 线上课：在线课堂不占教室，列表和详情都在上课状态左边挂「线上课」文字标签（保存时也会把教室写成「在线课堂」）。
+  { id: 's-25-3', date: '2026-11-25', start: '10:45', end: '11:40', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '在线课堂', online: true, instructor: '李老师', assistants: ['王老师'], head: '周老师', advisor: '郑老师', phase: 'finished', attended: 5, total: 8, students: makeStudents(8, 1), isMine: true },
   // 13:00 这节李老师既是任课老师又是班主任，同一个角色筛选里任一都能命中。
   { id: 's-25-4', date: '2026-11-25', start: '13:00', end: '14:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '李老师', advisor: '蒋老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 2), isMine: true },
   { id: 's-25-5', date: '2026-11-25', start: '14:30', end: '16:00', title: '语文提升班', course: '语文课', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: [], head: '周老师', advisor: '冯老师', phase: 'canceled', attended: 0, total: 8, students: makeStudents(8, 5), isMine: true },
@@ -1190,6 +1191,7 @@ export function SchedulePage({
         end: detailCourse.end,
         campus: detailCourse.campus,
         room: detailCourse.room,
+        online: detailCourse.online,
         chargeUnit: detailCourse.chargeUnit,
         instructor: detailCourse.instructor,
         head: detailCourse.head,
@@ -2396,10 +2398,14 @@ export function SchedulePage({
                             {isResourceScope ? course.instructor : `${course.instructor} · ${course.room}`}
                           </span>
                         </span>
-                        <Tag size="sm" className="schedule-status-tag"
-                          tone={phaseTone[course.phase]}>
-                          {phaseLabel[course.phase]}
-                        </Tag>
+                        {/* 右侧标签组：「线上课」文字标签紧挨在上课状态左边。 */}
+                        <span className="schedule-course-tags">
+                          {course.online && <Tag size="sm" tone="info" className="schedule-online-tag">线上课</Tag>}
+                          <Tag size="sm" className="schedule-status-tag"
+                            tone={phaseTone[course.phase]}>
+                            {phaseLabel[course.phase]}
+                          </Tag>
+                        </span>
                       </button>
                       <button type="button" className="schedule-students-trigger"
                         aria-label={course.phase === 'finished'
@@ -2540,8 +2546,17 @@ export function SchedulePage({
                       const cellCourses = resCourses
                         .filter(c => c.date === day.iso && c.start >= slot.start && c.start < slot.end)
                         .sort((a, b) => a.start.localeCompare(b.start));
+                      // 日程和日列表共用同一条演示日程，只在「今日」这一列出现，按开始时间混排在课节卡里。
+                      // 老师课表挂在任课老师那一行；教室课表没有对应教室，不显示。
+                      const showEvent = day.iso === todayIso
+                        && todayDayEvent.start >= slot.start && todayDayEvent.start < slot.end
+                        && (scope === 'teacher' ? resource === todayDayEvent.instructor : scope !== 'room');
+                      const cellEntries = [
+                        ...cellCourses.map(course => ({ kind: 'course' as const, start: course.start, course })),
+                        ...(showEvent ? [{ kind: 'event' as const, start: todayDayEvent.start, event: todayDayEvent }] : []),
+                      ].sort((a, b) => a.start.localeCompare(b.start));
                       // 这一格还能排课的剩余时间：按「按时间范围」的默认窗口算（上午 08:00–12:00 等），
-                      // 免得「按时段」的上午从 00:00 起算，把整段凌晨算成剩余时间。
+                      // 免得「按时段」的上午从 00:00 起算，把整段凌晨算成剩余时间。日程不算排课，不参与剩余时间。
                       const fillSlot = weekLayout === 'period'
                         ? (defaultWeekRanges.find(range => range.id === slot.id) ?? slot)
                         : slot;
@@ -2549,28 +2564,42 @@ export function SchedulePage({
 
                       return (
                         <div key={day.iso} className="schedule-week-cell" data-today={day.iso === todayIso || undefined}>
-                          {cellCourses.map(course => (
+                          {cellEntries.map(entry => entry.kind === 'event' ? (
+                            /* 日程卡：和日列表一样是警示橙竖杠 + 浅橙底，点开还是那张「日程详情」。 */
                             <button
-                              key={course.id}
+                              key="day-event"
+                              type="button"
+                              className="schedule-week-event"
+                              onClick={() => setEventDetailOpen(true)}
+                            >
+                              <b>{entry.event.start}–{entry.event.end}</b>
+                              <strong>{entry.event.title}</strong>
+                              <span className="schedule-week-detail">{entry.event.instructor}</span>
+                              <span className="schedule-week-detail">{entry.event.campus}</span>
+                              <Tag size="sm" className="schedule-week-status" tone="warning">日程</Tag>
+                            </button>
+                          ) : (
+                            <button
+                              key={entry.course.id}
                               type="button"
                               className="schedule-week-lesson"
                               {...scheduleCardColor({
-                                ...course,
-                                teachingForm: classForms[course.title] ?? '集体班',
-                                openingStatus: getDemoOpeningStatus(course.title),
+                                ...entry.course,
+                                teachingForm: classForms[entry.course.title] ?? '集体班',
+                                openingStatus: getDemoOpeningStatus(entry.course.title),
                               }, colorSetting)}
-                              data-phase={course.phase}
-                              onClick={() => setDetailCourseId(course.id)}
+                              data-phase={entry.course.phase}
+                              onClick={() => setDetailCourseId(entry.course.id)}
                             >
-                              <b>{course.start}–{course.end}</b>
-                              {colorSetting.visibleInfo.includes('className') && <strong>{course.title}</strong>}
+                              <b>{entry.course.start}–{entry.course.end}</b>
+                              {colorSetting.visibleInfo.includes('className') && <strong>{entry.course.title}</strong>}
                               {scheduleCardDetails({
-                                ...course,
-                                students: getCourseStudents(course),
+                                ...entry.course,
+                                students: getCourseStudents(entry.course),
                               }, colorSetting.visibleInfo).map(({ field, text }) => (
                                 <span key={field} className="schedule-week-detail" data-field={field}>{text}</span>
                               ))}
-                              <Tag size="sm" className="schedule-week-status" {...scheduleStatusTagProps(course.phase, colorSetting)}>{phaseLabel[course.phase]}</Tag>
+                              <Tag size="sm" className="schedule-week-status" {...scheduleStatusTagProps(entry.course.phase, colorSetting)}>{phaseLabel[entry.course.phase]}</Tag>
                             </button>
                           ))}
                           {remaining && (

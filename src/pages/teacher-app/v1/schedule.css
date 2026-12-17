@@ -485,7 +485,7 @@
 /* 日程卡和课程卡一样可以点开详情，网格排版权在下面共用。 */
 .schedule-course-detail {
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr) 60px;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
   align-items: start;
   gap: 8px;
   width: 100%;
@@ -540,8 +540,14 @@
   color: var(--color-text-subtle);
 }
 
-.schedule-status-tag {
-  justify-self: end;
+/* 右侧标签组：线上课标签在左、上课状态在右，间距 4px。
+   min-width 60px 保持只有状态标签时和原来的状态列一样宽，状态标签仍靠右对齐。 */
+.schedule-course-tags {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 60px;
 }
 
 /* 已取消的课程整体退成禁用态文字色，和「不在本月」的日期用同一个 token。 */
@@ -551,6 +557,17 @@
 
 /* 状态标签自带 --tag-text，需要单独覆盖，否则会停在「次要文字」的灰色上。 */
 .schedule-card[data-phase='canceled'] .schedule-status-tag {
+  --tag-text: var(--color-text-disabled);
+}
+
+/* 线上课文字标签：浅蓝底蓝字（info 标签），和上课状态标签并排时保持自己的宽度不收缩。 */
+.schedule-online-tag {
+  flex: 0 0 auto;
+}
+
+/* 已取消的线上课：标签也一起退成灰底禁用字，不抢「已取消」这个状态。 */
+.schedule-card[data-phase='canceled'] .schedule-online-tag {
+  --tag-soft: var(--color-fill-neutral);
   --tag-text: var(--color-text-disabled);
 }
 
@@ -824,7 +841,8 @@
   background: color-mix(in srgb, var(--color-fill-brand-subtle) 35%, var(--color-background-surface));
 }
 
-.schedule-week-lesson {
+.schedule-week-lesson,
+.schedule-week-event {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -842,24 +860,35 @@
   cursor: pointer;
 }
 
-.schedule-week-lesson b {
+/* 周课表里的日程：和日列表里的日程卡一样用警示橙竖杠 + 浅橙底，说明它不是排课；
+   卡片结构、字号和课节卡一致，状态标签同样白底彩字（文字用警示橙）。 */
+.schedule-week-event {
+  border-left-color: var(--color-border-warning-bold);
+  background: var(--color-fill-warning-subtle);
+}
+
+.schedule-week-lesson b,
+.schedule-week-event b {
   font-family: var(--typography-font-family-numeric);
   font-size: 12px;
   color: var(--color-text-subtle);
 }
 
-.schedule-week-lesson :is(strong, .schedule-week-detail) {
+.schedule-week-lesson :is(strong, .schedule-week-detail),
+.schedule-week-event :is(strong, .schedule-week-detail) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.schedule-week-lesson strong {
+.schedule-week-lesson strong,
+.schedule-week-event strong {
   font-size: 12px;
   font-weight: var(--typography-font-weight-medium);
 }
 
-.schedule-week-lesson .schedule-week-detail {
+.schedule-week-lesson .schedule-week-detail,
+.schedule-week-event .schedule-week-detail {
   font-size: 12px;
   color: var(--color-text-subtle);
 }
@@ -882,9 +911,16 @@
 }
 
 /* 状态标签和上面的信息再加 2px 间距（卡片纵向 gap 2px + 这里的 2px = 4px），预览卡复用同样式。 */
-.schedule-week-lesson .schedule-week-status {
+.schedule-week-lesson .schedule-week-status,
+.schedule-week-event .schedule-week-status {
   align-self: flex-start;
   margin-top: 2px;
+}
+
+/* 日程标签的 tone=warning 自带给浅橙底；在浅橙卡片上改成和其它周课表标签一样的白底，
+   只留警示橙文字来标出「日程」。 */
+.schedule-week-event .ssx-tag.schedule-week-status {
+  --tag-soft: var(--color-background-surface);
 }
 
 /* 时段剩余时间的新增入口：格子最下面的虚线框，中间一个加号。
@@ -1337,8 +1373,17 @@
 }
 
 /* 状态标签 18px，标题首行 22px：补 2px 上边距，让标签在首行文字里垂直居中。 */
-.schedule-detail-head > .ssx-tag {
+.schedule-detail-head > .ssx-tag,
+.schedule-detail-head-tags > .ssx-tag {
   margin-top: 2px;
+}
+
+/* 详情头部右侧标签组：线上课标签紧挨在上课状态左边，间距 4px。 */
+.schedule-detail-head-tags {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
 }
 
 .schedule-detail-head h3 {

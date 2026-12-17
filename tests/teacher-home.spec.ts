@@ -1130,27 +1130,58 @@ test('weekly schedule applies custom and automatic colors in the display setting
   await expect(preview.locator('.schedule-color-preview-head')).toHaveCount(0);
   await expect(colorSheet.getByText('效果预览')).toHaveCount(0);
   await expect(preview.locator('.schedule-color-preview-card')).toBeVisible();
-  // 弹窗标题下面加一行提示：设置只对当前老师生效；14px 次要浅色文字、居中、与标题间距 4px、整句一行。
-  const colorHint = colorSheet.locator('.sheet-description');
-  await expect(colorHint).toHaveText('设置的效果仅对你生效，不影响其他人，请放心修改！');
-  await expect(colorHint).toHaveCSS('font-size', '14px');
-  await expect(colorHint).toHaveCSS('line-height', '20px');
-  await expect(colorHint).toHaveCSS('color', 'rgb(134, 144, 156)');
-  await expect(colorHint).toHaveCSS('text-align', 'center');
-  const hintLayout = await colorHint.evaluate(el => ({
-    top: el.getBoundingClientRect().top,
-    bottom: el.getBoundingClientRect().bottom,
-    height: el.getBoundingClientRect().height,
-    titleBottom: el.parentElement!.querySelector('h2')!.getBoundingClientRect().bottom,
-    headingBottom: el.parentElement!.getBoundingClientRect().bottom,
-  }));
-  expect(hintLayout.height).toBeCloseTo(20, 1);
-  expect(hintLayout.top - hintLayout.titleBottom).toBeCloseTo(4, 1);
-  // 预览区上下留白收紧：标题与预览卡片之间、预览卡片与页签之间各 12px。
+  // 设置只对当前老师生效这条提示从标题区移到预览区：在预览卡上方、和预览卡左缘对齐；
+  // 小字 12px / 20px、次要浅色文字、整句一行，文字前面带一枚 12px 的 info 小图标。
+  const previewHint = preview.locator('.schedule-color-preview-hint');
+  await expect(previewHint).toHaveText('设置的效果仅对你生效，不影响其他人，请放心修改！');
+  await expect(colorSheet.locator('.sheet-heading .sheet-description')).toHaveCount(0);
+  await expect(previewHint).toHaveCSS('font-size', '12px');
+  await expect(previewHint).toHaveCSS('line-height', '20px');
+  await expect(previewHint).toHaveCSS('color', 'rgb(134, 144, 156)');
+  await expect(previewHint).toHaveCSS('text-align', 'start');
+  const hintIcon = previewHint.locator('svg use');
+  await expect(hintIcon).toHaveAttribute('href', /SSX-info-circle$/);
+  await expect(previewHint.locator('svg')).toHaveCSS('font-size', '12px');
+  await expect(previewHint.locator('svg')).toHaveCSS('color', 'rgb(134, 144, 156)');
+  const hintRow = await previewHint.evaluate(el => {
+    const icon = el.querySelector('svg')!.getBoundingClientRect();
+    const text = el.querySelector('span')!.getBoundingClientRect();
+    const sheet = el.closest('.sheet')!;
+    const card = sheet.querySelector('.schedule-color-preview-card')!.getBoundingClientRect();
+    const tabs = sheet.querySelector('.schedule-color-tabs')!.getBoundingClientRect();
+    const panel = sheet.querySelector('.schedule-color-panel')!.getBoundingClientRect();
+    return {
+      gap: text.left - icon.right,
+      centerGap: Math.abs((icon.top + icon.bottom) / 2 - (text.top + text.bottom) / 2),
+      iconLeft: icon.left,
+      hintBottom: el.getBoundingClientRect().bottom,
+      cardTop: card.top,
+      cardLeft: card.left,
+      cardRight: card.right,
+      tabsLeft: tabs.left,
+      tabsRight: tabs.right,
+      panelLeft: panel.left,
+      panelRight: panel.right,
+      singleLine: text.height,
+    };
+  });
+  expect(hintRow.gap).toBeCloseTo(4, 1);
+  expect(hintRow.centerGap).toBeLessThan(1);
+  expect(hintRow.singleLine).toBeCloseTo(20, 1);
+  // 提示贴近预览卡（间距 4px），图标左缘贴预览卡左缘；预览卡左右边缘和下方页签、面板对齐。
+  expect(hintRow.cardTop - hintRow.hintBottom).toBeCloseTo(4, 1);
+  expect(hintRow.iconLeft).toBeCloseTo(hintRow.cardLeft, 1);
+  expect(hintRow.cardLeft).toBeCloseTo(16, 1);
+  expect(hintRow.cardLeft).toBeCloseTo(hintRow.tabsLeft, 1);
+  expect(hintRow.cardRight).toBeCloseTo(hintRow.tabsRight, 1);
+  expect(hintRow.cardLeft).toBeCloseTo(hintRow.panelLeft, 1);
+  expect(hintRow.cardRight).toBeCloseTo(hintRow.panelRight, 1);
+  expect(hintRow.tabsRight).toBeCloseTo(374, 1);
+  // 预览区上下留白：标题底到提示顶 12px，预览卡片底到页签顶 12px。
   const previewGaps = await colorSheet.evaluate(sheet => {
     const box = (selector: string) => sheet.querySelector(selector)!.getBoundingClientRect();
     return {
-      top: box('.schedule-color-preview-card').top - box('.sheet-heading').bottom,
+      top: box('.schedule-color-preview-hint').top - box('.sheet-heading').bottom,
       bottom: box('.schedule-color-tabs').top - box('.schedule-color-preview-card').bottom,
     };
   });
@@ -2284,6 +2315,97 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(features.getByRole('button', { name: '点名', exact: true })).toHaveCount(0);
 });
 
+test('day schedule and detail mark online lessons with a text tag left of the status tag', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+
+  const daySchedule = page.getByRole('region', { name: '当天课程安排', exact: true });
+  const onlineCard = daySchedule.getByRole('listitem').filter({ hasText: '素描基础 · C 班' });
+  const onlineTag = onlineCard.locator('.schedule-online-tag');
+  // 列表卡片：文字标签「线上课」在右侧，紧挨在上课状态左边；浅蓝底蓝字（info 标签）。
+  await expect(onlineTag).toHaveText('线上课');
+  await expect(onlineTag).toHaveCSS('background-color', 'rgb(232, 247, 255)');
+  await expect(onlineTag).toHaveCSS('color', 'rgb(52, 145, 250)');
+  await expect(onlineTag).toHaveCSS('font-size', '12px');
+  await expect(onlineTag).toHaveCSS('height', '18px');
+  const cardTagsLayout = await onlineCard.evaluate(card => {
+    const online = card.querySelector('.schedule-online-tag') as HTMLElement;
+    const status = card.querySelector('.schedule-status-tag') as HTMLElement;
+    const tags = card.querySelector('.schedule-course-tags') as HTMLElement;
+    const name = card.querySelector('.schedule-course-name') as HTMLElement;
+    const detail = card.querySelector('.schedule-course-detail') as HTMLElement;
+    const onlineBox = online.getBoundingClientRect();
+    const statusBox = status.getBoundingClientRect();
+    const tagsBox = tags.getBoundingClientRect();
+    const detailBox = detail.getBoundingClientRect();
+    return {
+      sameRow: Math.abs(onlineBox.top - statusBox.top) < 1,
+      onlineFirst: Boolean(online.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING),
+      gap: statusBox.left - onlineBox.right,
+      tagsRight: detailBox.right - tagsBox.right,
+      tagsTop: onlineBox.top - detailBox.top,
+      nameOverflow: getComputedStyle(name).textOverflow,
+    };
+  });
+  expect(cardTagsLayout.sameRow).toBe(true);
+  expect(cardTagsLayout.onlineFirst).toBe(true);
+  expect(cardTagsLayout.gap).toBeCloseTo(4, 1);
+  // 标签组贴卡片右缘（14px 内边距 + 16px 卡片内边距），在首行上；班级名仍单行省略。
+  expect(cardTagsLayout.tagsRight).toBeCloseTo(16, 1);
+  expect(cardTagsLayout.tagsTop).toBeCloseTo(14, 1);
+  expect(cardTagsLayout.nameOverflow).toBe('ellipsis');
+  // 线上课的副标题用「在线课堂」代替教室。
+  await expect(onlineCard.locator('.schedule-course-desc')).toHaveText('李老师 · 在线课堂');
+
+  // 只有线上课挂标签：普通课程和日程卡都没有，普通课的右侧仍然只有上课状态且靠右。
+  await expect(daySchedule.locator('.schedule-online-tag')).toHaveCount(1);
+  const offlineCard = daySchedule.getByRole('listitem').filter({ hasText: '少儿水彩 · A 班' }).first();
+  await expect(offlineCard.locator('.schedule-online-tag')).toHaveCount(0);
+  await expect(daySchedule.locator('.schedule-card--event .schedule-online-tag')).toHaveCount(0);
+
+  // 排课详情：同样的文字标签（不带图标）紧挨在上课状态标签左边。
+  await onlineCard.locator('.schedule-course-detail').click();
+  const details = page.locator('.schedule-detail-page');
+  await expect(details).toBeVisible();
+  const headTags = details.locator('.schedule-detail-head-tags');
+  const detailOnlineTag = headTags.locator('.schedule-online-tag');
+  await expect(detailOnlineTag).toHaveText('线上课');
+  await expect(detailOnlineTag.locator('svg')).toHaveCount(0);
+  await expect(detailOnlineTag).toHaveCSS('background-color', 'rgb(232, 247, 255)');
+  await expect(detailOnlineTag).toHaveCSS('color', 'rgb(52, 145, 250)');
+  await expect(detailOnlineTag).toHaveCSS('font-size', '12px');
+  await expect(detailOnlineTag).toHaveCSS('height', '18px');
+  const headTagsLayout = await headTags.evaluate(group => {
+    const [online, status] = [...group.querySelectorAll<HTMLElement>('.ssx-tag')];
+    const onlineBox = online.getBoundingClientRect();
+    const statusBox = status.getBoundingClientRect();
+    return {
+      texts: [online.textContent?.trim(), status.textContent?.trim()],
+      onlineFirst: Boolean(online.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING),
+      gap: statusBox.left - onlineBox.right,
+      sameRow: Math.abs(onlineBox.top - statusBox.top) < 1,
+      groupRight: group.getBoundingClientRect().right - statusBox.right,
+    };
+  });
+  expect(headTagsLayout.texts).toEqual(['线上课', '已上课']);
+  expect(headTagsLayout.onlineFirst).toBe(true);
+  expect(headTagsLayout.gap).toBeCloseTo(4, 1);
+  expect(headTagsLayout.sameRow).toBe(true);
+  expect(Math.abs(headTagsLayout.groupRight)).toBeLessThan(0.5);
+  // 普通课程的详情没有这枚标签，头部右侧只有上课状态。
+  await details.getByRole('button', { name: '返回', exact: true }).click();
+  await offlineCard.locator('.schedule-course-detail').click();
+  await expect(details).toBeVisible();
+  await expect(details.locator('.schedule-detail-head-tags .schedule-online-tag')).toHaveCount(0);
+  await expect(details.locator('.schedule-detail-head-tags .ssx-tag')).toHaveCount(1);
+});
+
 test('v4 workbench groups modules below the overview and returns from its tools', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
@@ -2473,6 +2595,85 @@ test('week schedule cells add a dashed plus shortcut for the remaining slot time
   await back.click();
   await expect(page.getByRole('dialog', { name: '放弃排课修改？' })).toHaveCount(0);
   await expect(form).toHaveCount(0);
+});
+
+test('week schedule shows the agenda card on today and opens its detail', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '周', exact: true }).click();
+  const eventCard = page.locator('button.schedule-week-event');
+  await expect(eventCard).toHaveCount(1);
+  // 和日列表共用同一条演示日程：只在今天（11-25 周三）这一列的下午时段，
+  // 按开始时间 14:00 混排在 13:00 与 14:30 两节课之间。
+  const eventCell = await eventCard.evaluate(card => {
+    const cell = card.closest('.schedule-week-cell')!;
+    const row = cell.closest('.schedule-week-row')!;
+    const cells = [...row.querySelectorAll('.schedule-week-cell')];
+    const order = [...cell.children].map(node => node.classList.contains('schedule-week-event')
+      ? 'event'
+      : node.classList.contains('schedule-week-lesson') ? node.querySelector('b')?.textContent ?? '' : 'add');
+    return {
+      today: cell.getAttribute('data-today'),
+      column: cells.indexOf(cell),
+      slot: row.querySelector('.schedule-slot-rail')?.textContent?.trim(),
+      order,
+    };
+  });
+  expect(eventCell.today).toBe('true');
+  // 周一到周日排七列，周三（11-25）是第 3 列。
+  expect(eventCell.column).toBe(2);
+  expect(eventCell.slot).toBe('下午');
+  expect(eventCell.order).toEqual(['13:00–14:00', 'event', '14:30–16:00', 'add']);
+  // 卡片内容：时间、名称、老师、校区、类型标签；字号和课节卡一样是 12px。
+  await expect(eventCard.locator('b')).toHaveText('14:00–15:00');
+  await expect(eventCard.locator('strong')).toHaveText('公开课');
+  await expect(eventCard.locator('.schedule-week-detail')).toHaveText(['李老师', '校区名称']);
+  await expect(eventCard.locator('b')).toHaveCSS('font-size', '12px');
+  await expect(eventCard.locator('strong')).toHaveCSS('font-size', '12px');
+  await expect(eventCard.locator('.schedule-week-detail').first()).toHaveCSS('font-size', '12px');
+  const eventTag = eventCard.locator('.schedule-week-status');
+  await expect(eventTag).toHaveText('日程');
+  await expect(eventTag).toHaveCSS('font-size', '12px');
+  // 和日列表一样用警示橙竖杠 + 浅橙底标出它不是排课；标签仍是周课表那套白底彩字。
+  const eventAccent = await eventTag.evaluate(el => getComputedStyle(el).color);
+  const eventFill = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.backgroundColor = 'var(--color-fill-warning-subtle)';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
+  await expect(eventTag).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(eventCard).toHaveCSS('border-left-width', '3px');
+  await expect(eventCard).toHaveCSS('border-left-color', eventAccent);
+  await expect(eventCard).toHaveCSS('background-color', eventFill!);
+  await expect(eventTag).toHaveCSS('color', eventAccent);
+  // 日程不计入「共 N 节课」：数字只跟课节卡数量一致。
+  const weekLessonCount = await page.locator('button.schedule-week-lesson').count();
+  await expect(page.locator('.schedule-period-count')).toHaveText(`共 ${weekLessonCount} 节课`);
+  // 点开还是那张日程详情：只有是什么、什么时候、在哪个校区，没有名单。
+  await eventCard.click();
+  const eventDetail = page.getByRole('dialog', { name: '日程详情', exact: true });
+  await expect(eventDetail).toBeVisible();
+  await expect(eventDetail.getByRole('heading', { name: '公开课', exact: true })).toBeVisible();
+  await expect(eventDetail).toContainText('2026-11-25 周三 · 今天 · 14:00–15:00');
+  await expect(eventDetail.getByRole('list', { name: '上课学员名单' })).toHaveCount(0);
+  await eventDetail.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await expect(eventDetail).toHaveCount(0);
+  // 教室课表没有对应教室，日程不挂到任何教室行上。
+  await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
+  const scopePicker = page.getByRole('dialog', { name: '课表场景', exact: true });
+  await scopePicker.getByRole('radio', { name: '教室课表', exact: true }).click();
+  await expect(page.getByRole('button', { name: '切换课表范围：教室课表', exact: true })).toBeVisible();
+  await expect(page.locator('button.schedule-week-lesson').first()).toBeVisible();
+  await expect(page.locator('button.schedule-week-event')).toHaveCount(0);
 });
 
 test('new scheduling form takes the class first and saves weekly lessons', async ({ page }) => {
