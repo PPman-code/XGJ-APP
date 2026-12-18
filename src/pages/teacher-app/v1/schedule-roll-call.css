@@ -682,6 +682,28 @@
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-secondary);
 }
+/* 自动分配课消：剩余数量已排除结转/退费/转费申请冻结数量，行内只放警示图标（不放气泡），
+   点击后弹出的剩余数量明细顶部用警示底条说明排除的冻结数量。 */
+.rollcall-frozen-hint {
+  flex: none;
+  margin-inline-start: 2px;
+  color: var(--color-icon-warning);
+}
+.rollcall-allocation-frozen-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 4px 0 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-fill-warning-subtle);
+  color: var(--color-text-warning);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-caption);
+}
+.rollcall-allocation-frozen-notice .rollcall-frozen-hint {
+  margin: 3px 0 0;
+}
 .rollcall-allocation-total { color: var(--color-text-subtle); }
 .rollcall-allocation-counts { display: flex; flex-wrap: wrap; column-gap: 8px; }
 .rollcall-allocation-excess { display: block; color: var(--color-text-danger); }

@@ -227,6 +227,8 @@ test('manual roll call allocation defaults on and switches to read-only order de
   // 手动分配课消：没有订单的试听学员行内显示「无课消收据」，不显示「跨」标签。
   await expect(frame.getByRole('button', { name: '选择卞嘉的课消课程', exact: true })).toHaveText('无课消收据');
   await expect(frame.locator('.rollcall-row .rollcall-cross-course-tag')).toHaveCount(0);
+  // 手动分配只看「n 课程」，不显示非手动分配的冻结数量提示。
+  await expect(frame.locator('.rollcall-frozen-hint')).toHaveCount(0);
   await frame.getByRole('checkbox', { name: '鲍可 出勤', exact: true }).check();
   await editable.click();
   const orderEditor = frame.getByRole('dialog', { name: '鲍可的课消', exact: true });
@@ -262,6 +264,21 @@ test('manual roll call allocation defaults on and switches to read-only order de
   await expect(orders.getByRole('textbox')).toHaveCount(0);
   await expect(orders.getByRole('button')).toHaveCount(1);
   await orders.getByRole('button', { name: '关闭弹层' }).click();
+
+  // 非手动分配课消：第一名学员安小宇的剩余数量已排除结转/退费/转费申请冻结数量。
+  // 行内操作区窄不放气泡，只在剩余数量旁加警示图标；点击后弹出的明细顶部说明排除的冻结数量。
+  const frozenSummary = frame.getByRole('button', { name: '查看安小宇的课消订单', exact: true });
+  await expect(frozenSummary.locator('.rollcall-frozen-hint')).toHaveCount(1);
+  await expect(frozenSummary.locator('.rollcall-frozen-hint')).toHaveCSS('color', 'rgb(255, 125, 0)');
+  await expect(frozenSummary).toHaveAttribute('aria-description', '已排除结转/退费/转费申请冻结数量(1课时)');
+  await expect(frozenSummary).toHaveText('剩1.0');
+  await frozenSummary.click();
+  const frozenOrders = frame.getByRole('dialog', { name: '安小宇的剩余数量明细', exact: true });
+  const frozenNotice = frozenOrders.locator('.rollcall-allocation-frozen-notice');
+  await expect(frozenNotice).toHaveText('已排除结转/退费/转费申请冻结数量(1课时)');
+  await expect(frozenNotice).toHaveCSS('background-color', 'rgb(255, 247, 232)');
+  await expect(frozenOrders.locator('.rollcall-allocation-course')).toHaveCount(1);
+  await frozenOrders.getByRole('button', { name: '关闭弹层' }).click();
 
   const balances = frame.locator('.rollcall-billing-summary');
   await expect(balances).toHaveCount(40);

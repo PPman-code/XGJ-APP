@@ -46,3 +46,5 @@
 
 /* Functional menu entries use larger leading icons; field/arrow glyphs stay 18px. */
 .my-menu .menu-cell > svg { width: var(--component-icon-size-lg); height: var(--component-icon-size-lg); font-size: var(--component-icon-size-lg); }
+/* 「联系客服」用 Iconfont 耳机客服图标，颜色与「我的工资条」图标一致：品牌紫。 */
+.my-menu .menu-cell > .menu-service-icon { color: var(--color-text-brand); }

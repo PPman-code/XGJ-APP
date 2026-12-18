@@ -20,6 +20,13 @@ test('account actions live in settings and returning to mine keeps the session',
     expect(school.y + school.height).toBeLessThanOrEqual(profile.y + profile.height);
     expect(school.x + school.width).toBeLessThanOrEqual(profile.x + profile.width);
   }
+  // 服务与帮助组：联系客服排在帮助中心下面，图标用品牌紫（和我的工资条图标同色）。
+  const serviceGroup = page.getByRole('region', { name: '服务与帮助', exact: true });
+  const serviceLabels = await serviceGroup.getByRole('button').evaluateAll(buttons => buttons.map(button => button.textContent?.trim()));
+  await expect(serviceLabels).toEqual(['帮助中心', '联系客服', '表扬与投诉建议', '设置']);
+  const serviceIcon = serviceGroup.getByRole('button', { name: '联系客服', exact: true }).locator('svg').first();
+  await expect(serviceIcon.locator('use')).toHaveAttribute('href', /#SSX-customer-service$/);
+  await expect(serviceIcon).toHaveCSS('color', 'rgb(117, 104, 255)');
   await expect(page.getByRole('button', { name: '退出登录', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '解绑手机号', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '查看个人信息', exact: true })).toContainText('星禾艺术学校');

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Checkbox } from '../../../components/ui/Checkbox';
 import { Dialog } from '../../../components/ui/Dialog';
+import { Icon } from '../../../components/ui/Icon';
 import { SheetActions } from '../../../components/ui/SheetContent';
 import { Stepper } from '../../../components/ui/Stepper';
 import { Tag, type TagTone } from '../../../components/ui/Tag';
@@ -46,9 +47,11 @@ export function RollCallBalance({ balance, unit = '课时', showUnit = true }: {
   </span>;
 }
 
-export function RollCallAllocationSheet({ name, purchases, campus, total, allocation, mode = 'allocation', dynamicCharge = false, defaultChargeUnits = 1, unit = '课时', onClose, onConfirm }: {
+export function RollCallAllocationSheet({ name, purchases, campus, total, allocation, mode = 'allocation', dynamicCharge = false, defaultChargeUnits = 1, unit = '课时', excludedFrozen = 0, onClose, onConfirm }: {
   name: string;
   purchases: readonly RollCallPurchase[];
+  /** 自动分配时该学员因结转/退费/转费申请被冻结的数量：已从展示的剩余数量中排除，在明细顶部说明。 */
+  excludedFrozen?: number;
   /** 上课校区：收据没单独标所属校区时，明细里的「所属校区」用它兜底。 */
   campus?: string;
   total: number;
@@ -177,6 +180,12 @@ export function RollCallAllocationSheet({ name, purchases, campus, total, alloca
         primary={{ label: '确定', onClick: confirm }}
       />}
     >
+      {excludedFrozen > 0 && (
+        <div className="rollcall-allocation-frozen-notice" role="note">
+          <Icon name="exclamation-circle-fill" size="sm" className="rollcall-frozen-hint" />
+          <span>已排除结转/退费/转费申请冻结数量({formatUnits.format(excludedFrozen)}{unit})</span>
+        </div>
+      )}
       {/* 单个或多个课消统一成同一套订单卡片样式，都展示收据编号等明细；
           没有可课消订单的学员（如试听）只给提示。动态课消下课消数量为 0 也照常显示有订单学员的订单列表。 */}
       {purchases.length === 0 ? (

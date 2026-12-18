@@ -17,7 +17,7 @@ const feedbackLabel = '表扬与投诉建议';
 const feedbackLimit = 200;
 const workStatsLabel = '工作统计';
 
-const groups: readonly (readonly { label: string; icon: IconName }[])[] = [
+const groups: readonly (readonly { label: string; icon: IconName; iconClassName?: string }[])[] = [
   [{ label: '招生二维码', icon: 'qrcode-line' }, { label: '老师秀', icon: 'tongue-line' },
     { label: '我的考勤', icon: 'schedule-line' }, { label: '自定义报表', icon: 'chart-pie-2-line' }, { label: '我的工资条', icon: 'bill-line' }],
   [{ label: feedbackLabel, icon: 'chat-1-line' }, { label: '帮助中心', icon: 'question-line' }],
@@ -70,7 +70,7 @@ export function MyPageContent({ children, iosDialogs = false, onUnavailableEntry
   }
   const appGroups: typeof groups = [
     [{ label: workStatsLabel, icon: 'mine-report' }, { label: '我的工资条', icon: 'mine-salary' }],
-    [{ label: '帮助中心', icon: 'mine-help' }, { label: feedbackLabel, icon: 'mine-feedback' }, { label: '设置', icon: 'mine-settings' }],
+    [{ label: '帮助中心', icon: 'mine-help' }, { label: '联系客服', icon: 'customer-service', iconClassName: 'menu-service-icon' }, { label: feedbackLabel, icon: 'mine-feedback' }, { label: '设置', icon: 'mine-settings' }],
   ];
   return <>
     <div className={`my-content ${app ? 'teacher-mine' : ''}`}>

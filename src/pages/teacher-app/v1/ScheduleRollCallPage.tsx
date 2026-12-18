@@ -74,6 +74,8 @@ export type RollCallDraft = {
 /** 课时余额是演示数据，按名单顺序稳定分配一个欠 / 剩课时。 */
 const demoBalances: readonly number[] = [-17, -14, -1, 19, -2, 1];
 const demoDailyExpiries: readonly string[] = ['2026-12-31', '2026-12-15', '2027-01-20', '2026-11-30', '2027-03-01', '2026-12-20'];
+/** 非手动分配（自动分配课消）时，第一名学员模拟有 1 课时因结转/退费/转费申请被冻结，剩余数量已排除这部分。 */
+const demoFrozenByStudent: Readonly<Record<string, number>> = { 安小宇: 1 };
 const demoAdditionalPurchases: Readonly<Record<string, RollCallPurchase>> = {
   周子涵: { id: '阅读写作#1', course: '阅读写作', relation: '关联课程', balance: 8, validUntil: '2026-12-31', receiptNo: '00008821', spec: '标准价' },
   林可: { id: '漫画创作#1', course: '漫画创作', relation: '关联课程', balance: 6.5, validUntil: '2026-12-31', receiptNo: '00008825', spec: '标准价' },
@@ -676,6 +678,9 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
           // 「跨」只代表关联课程订单（弹层里对应「关联课程」标签），上课课程 / 其他课程不算跨课程。
           const hasCrossCourseOrders = !manualAllocation && courses.some(item => item.relation === '关联课程');
           const totalBalance = courses.reduce((sum, item) => sum + item.balance, 0);
+          // 非手动分配课消：剩余数量已排除结转/退费/转费申请冻结数量；操作区窄不放气泡，行内仅用警示图标，点击后的明细顶部说明。
+          const frozenUnits = manualAllocation || lesson.id !== demoBigClassLessonId ? 0 : demoFrozenByStudent[student.name] ?? 0;
+          const frozenNotice = frozenUnits > 0 ? `已排除结转/退费/转费申请冻结数量(${frozenUnits}${chargeUnit})` : '';
           const openAllocation = (editCharge = false) => setAllocationEditor({ name: student.name, purchases: courses, allocation, editCharge });
           const metaItems: { key: string; text: string; isCategory?: boolean }[] = [];
           if (showStudentTags) {
@@ -694,7 +699,7 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
                 type="button"
                 className="rollcall-course-btn"
                 aria-label={manualAllocation ? `选择${student.name}的课消课程` : `查看${student.name}的课消订单`}
-                aria-description={hasCrossCourseOrders ? '含跨课程订单' : undefined}
+                aria-description={[hasCrossCourseOrders ? '含跨课程订单' : '', frozenNotice].filter(Boolean).join('；') || undefined}
                 // 动态课消时行内「计费课时」入口与这里的订单摘要共用同一个计费弹层（都能改计费课时并查看订单）。
                 onClick={() => openAllocation(dynamicCharge)}
               >
@@ -705,7 +710,10 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
                     <span className="rollcall-no-order">无课消收据</span>
                   )
                 ) : (
-                  <RollCallBalance balance={totalBalance} unit={chargeUnit} showUnit={false} />
+                  <>
+                    <RollCallBalance balance={totalBalance} unit={chargeUnit} showUnit={false} />
+                    {frozenUnits > 0 && <Icon name="exclamation-circle-fill" size="sm" className="rollcall-frozen-hint" />}
+                  </>
                 )}
                 {hasCrossCourseOrders && <Tag className="rollcall-cross-course-tag" size="sm" tone="warning">跨</Tag>}
                 {/* 动态课消时上方计费入口带编辑图标、与这里是同一个弹层，v1 不再重复展示向右箭头；
@@ -807,6 +815,7 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
                       {/* 合并按钮里不能嵌套摘要按钮，这里仍用纯展示的摘要（剩余 / 欠数量 + 跨标签）。 */}
                       <span className="rollcall-billing-summary">
                         <RollCallBalance balance={totalBalance} unit={chargeUnit} showUnit={false} />
+                        {frozenUnits > 0 && <Icon name="exclamation-circle-fill" size="sm" className="rollcall-frozen-hint" />}
                         {hasCrossCourseOrders && <Tag className="rollcall-cross-course-tag" size="sm" tone="warning">跨</Tag>}
                       </span>
                     </button>
@@ -911,6 +920,7 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
         dynamicCharge={dynamicCharge}
         defaultChargeUnits={demoLessonChargeUnits}
         unit={chargeUnit}
+        excludedFrozen={manualAllocation || lesson.id !== demoBigClassLessonId ? 0 : demoFrozenByStudent[allocationEditor.name] ?? 0}
         onClose={() => setAllocationEditor(null)}
         onConfirm={(total, allocation) => {
           if (allocationMode === 'orders') return;
