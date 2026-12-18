@@ -40,3 +40,17 @@ Figma `6418:11705`：`tab-home.svg`（子节点6418:11708，原18.4286×19.7146�
 ## 拍照点名图标（2026-12-16）
 
 用户提供 `camera-ai-2-fill.svg`、`camera-ai-2-line.svg`（24 × 24 相机 + AI 闪光），本地文件为 `camera-ai-fill.svg`、`camera-ai-line.svg`，Icon 名称 `photo-checkin-fill` / `photo-checkin-line`，单色 alpha 遮罩（跟随语义色）。外面入口（点名页「学员列表」标题旁 24px 高的拍照点名按钮）用面性 fill，菜单里面（导航「更多操作」里的拍照点名菜单项）用线性 line。
+
+## 「我的」页菜单图标（2026-12-18）
+
+用户提供 5 个 24 × 24 彩色原稿，替换教师端 App「我的」页 5 个菜单入口图标（仅 `appGroups`，H5 端 `groups` 不变）：
+
+| 菜单 | 原图标（Iconfont） | 本地文件 | Icon 名称 | 原稿颜色 |
+| --- | --- | --- | --- | --- |
+| 自定义报表 | `chart-pie-2-line` | `mine-report.svg`（`Group.svg`） | `mine-report` | 橙红饼图 |
+| 我的工资条 | `bill-line` | `mine-salary.svg`（`bill_line.svg`） | `mine-salary` | 紫色票据 |
+| 帮助中心 | `question-line` | `mine-help.svg`（`Group-1.svg`） | `mine-help` | 橙色问号 |
+| 表扬与投诉建议 | `chat-1-line` | `mine-feedback.svg`（`Group-2.svg`） | `mine-feedback` | 绿色文档 |
+| 设置 | `teacher-settings` | `mine-settings.svg`（`settings 1.svg`） | `mine-settings` | 蓝色六边形 |
+
+保留原稿各自填色，Icon 走 `original` 模式（`<image>` 引用），不走 alpha 遮罩；菜单单元格仍是 24px 槽、语义色文字与箭头不变。旧 `settings.svg` / `teacher-settings` 保留未删，仅不再被「我的」页引用。

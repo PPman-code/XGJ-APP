@@ -8,7 +8,7 @@
   min-width: 0;
   color: var(--color-text-placeholder);
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
 }
 
 .class-detail-item {
@@ -50,7 +50,7 @@
   color: var(--color-text-subtle);
   font-family: inherit;
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   text-align: left;
   cursor: pointer;
 }
@@ -80,6 +80,6 @@ span.class-detail-course {
   margin-left: auto;
   color: var(--color-text-placeholder);
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   font-variant-numeric: tabular-nums;
 }

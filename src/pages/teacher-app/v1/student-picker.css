@@ -56,20 +56,20 @@
   border: 0;
   background: transparent;
   color: var(--color-text-subtle);
-  font-size: 13px;
+  font-size: var(--typography-font-size-caption-lg);
   line-height: 18px;
   cursor: pointer;
 }
 
 .student-picker-filter-btn[data-active='true'] {
   color: var(--color-text-brand);
-  font-weight: 500;
+  font-weight: var(--typography-font-weight-medium);
 }
 
 .student-picker-count {
   flex-shrink: 0;
   color: var(--color-text-subtlest);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 16px;
 }
 
@@ -95,11 +95,11 @@
   flex-shrink: 0;
   width: 40px;
   height: 40px;
-  border-radius: 6px;
+  border-radius: var(--radius-compact);
   overflow: hidden;
   color: var(--color-text-inverse);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--typography-font-size-regular);
+  font-weight: var(--typography-font-weight-semibold);
 }
 
 .student-picker-avatar img {
@@ -133,9 +133,9 @@
 
 .student-picker-top strong {
   color: var(--color-text);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
+  font-size: var(--typography-font-size-secondary);
+  font-weight: var(--typography-font-weight-medium);
+  line-height: var(--typography-line-height-caption);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -143,7 +143,7 @@
 
 .student-picker-main small {
   color: var(--color-text-subtlest);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 16px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -158,7 +158,7 @@
   padding: 1px 4px;
   border-radius: 3px;
   line-height: 16px;
-  font-size: 10px;
+  font-size: var(--typography-font-size-micro);
   flex-shrink: 0;
 }
 
@@ -365,7 +365,7 @@
   margin: 0;
   padding: 40px 16px;
   color: var(--color-text-subtle);
-  font-size: 13px;
+  font-size: var(--typography-font-size-caption-lg);
   text-align: center;
 }
 
@@ -421,7 +421,7 @@
 
 .student-picker-conflict-check .ssx-checkbox-label {
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   color: var(--color-text-subtle);
 }
 
@@ -434,7 +434,7 @@
   background: transparent;
   color: var(--color-text);
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   cursor: pointer;
 }
 

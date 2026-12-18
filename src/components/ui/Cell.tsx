@@ -18,9 +18,14 @@ interface ContentProps {
   /** 可点的那一行是个 button：二级页面收回来时，焦点得还给调用方指的这一行。 */
   buttonRef?: Ref<HTMLButtonElement>;
 }
+/**
+ * 整行可点时外层渲染 button；此时 control 里不能再放可交互元素（例如把按钮换成视觉方块），
+ * 只传 control 时外层是 div，control 自己负责点击。
+ */
 type Props = ContentProps & (
   | { control: ReactNode; onClick?: never; disabled?: never }
-  | { control?: never; onClick?: () => void; disabled?: boolean }
+  | { control?: ReactNode; onClick: () => void; disabled?: boolean }
+  | { control?: never; onClick?: never; disabled?: never }
 );
 
 export function Cell({ label, description, overline, leading, value, arrow = false, multiline = false, required = false, media = 'avatar', flush = false, control, onClick, disabled = false, buttonRef }: Props) {

@@ -3,15 +3,15 @@
 .my-decoration-left { left: 0; }
 .my-decoration-right { right: 0; }
 .my-profile { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px; background: transparent; border: 0; color: var(--color-text-inverse); text-align: left; }
-.my-avatar { flex-shrink: 0; border-radius: 6px; object-fit: cover; object-position: bottom; }
+.my-avatar { flex-shrink: 0; border-radius: var(--radius-compact); object-fit: cover; object-position: bottom; }
 .my-identity { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 2px; }
 .my-name { max-width: 100%; overflow-wrap: anywhere; font-size: var(--typography-font-size-title); font-weight: var(--typography-font-weight-medium); line-height: var(--typography-line-height-body); }
-.my-role { border-radius: 999px; padding: 0 10px; background: color-mix(in srgb, var(--color-text-inverse) 20%, transparent); font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-body); }
+.my-role { border-radius: var(--radius-full); padding: 0 10px; background: color-mix(in srgb, var(--color-text-inverse) 20%, transparent); font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-body); }
 .payment-card { position: relative; padding: 1px; border-radius: 13px; background: linear-gradient(to bottom, color-mix(in srgb, var(--color-text-inverse) 15%, transparent), var(--color-my-card-border-end)); }
-.payment-inner { display: flex; align-items: flex-start; gap: 16px; padding: 15px; border-radius: 12px; backdrop-filter: blur(10.5px); background: linear-gradient(118.803deg, color-mix(in srgb, var(--color-background-surface) 40%, transparent) 2.908%, var(--color-background-surface) 99.072%); }
+.payment-inner { display: flex; align-items: flex-start; gap: 16px; padding: 15px; border-radius: var(--radius-lg); backdrop-filter: blur(10.5px); background: linear-gradient(118.803deg, color-mix(in srgb, var(--color-background-surface) 40%, transparent) 2.908%, var(--color-background-surface) 99.072%); }
 .payment-inner h2 { font-size: var(--typography-font-size-secondary); font-weight: var(--typography-font-weight-medium); line-height: var(--typography-line-height-caption); color: var(--color-my-secondary); text-align: center; }
 .registration-group { flex: 0 0 98px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
-.payment-entry { border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; width: 100%; border-radius: 8px; color: var(--color-my-caption); font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-caption); }
+.payment-entry { border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; width: 100%; border-radius: var(--radius-md); color: var(--color-my-caption); font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-caption); }
 .payment-icon { display: flex; width: 32px; height: 32px; align-items: center; justify-content: center; }
 .payment-icon > svg { width: 32px; height: 32px; }
 .payment-divider { width: 1px; height: 88px; flex-shrink: 0; background: linear-gradient(to bottom, var(--color-my-divider-start), var(--color-my-divider-end)); }
@@ -20,7 +20,7 @@
 .collection-help { display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: transparent; width: 16px; height: 20px; color: var(--color-my-secondary); }
 .collection-actions { display: flex; width: 100%; }
 .collection-actions > button { flex: 1; min-width: 0; }
-.my-menu { position: relative; overflow: hidden; border-radius: 12px; background: var(--color-background-surface); }
+.my-menu { position: relative; overflow: hidden; border-radius: var(--radius-lg); background: var(--color-background-surface); }
 .menu-cell { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px; min-height: 56px; border: 0; background: var(--color-background-surface); text-align: left; color: var(--color-my-text); }
 .menu-cell > span:not(.menu-cell-arrow) { flex: 1; min-width: 0; font-size: var(--typography-font-size-body); line-height: var(--typography-line-height-body); overflow-wrap: anywhere; }
 .menu-cell-arrow { display: flex; align-items: center; color: var(--color-my-tab-muted); }

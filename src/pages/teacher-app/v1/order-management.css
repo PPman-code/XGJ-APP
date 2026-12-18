@@ -6,7 +6,7 @@
   max-width: 100%;
   gap: 4px;
   color: var(--color-text);
-  font-size: 17px;
+  font-size: var(--typography-font-size-title-sm);
   font-weight: var(--typography-font-weight-medium);
 }
 
@@ -19,7 +19,7 @@
   width: 36px;
   height: 36px;
   min-width: 36px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
 }
@@ -56,9 +56,9 @@
 .order-card-heading > div { min-width: 0; }
 .order-card-heading > .ssx-tag { flex-shrink: 0; }
 .order-card p, .order-card h2 { margin: 0; }
-.order-card .order-number { color: var(--color-text-subtle); font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }
-.order-card h2 { margin-top: 2px; font-size: 16px; line-height: 24px; font-weight: var(--typography-font-weight-medium); }
-.order-card h2 span { margin-inline-start: 4px; color: var(--color-text-subtle); font-size: 12px; font-weight: var(--typography-font-weight-regular); }
+.order-card .order-number { color: var(--color-text-subtle); font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-caption); overflow-wrap: anywhere; }
+.order-card h2 { margin-top: 2px; font-size: var(--typography-font-size-body); line-height: var(--typography-line-height-body); font-weight: var(--typography-font-weight-medium); }
+.order-card h2 span { margin-inline-start: 4px; color: var(--color-text-subtle); font-size: var(--typography-font-size-caption); font-weight: var(--typography-font-weight-regular); }
 
 .order-products {
   display: flex;
@@ -69,12 +69,12 @@
   border-radius: var(--radius-sm);
   background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
-  font-size: 13px;
-  line-height: 20px;
+  font-size: var(--typography-font-size-caption-lg);
+  line-height: var(--typography-line-height-caption);
 }
 
 .order-products span { overflow-wrap: anywhere; }
-.order-products small { white-space: nowrap; font-size: 12px; }
+.order-products small { white-space: nowrap; font-size: var(--typography-font-size-caption); }
 
 .order-amounts {
   display: flex;
@@ -86,8 +86,8 @@
 }
 
 .order-amounts div { display: flex; align-items: baseline; gap: 4px; }
-.order-amounts dt, .order-card-footer > span { color: var(--color-text-subtle); font-size: 13px; line-height: 20px; }
-.order-amounts dd { margin: 0; font-size: 16px; font-weight: var(--typography-font-weight-medium); line-height: 24px; }
+.order-amounts dt, .order-card-footer > span { color: var(--color-text-subtle); font-size: var(--typography-font-size-caption-lg); line-height: var(--typography-line-height-caption); }
+.order-amounts dd { margin: 0; font-size: var(--typography-font-size-body); font-weight: var(--typography-font-weight-medium); line-height: var(--typography-line-height-body); }
 .order-amounts .order-balance { justify-content: flex-end; flex-basis: 100%; }
 .order-balance dt, .order-balance dd { color: var(--color-text-danger); }
 
@@ -107,7 +107,7 @@
   min-height: 36px;
   height: 36px;
   padding: 0 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-compact);
   font-size: var(--typography-font-size-caption);
   white-space: nowrap;
 }

@@ -1,0 +1,94 @@
+.work-stats-title { margin: 0; }
+
+.work-stats {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+  margin-inline: auto;
+  padding: 12px;
+}
+
+.work-stats-person,
+.work-stats-card {
+  border-radius: var(--radius-lg);
+  padding: 16px;
+}
+
+.work-stats-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--color-fill-brand-subtle);
+}
+
+.work-stats-person .work-stats-avatar { width: 44px; height: 44px; }
+
+.work-stats-identity { min-width: 0; overflow-wrap: anywhere; }
+.work-stats-identity p,
+.work-stats-card h2,
+.work-stats-metric h3,
+.work-stats-metric p { margin: 0; }
+
+.work-stats-name {
+  font-size: var(--typography-font-size-title);
+  line-height: var(--typography-line-height-title);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.work-stats-school,
+.work-stats-metric p {
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+}
+
+.work-stats-card { background: var(--color-background-surface); }
+
+.work-stats-card h2 {
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.work-stats-metrics { list-style: none; padding: 0; margin: 0; }
+
+.work-stats-metric {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 12px;
+  padding-block: 16px;
+}
+
+.work-stats-metric + .work-stats-metric { border-top: 1px solid var(--color-border-subtle); }
+.work-stats-metric:last-child { padding-block-end: 0; }
+
+.work-stats-metric h3 {
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.work-stats-value {
+  color: var(--color-text-brand);
+  font-size: var(--typography-font-size-headline);
+  line-height: var(--typography-line-height-headline);
+  font-weight: var(--typography-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.work-stats-track {
+  grid-column: 1 / -1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-fill-neutral-subtle);
+}
+
+.work-stats-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-fill-brand-bold);
+}

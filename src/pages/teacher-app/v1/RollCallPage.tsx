@@ -601,7 +601,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
           course={{
             id: detailCourse.id,
             title: detailCourse.title,
-            phase: detailCourse.attendance === 'recorded' ? 'finished' : detailCourse.phase,
+            phase: detailCourse.attendance === 'recorded' ? 'finished' : detailCourse.phase === 'ongoing' ? 'ongoing' : 'upcoming',
             phaseLabel: lessonStatus(detailCourse.attendance).label,
             phaseTone: lessonStatus(detailCourse.attendance).tone,
             date,

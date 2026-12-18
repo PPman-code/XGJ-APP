@@ -59,21 +59,20 @@ test('v2 today courses keep the four design states regardless of the device time
   await page.getByLabel('密码', { exact: true }).fill('888888');
   await page.getByRole('button', { name: '登录', exact: true }).click();
   const courses = page.getByRole('tabpanel', { name: /今日课程/ });
-  await expect(courses.getByRole('button', { name: '课程 5，已点名 2，待点名 3', exact: true })).toBeVisible();
-  await expect(courses.locator('.workbench-course-time strong')).toHaveText(['08:00–08:45', '09:00–09:45', '10:00–11:00', '14:00–14:45', '16:00–16:45']);
+  await expect(courses.getByRole('button', { name: '课程 4，已点名 2，待点名 2', exact: true })).toBeVisible();
+  await expect(courses.locator('.workbench-course-time strong')).toHaveText(['08:30–09:20', '09:40–10:30', '10:45–11:40', '13:00–14:00']);
   // 今日课程的状态标签和课表（点名课表）同一套说法：已点名 → 已上课（中性灰底），其余（未点名 / 超时未点名）→ 未上课（品牌色）。
   const workbenchTags = courses.locator('.workbench-course-title-row > .workbench-status-tag');
-  await expect(workbenchTags).toHaveText(['已上课', '未上课', '已上课', '未上课', '未上课']);
+  await expect(workbenchTags).toHaveText(['已上课', '未上课', '已上课', '未上课']);
   await expect(workbenchTags.first()).toHaveAttribute('data-tone', 'neutral');
   await expect(workbenchTags.nth(1)).toHaveAttribute('data-tone', 'brand');
   await expect(workbenchTags.nth(3)).toHaveAttribute('data-tone', 'brand');
-  await expect(workbenchTags.nth(4)).toHaveAttribute('data-tone', 'brand');
-  await expect(courses.locator('.workbench-course-detail .workbench-attendance-count')).toHaveText(['出勤：7/10', '出勤：0/10', '出勤：7/10', '出勤：0/10', '出勤：0/10']);
+  await expect(courses.locator('.workbench-course-detail .workbench-attendance-count')).toHaveText(['出勤：6/6', '出勤：0/40', '出勤：5/8', '出勤：0/9']);
   // 操作按钮和点名课表保持一致：未上课（含超时未点名）是品牌实色「点名」，已上课（已点名）是中性描边「修改点名」；
   // 两者同宽同高（72px 定宽），状态切换时按钮不跳宽。
   const workbenchRollCallButtons = courses.getByRole('button', { name: '点名', exact: true });
   const workbenchEditButtons = courses.getByRole('button', { name: '修改点名', exact: true });
-  await expect(workbenchRollCallButtons).toHaveCount(3);
+  await expect(workbenchRollCallButtons).toHaveCount(2);
   await expect(workbenchEditButtons).toHaveCount(2);
   await expect(workbenchRollCallButtons.first()).toHaveClass(/button--primary/);
   await expect(workbenchRollCallButtons.first()).toHaveCSS('background-color', 'rgb(117, 104, 255)');
@@ -84,12 +83,12 @@ test('v2 today courses keep the four design states regardless of the device time
     return `${Math.round(rect.width)}x${Math.round(rect.height)}`;
   }));
   expect(new Set(workbenchActionSizes)).toEqual(new Set(['72x30']));
-  await expect(courses.locator('.workbench-course-action')).toHaveText(['修改点名', '点名', '修改点名', '点名', '点名']);
+  await expect(courses.locator('.workbench-course-action')).toHaveText(['修改点名', '点名', '修改点名', '点名']);
   const before = (await courses.textContent())!;
   await page.clock.setFixedTime(new Date('2026-11-24T21:00:00+08:00'));
   await page.reload();
   await expect(courses).toHaveText(before);
-  await expect(page.getByRole('tab', { name: '今日课程 (5)' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: '今日课程 (4)' })).toBeVisible();
 });
 
 test('floating app navigation preserves safe area and switches pages without covering the final course', async ({ page }) => {
@@ -406,7 +405,7 @@ test('roll call uses the same floating AIRA placement as the business dashboard'
   await expect(features.getByRole('button', { name: '点名', exact: true })).toHaveCount(0);
   // 排课详情的「修改点名」已改走学员点名页；这张点名课程列表仍从工作台首页的课程统计进入。
   await navigation.getByRole('button', { name: '首页', exact: true }).click();
-  await page.getByRole('button', { name: '课程 5，已点名 2，待点名 3', exact: true }).click();
+  await page.getByRole('button', { name: '课程 4，已点名 2，待点名 2', exact: true }).click();
   const rollCall = page.getByRole('main', { name: '上课点名', exact: true });
   await expect(rollCall).toBeVisible();
   // 从这里进的列表按「李老师」过滤（只剩 3 节），旧页的列表细节由它自己的用例覆盖，
@@ -4333,4 +4332,158 @@ test('dynamic charge batch amount survives attendance toggles', async ({ page })
   const fixedSheet = page.getByRole('dialog', { name: '陈嘉的课消', exact: true });
   await expect(fixedSheet.locator('.rollcall-fixed-charge')).toContainText('1 课时');
   await expect(fixedSheet.locator('.rollcall-fixed-charge')).not.toContainText('3 课时');
+});
+
+test('the profile card opens personal details and updates the name and avatar locally', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '我的', exact: true }).click();
+
+  const entry = page.getByRole('button', { name: '查看个人信息', exact: true });
+  await entry.click();
+  const profile = page.getByRole('main', { name: '个人资料', exact: true });
+  await expect(profile.getByRole('group', { name: '个人信息' }).locator('.base-cell-label'))
+    .toHaveText(['头像', '昵称', '手机号', '所属学校']);
+  await expect(profile.getByRole('button', { name: /^手机号/ })).toContainText(/1\d{2}\*{4}\d{4}/);
+  await profile.getByRole('button', { name: /^昵称/ }).click();
+  const editor = page.getByRole('dialog', { name: '修改昵称' });
+  const inputBody = editor.locator('.ssx-input-body');
+  const filledColor = await inputBody.evaluate(el => {
+    const sample = document.createElement('span');
+    sample.style.backgroundColor = 'var(--color-fill-neutral-subtle)';
+    el.appendChild(sample);
+    const color = getComputedStyle(sample).backgroundColor;
+    sample.remove();
+    return color;
+  });
+  await expect(inputBody).toHaveCSS('background-color', filledColor);
+  await editor.getByRole('textbox', { name: '昵称' }).fill('李小禾');
+  await editor.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(profile.getByText('李小禾', { exact: true })).toBeVisible();
+
+  const avatar = profile.getByRole('button', { name: '头像', exact: true });
+  const originalPhoto = await avatar.locator('img').getAttribute('src');
+  const crop = page.getByRole('main', { name: '裁切图片', exact: true });
+  const choosePhoto = async () => {
+    const chooserPromise = page.waitForEvent('filechooser');
+    await avatar.click();
+    const chooser = await chooserPromise;
+    await chooser.setFiles('public/mock/teachers/avatar-03.png');
+    await expect(crop).toBeVisible();
+  };
+  await choosePhoto();
+  await page.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(avatar.locator('img')).toHaveAttribute('src', originalPhoto!);
+  await expect(avatar).toBeFocused();
+  await choosePhoto();
+  await page.getByRole('button', { name: '完成', exact: true }).click();
+  await expect(profile.locator('.app-profile-avatar img')).toHaveAttribute('src', /^data:image\/png/);
+
+  await profile.getByRole('button', { name: /^手机号/ }).click();
+  await expect(page.getByRole('heading', { name: '解绑手机号', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '返回个人资料', exact: true }).click();
+  await expect(profile).toBeVisible();
+
+  await page.getByRole('button', { name: '返回我的', exact: true }).click();
+  await expect(entry).toBeFocused();
+  await expect(entry).toContainText('李小禾');
+  await expect(entry.getByRole('img')).toHaveAttribute('src', /^data:image\/png/);
+});
+
+test('personal details and home share school selection and keep the chosen school across reloads', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app&workbenchVersion=v4');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '我的', exact: true }).click();
+  await page.getByRole('button', { name: '查看个人信息', exact: true }).click();
+
+  const schoolRow = page.getByRole('button', { name: /^所属学校/ });
+  await schoolRow.click();
+  const picker = page.getByRole('main', { name: '选择学校' });
+  await expect(picker.getByRole('heading', { name: '选择学校' })).toBeFocused();
+  await expect(picker.getByText('137****7000 关联的学校')).toBeVisible();
+  await expect(picker.getByRole('button', { name: '绑定新校区' })).toBeVisible();
+  await expect(picker.getByRole('button', { name: /星禾艺术学校/ })).toHaveAttribute('aria-current', 'true');
+  await expect(picker.getByRole('button', { name: /启程培训学校/ })).toBeDisabled();
+  await page.getByRole('button', { name: '返回个人资料' }).click();
+  await expect(schoolRow).toBeFocused();
+  await expect(schoolRow).toContainText('星禾艺术学校');
+
+  await schoolRow.click();
+  await picker.getByRole('button', { name: /云谷科技培训学校/ }).click();
+  await expect(schoolRow).toContainText('云谷科技培训学校');
+  await expect(schoolRow).toBeFocused();
+  await expect(page.getByText('已切换至 云谷科技培训学校')).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: '我的', exact: true }).click();
+  await page.getByRole('button', { name: '查看个人信息', exact: true }).click();
+  await expect(schoolRow).toContainText('云谷科技培训学校');
+
+  await page.getByRole('button', { name: '返回我的' }).click();
+  await page.getByRole('button', { name: '首页', exact: true }).click();
+  const homeSchool = page.getByRole('button', { name: /^当前校区：/ });
+  await expect(homeSchool).toContainText('云谷科技培训学校');
+  await homeSchool.click();
+  await expect(picker.getByRole('button', { name: /云谷科技培训学校/ })).toHaveAttribute('aria-current', 'true');
+  await page.getByRole('button', { name: '返回首页' }).click();
+  await expect(homeSchool).toBeFocused();
+  await homeSchool.click();
+  await picker.getByRole('button', { name: /星禾艺术学校/ }).click();
+  await expect(homeSchool).toContainText('星禾艺术学校');
+  await expect(homeSchool).toBeFocused();
+
+  await homeSchool.click();
+  const bindSchool = picker.getByRole('button', { name: '绑定新校区' });
+  await bindSchool.click();
+  await expect(page.getByRole('heading', { name: '绑定工作账号' })).toBeFocused();
+  await expect(page.getByText('已验证 137****7000')).toBeVisible();
+  await page.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '返回选择学校' }).click();
+  await expect(picker.getByRole('heading', { name: '选择学校' })).toBeFocused();
+
+  await bindSchool.click();
+  await page.getByLabel('工作账号', { exact: true }).fill('new@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '绑定', exact: true }).click();
+  await expect(homeSchool).toContainText('青禾美术学校');
+  await expect(homeSchool).toBeFocused();
+});
+
+test('upcoming online lesson exposes a live QR code after the removed students action', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+  const lesson = page.locator('.schedule-course-detail').filter({ hasText: '创意手工 · A 班' }).filter({ hasText: '未上课' }).first();
+  await expect(lesson).toContainText('线上课');
+  await lesson.click();
+  const detail = page.locator('.schedule-detail-page');
+  await expect(detail.getByText('线上课', { exact: true })).toBeVisible();
+  await detail.getByRole('button', { name: '更多', exact: true }).click();
+  const actions = page.getByRole('menu', { name: '排课操作' });
+  const items = actions.getByRole('menuitem');
+  await expect(actions.getByRole('menuitem', { name: '直播链接' })).toBeVisible();
+  const labels = await items.allTextContents();
+  const liveIndex = labels.findIndex(label => label.trim() === '直播链接');
+  expect(labels[liveIndex - 1]?.trim()).toBe('已调出学员');
+  await actions.getByRole('menuitem', { name: '直播链接' }).click();
+  const modal = page.getByRole('dialog', { name: '查看直播链接' });
+  await expect(modal.getByRole('img', { name: '直播二维码' })).toHaveAttribute('src', /^data:image\/png/);
+  await expect(modal.getByRole('button', { name: '复制直播链接' })).toBeEnabled();
+  await expect(modal.getByText('保存二维码或者复制链接发送给家长', { exact: true })).toBeVisible();
+  await expect(modal.locator('.schedule-live-url')).toHaveCSS('font-size', '16px');
+  const download = page.waitForEvent('download');
+  await modal.getByRole('button', { name: '保存直播二维码' }).click();
+  expect((await download).suggestedFilename()).toBe('直播二维码.png');
 });

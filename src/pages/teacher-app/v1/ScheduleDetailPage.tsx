@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
@@ -8,6 +8,7 @@ import { useToast } from '../../../components/ui/useToast';
 import { PopoverMenu } from '../../../components/ui/PopoverMenu';
 import { Tag, type TagTone } from '../../../components/ui/Tag';
 import { AppPage } from './AppPage';
+import { ScheduleLiveLinkSheet } from './ScheduleLiveLinkSheet';
 import { LessonMeta } from './LessonMeta';
 import { RollCallLessonEditSheet, type RollCallLessonEditPatch } from './RollCallLessonEditSheet';
 import { lessonDemoFill, readLessonDemoFill } from './lesson-meta-data';
@@ -98,6 +99,12 @@ export function ScheduleDetailPage({
   onSaveStudentNote: (name: string, note: string) => void;
 }) {
   const { showToast } = useToast();
+  const [liveLinkOpen, setLiveLinkOpen] = useState(false);
+  const moreTrigger = useRef<HTMLButtonElement>(null);
+  // Preview URL. Production supplies the streaming URL for the lesson.
+  const liveUrl = course?.online && course.phase !== 'canceled'
+    ? `https://example.com/live/${encodeURIComponent(course.id)}`
+    : undefined;
   // 返回列表时原路滑出，动画结束再交给上层卸载。
   const { exiting, exit, complete } = useSlidePageExit();
   const [metaExpanded, setMetaExpanded] = useState(false);
@@ -140,6 +147,10 @@ export function ScheduleDetailPage({
   // 内容、备注都没数据时，整个灰底资料块可点，点了弹出「修改排课」；已点名课节没有修改排课入口，不响应。
   const metaEditable = !hasRecordedAttendance && Boolean(onSaveLesson) && !metaContentText && !lessonMeta.note?.trim();
 
+  const liveLinkActions = liveUrl
+    ? [{ key: 'live-link', label: '直播链接', icon: 'qrcode' as const, onSelect: () => setLiveLinkOpen(true) }]
+    : [];
+
   const viewRemovedStudentsAction = onViewRemovedStudents
     ? [{
         key: 'removed-students',
@@ -152,6 +163,7 @@ export function ScheduleDetailPage({
   const moreActions = hasRecordedAttendance
     ? [
         ...viewRemovedStudentsAction,
+        ...liveLinkActions,
         // 撤销上课收进「更多」菜单里（危险色），底部只保留「更多 + 修改点名」两个入口。
         ...(onUndoAttendance ? [{ key: 'undo', label: '撤销上课', icon: 'schedule-cancel' as const, danger: true, onSelect: () => { setUndoReason(''); setUndoConfirmOpen(true); } }] : []),
       ]
@@ -159,6 +171,7 @@ export function ScheduleDetailPage({
         ...(onAddStudent ? [{ key: 'add-student', label: '加入学员', icon: 'schedule-student-add' as const, onSelect: onAddStudent }] : []),
         ...(onRemoveStudent ? [{ key: 'remove-student', label: '移出学员', icon: 'schedule-student-remove' as const, onSelect: onRemoveStudent }] : []),
         ...viewRemovedStudentsAction,
+        ...liveLinkActions,
         ...(onCancelSchedule ? [{ key: 'cancel', label: '取消排课', icon: 'schedule-cancel' as const, onSelect: onCancelSchedule }] : []),
         ...(onDeleteSchedule ? [{ key: 'delete', label: '删除排课', icon: 'a-delete-oneshanchu1' as const, danger: true, onSelect: onDeleteSchedule }] : []),
       ];
@@ -179,7 +192,7 @@ export function ScheduleDetailPage({
           <PopoverMenu
             label="排课操作"
             placement="top-start"
-            trigger={<Button variant="text" icon="more">更多</Button>}
+            trigger={<Button ref={moreTrigger} variant="text" icon="more">更多</Button>}
             actions={moreActions}
           />
         )}
@@ -363,6 +376,8 @@ export function ScheduleDetailPage({
           </div>
         )}
       </AppPage>
+
+      {liveLinkOpen && liveUrl && <ScheduleLiveLinkSheet key={liveUrl} url={liveUrl} finalFocus={moreTrigger} onClose={() => setLiveLinkOpen(false)} />}
 
       {course && removeStudent && (
         <Dialog

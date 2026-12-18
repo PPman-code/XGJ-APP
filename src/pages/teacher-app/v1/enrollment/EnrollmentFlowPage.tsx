@@ -1,3 +1,4 @@
+import { Stepper } from '../../../../components/ui/Stepper';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { BottomSheet } from '../../../../components/ui/BottomSheet';
@@ -58,6 +59,7 @@ import {
   type ItemDiscount,
   type ShippingAddress,
 } from './enrollment-model';
+import { KIND_ICON_MAP } from './enrollment-kind-icon';
 import {
   AccountsPickerSheet,
   CampusAllocationSheet,
@@ -156,6 +158,8 @@ export function EnrollmentFlowPage({
   const [pickerKind, setPickerKind] = useState<EnrollmentProjectKind>('课程');
   const [pickerFilters, setPickerFilters] = useState<PickerFilterValues>({});
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  // 点击「收费项目 / 添加收费项目」先进项目类型弹窗选择要选哪类项目；选完再进选择项目页。
+  const [entryKindSheetOpen, setEntryKindSheetOpen] = useState(false);
   // 顶部导航标题（当前类型 + 下拉箭头）点开的项目类型弹窗，切换收费类型。
   const [kindSheetOpen, setKindSheetOpen] = useState(false);
   const kindSheetButton = useRef<HTMLButtonElement>(null);
@@ -163,6 +167,8 @@ export function EnrollmentFlowPage({
   // 底栏「已选 N 项」点开的已选清单弹层，参考业务组件「选择学员（多选）」。
   const [pickedSheetOpen, setPickedSheetOpen] = useState(false);
   const pickedSheetButton = useRef<HTMLButtonElement>(null);
+  // 选储值卡 / 收费模板（或从它们换选其它项目）会清空前面已选时的确认提示。
+  const [clearPicksConfirm, setClearPicksConfirm] = useState<{ nextIds: string[]; message: string } | null>(null);
 
   const [orderDiscount, setOrderDiscount] = useState<ItemDiscount>({ mode: 'none', value: 0, gift: 0 });
   const [orderOfferOpen, setOrderOfferOpen] = useState(false);
@@ -514,41 +520,75 @@ export function EnrollmentFlowPage({
     setView('result');
   }
 
-  /** 点击「收费项目」直接进入项目选择页；收费类型在顶部导航标题下拉里用项目类型弹窗切换。 */
+  /** 点击「收费项目」先弹出项目类型弹窗选要选哪一类，选完进入项目选择页（页内可再通过顶部标题下拉切换 / 混选）。 */
   function openPicker() {
     if (!student) {
       showToast({ message: '请先选择收费学员。' });
       return;
     }
-    // 已购项目决定可选范围：有储值卡只能继续选储值卡，否则默认从课程开始。
-    const nextKind: EnrollmentProjectKind = items.some((x) => x.type === '储值卡') ? '储值卡' : '课程';
-    setPickerKind(nextKind);
     setPickerFilters({});
     setPickedIds([]);
     setPickedSheetOpen(false);
     setKindSheetOpen(false);
+    setEntryKindSheetOpen(true);
+  }
+
+  /** 在入口的项目类型弹窗里选好类型：带上该类型进入选择项目页。 */
+  function selectEntryKind(kind: EnrollmentProjectKind) {
+    setEntryKindSheetOpen(false);
+    setPickerKind(kind);
     setView('picker');
   }
 
-  /** 切换收费项目类型（来自顶部标题下拉的项目类型弹窗）：储值卡与其它项目不能同单，清空筛选与已选。 */
+  /**
+   * 切换收费项目类型（来自顶部标题下拉的项目类型弹窗）：类型之间不互斥，
+   * 已选项目跨类型保留（课程 / 班级 / 物品 / 套餐可同时选），最后一起确定；只清掉当前类型的筛选。
+   */
   function selectPickerKind(kind: EnrollmentProjectKind) {
     if (kind === pickerKind) return;
-    const hasStored = items.some((x) => x.type === '储值卡');
-    const hasNonStored = items.some((x) => x.type !== '储值卡');
-    if ((kind === '储值卡' && hasNonStored) || (kind !== '储值卡' && hasStored)) {
-      showToast({ message: '储值卡需单独购买。' });
-      return;
-    }
     setPickerKind(kind);
     setPickerFilters({});
-    setPickedIds([]);
     setPickedSheetOpen(false);
   }
 
-  /** 多选：点一次加入，再点取消；套餐 / 收费模板仍为单选。 */
+  /** 储值卡和收费模板只能单独购买，选中会清空前面的已选；其它类型（课程 / 班级 / 物品 / 套餐）叠加。 */
+  const isSoloKind = (kind: EnrollmentProjectKind | undefined) => kind === '储值卡' || kind === '收费模板';
+
+  /**
+   * 多选规则：课程 / 班级 / 物品可同时选，套餐是课物班储的组合、和它们叠加；
+   * 储值卡、收费模板单独购买——选中会清空前面的已选，先选了它们再选其它项目也会清空它们，两种清空都先弹提示确认。
+   */
   function togglePicked(id: string) {
-    if (isSingleKind) setPickedIds([id]);
-    else setPickedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    const entry = ENROLLMENT_CATALOGUE.find((x) => x.id === id);
+    if (!entry) return;
+    // 再点一次已选项只是取消，不涉及清空，直接处理。
+    if (pickedIds.includes(id)) {
+      setPickedIds(pickedIds.filter((x) => x !== id));
+      return;
+    }
+    const others = pickedIds.filter((x) => x !== id);
+    const kindOf = (cartId: string) => ENROLLMENT_CATALOGUE.find((e) => e.id === cartId)?.type;
+    if (isSoloKind(entry.type)) {
+      if (others.length) {
+        setClearPicksConfirm({
+          nextIds: [id],
+          message: `${entry.type}需单独购买，选择后会清空前面已选的 ${others.length} 项项目。`,
+        });
+        return;
+      }
+      setPickedIds([id]);
+      return;
+    }
+    const soloPicked = others.find((x) => isSoloKind(kindOf(x)));
+    if (soloPicked) {
+      const soloType = kindOf(soloPicked)!;
+      setClearPicksConfirm({
+        nextIds: [id],
+        message: `${soloType}需单独购买，选择其它项目会清空已选的${soloType}。`,
+      });
+      return;
+    }
+    setPickedIds((prev) => [...prev.filter((x) => x !== id), id]);
   }
 
   /** 在已选清单弹层里移除一项；删空后弹层保留并显示空态，与学员多选一致。 */
@@ -562,38 +602,29 @@ export function EnrollmentFlowPage({
       return;
     }
     setPickedSheetOpen(false);
-    if (pickerKind === '套餐') {
-      const pkg = ENROLLMENT_CATALOGUE.find((x) => x.id === pickedIds[0]);
-      if (!pkg) return;
-      const newItems = buildPackageItems(pkg, nextIdRef.current);
-      nextIdRef.current += newItems.length + 2;
-      setItems((prev) => [...prev, ...newItems]);
-      setWalletMode(false);
-      setEditorBatch(null);
-      setView('edit');
-      return;
-    }
-    if (pickerKind === '收费模板') {
-      const tpl = ENROLLMENT_CATALOGUE.find((x) => x.id === pickedIds[0]);
-      if (!tpl) return;
-      const newItems = buildTemplateItems(tpl, nextIdRef.current);
-      nextIdRef.current += newItems.length + 2;
-      setItems((prev) => [...prev, ...newItems]);
-      setWalletMode(false);
-      if (newItems.length) {
-        setEditorBatch({ ids: newItems.map((x) => x.id), index: 0 });
-        setEditingItemId(newItems[0].id);
-      }
-      setView('edit');
-      return;
-    }
     const newItems: EnrollmentCartItem[] = [];
+    let hasSolo = false;
     for (const id of pickedIds) {
       const entry = ENROLLMENT_CATALOGUE.find((x) => x.id === id);
       if (!entry) continue;
-      newItems.push(buildCartItemFromEntry(entry, nextIdRef.current++));
+      if (entry.type === '套餐') {
+        const batch = buildPackageItems(entry, nextIdRef.current);
+        nextIdRef.current += batch.length + 2;
+        newItems.push(...batch);
+      } else if (entry.type === '收费模板') {
+        hasSolo = true;
+        const batch = buildTemplateItems(entry, nextIdRef.current);
+        nextIdRef.current += batch.length + 2;
+        newItems.push(...batch);
+      } else {
+        if (entry.type === '储值卡') hasSolo = true;
+        newItems.push(buildCartItemFromEntry(entry, nextIdRef.current++));
+      }
     }
-    setItems((prev) => [...prev, ...newItems]);
+    // 课程 / 班级 / 物品 / 套餐叠加：追加到已有项目后面；储值卡 / 收费模板单独购买：直接覆盖前面的选择
+    // （整单里已有储值卡 / 收费模板时，新选的其它项目也要覆盖它们，不能同单）。
+    const orderHasSolo = items.some((x) => x.type === '储值卡' || Boolean(x.templateId));
+    setItems((prev) => (hasSolo || orderHasSolo ? newItems : [...prev, ...newItems]));
     setWalletMode(false);
     if (newItems.length) {
       setEditorBatch({ ids: newItems.map((x) => x.id), index: 0 });
@@ -676,10 +707,11 @@ export function EnrollmentFlowPage({
       </ol>
     ) : undefined;
 
-  const isSingleKind = pickerKind === '套餐' || pickerKind === '收费模板';
+  // 套餐 / 收费模板没有筛选维度；收费模板单独购买（单选），其余类型都可以多选、跨类型混选。
+  const isFilterlessKind = pickerKind === '套餐' || pickerKind === '收费模板';
   const filteredCatalogue = ENROLLMENT_CATALOGUE.filter((x) => {
     if (x.type !== pickerKind) return false;
-    if (isSingleKind) return true;
+    if (isFilterlessKind) return true;
     if (pickerFilters.grade && x.grade !== pickerFilters.grade) return false;
     if (pickerFilters.subject && (x.subject ?? x.category) !== pickerFilters.subject) return false;
     if (pickerFilters.courseKind && x.courseKind !== pickerFilters.courseKind) return false;
@@ -714,7 +746,7 @@ export function EnrollmentFlowPage({
     const togglePick = () => {
       togglePicked(entry.id);
       // 参考学员多选：搜索里点未选的直接选中并收起搜索页；点已选的只是取消，留在搜索页里方便继续调整。
-      if (isSingleKind || !selected) onPicked?.();
+      if (pickerKind === '收费模板' || !selected) onPicked?.();
     };
     if (entry.type === '课程' || entry.type === '班级') {
       return (
@@ -848,7 +880,6 @@ export function EnrollmentFlowPage({
       );
     }
     if (view === 'picker') {
-      const selectedSingle = ENROLLMENT_CATALOGUE.find((x) => x.id === pickedIds[0]);
       return (
         <footer className="ce-footer product-footer product-footer--row">
           <div className="ce-footer-summary">
@@ -862,7 +893,7 @@ export function EnrollmentFlowPage({
               aria-expanded={pickedSheetOpen}
               onClick={() => setPickedSheetOpen(true)}
             >
-              <span>{isSingleKind ? `已选：${selectedSingle?.name || '未选择'}` : `已选 ${pickedIds.length} 项`}</span>
+              <span>已选 {pickedIds.length} 项</span>
               <Icon name={pickedSheetOpen ? 'down' : 'up'} size="sm" />
             </button>
           </div>
@@ -1231,7 +1262,7 @@ export function EnrollmentFlowPage({
               );
             }}
             </AppSearch>
-            {!isSingleKind && (
+            {!isFilterlessKind && (
               <button
                 type="button"
                 className="app-page-icon-button ce-picker-filter-button"
@@ -1277,17 +1308,14 @@ export function EnrollmentFlowPage({
 
           {!student ? (
             <CellGroup>
+              {/* 整行都可点：Cell 传 onClick 时外层是 button，加号只是 32×32 的视觉方块（不能再嵌按钮）。 */}
               <Cell
                 label="收费学员"
+                onClick={() => setView('students')}
                 control={
-                  <button
-                    type="button"
-                    className="ce-student-add-square"
-                    aria-label="选择学员"
-                    onClick={() => setView('students')}
-                  >
+                  <span className="ce-student-add-square" aria-hidden="true">
                     <Icon name="plus" size="md" />
-                  </button>
+                  </span>
                 }
               />
             </CellGroup>
@@ -1321,42 +1349,41 @@ export function EnrollmentFlowPage({
 
           {!items.length ? (
             <CellGroup>
+              {/* 同收费学员：整行点击进选择项目页（未选学员时会提示先选学员）。 */}
               <Cell
                 label="收费项目"
+                onClick={openPicker}
                 control={
-                  <button
-                    type="button"
-                    className="ce-student-add-square"
-                    aria-label="添加收费项目"
-                    onClick={openPicker}
-                  >
+                  <span className="ce-student-add-square" aria-hidden="true">
                     <Icon name="plus" size="md" />
-                  </button>
+                  </span>
                 }
               />
             </CellGroup>
           ) : (
-            <div className="ce-student-heading">
-              <h2 className="ce-section-title">收费项目 · {items.length}</h2>
+            // 已选项目收在同一张卡片里：卡片头 56px 放「收费项目 · N」和 32×32 加号（同原来单元格的边距），
+            // 下面各项用分割线隔开。头部吸顶，整条都能点着添加项目（加号只是视觉方块，不能再嵌按钮）。
+            <section className="ce-card ce-items-card">
               <button
                 type="button"
-                className="ce-student-add-square"
+                className="ce-items-head field-divider"
                 aria-label="添加收费项目"
                 onClick={openPicker}
               >
-                <Icon name="plus" size="md" />
+                <span className="ce-section-title">收费项目 · {items.length}</span>
+                <span className="ce-student-add-square" aria-hidden="true">
+                  <Icon name="plus" size="md" />
+                </span>
               </button>
-            </div>
-          )}
-
-          {items.map((item) => {
-            const base = calcBaseCents(item);
-            const now = calcItemCents(item);
-            const vLabel = validityLabel(item);
-            return (
-              <section key={item.id} className="ce-card ce-item-card">
+              {items.map((item) => {
+                const base = calcBaseCents(item);
+                const now = calcItemCents(item);
+                const vLabel = validityLabel(item);
+                return (
+                  <section key={item.id} className="ce-item-card field-divider">
                 <div className="ce-item-head">
-                  <Tag size="sm" tone="brand">{item.type}</Tag>
+                  {/* 多个类型的项目可以混着加在同一张单里，标题前用类型图标（iconfont 原色）区分。 */}
+                  <Icon name={KIND_ICON_MAP[item.type]} size="md" className="ce-item-kind-icon" />
                   <button
                     type="button"
                     className="ce-item-title-btn"
@@ -1415,31 +1442,8 @@ export function EnrollmentFlowPage({
                       {item.qty} {item.unit}
                     </span>
                   ) : (
-                    <div className="ce-qty-stepper">
-                      <Button
-                        variant="soft"
-                        size="sm"
-                        icon="minus"
-                        iconOnly
-                        aria-label="减少数量"
-                        onClick={() =>
-                          setItems((prev) =>
-                            prev.map((x) => (x.id === item.id ? { ...x, qty: Math.max(1, x.qty - 1) } : x)),
-                          )
-                        }
-                      />
-                      <span className="ce-qty-value">{item.qty}</span>
-                      <Button
-                        variant="soft"
-                        size="sm"
-                        icon="plus"
-                        iconOnly
-                        aria-label="增加数量"
-                        onClick={() =>
-                          setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, qty: x.qty + 1 } : x)))
-                        }
-                      />
-                    </div>
+                    <Stepper label="数量" editable={false} min={1} value={String(item.qty)}
+                      onValueChange={next => setItems(prev => prev.map(x => x.id === item.id ? { ...x, qty: Number(next) } : x))} />
                   )}
                 </div>
 
@@ -1481,9 +1485,11 @@ export function EnrollmentFlowPage({
                     <b>¥{formatCents(now)}</b>
                   </div>
                 </div>
-              </section>
-            );
-          })}
+                </section>
+              );
+            })}
+            </section>
+          )}
 
           {!items.length && (
             <div className="ce-wallet-link-row">
@@ -1663,7 +1669,7 @@ export function EnrollmentFlowPage({
                 <h2 className="ce-section-title">收费项目</h2>
                 {items.map((x) => (
                   <div key={x.id} className="ce-settle-item">
-                    <Tag size="sm" tone="brand">{x.type}</Tag>
+                    <Icon name={KIND_ICON_MAP[x.type]} size="md" className="ce-item-kind-icon" />
                     <div className="ce-settle-item-copy">
                       <strong>{x.name}</strong>
                       <small>
@@ -2391,11 +2397,40 @@ export function EnrollmentFlowPage({
         </p>
       </Dialog>
 
+      {/* 储值卡 / 收费模板单独购买：会清空前面已选项目时先提示确认。 */}
+      <Dialog
+        open={Boolean(clearPicksConfirm)}
+        onOpenChange={(open) => {
+          if (!open) setClearPicksConfirm(null);
+        }}
+        title="清空已选项目"
+        actions={[
+          { label: '取消', closeOnSelect: true },
+          {
+            label: '确认清空',
+            onSelect: () => {
+              if (!clearPicksConfirm) return;
+              setPickedIds(clearPicksConfirm.nextIds);
+              setClearPicksConfirm(null);
+              showToast({ message: '已清空前面的已选项目。' });
+            },
+          },
+        ]}
+      >
+        <p className="ce-dialog-text">{clearPicksConfirm?.message ?? ''}</p>
+      </Dialog>
+
+      {/* 入口的项目类型弹窗：点「收费项目 / 添加收费项目」后先选要选哪类项目，选完进入选择项目页。 */}
+      <ProjectKindSheet
+        open={view === 'edit' && entryKindSheetOpen}
+        onOpenChange={setEntryKindSheetOpen}
+        onSelectKind={selectEntryKind}
+      />
+
       {/* 项目类型弹窗（复用原来的项目类型选择弹层）：顶部导航标题下拉后用它切换收费类型。 */}
       <ProjectKindSheet
         open={view === 'picker' && kindSheetOpen}
         onOpenChange={setKindSheetOpen}
-        items={items}
         current={pickerKind}
         onSelectKind={selectPickerKind}
       />
@@ -2404,7 +2439,7 @@ export function EnrollmentFlowPage({
       <BottomSheet
         open={view === 'picker' && pickedSheetOpen}
         onOpenChange={setPickedSheetOpen}
-        title={`已选${pickerKind}（${pickedEntries.length} 项）`}
+        title={`已选项目（${pickedEntries.length} 项）`}
         finalFocus={pickedSheetButton}
       >
         {pickedEntries.length ? (

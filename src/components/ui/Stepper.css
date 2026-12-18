@@ -1,11 +1,12 @@
-/* Figma compact stepper: 28 + 2 + 40 + 2 + 28 = 100px; unit sits outside. */
-.ssx-stepper .ssx-input-body { flex: 0 0 auto; margin-left: auto; height: 28px; gap: 2px; }
+/* Figma compact stepper: 28 + 2 + 40 + 2 + 28 = 100px. */
+.ssx-stepper .ssx-input-body { flex: 0 0 auto; height: 28px; gap: 2px; }
 .ssx-stepper .ssx-input-main { align-items: center; }
-.ssx-stepper .ssx-input-prefix, .ssx-stepper .ssx-input-suffix { gap: 8px; }
-.ssx-stepper .ssx-input-native { flex: 0 0 40px; width: 40px; height: 28px; text-align: center; background: var(--color-fill-neutral); font-size: var(--typography-font-size-regular); line-height: 20px; font-weight: var(--typography-font-weight-regular); }
-.ssx-stepper .button { width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 0; background: var(--color-fill-neutral); color: var(--color-icon); border-radius: 2px; }
-.ssx-stepper .button > svg { width: 16px; height: 16px; }
-.ssx-stepper .button:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
-.ssx-stepper .button:disabled { color: var(--color-icon-disabled); }
-/* The user's compact control size is scoped here; the form row remains 56px. */
-.ssx-stepper.ssx-input--horizontal { padding-block: 14px; }
+.ssx-stepper.ssx-input .ssx-input-native { flex: 0 0 40px; width: 40px; height: 28px; text-align: center; background: var(--color-fill-neutral); font-size: var(--typography-font-size-regular); line-height: var(--typography-line-height-caption); font-weight: var(--typography-font-weight-regular); }
+.ssx-stepper.ssx-input .button { width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 0; background: var(--color-fill-neutral); color: var(--color-icon); border-radius: var(--radius-none); }
+.ssx-stepper.ssx-input .ssx-input-prefix .button { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.ssx-stepper.ssx-input .ssx-input-suffix .button { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.ssx-stepper.ssx-input .button > svg { width: 16px; height: 16px; }
+.ssx-stepper.ssx-input .button:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
+.ssx-stepper.ssx-input .button:disabled { color: var(--color-icon-disabled); }
+.ssx-stepper.ssx-input--horizontal { display: inline-block; min-height: 0; padding: 0; background: transparent; }
+.ssx-stepper.field-divider::after { display: none; }

@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2026-12-18 · D / V 补充 13px 字号与 6px 圆角 Token
+
+- 在 `tokens/tokens.json` 登记 `typography.fontSize.captionLg`（13px 辅助文字）和 `radius.compact`（6px 紧凑圆角）。App 现有同值声明接入对应 Token，独立输入框圆角通过原组件变量引用通用档位。原有行高和字重沿用各场景配置。
+
 ## 2026-12-17 · V 周课表配色清理冗余 Token
 
 - 移除 `color.schedule.swatch.*`（旧色系 14 套 × 底色 / 色条）与 `color.schedule.tag.*`（状态标签 3 种 × 底色 / 文字），周课表统一使用 `color.schedule.palette.*` 色板。
@@ -1240,3 +1244,5 @@ v2 报表顶部筛选图形向右微调8px，保持44px点击区及原有筛选�
 - 角色页展示 33 个用途角色的亮/暗 family、完整色阶，并用描边标出被语义层实际引用的档位（共 173 处），可直观看出哪些档是死档。
 - 语义页展示 146 个 `--color-*` 的当前主题解析色、描述与 `role.xxx.step` 引用链，支持按 18 个分组筛选、点击复制变量名。
 - 三页均直接消费 `token-catalog.generated.ts`，改源文件并 `pnpm generate:tokens` 后自动更新。
+
+- 2026-12-18（V / D）Dialog 复用 TDesign 输入框间距，标题或说明到输入框为 16px，有说明时标题到说明为 8px。组件预览保留文字与实底单/双按钮以及有说明、无说明、三行字数限制输入框。对话框内独立输入框统一为中性浅底，修改昵称入口同步采用。

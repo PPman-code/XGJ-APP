@@ -37,7 +37,7 @@
   min-width: 0;
   padding: 8px 4px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: transparent;
   color: inherit;
   text-align: center;
@@ -61,13 +61,13 @@
 }
 
 .charge-hero-tile-icon > svg {
-  font-size: 32px;
+  font-size: var(--typography-font-size-display);
 }
 
 .charge-hero-tile strong {
   color: color-mix(in srgb, var(--color-text-inverse) 94%, transparent);
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   font-weight: var(--typography-font-weight-regular);
   white-space: nowrap;
 }
@@ -103,7 +103,7 @@
   display: grid;
   gap: 14px;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--color-background-surface);
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-secondary);
@@ -113,8 +113,8 @@
 .charge-collection-guide h2 {
   margin: 0;
   color: var(--color-text);
-  font-size: var(--typography-font-size-base);
-  line-height: 22px;
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
   font-weight: var(--typography-font-weight-medium);
 }
 

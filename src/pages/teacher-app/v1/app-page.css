@@ -44,7 +44,7 @@ html:has(.app-page--preview .ios-status-bar) {
 .app-page-nav-side:first-child > .app-page-icon-button:first-child { margin-inline-start: -6px; }
 .app-page-nav-actions { justify-content: flex-end; gap: 2px; }
 .app-page-nav-actions > :nth-last-child(1 of .app-page-icon-button) { margin-inline-end: -6px; }
-.app-page-title { font-size: 17px; line-height: 24px; font-weight: 500; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-page-title { font-size: var(--typography-font-size-title-sm); line-height: var(--typography-line-height-title-sm); font-weight: var(--typography-font-weight-medium); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-page-nav .app-page-icon-button { display: inline-flex; justify-content: center; align-items: center; min-width: 40px; height: 40px; padding: 8px; border: 0; background: var(--app-nav-icon-background, color-mix(in srgb, var(--color-background-surface) 50%, transparent)); color: inherit; border-radius: var(--radius-full); transition: background-color 180ms ease; }
 .app-page-nav .app-page-icon-button > svg[data-size='md'] { --component-icon-size-md: 20px; }
 .app-page-nav .app-page-icon-button:active:not(:disabled),
@@ -67,13 +67,6 @@ html:has(.app-page--preview .ios-status-bar) {
 }
 .app-home-indicator span { width: 134px; }
 
-.teacher-app-account { padding: 16px; }
-.teacher-app-account h2 { margin: 0 0 12px; font-size: var(--typography-font-size-title-sm); font-weight: 500; }
-.teacher-app-account dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px 16px; margin: 0 0 12px; }
-.teacher-app-account dt { color: var(--color-text-subtle); }
-.teacher-app-account dd { margin: 0; overflow-wrap: anywhere; }
-.teacher-app-account small { display: block; color: var(--color-text-subtle); }
-.teacher-app-account .button { min-height: 48px; }
 
 /* Real App viewport: the header owns the status safe area, so its scroll
    surface covers the status bar too. Preview continues to draw its own bars. */
@@ -108,7 +101,7 @@ body:has(.app-page:not(.app-page--preview) .product-scroll > :is(.teacher-workbe
   margin-inline-start: auto;
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-caption);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
 }
 .course-attendance-status[data-attendance='overdue'] { color: var(--color-text-danger); }
 .course-attendance-status[data-attendance='pending'] { color: var(--color-text-warning); }

@@ -16,8 +16,8 @@
 }
 
 .rollcall-confirm-stats[data-count='2'] .rollcall-confirm-stat-value {
-  font-size: 24px;
-  line-height: 28px;
+  font-size: var(--typography-font-size-headline);
+  line-height: var(--typography-line-height-title-lg);
 }
 
 .rollcall-confirm-stat {
@@ -74,7 +74,7 @@
   color: var(--color-text);
   font-family: var(--typography-font-family-numeric);
   font-size: var(--typography-font-size-body);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   font-weight: var(--typography-font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
@@ -156,7 +156,7 @@
 .rollcall-absence-sheet .student-picker-row .ssx-avatar {
   width: 32px;
   height: 32px;
-  font-size: 13px;
+  font-size: var(--typography-font-size-caption-lg);
 }
 .rollcall-absence-sheet .student-picker-row:active { box-shadow: none; }
 .rollcall-absence-sheet .student-picker-top strong {

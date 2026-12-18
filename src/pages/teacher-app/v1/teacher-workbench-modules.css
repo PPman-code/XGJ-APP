@@ -78,7 +78,7 @@
   font-variant-numeric: tabular-nums;
   font-size: var(--typography-font-size-title-lg);
   font-weight: var(--typography-font-weight-semibold);
-  line-height: 28px;
+  line-height: var(--typography-line-height-title-lg);
 }
 
 .workbench-module-group ul {

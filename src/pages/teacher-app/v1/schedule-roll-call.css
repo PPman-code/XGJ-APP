@@ -17,7 +17,7 @@
   min-width: 0;
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
 }
 .rollcall-lesson-info-row > svg {
   flex: none;
@@ -171,7 +171,7 @@
 }
 .rollcall-stats .ssx-checkbox.rollcall-select-charge.is-head .ssx-checkbox-label {
   font-size: var(--typography-font-size-secondary);
-  line-height: 24px;
+  line-height: var(--typography-line-height-body);
 }
 .rollcall-stats-end.is-dynamic { width: auto; justify-content: flex-end; }
 .rollcall-stats-batch-btn {
@@ -212,7 +212,7 @@
 }
 /* 勾选框与头像固定顶对齐（44px 头像高度内垂直居中），下方新增标签/备注时不漂移。 */
 .rollcall-select { grid-area: select; align-self: start; height: 44px; }
-.rollcall-avatar { grid-area: avatar; align-self: start; position: relative; width: 44px; height: 44px; border-radius: 6px; overflow: hidden; }
+.rollcall-avatar { grid-area: avatar; align-self: start; position: relative; width: 44px; height: 44px; border-radius: var(--radius-compact); overflow: hidden; }
 .rollcall-avatar > .ssx-avatar { width: 100%; height: 100%; }
 .rollcall-content {
   grid-area: content;
@@ -292,7 +292,7 @@
   white-space: nowrap;
 }
 .rollcall-name-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.rollcall-name { font-size: var(--typography-font-size-body); font-weight: var(--typography-font-weight-medium); line-height: 22px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rollcall-name { font-size: var(--typography-font-size-body); font-weight: var(--typography-font-weight-medium); line-height: var(--typography-line-height-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 拍照打卡标记：名字右侧，跟随预览品牌主色。 */
 .rollcall-photo-checkin-mark { color: var(--color-icon-brand); }
 .rollcall-student-meta-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 20px; }
@@ -332,9 +332,9 @@
   white-space: nowrap;
   background: var(--role-black-alpha-72);
   color: var(--color-text-warning);
-  font-size: 10px;
+  font-size: var(--typography-font-size-micro);
   line-height: 15px;
-  font-weight: 500;
+  font-weight: var(--typography-font-weight-medium);
   text-align: center;
 }
 
@@ -366,7 +366,7 @@
    表头「课消」不做这个单元格，保持原来的文字 + 全选勾，只把 20px 圆形勾换成 16px 纯勾。默认关闭全是原来的圆形勾。 */
 .rollcall-page.is-charge-check .rollcall-name,
 .rollcall-page.is-charge-check .rollcall-stats-text,
-.rollcall-page.is-charge-check .rollcall-stats-end { line-height: 24px; }
+.rollcall-page.is-charge-check .rollcall-stats-end { line-height: var(--typography-line-height-body); }
 /* 表头的全选勾：16px 纯勾，无圆形底、无边框，文字与间距不变。
    勾下面行内勾区是 25px（竖线 1px + 左 4 + 勾 16 + 右 3），16px 勾正好落在 354~370；
    这里把 20px 勾区的右边留出 4px，让表头 16px 勾也落在 354~370，和下面行内勾垂直对齐。 */
@@ -394,7 +394,7 @@
   min-width: 42px;
   color: var(--color-text-disabled);
   font-size: var(--typography-font-size-secondary);
-  line-height: 24px;
+  line-height: var(--typography-line-height-body);
   white-space: nowrap;
   text-align: center;
 }
@@ -455,7 +455,7 @@
   padding: 0 8px;
   color: var(--color-text-disabled);
   font-size: var(--typography-font-size-secondary);
-  line-height: 24px;
+  line-height: var(--typography-line-height-body);
   white-space: nowrap;
 }
 .rollcall-page.is-charge-check .rollcall-charge-main.is-edit-cell[data-charged] > span:first-child { color: var(--color-text); }
@@ -561,7 +561,7 @@
   font-size: var(--typography-font-size-secondary);
 }
 .rollcall-notify .ssx-checkbox-mark { margin: 0; }
-.rollcall-notify .ssx-checkbox-label { font-size: var(--typography-font-size-secondary); line-height: 20px; white-space: nowrap; }
+.rollcall-notify .ssx-checkbox-label { font-size: var(--typography-font-size-secondary); line-height: var(--typography-line-height-caption); white-space: nowrap; }
 .rollcall-notify-info {
   display: inline-flex;
   align-items: center;
@@ -652,15 +652,8 @@
 .rollcall-allocation-course-title > .rollcall-order-relation-tag {
   margin-inline-start: auto;
 }
-.rollcall-allocation-course-top > .ssx-stepper.ssx-input--horizontal {
-  flex: 0 0 auto;
-  width: auto;
-  min-height: 0;
-  padding-block: 0;
-}
-.rollcall-allocation-course-top > .ssx-stepper.ssx-input--horizontal.field-divider::after {
-  content: none;
-}
+.rollcall-allocation-course-top > .ssx-stepper { flex: 0 0 auto; }
+.rollcall-stepper-unit { margin-inline-start: var(--space-2); }
 .rollcall-order-details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

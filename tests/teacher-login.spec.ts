@@ -1,6 +1,33 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const route = '/#/pages/teacher-app/v1?theme=light';
+async function goMine(page: Page) {
+  const back = page.getByRole('button', { name: '返回我的', exact: true });
+  if (await back.isVisible()) await back.click();
+  const mine = page.getByRole('button', { name: '我的', exact: true });
+  if (await mine.isVisible() && await mine.getAttribute('aria-current') !== 'page') await mine.click();
+  await expect(page.getByRole('button', { name: '查看个人信息', exact: true })).toBeVisible();
+}
+async function openSettings(page: Page) {
+  const settingsHeading = page.getByRole('heading', { name: '设置', exact: true });
+  if (await settingsHeading.isVisible()) return;
+  await goMine(page);
+  await page.getByRole('button', { name: '设置', exact: true }).click();
+  await expect(settingsHeading).toBeVisible();
+}
+async function openProfile(page: Page) {
+  await goMine(page);
+  await page.getByRole('button', { name: '查看个人信息', exact: true }).click();
+  const profilePhone = page.getByRole('button', { name: /^手机号/ });
+  await expect(profilePhone).toBeVisible();
+  return profilePhone;
+}
+async function logout(page: Page) {
+  await openSettings(page);
+  await page.getByRole('button', { name: '退出登录' }).click();
+  const dialog = page.getByRole('dialog', { name: '退出登录' });
+  await dialog.getByRole('button', { name: '退出登录', exact: true }).click();
+}
 async function enterAccount(page: Page, account = 'new@example.com') {
   await page.getByLabel('工作账号', { exact: true }).fill(account);
   await page.getByLabel('密码', { exact: true }).fill('888888');
@@ -14,15 +41,12 @@ async function verifyPhone(page: Page, send: '下一步' | '获取验证码', ph
 async function expectCurrentSchool(page: Page, school = '青禾美术学校') {
   const settingsHeading = page.getByRole('heading', { name: '设置', exact: true });
   if (!await settingsHeading.isVisible()) {
-    const mine = page.getByRole('button', { name: '我的', exact: true });
-    if (await mine.getAttribute('aria-current') !== 'page') await mine.click();
-    await expect(page.getByRole('heading', { name: '我的', exact: true })).toBeFocused();
-    await expect(page.getByRole('button', { name: `当前学校：${school}` })).toBeVisible();
+    await goMine(page);
+    await expect(page.getByRole('button', { name: '查看个人信息', exact: true })).toContainText(school);
     await page.getByRole('button', { name: '设置', exact: true }).click();
   }
   await expect(settingsHeading).toBeFocused();
-  await expect(page.getByText('当前学校', { exact: true })).toBeVisible();
-  await expect(page.getByText(school, { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '修改密码', exact: true })).toBeVisible();
 }
 
 test('direct login fills the viewport, including after it shrinks and expands during input', async ({ page }) => {
@@ -143,10 +167,10 @@ test('an unregistered phone can bind, then resolve a conflict using the old phon
   await enterAccount(page);
   await page.getByRole('button', { name: '绑定', exact: true }).click();
   await expectCurrentSchool(page);
-  await page.getByRole('button', { name: '退出登录' }).click();
+  await logout(page);
   await verifyPhone(page, '下一步');
   await expectCurrentSchool(page);
-  await page.getByRole('button', { name: '退出登录' }).click();
+  await logout(page);
   await verifyPhone(page, '下一步', '13900139000');
   await enterAccount(page);
   await page.getByRole('button', { name: '绑定', exact: true }).click();
@@ -155,20 +179,22 @@ test('an unregistered phone can bind, then resolve a conflict using the old phon
   await page.getByRole('button', { name: '返回手机号登录' }).click({ timeout: 4000 });
   await verifyPhone(page, '下一步', '13800138000');
   await expectCurrentSchool(page);
-  await page.getByRole('button', { name: '解绑手机号' }).click();
+  const profilePhone = await openProfile(page);
+  await expect(profilePhone).toContainText('138****8000');
+  await profilePhone.click();
   await expect(page.getByLabel('手机号', { exact: true })).toHaveValue('13800138000');
   await expect(page.getByLabel('手机号', { exact: true })).toHaveAttribute('readonly');
   await expect(page.getByRole('button', { name: '确认解绑' })).toHaveCount(0);
   await page.getByRole('button', { name: '获取验证码' }).click();
   await page.getByLabel('验证码', { exact: true }).fill('123456');
-  await expectCurrentSchool(page);
-  await expect(page.getByText('尚未绑定')).toBeVisible();
-  await page.getByRole('button', { name: '退出登录' }).click();
+  await expect(profilePhone).toContainText('未绑定');
+  await logout(page);
   await verifyPhone(page, '下一步', '13900139000');
   await enterAccount(page);
   await page.getByRole('button', { name: '绑定', exact: true }).click();
   await expectCurrentSchool(page);
-  await expect(page.getByText('已绑定 139****9000')).toBeVisible();
+  const phoneAfterBinding = await openProfile(page);
+  await expect(phoneAfterBinding).toContainText('139****9000');
 });
 
 test('login opens with phone by default and account login supports replacement phone binding', async ({ page }) => {
@@ -202,24 +228,25 @@ test('login opens with phone by default and account login supports replacement p
   await expect(phone).toHaveValue('13700137000');
   await page.getByRole('button', { name: '暂不绑定' }).click();
   await expectCurrentSchool(page);
-  await expect(page.getByText('尚未绑定')).toBeVisible();
-  await page.getByRole('button', { name: '去绑定手机号' }).click();
+  const profilePhone = await openProfile(page);
+  await expect(profilePhone).toContainText('未绑定');
+  await profilePhone.click();
   await expect(phone).toHaveValue('13700137000');
   await page.getByRole('button', { name: '获取验证码' }).click();
   await page.getByLabel('验证码', { exact: true }).fill('12345');
-  await page.getByRole('button', { name: 'App 返回' }).click();
+  await page.getByRole('button', { name: '返回个人资料', exact: true }).click();
   await expect(phone).toHaveValue('13700137000');
   await phone.fill('13800138000');
   await expect(page.getByLabel('验证码', { exact: true })).toHaveCount(0);
   await verifyPhone(page, '获取验证码');
-  await expectCurrentSchool(page);
-  await expect(page.getByText('已绑定 138****8000')).toBeVisible();
-  await page.getByRole('button', { name: '退出登录' }).click();
+  await expect(profilePhone).toContainText('138****8000');
+  await logout(page);
   await page.getByRole('button', { name: '账号登录' }).click();
   await enterAccount(page);
   await page.getByRole('button', { name: '登录', exact: true }).click();
   await expectCurrentSchool(page);
-  await expect(page.getByText('已绑定 138****8000')).toBeVisible();
+  const phoneAfterLogin = await openProfile(page);
+  await expect(phoneAfterLogin).toContainText('138****8000');
 });
 
 test('unavailable App entries share the same toast without leaving the workbench', async ({ page }) => {
@@ -236,8 +263,8 @@ test('unavailable App entries share the same toast without leaving the workbench
   await enterAccount(page, 'teacher@example.com');
   await page.getByRole('button', { name: '登录', exact: true }).click();
   const tasks = page.getByRole('region', { name: '我的待办' });
-  // 「待点名」已接入课表「点名课表」场景，剩「待点评」仍是未接入的待办入口。
-  const attendance = tasks.getByRole('button', { name: /1\s*待点名/ });
+  // 「待点名」已接入课表「点名课表」场景，计数跟随「我的课表」今天未点名的课节（2 节）；剩「待点评」仍是未接入的待办入口。
+  const attendance = tasks.getByRole('button', { name: /2\s*待点名/ });
   const review = tasks.getByRole('button', { name: /3\s*待点评/ });
   await attendance.scrollIntoViewIfNeeded();
   const background = await review.evaluate(button => getComputedStyle(button).backgroundColor);
@@ -254,13 +281,11 @@ test('unavailable App entries share the same toast without leaving the workbench
   await page.getByRole('button', { name: '返回首页', exact: true }).click();
   await expect(tasks).toBeVisible();
 
-  for (const label of ['查看个人信息', '自定义报表']) {
-    if (label === '查看个人信息') await page.getByRole('button', { name: '我的', exact: true }).click();
-    await page.getByRole('button', { name: label, exact: true }).click();
-    await expect(toast).toBeVisible();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(toast).toBeHidden();
-  }
+  await page.getByRole('button', { name: '我的', exact: true }).click();
+  await page.getByRole('button', { name: '帮助中心', exact: true }).click();
+  await expect(toast).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(toast).toBeHidden();
 });
 
 test('the prebound demo account opens its own school without a binding prompt', async ({ page }) => {
@@ -270,8 +295,9 @@ test('the prebound demo account opens its own school without a binding prompt', 
   await page.getByRole('button', { name: '登录', exact: true }).click();
   await expect(page.getByRole('heading', { name: '工作台' })).toBeVisible();
   await expectCurrentSchool(page, '星禾艺术学校');
-  await expect(page.getByText('已绑定 137****7000')).toBeVisible();
-  await page.getByRole('button', { name: '退出登录' }).click();
+  const profilePhone = await openProfile(page);
+  await expect(profilePhone).toContainText('137****7000');
+  await logout(page);
   await page.getByRole('button', { name: '账号登录' }).click();
   await enterAccount(page);
   await page.getByRole('button', { name: '登录', exact: true }).click();
@@ -289,7 +315,8 @@ test('account login can confirm the prefilled onboarding phone', async ({ page }
   await page.getByRole('button', { name: '获取验证码' }).click();
   await page.getByLabel('验证码', { exact: true }).fill('123456');
   await expectCurrentSchool(page);
-  await expect(page.getByText('已绑定 137****7000')).toBeVisible();
+  const profilePhone = await openProfile(page);
+  await expect(profilePhone).toContainText('137****7000');
 });
 
 test('an onboarding phone can enter a campus directly with the keyboard', async ({ page }) => {
@@ -330,7 +357,7 @@ test('an onboarding phone can enter a campus directly with the keyboard', async 
   await page.keyboard.press('Enter');
   await expectCurrentSchool(page, '云谷科技培训学校');
   await page.screenshot({ path: '/private/tmp/ssx-login/success-reviewed.png' });
-  await page.getByRole('button', { name: '退出登录' }).click();
+  await logout(page);
   await page.getByRole('button', { name: '账号登录' }).click();
   await enterAccount(page);
   await page.getByRole('button', { name: '登录', exact: true }).click();
@@ -348,7 +375,8 @@ test('a missing campus can be resolved by binding the school-issued account', as
   await enterAccount(page);
   await page.getByRole('button', { name: '绑定', exact: true }).click();
   await expectCurrentSchool(page);
-  await expect(page.getByText('已绑定 137****7000')).toBeVisible();
+  const profilePhone = await openProfile(page);
+  await expect(profilePhone).toContainText('137****7000');
 });
 
 test('a verified account survives reload and reopening until explicit logout', async ({ page, context }) => {
@@ -360,13 +388,14 @@ test('a verified account survives reload and reopening until explicit logout', a
   await page.reload();
   await expect(page.getByRole('heading', { name: '工作台' })).toBeVisible({ timeout: 4000 });
   await expectCurrentSchool(page);
-  await expect(page.getByText('尚未绑定')).toBeVisible();
+  const profilePhone = await openProfile(page);
+  await expect(profilePhone).toContainText('未绑定');
 
   const reopened = await context.newPage();
   await reopened.goto(route);
   await expect(reopened.getByRole('heading', { name: '工作台' })).toBeVisible();
   await expectCurrentSchool(reopened);
-  await reopened.getByRole('button', { name: '退出登录' }).click();
+  await logout(reopened);
   await expect(page.getByRole('heading', { name: '手机号登录' })).toBeVisible();
   await reopened.reload();
   await expect(reopened.getByRole('heading', { name: '手机号登录' })).toBeVisible();
@@ -379,7 +408,7 @@ test('phone login retains both campus and binding across a reload and logout', a
   await page.reload();
   await expect(page.getByRole('heading', { name: '工作台' })).toBeVisible({ timeout: 4000 });
   await expectCurrentSchool(page, '云谷科技培训学校');
-  await page.getByRole('button', { name: '退出登录' }).click();
+  await logout(page);
   await page.reload();
   await expect(page.getByRole('heading', { name: '手机号登录' })).toBeVisible();
   await verifyPhone(page, '下一步', '13700137000');
@@ -395,7 +424,7 @@ test('a phone bound to two schools prompts for a school on the next login', asyn
   await verifyPhone(page, '下一步', '13700137000');
   await page.getByRole('button', { name: /云谷科技培训学校/ }).click();
   await expectCurrentSchool(page, '云谷科技培训学校');
-  await page.getByRole('button', { name: '退出登录' }).click();
+  await logout(page);
   await verifyPhone(page, '下一步', '13700137000');
   await expect(page.getByRole('heading', { name: '选择学校' })).toBeFocused({ timeout: 4000 });
   await expect(page.getByRole('button', { name: /星禾艺术学校/ })).toBeEnabled();

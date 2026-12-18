@@ -4,10 +4,10 @@ import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Checkbox } from '../../../components/ui/Checkbox';
 import { Dialog } from '../../../components/ui/Dialog';
 import { Input } from '../../../components/ui/Input';
-import { Icon } from '../../../components/ui/Icon';
 import { VerificationCodeInput } from '../../../components/ui/VerificationCodeInput';
 import { useToast } from '../../../components/ui/useToast';
-import { demoAccountSchools, demoPassword, demoCode, maskPhone, onboardingPhone, schoolStatusLabel, type DemoAccountSchool, type DemoSchool } from './login-demo';
+import { demoAccountSchools, demoPassword, demoCode, maskPhone, onboardingPhone, type DemoAccountSchool, type DemoSchool } from './login-demo';
+import { SchoolSelection } from './SchoolSelection';
 import './teacher-login.css';
 
 const loginAssets = `${import.meta.env.BASE_URL}pages/teacher-app/v1/login/`;
@@ -76,10 +76,9 @@ const copy = {
   'bind-phone': ['绑定手机号', '绑定后，下次可以使用手机验证码登录。'],
   'unbind-phone': ['解绑手机号', '请验证原手机号。解绑后，这个号码将不能用于登录当前学校。'],
   'verify-phone': ['输入验证码'],
-  'select-school': ['选择学校'],
-} satisfies Record<Exclude<LoginStep, 'signed-in'>, [string, string?]>;
+} satisfies Record<Exclude<LoginStep, 'signed-in' | 'select-school'>, [string, string?]>;
 
-export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, reservedPhone, sms, onRequestCode, onResendCode, onPhoneVerified, onAccountVerified, currentSchool, onEnterSchool, headingRef, schoolChoices, agreementChecked, onAgreementChange, onOpenAgreement }: {
+export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, reservedPhone, sms, onRequestCode, onResendCode, onPhoneVerified, onAccountVerified, currentSchool, onEnterSchool, headingRef, schoolChoices, agreementChecked, onAgreementChange, onOpenAgreement, onBackToSchoolSelection }: {
   step: Exclude<LoginStep, 'signed-in'>;
   changeStep: (step: LoginStep) => void;
   verifiedPhone: string;
@@ -91,13 +90,13 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
   onPhoneVerified: () => string | undefined;
   currentSchool?: DemoSchool;
   schoolChoices: readonly DemoSchool[];
-  hasBoundChoices: boolean;
   headingRef: Ref<HTMLHeadingElement>;
   onEnterSchool: (school: string) => string | undefined;
   onAccountVerified: (school: DemoAccountSchool) => string | undefined;
   agreementChecked: boolean;
   onAgreementChange: (checked: boolean) => void;
   onOpenAgreement: () => void;
+  onBackToSchoolSelection?: () => void;
 }) {
   const [phone, setPhone] = useState(step === 'unbind-phone' ? boundPhone : sms?.origin === step ? sms.phone : step === 'bind-phone' ? reservedPhone : '');
   const [code, setCode] = useState('');
@@ -117,7 +116,6 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
   const resendDisabled = resendSeconds > 0;
   const usesPhone = step === 'phone' || step === 'bind-phone' || step === 'unbind-phone';
   const validPhone = /^1[3-9]\d{9}$/.test(phone);
-  const [title, description] = copy[step];
   const submitLabel = step === 'phone' ? '下一步'
     : usesPhone ? '获取验证码'
     : step === 'bind-account' ? '绑定'
@@ -185,7 +183,18 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
 
   const bindingConflict = error?.field === 'binding-conflict' || error?.field === 'school';
 
-  return <section className={step === 'phone' ? 'teacher-login teacher-login-home' : step === 'select-school' ? 'teacher-login teacher-login-select-school' : 'teacher-login'} aria-labelledby="teacher-login-title">
+  if (step === 'select-school') {
+    return <SchoolSelection schools={schoolChoices} phone={verifiedPhone} headingRef={headingRef} onBindSchool={() => changeStep('bind-account')} onSelect={school => {
+      const message = onEnterSchool(school.id);
+      if (message) setError({ field: 'school', message });
+    }}>
+      {bindingConflict && <p className="teacher-login-error" role="alert">{error.message}</p>}
+      {bindingConflict && <Button variant="ghost" block onClick={() => changeStep('phone')}>返回手机号登录</Button>}
+    </SchoolSelection>;
+  }
+
+  const [title, description] = copy[step];
+  return <section className={step === 'phone' ? 'teacher-login teacher-login-home' : 'teacher-login'} aria-labelledby="teacher-login-title">
     {step === 'phone' && <header className="guanzai-welcome" aria-hidden="true">
       <img className="guanzai-portrait" src={`${loginAssets}guanzai.png`} alt="" />
       <TeacherLoginQuestions />
@@ -198,28 +207,8 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
         {description && <p>{description}</p>}
         {step === 'verify-phone' && sms && <p role="status">接收手机号 <strong>{sms.phone}</strong></p>}
         {verifiedPhone && step === 'bind-account' && <p className="teacher-login-verified">已验证 {maskPhone(verifiedPhone)}</p>}
-        {verifiedPhone && step === 'select-school' && <p className="teacher-login-school-caption"><strong>{maskPhone(verifiedPhone)}</strong> 关联的学校</p>}
       </div>
-
-      {step === 'select-school' ? <>
-        <div className="teacher-login-schools" role="group" aria-label="学校与任职记录">
-          {schoolChoices.map(item => <Button key={item.id} className="teacher-login-school" variant="secondary"
-            data-school-status={item.status} disabled={item.status === 'inactive'} onClick={() => {
-              const message = onEnterSchool(item.id);
-              if (message) setError({ field: 'school', message });
-            }}>
-            <span className="teacher-login-school-avatar" aria-hidden="true">{Array.from(item.name.trim())[0]}</span>
-            <span className="teacher-login-school-info">
-              <strong>{item.name}</strong>
-              <span className="teacher-login-school-meta"><span>{item.campus}</span><span className="teacher-login-school-status">{schoolStatusLabel[item.status]}</span></span>
-            </span>
-            {item.status !== 'inactive' && <Icon name="right" size="base" />}
-          </Button>)}
-        </div>
-        {bindingConflict && <p className="teacher-login-error" role="alert">{error.message}</p>}
-        {bindingConflict && <Button variant="ghost" block onClick={() => changeStep('phone')}>返回手机号登录</Button>}
-        <Button className="teacher-login-school-help" variant="ghost" block onClick={() => changeStep('bind-account')}>绑定新校区</Button>
-      </> : <>
+      <>
         {(step === 'bind-phone' || step === 'unbind-phone' || (step === 'verify-phone' && sms?.origin !== 'phone')) && currentSchool &&
           <p className="teacher-login-context">当前学校 <strong>{currentSchool.name}</strong></p>}
         {step === 'verify-phone' ? <div className="teacher-login-form">
@@ -285,11 +274,13 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
             <p>模拟微信授权。使用演示微信绑定的手机号 {maskPhone(onboardingPhone)} 验证后继续登录。</p>
           </Dialog>
         </>}
-        {step === 'bind-phone' && <Button variant="text" block onClick={() => changeStep('signed-in')}>暂不绑定</Button>}
-        {step === 'bind-account' && <Button variant="text" block onClick={() => changeStep('phone')}>{bindingConflict ? '返回手机号登录' : '更换手机号'}</Button>}
+        {step === 'bind-phone' && <Button variant="text" block onClick={onBackToSchoolSelection ?? (() => changeStep('signed-in'))}>暂不绑定</Button>}
+        {step === 'bind-account' && <Button variant="text" block onClick={onBackToSchoolSelection ?? (() => changeStep('phone'))}>
+          {onBackToSchoolSelection ? '返回选择学校' : bindingConflict ? '返回手机号登录' : '更换手机号'}
+        </Button>}
         {step === 'bind-account' && <p className="teacher-login-help">没有工作账号或密码？请向学校管理员索取。</p>}
         {step === 'account' && <p className="teacher-login-help">账号或密码有问题？请联系学校管理员。</p>}
-      </>}
+      </>
     </div>
     <Dialog open={phoneFormatAlertOpen} onOpenChange={setPhoneFormatAlertOpen} title="手机号格式不正确" actions={[{ label: '我知道了' }]}>
       {null}

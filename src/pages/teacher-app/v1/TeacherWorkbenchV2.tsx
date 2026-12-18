@@ -5,7 +5,7 @@ import { Icon } from '../../../components/ui/Icon';
 import { WorkbenchTodayCard, WorkbenchTodoCard } from './TeacherWorkbench';
 import { defaultShortcutIds, resolveShortcutItems } from './workbench-shortcuts';
 import { WorkbenchCourseList } from './workbench-course-list';
-import { overdueCount, overdueCourseGroups, workbenchCourses as courses, workbenchDate } from './workbench-courses';
+import { overdueCount, overdueCourseGroups, workbenchCourses, workbenchDate, type WorkbenchCourse } from './workbench-courses';
 
 const chargeFeature = ['收费', 'pink', 'home-enrollment'] as const;
 const scheduleFeature = ['课表', 'violet', 'home-timetable'] as const;
@@ -16,16 +16,18 @@ const reportPreviews = ['运营日报', '校区报表', '招生转化', '课消�
 export type TodoTab = 'today-courses' | 'roll-call' | 'follow-up' | 'review' | 'approval';
 
 const todoTabs: readonly { value: TodoTab; label: string; count: number; icon: string; id: string; panelId: string }[] = [
-  { value: 'today-courses', label: '今日课程', count: courses.length, icon: 'todo-roll-call.svg', id: 'wb-tab-today-courses', panelId: 'wb-panel-today-courses' },
+  { value: 'today-courses', label: '今日课程', count: workbenchCourses.length, icon: 'todo-roll-call.svg', id: 'wb-tab-today-courses', panelId: 'wb-panel-today-courses' },
   { value: 'roll-call', label: '待点名', count: overdueCount, icon: 'todo-pending-call.svg', id: 'wb-tab-roll-call', panelId: 'wb-panel-roll-call' },
   { value: 'review', label: '待点评', count: 0, icon: 'todo-review.svg', id: 'wb-tab-review', panelId: 'wb-panel-review' },
   { value: 'follow-up', label: '待跟进', count: 0, icon: 'todo-follow-up.svg', id: 'wb-tab-follow-up', panelId: 'wb-panel-follow-up' },
   { value: 'approval', label: '待审批', count: 0, icon: 'todo-approval.svg', id: 'wb-tab-approval', panelId: 'wb-panel-approval' },
 ];
 
-export function WorkbenchTodoTabs({ todoTab, onSelect, scrollLeft = 0, onScrollLeftChange, inHeader = false, hidden = false }: {
+export function WorkbenchTodoTabs({ todoTab, onSelect, scrollLeft = 0, onScrollLeftChange, inHeader = false, hidden = false, todayCount }: {
   todoTab: TodoTab;
   onSelect: (tab: TodoTab) => void;
+  /** 「今日课程」的课节数，跟随「我的课表」的数据。 */
+  todayCount?: number;
   scrollLeft?: number;
   onScrollLeftChange?: (left: number) => void;
   inHeader?: boolean;
@@ -54,6 +56,7 @@ export function WorkbenchTodoTabs({ todoTab, onSelect, scrollLeft = 0, onScrollL
     >
       {todoTabs.map(tab => {
         const selected = todoTab === tab.value;
+        const count = tab.value === 'today-courses' ? (todayCount ?? tab.count) : tab.count;
         return (
           <button
             key={tab.value}
@@ -63,7 +66,7 @@ export function WorkbenchTodoTabs({ todoTab, onSelect, scrollLeft = 0, onScrollL
             tabIndex={hidden ? -1 : undefined}
             aria-selected={hidden ? undefined : selected}
             aria-controls={hidden ? undefined : tab.panelId}
-            aria-label={hidden ? undefined : `${tab.label} (${tab.count})`}
+            aria-label={hidden ? undefined : `${tab.label} (${count})`}
             className={`workbench-v2-tile-tab${selected ? ' is-selected' : ''}`}
             onClick={() => onSelect(tab.value)}
           >
@@ -71,8 +74,8 @@ export function WorkbenchTodoTabs({ todoTab, onSelect, scrollLeft = 0, onScrollL
               <img src={`${assets}todo-tabs/${tab.icon}`} width="18" height="18" alt="" />
             </span>
             <span className="workbench-v2-tile-label">{tab.label}</span>
-            {!selected && tab.count > 0 && (
-              <span className="workbench-v2-tile-badge" aria-hidden="true">{tab.count}</span>
+            {!selected && count > 0 && (
+              <span className="workbench-v2-tile-badge" aria-hidden="true">{count}</span>
             )}
           </button>
         );
@@ -94,6 +97,9 @@ export function TeacherWorkbenchV2({
   onOpenSchedule,
   onOpenMyRollCall,
   onOpenPendingRollCall,
+  onOpenCourseDetail,
+  onOpenCourseRollCall,
+  courses = workbenchCourses,
   onOpenFollowUp,
   onOpenApproval,
   onOpenReport,
@@ -113,7 +119,7 @@ export function TeacherWorkbenchV2({
   tabScrollLeft?: number;
   onTabScrollLeftChange?: (left: number) => void;
   onOpenWorkbench: () => void;
-  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenMyRollCall: () => void; onOpenPendingRollCall?: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
+  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenMyRollCall: () => void; onOpenPendingRollCall?: () => void; onOpenCourseDetail?: (course: WorkbenchCourse) => void; onOpenCourseRollCall: (course: WorkbenchCourse) => void; courses?: readonly WorkbenchCourse[]; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
 }) {
   const now = new Date();
   const assets = `${import.meta.env.BASE_URL}pages/teacher-app/v1/home/`;
@@ -165,8 +171,8 @@ export function TeacherWorkbenchV2({
     </section>
 
     {compactHome ? <div className="workbench-home-agenda">
-      <WorkbenchTodoCard onOpenEntry={onOpenEntry} onOpenFollowUp={onOpenFollowUp} onOpenApproval={onOpenApproval} onOpenPendingRollCall={onOpenPendingRollCall ?? onOpenMyRollCall} />
-      <WorkbenchTodayCard onOpenEntry={onOpenEntry} onOpenMyRollCall={onOpenMyRollCall} onOpenSchedule={onOpenSchedule} />
+      <WorkbenchTodoCard onOpenEntry={onOpenEntry} onOpenFollowUp={onOpenFollowUp} onOpenApproval={onOpenApproval} onOpenPendingRollCall={onOpenPendingRollCall ?? onOpenMyRollCall} courses={courses} />
+      <WorkbenchTodayCard onOpenEntry={onOpenEntry} onOpenMyRollCall={onOpenMyRollCall} onOpenSchedule={onOpenSchedule} onOpenCourseDetail={onOpenCourseDetail} onOpenCourseRollCall={onOpenCourseRollCall} courses={courses} />
     </div> : <WorkbenchTodoPanels
       todoTab={controlledTodoTab}
       onTodoTabChange={onTodoTabChange}
@@ -177,6 +183,9 @@ export function TeacherWorkbenchV2({
       onOpenEntry={onOpenEntry}
       onOpenMyRollCall={onOpenMyRollCall}
       onOpenPendingRollCall={onOpenPendingRollCall}
+      onOpenCourseDetail={onOpenCourseDetail}
+      onOpenCourseRollCall={onOpenCourseRollCall}
+      courses={courses}
       onOpenApproval={onOpenApproval}
     />}
   </div>;
@@ -192,6 +201,9 @@ function WorkbenchTodoPanels({
   onOpenEntry,
   onOpenMyRollCall,
   onOpenPendingRollCall,
+  onOpenCourseDetail,
+  onOpenCourseRollCall,
+  courses,
   onOpenApproval,
 }: {
   todoTab?: TodoTab;
@@ -203,6 +215,9 @@ function WorkbenchTodoPanels({
   onOpenEntry: () => void;
   onOpenMyRollCall: () => void;
   onOpenPendingRollCall?: () => void;
+  onOpenCourseDetail?: (course: import('./workbench-courses').WorkbenchCourse) => void;
+  onOpenCourseRollCall: (course: WorkbenchCourse) => void;
+  courses: readonly WorkbenchCourse[];
   onOpenApproval: () => void;
 }) {
   const [internalTodoTab, setInternalTodoTab] = useState<TodoTab>('today-courses');
@@ -260,6 +275,7 @@ function WorkbenchTodoPanels({
         scrollLeft={tabScrollLeft}
         onScrollLeftChange={onTabScrollLeftChange}
         hidden={tabsStuck}
+        todayCount={courses.length}
       />
     </div>
 
@@ -289,7 +305,7 @@ function WorkbenchTodoPanels({
               <Icon name="right" size="sm" className="workbench-v2-course-stats-chevron" />
             </Button>
           </div>
-          <WorkbenchCourseList items={courses} onRollCall={onOpenEntry} />
+          <WorkbenchCourseList items={courses} onRollCall={onOpenCourseRollCall} onOpenCourse={onOpenCourseDetail} />
         </div>
       )}
 
@@ -300,7 +316,7 @@ function WorkbenchTodoPanels({
             date.setDate(date.getDate() - group.daysAgo);
             return <section className="workbench-overdue-group" key={group.daysAgo}>
               <h3><time dateTime={date.toLocaleDateString('sv-SE')}>{workbenchDate.format(date)}</time></h3>
-              <WorkbenchCourseList items={group.courses} onRollCall={() => (onOpenPendingRollCall ? onOpenPendingRollCall() : onOpenEntry())} showTimeline={false} />
+              <WorkbenchCourseList items={group.courses} onRollCall={() => (onOpenPendingRollCall ? onOpenPendingRollCall() : onOpenEntry())} onOpenCourse={onOpenCourseDetail} showTimeline={false} />
             </section>;
           }) : <div className="workbench-v2-empty">
             <EmptyStateIllustration />

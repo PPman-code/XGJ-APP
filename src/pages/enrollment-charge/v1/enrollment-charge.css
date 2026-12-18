@@ -11,14 +11,14 @@
 .quick-charge-panel { flex: 1; padding: 10px 12px 14px; background: var(--color-fill-brand-bold); }
 .quick-charge-card { overflow: hidden; border-radius: 14px; background: var(--color-background-surface); color: var(--color-text); }
 .quick-charge-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; height: 56px; padding-inline: 20px; border-bottom: 1px solid var(--color-border-subtle); }
-.quick-charge-header .quick-charge-campus-trigger { min-width: 0; min-height: 44px; justify-content: flex-start; gap: 4px; padding-inline: 0 8px; color: var(--color-text); font-size: 16px; font-weight: 600; }
+.quick-charge-header .quick-charge-campus-trigger { min-width: 0; min-height: 44px; justify-content: flex-start; gap: 4px; padding-inline: 0 8px; color: var(--color-text); font-size: var(--typography-font-size-body); font-weight: var(--typography-font-weight-semibold); }
 .quick-charge-campus-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quick-charge-campus-trigger svg { flex: none; color: var(--color-icon-subtle); }
 .quick-charge-body { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-4); text-align: center; }
 .quick-charge-intro { display: grid; gap: var(--space-2); }
-.quick-charge-intro h2 { margin: 0; font-size: 28px; line-height: 40px; font-weight: 600; overflow-wrap: anywhere; }
-.quick-charge-intro .quick-charge-fixed-amount { font-family: var(--typography-font-family-numeric); font-weight: 700; font-variant-numeric: tabular-nums; }
-.quick-charge-body p, .quick-charge-poster-note { margin: 0; font-size: 14px; line-height: 22px; }
+.quick-charge-intro h2 { margin: 0; font-size: 28px; line-height: var(--typography-line-height-display); font-weight: var(--typography-font-weight-semibold); overflow-wrap: anywhere; }
+.quick-charge-intro .quick-charge-fixed-amount { font-family: var(--typography-font-family-numeric); font-weight: var(--typography-font-weight-bold); font-variant-numeric: tabular-nums; }
+.quick-charge-body p, .quick-charge-poster-note { margin: 0; font-size: var(--typography-font-size-secondary); line-height: var(--typography-line-height-secondary); }
 .quick-charge-body p { color: var(--color-text-subtlest); }
 .quick-charge-poster-note { color: var(--color-text-subtle); }
 .quick-charge-code { margin: 0; max-width: 100%; }
@@ -29,7 +29,7 @@
   padding: 8px 0 4px;
   border: 0;
   border-bottom: 1px solid var(--color-border);
-  border-radius: 0;
+  border-radius: var(--radius-none);
   background: transparent;
 }
 .quick-charge-amount-input.ssx-input--external .ssx-input-body:focus-within {
@@ -38,13 +38,13 @@
 .quick-charge-amount-input .ssx-input-prefix {
   color: var(--color-text);
   font-size: 28px;
-  line-height: 40px;
+  line-height: var(--typography-line-height-display);
 }
 .quick-charge-amount-input.ssx-input .ssx-input-native {
   height: 56px;
   font-family: var(--typography-font-family-numeric);
   font-size: 40px;
-  font-weight: 700;
+  font-weight: var(--typography-font-weight-bold);
   font-variant-numeric: tabular-nums;
   line-height: 56px;
 }

@@ -98,8 +98,9 @@ test('teacher App lists complete home version names and loads the shared empty i
   await profileDrawer.getByRole('button', { name: '设置', exact: true }).click();
   await expect(profileDrawer).toBeHidden();
   await expect(frame.getByRole('heading', { name: '设置', exact: true })).toBeVisible();
-  await expect(frame.getByRole('region', { name: '账号管理', exact: true })).toBeVisible();
-  await expect(frame.getByRole('button', { name: '解绑手机号', exact: true })).toBeVisible();
+  await expect(frame.getByRole('group', { name: '通用', exact: true })).toBeVisible();
+  await expect(frame.getByRole('button', { name: '修改密码', exact: true })).toBeVisible();
+  await expect(frame.getByRole('group', { name: '账号管理', exact: true })).toHaveCount(0);
   await expect(frame.getByRole('heading', { name: '昨日经营概览', exact: true })).toHaveCount(0);
   await frame.getByRole('button', { name: '返回我的', exact: true }).click();
   await expect(profileDrawer).toBeVisible();
@@ -113,14 +114,14 @@ test('teacher App lists complete home version names and loads the shared empty i
   await expect(reportToggle).toBeChecked();
   const standaloneLink = page.getByRole('link', { name: '独立打开' });
   await expect(standaloneLink).toHaveAttribute('href', /workbenchVersion=v2/);
-  const todayBadge = frame.getByRole('tab', { name: '今日课程 (5)', exact: true }).locator('.workbench-v2-tile-badge');
+  const todayBadge = frame.getByRole('tab', { name: '今日课程 (4)', exact: true }).locator('.workbench-v2-tile-badge');
   await expect(todayBadge).toHaveCount(0);
   const rollCallTab = frame.getByRole('tab', { name: '待点名 (4)', exact: true });
   const rollCallBadge = rollCallTab.locator('.workbench-v2-tile-badge');
   await expect(rollCallBadge).toHaveText('4');
   await rollCallTab.click();
   await expect(rollCallBadge).toHaveCount(0);
-  await expect(todayBadge).toHaveText('5');
+  await expect(todayBadge).toHaveText('4');
   const overdue = frame.getByRole('tabpanel', { name: '待点名 (4)', exact: true });
   const dates = overdue.getByRole('heading', { level: 3 });
   await expect(dates).toHaveText(['11月24日星期二', '11月23日星期一', '11月21日星期六']);
@@ -152,7 +153,7 @@ test('teacher App lists complete home version names and loads the shared empty i
   await expect(standaloneLink).toHaveAttribute('href', /workbenchVersion=v4/);
   const tasks = frame.getByRole('region', { name: '我的待办', exact: true });
   await expect(tasks.getByRole('heading', { name: '我的待办', exact: true })).toBeVisible();
-  await expect(tasks.locator('.home-todos button')).toHaveText(['1待点名', '1待审批', '4待跟进', '3待点评']);
+  await expect(tasks.locator('.home-todos button')).toHaveText(['2待点名', '1待审批', '4待跟进', '3待点评']);
   const help = tasks.getByRole('button', { name: '待办说明', exact: true });
   await help.click();
   const definitions = frame.getByRole('dialog', { name: '气泡提示' });

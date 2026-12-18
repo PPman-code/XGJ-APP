@@ -196,13 +196,15 @@ WheelPicker 本体不包含按钮，只更新传入的受控值；内联使用�
 
 ## Dialog · 通用对话框
 
+输入框间距与预览组合参考 [TDesign Mobile Dialog 17917:741](https://www.figma.com/design/Bfd7IgvXOOyyD7q2ComKCT/?node-id=17917-741)。
+
 参考 [Arco Mobile Dialog 120:11252](https://www.figma.com/design/507mHwo2qlL72kbftlM9Qi/?node-id=120-11252)。`src/components/ui/Dialog.tsx` 组合现有 InfoDialog 和 Button，不新增第二套 Portal/遮罩/焦点逻辑；原有 InfoDialog 和收费管家自定义外观保持兼容。
 
 Props：open、onOpenChange、title、children、variant?（ios 默认 / buttons / android / custom）、actions?、actionLayout?（horizontal / vertical）、finalFocus?。不传 actions 默认“知道了”，建议 1–3 项；多于两项自动纵向，自定义外观始终纵向。DialogAction 为 label、onSelect?、closeOnSelect?（默认 true）、disabled?、loading?、danger?。取消项不放业务回调，确认项显式放回调；选中执行回调后关闭，closeOnSelect=false 可保留弹窗，异步状态由调用方通过 loading 控制。组件不内置接口或删除操作。
 
 视觉：270px 宽并受容器约束；默认 ios 使用底部文字按钮与细分隔线，取消常规文字、确认品牌文字。显式 buttons 操作区为左右20px、底部20px、上方8px内边距与12px按钮间距，取消Button soft、最后一项确认Button primary，40px最小高、8px圆角、16px/24px；无贴边分隔线，单按钮全宽，双按钮等宽，三项及以上纵向。danger保留危险色，disabled/loading仍由Button处理。iOS 顶角 8px，内容 20px×16px，17px/500/1.4 标题、15px/400/1.4 居中正文、4px 标题正文间距，底部 16px 操作文字及细线。Android 4px 顶角、24px 水平内边距、17px Regular 标题与正文左对齐，按钮靠右。custom 8px 顶角、圆角实心主按钮和可选弱按钮。颜色使用本项目语义变量，不采用 Arco 品牌蓝。按钮触控至少 40px，因此 Android 文本按钮和 custom 按钮高度遵循项目移动端底线，未缩成旧稿的纯文字行高。
 
-长正文独立滚动，按钮固定；支持 Escape、遮罩关闭、焦点限制/恢复，微信预览沿用应用区域裁切。无 hover。组件预览提供稿中七种按钮/外观组合及长内容示例；状态仅在内存。真机软键盘与屏幕阅读器另行验收。
+长正文独立滚动，按钮固定；支持 Escape、遮罩关闭、焦点限制/恢复，微信预览沿用应用区域裁切。无 hover。组件预览展示文字按钮与实底按钮的单项、双项，以及有说明、无说明、三行字数限制三种输入框。三行输入框和「表扬与投诉建议」复用 DialogTextarea，框内右下角显示已输入字数和上限。包含本地 Input 时，输入框与上方标题或说明相距 16px。有说明时，标题与说明相距 8px。对话框内外置布局的 Input 使用中性浅底。常态边框透明，聚焦显示品牌色边框，报错显示错误边框。真机软键盘与屏幕阅读器另行验收。
 
 ## Picker · 经典滚轮弹窗（2026-10-15 用户澄清）
 
@@ -356,7 +358,11 @@ Search 36px 迁移（2026-10-21）：已通过共享组件同步组件预览、�
 
 2026-10-22 单选返回已迁移（V/I）：BottomSheet新增onBack?: () => void，使用默认标题头时替换为左上本地Button返回、居中标题及右侧等宽空槽，selection横杠/下滑不变；返回逻辑由调用方负责。自定义header仍由调用方管理。客户批量修改状态/校区已接入，返回恢复字段焦点与父草稿；其余调用未传入时保持关闭入口。此记录覆盖前述该场景待迁移状态。
 
-## Stepper · 积分候选组合（2026-10-22）
+## Stepper · 步进器
+
+当前课消、报名收费数量与组件预览共用 `src/components/ui/Stepper.tsx` 和 `Stepper.css`。步进器只渲染减号、数值和加号。可见标题和单位由调用方放在单元格内。课消支持小数编辑，报名数量使用相同的紧凑外观，中间数值通过 `editable={false}` 禁止直接编辑，最小值为 1。
+
+历史记录（2026-10-22）
 
 本地候选 src/components/ui/Stepper.tsx，组合Input/Button/Icon；用于积分主编辑分值和新增规则默认分值两个场景，暂不注册为Recommended。参考用户指定Arco Figma 507mHwo2qlL72kbftlM9Qi / 594:11445；用户明确要求参考尺寸，视觉按钮28×28、输入40×28、2px间距，主体100px，单位另置，16px加减图标、15px数字。该紧凑按钮28px尺寸为本场景用户指定例外，不改公共Button的40px底线。外层横排输入行仍56px，颜色仅使用本项目语义token。
 

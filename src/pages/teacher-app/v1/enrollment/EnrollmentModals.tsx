@@ -1,16 +1,18 @@
+import { Stepper } from '../../../../components/ui/Stepper';
 import { useState } from 'react';
 import { BottomSheet } from '../../../../components/ui/BottomSheet';
 import { Button } from '../../../../components/ui/Button';
 import { Cell, CellGroup } from '../../../../components/ui/Cell';
 import { Checkbox } from '../../../../components/ui/Checkbox';
 import { Dialog } from '../../../../components/ui/Dialog';
-import { Icon, type IconName } from '../../../../components/ui/Icon';
+import { Icon } from '../../../../components/ui/Icon';
 import { Input } from '../../../../components/ui/Input';
 import { Radio, RadioGroup } from '../../../../components/ui/Radio';
 import { CampusPickerSheet as SharedCampusPickerSheet } from '../CampusPickerSheet';
 import { SheetChoiceGroup, SheetSelectionList } from '../../../../components/ui/SheetContent';
 import { Tag } from '../../../../components/ui/Tag';
 import { Avatar } from '../../../../components/ui/Avatar';
+import { KIND_ICON_MAP } from './enrollment-kind-icon';
 import {
   ENROLLMENT_CAMPUSES,
   ENROLLMENT_CATALOGUE,
@@ -77,62 +79,44 @@ export function CampusPickerSheet({
   );
 }
 
-const KIND_ICON_MAP: Record<EnrollmentProjectKind, IconName> = {
-  课程: 'aira-shortcut-courses',
-  班级: 'charge-hub-student',
-  套餐: 'gift',
-  物品: 'drive-file',
-  储值卡: 'idcard',
-  收费模板: 'file-copy-line',
-};
-
 /** 收费项目类型弹窗：选择项目页点顶部导航标题（当前类型 + 下拉箭头）后弹出，选中即切换类型。 */
 export function ProjectKindSheet({
   open,
   onOpenChange,
-  items,
   current,
   onSelectKind,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  items: EnrollmentCartItem[];
   /** 当前停在哪个类型，弹窗里高亮它。 */
   current?: EnrollmentProjectKind;
   onSelectKind: (kind: EnrollmentProjectKind) => void;
 }) {
-  const hasStoredCard = items.some((x) => x.type === '储值卡');
-  const hasNonStored = items.some((x) => x.type !== '储值卡');
   return (
     <BottomSheet
       open={open}
       onOpenChange={onOpenChange}
       title="收费项目类型"
-      description="储值卡和套餐需单独购买。"
+      description="课程、班级、物品和套餐可同时选择并叠加；储值卡、收费模板需单独购买，选择后会清空前面的已选。"
       descriptionPlacement="under-title"
       mode="selection"
     >
       <div className="ce-kind-grid" role="group" aria-label="收费项目类型">
-        {ENROLLMENT_PROJECT_KINDS.map((kind) => {
-          const incompatible = kind === '储值卡' ? hasNonStored : hasStoredCard;
-          return (
-            <button
-              key={kind}
-              type="button"
-              className="ce-kind-tile"
-              disabled={incompatible}
-              aria-pressed={kind === current}
-              title={incompatible ? '储值卡需单独购买' : undefined}
-              onClick={() => {
-                onOpenChange(false);
-                onSelectKind(kind);
-              }}
-            >
-              <Icon name={KIND_ICON_MAP[kind]} size="md" />
-              <span>{kind}</span>
-            </button>
-          );
-        })}
+        {ENROLLMENT_PROJECT_KINDS.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            className="ce-kind-tile"
+            aria-pressed={kind === current}
+            onClick={() => {
+              onOpenChange(false);
+              onSelectKind(kind);
+            }}
+          >
+            <Icon name={KIND_ICON_MAP[kind]} size="md" />
+            <span>{kind}</span>
+          </button>
+        ))}
       </div>
     </BottomSheet>
   );
@@ -570,7 +554,7 @@ export function ItemEditorSheet({
         {draft && <div className="ce-sheet-stack">
           <div className="ce-card">
             <div className="ce-inline-title">
-              <Tag size="sm" tone="brand">{draft.type}</Tag>
+              <Icon name={KIND_ICON_MAP[draft.type]} size="md" className="ce-item-kind-icon" />
               <strong>{draft.name}</strong>
             </div>
             <span className="ce-muted-text">
@@ -592,25 +576,8 @@ export function ItemEditorSheet({
                     {draft.qty} {draft.unit}
                   </span>
                 ) : (
-                  <div className="ce-qty-stepper">
-                    <Button
-                      variant="soft"
-                      size="sm"
-                      icon="minus"
-                      iconOnly
-                      aria-label="减少数量"
-                      onClick={() => setDraft({ ...draft, qty: Math.max(1, draft.qty - 1) })}
-                    />
-                    <span className="ce-qty-value">{draft.qty}</span>
-                    <Button
-                      variant="soft"
-                      size="sm"
-                      icon="plus"
-                      iconOnly
-                      aria-label="增加数量"
-                      onClick={() => setDraft({ ...draft, qty: draft.qty + 1 })}
-                    />
-                  </div>
+                  <Stepper label="数量" editable={false} min={1} value={String(draft.qty)}
+                    onValueChange={next => setDraft({ ...draft, qty: Number(next) })} />
                 )
               }
             />
@@ -1284,7 +1251,7 @@ export function ReceiptSplitSheet({
             <CellGroup key={r.id}>
               <Cell
                 label={r.name}
-                leading={<Tag size="sm" tone="brand">{r.type}</Tag>}
+                leading={<Icon name={KIND_ICON_MAP[r.type]} size="md" className="ce-item-kind-icon" />}
                 description={`应交 ¥${formatCents(r.due)} · 已交 ¥${formatCents(r.paid)} · 剩余 ¥${formatCents(Math.max(0, left))}`}
               />
               <Input

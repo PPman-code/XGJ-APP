@@ -28,6 +28,7 @@
 | 辅助补充 | 10 / 14 | 400 | `typography.fontSize.micro` ＋ `typography.lineHeight.micro` |
 | 徽标、紧凑指标标签 | 11 / 20 | 400 | `badge` 档 |
 | 辅助说明 | 12 / 20 | 400 | `caption` 档 |
+| 较大辅助文字 | 13 / 沿用场景行高 | 沿用场景字重 | `typography.fontSize.captionLg` |
 | 次要正文 | 14 / 22 | 400 | `secondary` 档 |
 | 常规正文 | 15 / 24 | 400 | `regular` 档 |
 | 输入内容、列表主要文字 | 16 / 24 | 400 | `body` 档 |
@@ -38,7 +39,7 @@
 | 重要标题 | 20 / 28 | 500 | `titleLg` 档 |
 | 区块大标题 | 24 / 32 | 500 | `headline` 档，沿用 H5 当前 Token |
 
-表中的 `badge` 至 `headline` 均指同名的 `typography.fontSize` 和 `typography.lineHeight` 条目。标题默认采用 Medium，原稿允许的 Regular 仍可用于弱化的场景。Flutter 的 `FontWeight.w400` 对应 Regular，`FontWeight.w500` 对应 Medium。
+表中同时列出字号和行高的档位使用同名的 `typography.fontSize` 和 `typography.lineHeight` 条目。13px 档只定义字号。标题默认采用 Medium，原稿允许的 Regular 仍可用于弱化的场景。Flutter 的 `FontWeight.w400` 对应 Regular，`FontWeight.w500` 对应 Medium。
 
 - 原稿 24 档的 1.4 倍行距与当前 `headline` 的 24/32 有差异。本交付表沿用现有 Token。需要按原稿还原标题时，先确认该场景取 33.6 还是 32。
 - 原稿的 9 档目前没有通用 Token。32/40 的 `display` 属于 H5 工作区展示。存量页面中使用的 600/700 字重按具体场景核对。

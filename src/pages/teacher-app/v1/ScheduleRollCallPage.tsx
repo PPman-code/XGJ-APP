@@ -1,3 +1,4 @@
+import { Cell } from '../../../components/ui/Cell';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Avatar } from '../../../components/ui/Avatar';
@@ -929,7 +930,10 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
         onOpenChange={setBatchChargeOpen}
         footer={<SheetActions secondary={{ label: '取消', onClick: () => setBatchChargeOpen(false) }} primary={{ label: '确定', onClick: confirmBatchCharge }} />}
       >
-        <Stepper label={chargeLabel} layout="horizontal" unit={chargeUnit} value={batchUnitsText} onValueChange={setBatchUnitsText} />
+        <Cell label={chargeLabel} control={<>
+          <Stepper label={chargeLabel} value={batchUnitsText} onValueChange={setBatchUnitsText} />
+          <span className="rollcall-stepper-unit">{chargeUnit}</span>
+        </>} />
       </BottomSheet>
       <BottomSheet
         open={sortSheetOpen}

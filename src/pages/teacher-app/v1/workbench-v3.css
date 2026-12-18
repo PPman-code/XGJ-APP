@@ -59,7 +59,7 @@
   height: 40px;
   padding: 8px;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   background: transparent;
   color: var(--color-text);
   cursor: pointer;
@@ -106,8 +106,8 @@
   border-radius: 9999px;
   background: transparent;
   color: var(--color-text);
-  font-size: 16px;
-  line-height: 24px;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
   font-weight: var(--typography-font-weight-regular);
   white-space: nowrap;
   cursor: pointer;
@@ -317,7 +317,7 @@
   width: 100%;
   padding: 4px 6px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -366,7 +366,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   color: var(--color-text-subtle);
 }
 
@@ -390,7 +390,7 @@
   border-radius: var(--radius-full);
   background: var(--color-background-surface);
   color: var(--color-text);
-  font-size: 10px;
+  font-size: var(--typography-font-size-micro);
   line-height: 12px;
   box-shadow: 0 2px 10px var(--color-shadow);
   cursor: pointer;
@@ -434,8 +434,8 @@
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text);
-  font-size: 16px;
-  line-height: 24px;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
   font-weight: var(--typography-font-weight-medium);
   letter-spacing: -0.0195em;
   text-align: center;
@@ -456,8 +456,8 @@
   background: transparent;
   color: var(--color-text);
   font-family: inherit;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
   resize: none;
   outline: none;
 }
@@ -475,7 +475,7 @@
   height: 40px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-background-surface);
   color: var(--color-text);
   cursor: pointer;
@@ -580,7 +580,7 @@
 .v3-aira-hero-copy h2 {
   margin: 0;
   font-size: 22px;
-  line-height: 28px;
+  line-height: var(--typography-line-height-title-lg);
   font-weight: var(--typography-font-weight-semibold);
   color: var(--color-text);
 }
@@ -588,7 +588,7 @@
 .v3-aira-hero-copy p {
   margin: 0;
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   color: var(--color-text-subtle);
 }
 
@@ -612,7 +612,7 @@
 .v3-todo-stack > .v3-todo-stats-sheet,
 .v3-todo-stack > .home-card.workbench-v2-todo-card {
   border: 0;
-  border-radius: 24px 24px 0 0;
+  border-radius: 24px 24px var(--radius-none) var(--radius-none);
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--glass-card-surface, var(--color-background-surface)) calc(var(--glass-card-top-opacity) * 100%), transparent),
@@ -655,7 +655,7 @@
 
 .v3-aira-prompt-heading .button {
   --button-tone-text: var(--color-text-subtle);
-  line-height: 24px;
+  line-height: var(--typography-line-height-body);
 }
 
 .v3-aira-hero-label {
@@ -676,8 +676,8 @@
   border-radius: 16px;
   background: var(--color-background-surface);
   color: var(--color-text);
-  font-size: 15px;
-  line-height: 22px;
+  font-size: var(--typography-font-size-regular);
+  line-height: var(--typography-line-height-secondary);
   font-weight: var(--typography-font-weight-semibold);
   text-align: start;
   cursor: pointer;
@@ -714,7 +714,7 @@
   max-width: 100%;
   margin: 0;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-background-surface);
   color: var(--color-text);
   font-size: var(--typography-font-size-body);
@@ -788,7 +788,7 @@
   height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text-subtle);
   cursor: pointer;
@@ -905,7 +905,7 @@
   border: 0;
   background: transparent;
   color: var(--color-text);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 18px;
   cursor: pointer;
 }
@@ -977,7 +977,7 @@
   appearance: none;
   padding: 0 40px 0 16px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--color-background-surface);
   color: var(--color-text);
   font: inherit;
@@ -1042,7 +1042,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 18px;
   color: var(--color-text-subtle);
 }
@@ -1055,7 +1055,7 @@
 }
 
 .v3-todo-stats-item strong {
-  font-size: 15px;
+  font-size: var(--typography-font-size-regular);
   line-height: 18px;
   font-weight: var(--typography-font-weight-semibold);
   font-variant-numeric: tabular-nums;

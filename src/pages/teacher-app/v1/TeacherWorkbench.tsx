@@ -5,6 +5,7 @@ import { Popover } from '../../../components/ui/Popover';
 import { Tag } from '../../../components/ui/Tag';
 import { type AttendanceStatus } from './CourseAttendanceStatus';
 import { courseDurationMinutes } from './course-time';
+import { type WorkbenchCourse } from './workbench-courses';
 import './home-page.css';
 import './teacher-workbench.css';
 
@@ -12,12 +13,12 @@ const features = [
   ['收费', 'pink', 'home-enrollment'], ['课表', 'violet', 'home-timetable'],
   ['订单', 'orange', 'home-orders'],
 ] as const;
-// Fixed Figma samples deliberately show several states at once, independent of device time.
-const courses = [
-  { time: '08:00–08:45', className: '少儿水彩 · A 班', room: '城东校区 · 教室 01', phase: 'finished', attendance: 'recorded', attendanceCount: 7 },
-  { time: '09:00–09:45', className: '阅读写作 · B 班', room: '城东校区 · 教室 02', phase: 'finished', attendance: 'overdue', attendanceCount: 0 },
-  { time: '10:00–11:00', className: '素描基础 · C 班', room: '城东校区 · 教室 03', phase: 'ongoing', attendance: 'recorded', attendanceCount: 7 },
-  { time: '14:00–14:45', className: '创意手工 · A 班', room: '城西校区 · 教室 04', phase: 'upcoming', attendance: 'pending', attendanceCount: 0 },
+// 兜底样本：正常由 TeacherAppPage 传入「我的课表」当天的课程。
+const fallbackCourses = [
+  { time: '08:00–08:45', className: '少儿水彩 · A 班', room: '城东校区 · 教室 01', phase: 'finished', attendance: 'recorded', attendanceCount: 7, total: 10 },
+  { time: '09:00–09:45', className: '阅读写作 · B 班', room: '城东校区 · 教室 02', phase: 'finished', attendance: 'overdue', attendanceCount: 0, total: 10 },
+  { time: '10:00–11:00', className: '素描基础 · C 班', room: '城东校区 · 教室 03', phase: 'ongoing', attendance: 'recorded', attendanceCount: 7, total: 10 },
+  { time: '14:00–14:45', className: '创意手工 · A 班', room: '城西校区 · 教室 04', phase: 'upcoming', attendance: 'pending', attendanceCount: 0, total: 10 },
 ] as const;
 
 const reportPreviews = ['运营日报', '校区报表', '招生转化', '课消收入'];
@@ -27,8 +28,8 @@ const courseStatuses = { finished: '已上课', ongoing: '上课中', upcoming: 
 const attendanceLabels: Record<AttendanceStatus, string> = { recorded: '已上课', overdue: '未上课', pending: '未上课' };
 const attendanceTones: Record<AttendanceStatus, 'neutral' | 'brand'> = { recorded: 'neutral', overdue: 'brand', pending: 'brand' };
 
-export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, onOpenMyRollCall, onOpenPendingRollCall, onOpenOrders, onOpenFollowUp, onOpenApproval, onOpenReport, reportRef, showReport }: {
-  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenMyRollCall: () => void; onOpenPendingRollCall?: () => void; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
+export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, onOpenMyRollCall, onOpenPendingRollCall, onOpenCourseDetail, onOpenCourseRollCall, courses = fallbackCourses, onOpenOrders, onOpenFollowUp, onOpenApproval, onOpenReport, reportRef, showReport }: {
+  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenMyRollCall: () => void; onOpenPendingRollCall?: () => void; onOpenCourseDetail?: (course: WorkbenchCourse) => void; onOpenCourseRollCall: (course: WorkbenchCourse) => void; courses?: readonly WorkbenchCourse[]; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
 }) {
   const now = new Date();
 
@@ -58,7 +59,7 @@ export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, on
       </section>}
     </div>
 
-    <WorkbenchTodoCard onOpenEntry={onOpenEntry} onOpenFollowUp={onOpenFollowUp} onOpenApproval={onOpenApproval} onOpenPendingRollCall={onOpenPendingRollCall} />
+    <WorkbenchTodoCard onOpenEntry={onOpenEntry} onOpenFollowUp={onOpenFollowUp} onOpenApproval={onOpenApproval} onOpenPendingRollCall={onOpenPendingRollCall} courses={courses} />
 
     <section className="home-card" aria-labelledby="workbench-features">
       <div className="home-card-heading">
@@ -73,17 +74,19 @@ export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, on
       </div>
     </section>
 
-    <WorkbenchTodayCard onOpenEntry={onOpenEntry} onOpenMyRollCall={onOpenMyRollCall} />
+    <WorkbenchTodayCard onOpenEntry={onOpenEntry} onOpenMyRollCall={onOpenMyRollCall} onOpenCourseDetail={onOpenCourseDetail} onOpenCourseRollCall={onOpenCourseRollCall} courses={courses} />
   </div>;
 }
 
-export function WorkbenchTodoCard({ onOpenEntry, onOpenFollowUp, onOpenApproval, onOpenPendingRollCall = onOpenEntry }: {
+export function WorkbenchTodoCard({ onOpenEntry, onOpenFollowUp, onOpenApproval, onOpenPendingRollCall = onOpenEntry, courses = fallbackCourses }: {
   onOpenEntry: () => void;
+  courses?: readonly WorkbenchCourse[];
   onOpenFollowUp: () => void;
   onOpenApproval: () => void;
   onOpenPendingRollCall?: () => void;
 }) {
-  const needsAttendance = courses.filter(course => course.attendance === 'overdue');
+  // 与「今日上课」同源：今天没点名的课节数。
+  const needsAttendance = courses.filter(course => course.attendance !== 'recorded');
   const tasks = [
     ['待点名', needsAttendance.length, onOpenPendingRollCall, '今天，未点名的排课数。'],
     ['待审批', 1, onOpenApproval, '截至今天，未处理的审批单。'],
@@ -125,10 +128,13 @@ export function WorkbenchCourseSummary({ total, recorded }: { total: number; rec
   </span>;
 }
 
-export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedule }: {
+export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedule, onOpenCourseDetail, onOpenCourseRollCall, courses = fallbackCourses }: {
   onOpenEntry: () => void;
   onOpenMyRollCall: () => void;
   onOpenSchedule?: () => void;
+  onOpenCourseDetail?: (course: WorkbenchCourse) => void;
+  onOpenCourseRollCall?: (course: WorkbenchCourse) => void;
+  courses?: readonly WorkbenchCourse[];
 }) {
   return <section className="home-card" aria-labelledby="workbench-courses">
     <div className="home-card-heading">
@@ -139,9 +145,11 @@ export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedu
       </Button>
     </div>
     <ul className="home-lessons workbench-course-list">
-      {courses.map(({ time, className, room, phase, attendance, attendanceCount }) => {
+      {courses.map(course => {
+        const { time, className, room, phase, attendance, attendanceCount, total } = course;
         const status = courseStatuses[phase];
         const [start, end] = time.split('–');
+        const detailCourse: WorkbenchCourse = course;
         return <li className="workbench-course" data-phase={phase} data-attendance={attendance} key={time}>
           <div className="workbench-course-meta">
             <span className="app-course-dot" aria-hidden="true" />
@@ -149,7 +157,18 @@ export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedu
           </div>
           <div className="workbench-course-body">
             <span className="workbench-course-connector" aria-hidden="true" />
-            <div className="workbench-course-detail">
+            <div
+              className="workbench-course-detail"
+              role={onOpenCourseDetail ? 'button' : undefined}
+              tabIndex={onOpenCourseDetail ? 0 : undefined}
+              onClick={onOpenCourseDetail ? () => onOpenCourseDetail(detailCourse) : undefined}
+              onKeyDown={onOpenCourseDetail ? event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onOpenCourseDetail(detailCourse);
+                }
+              } : undefined}
+            >
               <div>
                 <div className="workbench-course-title-row">
                   <p className="workbench-course-name">{className}</p>
@@ -163,10 +182,14 @@ export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedu
               </div>
               <div className="workbench-course-footer">
                 <div className="workbench-course-attendance">
-                  <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/10</strong></span>
+                  <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/{total}</strong></span>
                 </div>
                 {/* 按钮和点名课表卡片一致：未上课是品牌实色「点名」，已上课（已点名）是中性描边「修改点名」。 */}
-                <Button variant={attendance === 'recorded' ? 'secondary' : 'primary'} size="sm" className="workbench-course-action touch-target" onClick={onOpenEntry}>
+                <Button variant={attendance === 'recorded' ? 'secondary' : 'primary'} size="sm" className="workbench-course-action touch-target" onClick={event => {
+                  event.stopPropagation();
+                  if (onOpenCourseRollCall) onOpenCourseRollCall(detailCourse);
+                  else onOpenEntry();
+                }}>
                   {attendance === 'recorded' ? '修改点名' : '点名'}
                 </Button>
               </div>

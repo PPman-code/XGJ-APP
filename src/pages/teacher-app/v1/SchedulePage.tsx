@@ -220,7 +220,8 @@ const periodSlots = [
   { id: 'evening', label: '晚上', start: '18:00', end: '24:00' },
 ] as const;
 
-const todayIso = '2026-11-25';
+/** 课表演示数据的「今天」；首页「今日上课」按它从同一份课程里取数。 */
+export const todayIso = '2026-11-25';
 
 /**
  * 「今日」列表里混排的一条日程（演示数据），按开始时间落在第 4、5 节课之间。
@@ -268,7 +269,9 @@ function classCapacity(enrolled: number) {
   return Math.max(10, Math.ceil((enrolled + 2) / 4) * 4);
 }
 
-const sampleCourses: readonly ScheduleCourse[] = [
+// 首页「今日上课」与「我的课表」共用这一份样本数据；这里导出的是纯常量，不是组件。
+// eslint-disable-next-line react-refresh/only-export-components
+export const sampleCourses: readonly ScheduleCourse[] = [
   // 11-23 周一
   { id: 's-23-1', date: '2026-11-23', start: '09:00', end: '10:00', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'], head: '周老师', advisor: '吴老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 0), isMine: true },
   { id: 's-23-2', date: '2026-11-23', start: '14:00', end: '15:30', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '王老师', assistants: ['周老师', '陈老师'], head: '刘老师', advisor: '郑老师', phase: 'finished', attended: 8, total: 8, students: makeStudents(8, 2), isMine: false },
@@ -282,7 +285,7 @@ const sampleCourses: readonly ScheduleCourse[] = [
   // 线上课：在线课堂不占教室，列表和详情都在上课状态左边挂「线上课」文字标签（保存时也会把教室写成「在线课堂」）。
   { id: 's-25-3', date: '2026-11-25', start: '10:45', end: '11:40', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '在线课堂', online: true, instructor: '李老师', assistants: ['王老师'], head: '周老师', advisor: '郑老师', phase: 'finished', attended: 5, total: 8, students: makeStudents(8, 1), isMine: true },
   // 13:00 这节李老师既是任课老师又是班主任，同一个角色筛选里任一都能命中。
-  { id: 's-25-4', date: '2026-11-25', start: '13:00', end: '14:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '李老师', advisor: '蒋老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 2), isMine: true },
+  { id: 's-25-4', date: '2026-11-25', start: '13:00', end: '14:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '在线课堂', online: true, instructor: '李老师', assistants: ['周老师'], head: '李老师', advisor: '蒋老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 2), isMine: true },
   { id: 's-25-5', date: '2026-11-25', start: '14:30', end: '16:00', title: '语文提升班', course: '语文课', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: [], head: '周老师', advisor: '冯老师', phase: 'canceled', attended: 0, total: 8, students: makeStudents(8, 5), isMine: true },
   { id: 's-25-6', date: '2026-11-25', start: '16:30', end: '17:30', title: '钢琴启蒙 · B 班', course: '钢琴启蒙', campus: '城东校区', room: '教室 05', instructor: '陈老师', assistants: [], head: '刘老师', advisor: '沈老师', phase: 'canceled', attended: 0, total: 6, students: makeStudents(6, 3), isMine: false },
   { id: 's-25-7', date: '2026-11-25', start: '18:30', end: '19:30', title: '漫画创作 · A 班', course: '漫画创作', campus: '城东校区', room: '教室 03', instructor: '王老师', assistants: ['李老师', '陈老师'], head: '周老师', advisor: '蒋老师', phase: 'upcoming', attended: 0, total: 7, students: makeStudents(7, 2), isMine: false },
@@ -481,6 +484,7 @@ export function SchedulePage({
   onBack,
   onOpenAira,
   initialScope = 'mine',
+  initialRollCallCourseId,
   data,
   setData,
   nextScheduleId,
@@ -491,6 +495,8 @@ export function SchedulePage({
   onOpenAira: () => void;
   /** 从首页「待点名」进来时直接落在点名课表。 */
   initialScope?: ScheduleScope;
+  /** 从首页「今日上课」点名/修改点名进来时，直接落到这一节课的上课点名页。 */
+  initialRollCallCourseId?: string;
   data: ScheduleData;
   setData: Dispatch<SetStateAction<ScheduleData>>;
   nextScheduleId: { current: number };
@@ -740,7 +746,11 @@ export function SchedulePage({
   // 查老师忙闲模式
   const [busyOpen, setBusyOpen] = useState(false);
   // 带 courseId 时进这一节课的点名学员页；不带就还是原来那张点名课程列表。
-  const [rollCall, setRollCall] = useState<{ date?: string; courseId?: string; draft?: RollCallDraft } | null>(null);
+  const [rollCall, setRollCall] = useState<{ date?: string; courseId?: string; draft?: RollCallDraft } | null>(
+    initialRollCallCourseId ? { courseId: initialRollCallCourseId } : null,
+  );
+  // 首页直接落到点名页时，点名页返回应该回首页，而不是留在课表。
+  const enteredFromHomeRollCall = useRef(Boolean(initialRollCallCourseId));
   // 从点名页去加学员时记一笔记：加完（或取消）回到这一节课的点名页，而不是回课表。
   const [rollCallReturn, setRollCallReturn] = useState<{ courseId: string; draft: RollCallDraft } | null>(null);
   const [busyDate, setBusyDate] = useState(todayIso);
@@ -1391,12 +1401,20 @@ export function SchedulePage({
             // 详情把有照片的排前面，点名页照抄这个顺序，两边一个个人对得上。
             .sort((a, b) => Number(Boolean(b.photo)) - Number(Boolean(a.photo))),
         }}
-        onBack={() => setRollCall(null)}
+        onBack={() => {
+          if (enteredFromHomeRollCall.current && !rollCallReturn) {
+            enteredFromHomeRollCall.current = false;
+            onBack();
+          } else setRollCall(null);
+        }}
         onConfirm={({ present, absenceReasons, chargeUnits, chargeAllocations }) => {
           setCourses(current => current.map(item => item.id === course.id && item.phase !== 'canceled'
             ? { ...item, phase: 'finished', attended: present.length, attendedStudents: present, absenceReasons, chargeUnits, chargeAllocations }
             : item));
-          setRollCall(null);
+          if (enteredFromHomeRollCall.current) {
+            enteredFromHomeRollCall.current = false;
+            onBack();
+          } else setRollCall(null);
         }}
         onRemoveStudent={name => applyRosterChange(course, 'remove', [name])}
         onSaveStudentNote={(name, note) => saveStudentNote(course.id, name, note)}

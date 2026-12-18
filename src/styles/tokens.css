@@ -162,7 +162,7 @@
   --component-icon-size-sm: 14px;
   --component-icon-size-xs: 12px;
   --component-input-box-height: 48px;
-  --component-input-box-radius: 6px;
+  --component-input-box-radius: var(--radius-compact);
   --component-input-row-min-height: var(--component-cell-min-height);
   --component-sheet-max-height: 85dvh;
   --component-sheet-radius: var(--radius-xl);
@@ -183,6 +183,7 @@
   --motion-easing-exit: cubic-bezier(0.4, 0, 1, 1);
   --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --radius-2xl: 32px;
+  --radius-compact: 6px;
   --radius-full: 999px;
   --radius-lg: 12px;
   --radius-md: 8px;
@@ -207,6 +208,7 @@
   --typography-font-size-badge: 11px;
   --typography-font-size-body: 16px;
   --typography-font-size-caption: 12px;
+  --typography-font-size-caption-lg: 13px;
   --typography-font-size-display: 32px;
   --typography-font-size-headline: 24px;
   --typography-font-size-micro: 10px;

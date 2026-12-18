@@ -1,6 +1,8 @@
 import { type AttendanceStatus } from './CourseAttendanceStatus';
 
 export type WorkbenchCourse = {
+  /** 对应「我的课表」的排课 id；存在时首页点名按钮直接打开这节课的点名页。 */
+  id?: string;
   time: string;
   className: string;
   room: string;

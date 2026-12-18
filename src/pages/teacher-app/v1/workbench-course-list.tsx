@@ -11,13 +11,15 @@ const courseStatuses = { finished: '已上课', ongoing: '上课中', upcoming: 
 const attendanceLabels: Record<AttendanceStatus, string> = { recorded: '已上课', overdue: '未上课', pending: '未上课' };
 const attendanceTones: Record<AttendanceStatus, 'neutral' | 'brand'> = { recorded: 'neutral', overdue: 'brand', pending: 'brand' };
 
-export function WorkbenchCourseList({ items, onRollCall, showTimeline = true }: {
+export function WorkbenchCourseList({ items, onRollCall, onOpenCourse, showTimeline = true }: {
   items: readonly WorkbenchCourse[];
-  onRollCall: () => void;
+  onRollCall: (course: WorkbenchCourse) => void;
+  onOpenCourse?: (course: WorkbenchCourse) => void;
   showTimeline?: boolean;
 }) {
   return <ul className="home-lessons workbench-course-list">
-    {items.map(({ time, className, room, phase, attendance, attendanceCount, total }) => {
+    {items.map(course => {
+      const { time, className, room, phase, attendance, attendanceCount, total } = course;
       const status = courseStatuses[phase];
       const [start, end] = time.split('–');
       return <li className="workbench-course" data-phase={showTimeline ? phase : undefined} data-attendance={attendance} key={`${time}-${className}`}>
@@ -27,7 +29,18 @@ export function WorkbenchCourseList({ items, onRollCall, showTimeline = true }: 
         </div>
         <div className="workbench-course-body">
           {showTimeline && <span className="workbench-course-connector" aria-hidden="true" />}
-          <div className="workbench-course-detail">
+          <div
+            className="workbench-course-detail"
+            role={onOpenCourse ? 'button' : undefined}
+            tabIndex={onOpenCourse ? 0 : undefined}
+            onClick={onOpenCourse ? () => onOpenCourse(course) : undefined}
+            onKeyDown={onOpenCourse ? event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onOpenCourse(course);
+              }
+            } : undefined}
+          >
             <div>
               <div className="workbench-course-title-row">
                 <p className="workbench-course-name">{className}</p>
@@ -46,7 +59,10 @@ export function WorkbenchCourseList({ items, onRollCall, showTimeline = true }: 
                 <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/{total}</strong></span>
               </div>
               {/* 按钮和点名课表卡片一致：未上课是品牌实色「点名」，已上课（已点名）是中性描边「修改点名」。 */}
-              <Button variant={attendance === 'recorded' ? 'secondary' : 'primary'} size="sm" className="workbench-course-action touch-target" onClick={onRollCall}>
+              <Button variant={attendance === 'recorded' ? 'secondary' : 'primary'} size="sm" className="workbench-course-action touch-target" onClick={event => {
+                event.stopPropagation();
+                onRollCall(course);
+              }}>
                 {attendance === 'recorded' ? '修改点名' : '点名'}
               </Button>
             </div>

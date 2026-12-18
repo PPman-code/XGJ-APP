@@ -2,8 +2,8 @@
 .product-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
 .product-tabbar { flex-shrink: 0; display: flex; background: var(--color-background-surface); border-top: .5px solid var(--color-border-subtle); padding: 0 0 var(--product-bottom-safe-area, env(safe-area-inset-bottom)); }
 .product-tabbar button { border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; min-width: 0; min-height: 50px; padding: 6px 0; color: var(--color-my-tab-muted); gap: 0; }
-.product-tabbar button span { font-size: 10px; line-height: 14px; }
-.product-tabbar button.selected { color: var(--color-my-tab-selected); font-weight: 500; }
+.product-tabbar button span { font-size: var(--typography-font-size-micro); line-height: var(--typography-line-height-micro); }
+.product-tabbar button.selected { color: var(--color-my-tab-selected); font-weight: var(--typography-font-weight-medium); }
 .with-preview-chrome { position: relative; padding-top: 0; }
 .with-preview-chrome .product-tabbar { padding-bottom: 0; }
 .preview-chrome { flex-shrink: 0; background: var(--color-my-chrome); color: var(--color-my-text); }
@@ -16,8 +16,8 @@
 .preview-close, .preview-web-more { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
 .preview-close { border: 0; background: transparent; color: var(--color-my-text); }
 .preview-web-title { min-width: 0; text-align: center; }
-.preview-web-title strong { display: block; font-size: 17px; line-height: 24px; font-weight: var(--typography-font-weight-semibold); }
-.preview-web-title span { display: block; font-size: 12px; line-height: 16px; color: var(--color-text-subtlest); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preview-web-title strong { display: block; font-size: var(--typography-font-size-title-sm); line-height: var(--typography-line-height-title-sm); font-weight: var(--typography-font-weight-semibold); }
+.preview-web-title span { display: block; font-size: var(--typography-font-size-caption); line-height: 16px; color: var(--color-text-subtlest); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preview-history { display: flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 48px; min-height: 44px; background: var(--color-my-chrome); border-top: 1px solid var(--color-border-subtle); }
 .preview-history button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; background: transparent; color: var(--color-my-text); }
 .preview-history button:disabled { color: var(--color-text-disabled); cursor: default; }

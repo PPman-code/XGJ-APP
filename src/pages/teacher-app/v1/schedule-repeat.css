@@ -41,8 +41,8 @@
   display: block;
   margin-bottom: 8px;
   color: var(--color-text-subtle);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-caption);
 }
 
 .schedule-repeat-max-box {
@@ -70,8 +70,8 @@
   background: transparent;
   color: var(--color-text);
   font-family: inherit;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
   font-variant-numeric: tabular-nums;
   outline: none;
 }
@@ -84,8 +84,8 @@
 .schedule-repeat-max-unit {
   flex: none;
   color: var(--color-text-subtle);
-  font-size: 16px;
-  line-height: 24px;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
 }
 
 /* 选完选项后的结果预览：无底色，只是一段灰色小字说明（左侧图标 + 右侧两行）。 */

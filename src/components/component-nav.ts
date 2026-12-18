@@ -50,7 +50,7 @@ export const componentNavGroups: readonly ComponentNavGroup[] = [
       { key: 'switch', label: 'Switch 开关', implemented: true },
       { key: 'picker', label: 'Picker 选择器', implemented: true },
       { key: 'calendar', label: 'Calendar 日历', implemented: true },
-      { key: 'stepper', label: 'Stepper 步进器', implemented: false },
+      { key: 'stepper', label: 'Stepper 步进器', implemented: true },
       { key: 'cascader', label: 'Cascader 级联选择器', implemented: false },
       { key: 'datetimepicker', label: 'DateTimePicker 时间选择器', implemented: false },
       { key: 'form', label: 'Form 表单', implemented: false },

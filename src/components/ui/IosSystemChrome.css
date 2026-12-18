@@ -17,9 +17,9 @@
   height: 22px;
   padding-top: 1.5px;
   font-family: 'SF Pro', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', sans-serif;
-  font-size: 17px;
+  font-size: var(--typography-font-size-title-sm);
   font-weight: 590;
-  line-height: 22px;
+  line-height: var(--typography-line-height-secondary);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }

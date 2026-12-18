@@ -5,7 +5,7 @@
   width: 42px;
   height: 42px;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--radius-compact);
   font-size: var(--typography-font-size-regular);
   font-weight: var(--typography-font-weight-medium);
 }

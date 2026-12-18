@@ -31,9 +31,9 @@
   border-radius: 9999px;
   gap: 0;
   color: var(--color-text-subtle);
-  font-weight: 500;
+  font-weight: var(--typography-font-weight-medium);
 }
-.workbench-navigation .product-tabbar button > span:last-child { font-size: 10px; line-height: 14px; letter-spacing: .1172px; }
+.workbench-navigation .product-tabbar button > span:last-child { font-size: var(--typography-font-size-micro); line-height: var(--typography-line-height-micro); letter-spacing: .1172px; }
 .workbench-navigation .product-tabbar button.selected { color: var(--color-text-brand); }
 .workbench-navigation .workbench-nav-marker { display: grid; place-items: center; flex: none; width: 26px; height: 26px; color: inherit; }
 .workbench-navigation .workbench-nav-marker > svg {
@@ -126,4 +126,4 @@
 }
 .workbench-aira-fab:active .workbench-aira-mark { transform: scale(.94); }
 .workbench-aira-fab:focus-visible { outline: 2px solid var(--color-border-brand-bold); outline-offset: -3px; }
-.workbench-heading { margin: 0; font-weight: 500; }
+.workbench-heading { margin: 0; font-weight: var(--typography-font-weight-medium); }

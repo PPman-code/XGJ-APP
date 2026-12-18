@@ -1,3 +1,4 @@
+import { Cell } from '../../../components/ui/Cell';
 import { useState } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Checkbox } from '../../../components/ui/Checkbox';
@@ -155,7 +156,10 @@ export function RollCallAllocationSheet({ name, purchases, campus, total, alloca
       onOpenChange={open => { if (!open) requestClose(); }}
       onCloseRequest={requestClose}
       subHeader={readOnly ? undefined : dynamicCharge || amountOnly ? (
-        <Stepper label={chargeLabel} layout="horizontal" unit={unit} value={totalText} onValueChange={amountOnly ? setTotalText : changeTotal} />
+        <Cell label={chargeLabel} control={<>
+          <Stepper label={chargeLabel} value={totalText} onValueChange={amountOnly ? setTotalText : changeTotal} />
+          <span className="rollcall-stepper-unit">{unit}</span>
+        </>} />
       ) : (
         <div className="rollcall-fixed-charge">
           <span>{chargeLabel}</span>
@@ -231,9 +235,7 @@ export function RollCallAllocationSheet({ name, purchases, campus, total, alloca
                   {checked && !locked && (
                     <Stepper
                       label={deductionLabel}
-                      hideLabel
                       aria-label={`${item.course}${deductionLabel}`}
-                      layout="horizontal"
                       placeholder="0"
                       value={amounts[key]}
                       onValueChange={value => {

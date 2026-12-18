@@ -58,8 +58,7 @@ test('component browser groups by category and navigates to a single component',
   await expect(page.getByRole('complementary', { name: '组件分类' })).toHaveCount(0);
   const preview = page.frameLocator('iframe');
   const rows = preview.getByRole('group', { name: '业务选择' });
-  // 业务选择组先后挂了「课表显示方式」「缺勤原因」「图片预览」入口，从 13 行变 16 行。
-  await expect(rows.getByRole('button')).toHaveCount(16);
+  await expect(rows.getByRole('button')).toHaveCount(17);
   const dateRangeCell = rows.getByRole('button', { name: /^选择日期区间/ });
   await dateRangeCell.click();
   const dateRangeSheet = preview.getByRole('dialog', { name: '选择日期区间', exact: true });
@@ -1816,4 +1815,80 @@ test('roll call keeps the charge set on the right column when left attendance to
   // 表头「全选课消」是整体的批量设置，会把逐个设过的记录清掉，所有行恢复统一状态。
   await rollCall.getByRole('checkbox', { name: '全选课消', exact: true }).click();
   await expect(rollCall.locator('.rollcall-row-charge[aria-checked="true"]')).toHaveCount(0);
+});
+
+test('business image crop exports the zoomed square and keeps the result on cancel', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#/?component=business-components&theme=light');
+  const preview = page.frameLocator('iframe');
+  const cell = preview.getByRole('button', { name: '裁切图片', exact: true });
+  const result = cell.locator('img');
+  await cell.click();
+
+  const frame = preview.locator('.image-crop-frame');
+  const stage = preview.getByRole('group', { name: '正方形裁切区域' });
+  const finish = preview.getByRole('button', { name: '完成', exact: true });
+  await expect(finish).toBeEnabled();
+  const cancel = preview.getByRole('button', { name: '取消', exact: true });
+  const restingColor = await cancel.evaluate(el => getComputedStyle(el).color);
+  for (const button of [cancel, finish]) {
+    await expect(button).toHaveCSS('color', restingColor);
+    await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await button.hover();
+    await page.mouse.down();
+    await expect(button).toHaveCSS('box-shadow', /inset/);
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+  }
+  const square = (await frame.boundingBox())!;
+  expect(square.height).toBeCloseTo(square.width);
+  await expect(frame.locator('.image-crop-marker')).toHaveCount(8);
+  const maskOpacity = () => frame.evaluate(el => getComputedStyle(el, '::before').opacity);
+  await expect.poll(maskOpacity).toBe('1');
+  const center = { x: square.x + square.width / 2, y: square.y + square.height / 2 };
+  await page.mouse.move(center.x, center.y);
+  await page.mouse.wheel(0, -360);
+  const image = stage.locator('img');
+  await expect.poll(async () => (await image.boundingBox())!.width).toBeGreaterThan(square.width);
+  const beforeDrag = (await image.boundingBox())!;
+  await page.mouse.move(center.x, center.y);
+  await page.mouse.down();
+  await page.mouse.move(center.x + 20, center.y + 16, { steps: 4 });
+  await expect.poll(maskOpacity).toBe('0');
+  await page.mouse.up();
+  await expect.poll(maskOpacity).toBe('1');
+  await expect.poll(async () => (await image.boundingBox())!.x).toBeGreaterThan(beforeDrag.x);
+  await finish.click();
+
+  await expect(result).toHaveAttribute('src', /^data:image\/png;base64,/);
+  await expect.poll(() => result.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  const size = await result.evaluate(img => {
+    const { naturalWidth, naturalHeight } = img as HTMLImageElement;
+    return { naturalWidth, naturalHeight };
+  });
+  expect(size.naturalWidth).toBe(size.naturalHeight);
+  expect(size.naturalWidth).toBeLessThan(200);
+  const applied = await result.getAttribute('src');
+  await cell.click();
+  await preview.getByRole('button', { name: '取消', exact: true }).click();
+  expect(await result.getAttribute('src')).toBe(applied);
+  await expect(cell).toBeFocused();
+});
+
+test('stepper preview renders one control with rounded outer ends', async ({ page }) => {
+  await page.goto('/#/mobile?theme=light&component=stepper');
+  const hours = page.getByRole('textbox', { name: '课消课时' });
+  await expect(hours).toHaveValue('1.5');
+  await page.getByRole('button', { name: '增加课消课时' }).click();
+  await expect(hours).toHaveValue('2.5');
+  await page.getByRole('button', { name: '减少课消课时' }).click();
+  await expect(hours).toHaveValue('1.5');
+
+  const preview = page.getByRole('region', { name: '步进器', exact: true });
+  await expect(preview.getByRole('textbox')).toHaveCount(1);
+  await expect(preview.getByRole('button')).toHaveCount(2);
+  await expect(hours).toHaveCSS('border-radius', '0px');
+  await expect(preview.getByRole('button', { name: '减少课消课时' })).toHaveCSS('border-radius', '4px 0px 0px 4px');
+  await expect(preview.getByRole('button', { name: '增加课消课时' })).toHaveCSS('border-radius', '0px 4px 4px 0px');
 });

@@ -1,29 +1,29 @@
 .ssx-input { --input-status-color: var(--color-text-subtlest); background: var(--color-background-surface); color: var(--color-text); padding: 16px; position: relative; }
 .ssx-input--horizontal { min-height: var(--component-input-row-min-height); }
 .ssx-input-main { display: flex; align-items: flex-start; gap: 16px; min-width: 0; }
-.ssx-input-label { flex: 0 0 81px; width: 81px; font-size: 16px; line-height: 24px; font-weight: 400; overflow-wrap: anywhere; }
+.ssx-input-label { flex: 0 0 81px; width: 81px; font-size: var(--typography-font-size-body); line-height: var(--typography-line-height-body); font-weight: var(--typography-font-weight-regular); overflow-wrap: anywhere; }
 .ssx-input-label--hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ssx-input-required { color: var(--color-text-danger); margin-inline-start: 4px; }
-.ssx-input-optional { color: var(--color-text-subtlest); font-size: 12px; line-height: 1; }
+.ssx-input-optional { color: var(--color-text-subtlest); font-size: var(--typography-font-size-caption); line-height: 1; }
 .ssx-input-body { display: flex; align-items: center; gap: 8px; min-width: 0; height: 24px; flex: 1; }
-.ssx-input .ssx-input-native { min-width: 0; width: 100%; flex: 1; height: 24px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 0; outline: none; box-shadow: none; background: transparent; color: var(--color-text); font-size: 16px; font-weight: 400; line-height: 24px; caret-color: var(--color-border-brand-bold); }
+.ssx-input .ssx-input-native { min-width: 0; width: 100%; flex: 1; height: 24px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: var(--radius-none); outline: none; box-shadow: none; background: transparent; color: var(--color-text); font-size: var(--typography-font-size-body); font-weight: var(--typography-font-weight-regular); line-height: var(--typography-line-height-body); caret-color: var(--color-border-brand-bold); }
 .ssx-input .ssx-input-native::placeholder { color: var(--color-text-placeholder); opacity: 1; }
 .ssx-input .ssx-input-native:focus-visible { outline: none; }
-.ssx-input-prefix, .ssx-input-suffix { display: inline-flex; align-items: center; flex-shrink: 0; gap: 8px; line-height: 24px; font-size: 16px; color: var(--color-text-subtle); }
-.ssx-input-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: var(--color-text-subtlest); border-radius: 4px; }
+.ssx-input-prefix, .ssx-input-suffix { display: inline-flex; align-items: center; flex-shrink: 0; gap: 8px; line-height: var(--typography-line-height-body); font-size: var(--typography-font-size-body); color: var(--color-text-subtle); }
+.ssx-input-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: var(--color-text-subtlest); border-radius: var(--radius-sm); }
 .ssx-input-icon + .ssx-input-icon { margin-left: 12px; }
 .ssx-input-icon:focus-visible { outline: 2px solid var(--color-border-brand-bold); outline-offset: 2px; }
 .ssx-input-icon:active { color: var(--color-text); }
-.ssx-input-description { margin: 4px 0 0; font-size: 12px; line-height: 20px; color: var(--input-status-color); overflow-wrap: anywhere; }
+.ssx-input-description { margin: 4px 0 0; font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-caption); color: var(--input-status-color); overflow-wrap: anywhere; }
 .ssx-input-status { flex-shrink: 0; color: var(--input-status-color); }
 .ssx-input--success { --input-status-color: var(--color-text-success); }
 .ssx-input--warning { --input-status-color: var(--color-text-warning); }
 .ssx-input--error { --input-status-color: var(--color-text-danger); }
 .ssx-input--vertical .ssx-input-main { flex-direction: column; align-items: stretch; gap: 8px; }
-.ssx-input--vertical .ssx-input-label { flex: none; width: auto; font-size: 14px; line-height: 22px; }
+.ssx-input--vertical .ssx-input-label { flex: none; width: auto; font-size: var(--typography-font-size-secondary); line-height: var(--typography-line-height-secondary); }
 .ssx-input--external { padding: 0; box-shadow: none; background: transparent; }
 .ssx-input--external .ssx-input-main { flex-direction: column; gap: 8px; align-items: stretch; }
-.ssx-input--external .ssx-input-label { width: auto; flex: none; padding-left: 4px; font-size: 12px; line-height: 20px; }
+.ssx-input--external .ssx-input-label { width: auto; flex: none; padding-left: 4px; font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-caption); }
 .ssx-input--external .ssx-input-body { flex: none; height: var(--component-input-box-height); padding: 0 16px; border: 1px solid var(--color-border); border-radius: var(--component-input-box-radius); background: var(--color-background-surface); }
 .ssx-input--external.ssx-input--error .ssx-input-body { border-color: var(--color-border-danger-bold); }
 .ssx-input--external .ssx-input-description { margin-top: 8px; padding-left: 4px; }
@@ -37,9 +37,9 @@
 .ssx-input-autosize::after,
 .ssx-input-autosize .ssx-input-native {
   font-family: inherit;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 24px;
+  font-size: var(--typography-font-size-body);
+  font-weight: var(--typography-font-weight-regular);
+  line-height: var(--typography-line-height-body);
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }

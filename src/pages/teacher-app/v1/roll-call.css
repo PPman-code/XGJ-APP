@@ -42,7 +42,7 @@
 .roll-call-date-arrow {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
 }
@@ -82,7 +82,7 @@
   min-height: 32px;
   height: 32px;
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-caption);
@@ -165,10 +165,10 @@
 
 .roll-call-course-time strong {
   color: var(--color-text);
-  font-size: 18px;
-  line-height: 24px;
+  font-size: var(--typography-font-size-title);
+  line-height: var(--typography-line-height-body);
   font-family: var(--typography-font-family-numeric);
-  font-weight: 700;
+  font-weight: var(--typography-font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -218,8 +218,8 @@
 
 .roll-call-course-name {
   margin: 0;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-caption);
   color: var(--color-text);
   font-weight: var(--typography-font-weight-medium);
   overflow-wrap: anywhere;
@@ -231,7 +231,7 @@
   align-items: center;
   gap: 0 8px;
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 18px;
   color: var(--color-text-subtle);
 }
@@ -262,7 +262,7 @@
 }
 
 .roll-call-attendance-count {
-  font-size: 11px;
+  font-size: var(--typography-font-size-badge);
   line-height: 16px;
   color: var(--color-text-subtlest);
   font-variant-numeric: tabular-nums;
@@ -275,10 +275,10 @@
 }
 
 .roll-call-attendance-label {
-  font-size: 11px;
+  font-size: var(--typography-font-size-badge);
   line-height: 16px;
   padding: 0 5px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
 }
@@ -320,7 +320,7 @@
   height: 36px;
   min-height: 36px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-compact);
   color: var(--color-text);
 }
 
@@ -330,7 +330,7 @@
   min-height: 36px;
   height: 36px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-compact);
   font-size: var(--typography-font-size-caption);
   white-space: nowrap;
 }

@@ -25,9 +25,9 @@
   gap: 6px;
   min-width: 0;
   color: var(--color-text-subtlest);
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 500;
+  font-size: var(--typography-font-size-caption-lg);
+  line-height: var(--typography-line-height-caption);
+  font-weight: var(--typography-font-weight-medium);
   white-space: nowrap;
 }
 
@@ -51,18 +51,18 @@
   flex-shrink: 0;
   width: 18px;
   height: 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-fill-neutral);
   color: var(--color-text-subtle);
-  font-size: 11px;
+  font-size: var(--typography-font-size-badge);
   line-height: 1;
-  font-weight: 600;
+  font-weight: var(--typography-font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
 .ce-progress li.active {
   color: var(--color-text-brand);
-  font-weight: 600;
+  font-weight: var(--typography-font-weight-semibold);
 }
 
 .ce-progress li.active b {
@@ -109,8 +109,8 @@
   border: 0;
   background: transparent;
   color: var(--color-text);
-  font-size: 14px;
-  font-weight: 400;
+  font-size: var(--typography-font-size-secondary);
+  font-weight: var(--typography-font-weight-regular);
 }
 
 .ce-campus-secondary-btn {
@@ -135,12 +135,13 @@
   height: 32px;
   margin-right: -4px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-compact);
   background: var(--color-fill-neutral);
   color: var(--color-icon-subtle);
 }
 
-.ce-student-add-square:active {
+/* 只有独立按钮（卡片头加号）按下时自己变灰；单元格里的加号是整行按钮内的视觉方块，整行按压反馈由 .base-cell 负责。 */
+button.ce-student-add-square:active {
   box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
 }
 
@@ -164,8 +165,8 @@
   padding: 12px 8px;
   border: 0;
   border-radius: var(--radius-lg);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--typography-font-size-caption-lg);
+  font-weight: var(--typography-font-weight-medium);
   text-align: center;
 }
 
@@ -197,8 +198,8 @@
 .ce-section-title {
   margin: 4px 0 -4px;
   color: var(--color-text-subtle);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--typography-font-size-secondary);
+  font-weight: var(--typography-font-weight-medium);
 }
 
 .ce-card {
@@ -208,6 +209,57 @@
   padding: 14px;
   border-radius: var(--radius-lg);
   background: var(--color-background-surface);
+}
+
+/* 收费项目卡片：已选项目收在同一张卡片里，卡片头 56px 放「收费项目 · N」和 32×32 加号
+   （与原来收费项目单元格同高、左右内边距 16，加号向右收 4 让右边距 12）；下面各项之间用分割线隔开。
+   卡片不能 overflow:hidden，否则里面吸顶的卡片头会失效；圆角改由卡片头自己带。
+   卡片头整条是按钮（点击整条都触发添加项目）、吸顶在滚动容器顶部。 */
+.ce-items-card {
+  gap: 0;
+  padding: 0;
+}
+
+.ce-items-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  padding: 4px 16px;
+  border: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-none) var(--radius-none);
+  background: var(--color-background-surface);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.ce-items-head:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+}
+
+.ce-items-head .ce-section-title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  font-weight: var(--typography-font-weight-regular);
+}
+
+.ce-item-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+/* 最后一项下面不用再画分割线。 */
+.ce-items-card > .ce-item-card:last-child::after {
+  content: none;
 }
 
 .ce-center-card {
@@ -239,13 +291,13 @@
 
 .ce-person-copy strong {
   color: var(--color-text);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--typography-font-size-regular);
+  font-weight: var(--typography-font-weight-semibold);
 }
 
 .ce-person-copy small {
   color: var(--color-text-subtlest);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
 }
 
 .ce-avatar {
@@ -254,11 +306,11 @@
   flex-shrink: 0;
   width: 42px;
   height: 42px;
-  border-radius: 6px;
+  border-radius: var(--radius-compact);
   overflow: hidden;
   color: var(--color-text-inverse);
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--typography-font-size-body);
+  font-weight: var(--typography-font-weight-semibold);
 }
 
 .ce-avatar img {
@@ -271,7 +323,7 @@
 .ce-avatar--sm {
   width: 36px;
   height: 36px;
-  font-size: 14px;
+  font-size: var(--typography-font-size-secondary);
 }
 
 .ce-balances {
@@ -289,14 +341,14 @@
   gap: 2px;
   text-align: center;
   color: var(--color-text-subtlest);
-  font-size: 11px;
+  font-size: var(--typography-font-size-badge);
 }
 
 .ce-balances b {
   color: var(--color-text);
   font-family: var(--typography-font-family-numeric);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--typography-font-size-secondary);
+  font-weight: var(--typography-font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -304,6 +356,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* 项目标题前的类型图标（iconfont 原色）：多个类型的项目混着加时靠它区分，不被标题挤压。 */
+.ce-item-kind-icon {
+  flex-shrink: 0;
 }
 
 .ce-item-title-btn {
@@ -317,8 +374,8 @@
   border: 0;
   background: transparent;
   color: var(--color-text);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--typography-font-size-regular);
+  font-weight: var(--typography-font-weight-semibold);
   text-align: left;
 }
 
@@ -332,10 +389,10 @@
   min-height: 32px;
   padding: 2px 6px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-fill-neutral-subtle);
   color: var(--color-text);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
 }
 
 .ce-item-purchase {
@@ -354,33 +411,19 @@
   border: 0;
   background: transparent;
   color: var(--color-text-subtle);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
 }
 
 .ce-standard b {
   color: var(--color-text);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.ce-qty-stepper {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ce-qty-value {
-  min-width: 24px;
-  text-align: center;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--typography-font-size-caption-lg);
   font-variant-numeric: tabular-nums;
 }
 
 .ce-selected-pricing,
 .ce-muted-text {
   color: var(--color-text-subtlest);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
 }
 
 .ce-card-class {
@@ -390,9 +433,9 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-fill-neutral-subtle);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   color: var(--color-text-subtle);
 }
 
@@ -415,24 +458,24 @@
 
 .ce-card-subtotal del {
   color: var(--color-text-subtlest);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
 }
 
 .ce-card-subtotal span {
   color: var(--color-text-subtlest);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
 }
 
 .ce-card-subtotal b {
   color: var(--color-text);
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--typography-font-size-body);
+  font-weight: var(--typography-font-weight-bold);
 }
 
 .ce-caption {
   margin: 0;
   color: var(--color-text-subtlest);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 1.5;
   text-align: center;
 }
@@ -440,8 +483,8 @@
 .ce-error {
   margin: 0;
   color: var(--color-text-danger);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--typography-font-size-caption);
+  font-weight: var(--typography-font-weight-medium);
 }
 
 .product-footer.ce-footer {
@@ -465,23 +508,23 @@
 
 .ce-footer-inline > .button {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 16px;
   white-space: nowrap;
 }
 
 .ce-footer-summary span {
   color: var(--color-text-subtlest);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 16px;
   white-space: nowrap;
 }
 
 .ce-footer-summary strong {
   color: var(--color-text);
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 700;
+  font-size: var(--typography-font-size-title);
+  line-height: var(--typography-line-height-body);
+  font-weight: var(--typography-font-weight-bold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -499,8 +542,8 @@
   gap: 4px;
   min-height: 40px;
   padding-inline: 8px;
-  font-size: 17px;
-  line-height: 24px;
+  font-size: var(--typography-font-size-title-sm);
+  line-height: var(--typography-line-height-title-sm);
   font-weight: var(--typography-font-weight-medium);
 }
 
@@ -515,7 +558,7 @@
 
 .ce-picker-count {
   color: var(--color-text-subtlest);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 16px;
 }
 
@@ -536,7 +579,7 @@
   height: 36px;
   padding: 0 16px;
   color: var(--color-text-subtlest);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 16px;
 }
 
@@ -557,11 +600,11 @@
   min-height: 80px;
   padding: 10px 6px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--color-fill-neutral-subtle);
   color: var(--color-text);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--typography-font-size-caption-lg);
+  font-weight: var(--typography-font-weight-semibold);
 }
 
 .ce-kind-tile[aria-pressed='true'] {
@@ -580,8 +623,8 @@
 
 .ce-picker-price {
   color: var(--color-text);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--typography-font-size-caption-lg);
+  font-weight: var(--typography-font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -634,8 +677,8 @@
   overflow: hidden;
   color: var(--color-text);
   font-size: var(--typography-font-size-body);
-  font-weight: 500;
-  line-height: 24px;
+  font-weight: var(--typography-font-weight-medium);
+  line-height: var(--typography-line-height-body);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -646,7 +689,7 @@
   overflow: hidden;
   color: var(--color-text-placeholder);
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -665,7 +708,7 @@
   color: var(--color-text-placeholder);
   font-size: var(--typography-font-size-secondary);
   font-weight: var(--typography-font-weight-regular);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -681,7 +724,7 @@
   background: transparent;
   color: var(--color-text);
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   cursor: pointer;
 }
 
@@ -734,7 +777,7 @@
 }
 
 .ce-sheet-subtitle {
-  font-size: 15px;
+  font-size: var(--typography-font-size-regular);
   color: var(--color-text);
 }
 
@@ -766,19 +809,19 @@
 }
 
 .ce-sheet-footer-amount span {
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 16px;
   color: var(--color-text-subtlest);
 }
 
 .ce-sheet-footer-amount strong {
-  font-size: 16px;
-  line-height: 24px;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
   color: var(--color-text);
 }
 
 .ce-allocation-status {
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   color: var(--color-text-brand);
 }
 
@@ -819,7 +862,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--typography-font-size-caption-lg);
   color: var(--color-text-subtlest);
 }
 
@@ -844,12 +887,12 @@
 }
 
 .ce-settle-item-copy strong {
-  font-size: 14px;
+  font-size: var(--typography-font-size-secondary);
   color: var(--color-text);
 }
 
 .ce-settle-item-copy small {
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   color: var(--color-text-subtlest);
 }
 
@@ -858,7 +901,7 @@
   justify-content: flex-end;
   gap: 6px;
   padding-top: 6px;
-  font-size: 14px;
+  font-size: var(--typography-font-size-secondary);
 }
 
 .ce-owner-tags {
@@ -872,7 +915,7 @@
   border: 0;
   background: transparent;
   color: inherit;
-  font-weight: 700;
+  font-weight: var(--typography-font-weight-bold);
   padding: 0 2px 0 4px;
 }
 
@@ -894,8 +937,8 @@
   align-items: center;
   min-height: 40px;
   color: var(--color-text-link);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--typography-font-size-secondary);
+  font-weight: var(--typography-font-weight-medium);
   cursor: pointer;
 }
 
@@ -910,7 +953,7 @@
   position: relative;
   width: 64px;
   height: 64px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow: hidden;
   border: 1px solid var(--color-border-subtle);
 }
@@ -928,10 +971,10 @@
   width: 20px;
   height: 20px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-fill-neutral-bold);
   color: var(--color-text-inverse);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
 }
 
 .ce-pay-amount-line {
@@ -942,8 +985,8 @@
 
 .ce-pay-amount-line strong {
   color: var(--color-text);
-  font-size: 24px;
-  font-weight: 700;
+  font-size: var(--typography-font-size-headline);
+  font-weight: var(--typography-font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -960,7 +1003,7 @@
   display: block;
   margin: 2px 0 0 28px;
   color: var(--color-text-subtlest);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
 }
 
 .ce-registration {
@@ -995,14 +1038,14 @@
 }
 
 .ce-qr-student {
-  font-size: 18px;
+  font-size: var(--typography-font-size-title);
 }
 
 .ce-qr-box {
   display: grid;
   place-items: center;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--color-background-surface);
   border: 1px solid var(--color-border-subtle);
 }
@@ -1017,7 +1060,7 @@
   display: block;
   color: var(--color-text);
   font-size: 28px;
-  font-weight: 700;
+  font-weight: var(--typography-font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1043,27 +1086,27 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-fill-success-subtle);
   color: var(--color-text-success);
 }
 
 .ce-success-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--typography-font-size-title);
 }
 
 .ce-success-money {
   color: var(--color-text);
   font-size: 28px;
-  font-weight: 700;
+  font-weight: var(--typography-font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
 .ce-warning-text {
   margin: 0;
   color: var(--color-text-warning);
-  font-size: 13px;
+  font-size: var(--typography-font-size-caption-lg);
 }
 
 .ce-follow-qr {
@@ -1104,25 +1147,25 @@
 
 .ce-contract-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--typography-font-size-title);
 }
 
 .ce-contract-line {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--typography-font-size-caption-lg);
 }
 
 .ce-contract-total {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--typography-font-size-secondary);
+  font-weight: var(--typography-font-weight-semibold);
 }
 
 .ce-contract-placeholder {
   padding: 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-fill-neutral-subtle);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   color: var(--color-text-subtlest);
 }
 
@@ -1136,7 +1179,7 @@
   position: relative;
   height: 260px;
   border: 1px dashed var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--color-background-surface);
   overflow: hidden;
   touch-action: none;
@@ -1157,7 +1200,7 @@
   color: var(--color-text-subtlest);
   opacity: 0.45;
   font-size: 22px;
-  font-weight: 600;
+  font-weight: var(--typography-font-weight-semibold);
 }
 
 .ce-coupon-ticket {
@@ -1166,7 +1209,7 @@
   gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   margin-bottom: 8px;
   background: var(--color-background-surface);
 }
@@ -1184,7 +1227,7 @@
 }
 
 .ce-coupon-value b {
-  font-size: 20px;
+  font-size: var(--typography-font-size-title-lg);
 }
 
 .ce-coupon-copy {

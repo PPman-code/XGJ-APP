@@ -49,12 +49,12 @@
   min-height: 40px;
   padding: 8px 16px;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   background: transparent;
   color: var(--color-text);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 24px;
+  font-size: var(--typography-font-size-secondary);
+  font-weight: var(--typography-font-weight-medium);
+  line-height: var(--typography-line-height-body);
 }
 .workbench-campus-switch > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workbench-campus-switch:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
@@ -90,12 +90,12 @@
 .teacher-workbench--v4 .workbench-intro { padding-block-end: 0; padding-inline: 12px; }
 .teacher-workbench--v4 .workbench-greeting { min-height: 0; padding: 10px 16px 0; }
 .workbench-greeting-copy { min-width: 0; }
-.workbench-greeting h2 { margin: 0; font-size: 20px; line-height: 33.6px; font-weight: 500; }
-.workbench-greeting p { margin: 0; font-size: 14px; line-height: 24px; color: var(--color-text-subtle); }
+.workbench-greeting h2 { margin: 0; font-size: var(--typography-font-size-title-lg); line-height: 33.6px; font-weight: var(--typography-font-weight-medium); }
+.workbench-greeting p { margin: 0; font-size: var(--typography-font-size-secondary); line-height: var(--typography-line-height-body); color: var(--color-text-subtle); }
 .workbench-portrait { position: absolute; top: -3px; right: 0; width: 126px; height: 135px; object-fit: contain; pointer-events: none; }
 .workbench-report { position: relative; display: flex; flex-direction: column; gap: 3px; min-height: 76px; padding: 7px 16px 12px; }
 .workbench-report-background { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); pointer-events: none; }
-.workbench-report h2 { position: relative; display: flex; align-items: center; gap: 2px; margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; color: var(--color-text); }
+.workbench-report h2 { position: relative; display: flex; align-items: center; gap: 2px; margin: 0; font-size: var(--typography-font-size-body); line-height: var(--typography-line-height-secondary); font-weight: var(--typography-font-weight-medium); color: var(--color-text); }
 .workbench-report-row { position: relative; display: flex; gap: 2px; align-items: center; }
 .workbench-report-options {
   flex: 1;
@@ -106,7 +106,7 @@
 }
 .workbench-report-track { display: flex; width: max-content; }
 .workbench-report-tags { display: flex; flex: none; gap: 10px; padding-right: 10px; }
-.workbench-report-tags > span { flex: none; padding: 0 8px; border-radius: 6px; background: var(--color-fill-brand-subtle); color: var(--color-text-subtle); font-size: 12px; line-height: 24px; }
+.workbench-report-tags > span { flex: none; padding: 0 8px; border-radius: var(--radius-compact); background: var(--color-fill-brand-subtle); color: var(--color-text-subtle); font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-body); }
 @media (prefers-reduced-motion: no-preference) {
   .workbench-report-track { animation: workbench-report-scroll 18s linear infinite; }
 }
@@ -123,7 +123,7 @@
 .teacher-workbench .workbench-report-view {
   --button-tone: oklch(from var(--color-text) calc(l * .5) c h);
   --button-pressed-overlay: transparent;
-  flex: none; height: 32px; min-height: 32px; padding: 3px 12px; border-radius: 50px; border-color: var(--color-border-inverse); background: var(--button-tone); color: var(--color-text-inverse); font-size: 14px; line-height: 24px; font-weight: 500;
+  flex: none; height: 32px; min-height: 32px; padding: 3px 12px; border-radius: 50px; border-color: var(--color-border-inverse); background: var(--button-tone); color: var(--color-text-inverse); font-size: var(--typography-font-size-secondary); line-height: var(--typography-line-height-body); font-weight: var(--typography-font-weight-medium);
 }
 .teacher-workbench .workbench-report-view:active:not(:disabled) { opacity: 0.85; }
 [data-color-mode='dark'] .teacher-workbench .workbench-report-view { --button-tone: var(--color-text); color: var(--color-background-surface); }
@@ -134,7 +134,7 @@
 :is(.teacher-workbench, .workbench-modules) .home-entry {
   padding: 6px 2px;
   min-height: 76px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: var(--typography-font-size-caption);
   line-height: var(--typography-line-height-caption);
   color: var(--color-text-subtle);
@@ -148,10 +148,10 @@
 :is(.workbench-feature-icon, .workbench-module-placeholder)[data-tone='blue'] { background: var(--color-workbench-entry-blue); }
 :is(.workbench-feature-icon, .workbench-module-placeholder)[data-tone='orange'] { background: var(--color-workbench-entry-orange); }
 .teacher-workbench .home-todos { gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 4px 12px 14px; }
-.teacher-workbench .home-todos button { min-width: 0; min-height: 72px; padding: 6px 0; border-radius: 8px; color: var(--color-text); background: var(--color-fill-neutral-subtle); }
+.teacher-workbench .home-todos button { min-width: 0; min-height: 72px; padding: 6px 0; border-radius: var(--radius-md); color: var(--color-text); background: var(--color-fill-neutral-subtle); }
 .teacher-workbench .home-todos button:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
 .teacher-workbench .home-todos span { color: var(--color-text-subtle); }
-.teacher-workbench .workbench-heading-action { --button-tone-text: var(--color-text-subtlest); gap: 4px; min-height: 40px; padding: 0; font-size: 14px; line-height: 24px; }
+.teacher-workbench .workbench-heading-action { --button-tone-text: var(--color-text-subtlest); gap: 4px; min-height: 40px; padding: 0; font-size: var(--typography-font-size-secondary); line-height: var(--typography-line-height-body); }
 .teacher-workbench .workbench-todo-help { --button-tone-text: var(--color-text-subtlest); min-height: 14px; padding: 0; }
 .teacher-workbench .workbench-todo-help > svg { width: 14px; height: 14px; }
 .popover--dark:has(.workbench-todo-definitions) {
@@ -163,7 +163,7 @@
 .workbench-course { min-width: 0; }
 .workbench-course-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 24px; padding: 0 8px; }
 .workbench-course-time { display: flex; flex: 1; align-items: center; flex-wrap: wrap; gap: 6px; }
-.workbench-course-time strong { color: var(--color-text); font-size: 18px; line-height: 24px; font-family: var(--typography-font-family-numeric); font-weight: 700; font-variant-numeric: tabular-nums; }
+.workbench-course-time strong { color: var(--color-text); font-size: var(--typography-font-size-title); line-height: var(--typography-line-height-body); font-family: var(--typography-font-family-numeric); font-weight: var(--typography-font-weight-bold); font-variant-numeric: tabular-nums; }
 .workbench-course-time .ssx-tag { flex: none; }
 .workbench-course-body { display: flex; gap: 8px; padding: 4px 8px 0; }
 .workbench-course-connector { position: relative; display: grid; place-items: center; flex: none; width: 8px; }
@@ -198,12 +198,18 @@
   background: var(--color-background-surface);
   box-shadow: inset 0 0 0 0.5px var(--color-border-subtle);
 }
+.workbench-course-detail[role='button'] {
+  cursor: pointer;
+}
+.workbench-course-detail[role='button']:active {
+  background: var(--color-fill-neutral-subtle);
+}
 .workbench-course-detail > div:first-child { min-width: 0; }
 .workbench-course-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .workbench-status-tag { flex: none; }
-.workbench-course-name, .workbench-course-description { margin: 0; line-height: 20px; overflow-wrap: anywhere; }
-.workbench-course-name { font-size: 14px; font-weight: var(--typography-font-weight-medium); color: var(--color-text); }
-.workbench-course-description { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 2px; font-size: 12px; line-height: 18px; color: var(--color-text-subtle); }
+.workbench-course-name, .workbench-course-description { margin: 0; line-height: var(--typography-line-height-caption); overflow-wrap: anywhere; }
+.workbench-course-name { font-size: var(--typography-font-size-secondary); font-weight: var(--typography-font-weight-medium); color: var(--color-text); }
+.workbench-course-description { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 2px; font-size: var(--typography-font-size-caption); line-height: 18px; color: var(--color-text-subtle); }
 .workbench-course-footer {
   display: flex;
   align-items: center;
@@ -214,19 +220,19 @@
   border-image: linear-gradient(to right, var(--color-border-subtle), transparent) 1;
 }
 .workbench-course-attendance { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
-.workbench-attendance-count { flex: none; font-size: 11px; line-height: 16px; color: var(--color-text-subtlest); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.workbench-attendance-count { flex: none; font-size: var(--typography-font-size-badge); line-height: 16px; color: var(--color-text-subtlest); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .workbench-attendance-count strong {
   color: var(--color-text-subtle);
   font-weight: var(--typography-font-weight-medium);
 }
 /* 与点名课表卡片的操作按钮同一个尺寸约定：宽度按「修改点名」四字定死为 72px，点名 / 修改点名切换时不跳宽。 */
-.teacher-workbench .workbench-course-action { flex: none; width: 72px; min-height: 30px; height: 30px; padding: 0; border-radius: 6px; font-size: var(--typography-font-size-caption); white-space: nowrap; }
+.teacher-workbench .workbench-course-action { flex: none; width: 72px; min-height: 30px; height: 30px; padding: 0; border-radius: var(--radius-compact); font-size: var(--typography-font-size-caption); white-space: nowrap; }
 .workbench-course[data-phase='finished'] .workbench-course-time strong,
 .workbench-course[data-phase='finished'] .workbench-course-name,
 .workbench-course[data-phase='finished'] .workbench-course-description { color: var(--color-text-subtlest); }
 @media (max-width: 374px) {
   .workbench-greeting { padding-right: 122px; }
-  .workbench-greeting h2 { font-size: 18px; }
+  .workbench-greeting h2 { font-size: var(--typography-font-size-title); }
 }
 
 .workbench-report-title { display: block; width: 115px; height: 22px; object-fit: contain; }
@@ -287,8 +293,8 @@
 }
 
 .workbench-v2-tile-tabs--in-header .workbench-v2-tile-label {
-  font-size: calc(16px - var(--workbench-v2-tab-compact, 0) * 2px);
-  line-height: calc(24px - var(--workbench-v2-tab-compact, 0) * 4px);
+  font-size: calc(var(--typography-font-size-body) - var(--workbench-v2-tab-compact, 0) * 2px);
+  line-height: calc(var(--typography-line-height-body) - var(--workbench-v2-tab-compact, 0) * 4px);
 }
 
 .workbench-v2-tile-tabs--in-header .workbench-v2-tile-tab:not(.is-selected) {
@@ -345,14 +351,14 @@
 }
 
 .workbench-v2-tile-label {
-  font-size: 16px;
-  line-height: 24px;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
   font-weight: var(--typography-font-weight-regular);
   white-space: nowrap;
 }
 
 .workbench-v2-tile-tab.is-selected .workbench-v2-tile-label {
-  font-weight: 600;
+  font-weight: var(--typography-font-weight-semibold);
 }
 
 .workbench-v2-tile-badge {
@@ -377,7 +383,7 @@
 .workbench-v2-tile-tabs--in-header .workbench-v2-tile-badge {
   min-width: calc(16px - var(--workbench-v2-tab-compact, 0) * 2px);
   height: calc(16px - var(--workbench-v2-tab-compact, 0) * 2px);
-  font-size: calc(11px - var(--workbench-v2-tab-compact, 0) * 1px);
+  font-size: calc(var(--typography-font-size-badge) - var(--workbench-v2-tab-compact, 0) * 1px);
 }
 
 .teacher-workbench--v2 {
@@ -438,7 +444,7 @@
 .workbench-v2-empty p {
   margin: 0;
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   color: var(--color-text-subtlest);
 }
 
@@ -451,7 +457,7 @@
   min-height: 64px;
   padding: 8px 24px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-caption);
@@ -473,8 +479,8 @@
 .workbench-v2-course-metric strong {
   color: var(--color-text);
   font-family: var(--typography-font-family-numeric);
-  font-size: 24px;
-  line-height: 26px;
+  font-size: var(--typography-font-size-headline);
+  line-height: var(--typography-line-height-title);
   font-weight: var(--typography-font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
@@ -529,7 +535,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   font-weight: var(--typography-font-weight-medium);
   color: var(--color-text);
 }
@@ -551,6 +557,6 @@
   padding: 20px 0;
   text-align: center;
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   color: var(--color-text-subtlest);
 }

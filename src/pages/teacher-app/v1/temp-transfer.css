@@ -63,7 +63,7 @@
   padding-block: 0;
   color: var(--color-text);
   font-size: var(--typography-font-size-body);
-  line-height: 24px;
+  line-height: var(--typography-line-height-body);
   font-weight: var(--typography-font-weight-medium);
   font-variant-numeric: tabular-nums;
 }
@@ -78,7 +78,7 @@
   gap: 4px 12px;
   color: var(--color-text-placeholder);
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   font-variant-numeric: tabular-nums;
 }
 
@@ -96,7 +96,7 @@
   padding: 48px 16px;
   color: var(--color-text-subtlest);
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   text-align: center;
 }
 
@@ -120,7 +120,7 @@
 
 .temp-transfer-conflict .ssx-checkbox-label {
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   color: var(--color-text-subtle);
 }
 
@@ -144,7 +144,7 @@
   margin: 0;
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
 }
 
 .temp-transfer-confirm-card {
@@ -180,7 +180,7 @@
   gap: 2px;
   color: var(--color-text);
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   font-variant-numeric: tabular-nums;
 }
 

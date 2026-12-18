@@ -57,9 +57,9 @@ function RankMedal({ rank, id }: { rank: number; id: string }) {
       </defs>
       <path d="M7 1H11.2L12 7.5H8.5L7 1Z" fill={palette.ribbon} opacity="0.88" />
       <path d="M17 1H12.8L12 7.5H15.5L17 1Z" fill={palette.ribbon} />
-      <circle cx="12" cy="16.5" r="9.5" fill={`url(#${gradId})`} stroke="#FFFFFF" strokeWidth="1" />
-      <circle cx="12" cy="16.5" r="7.2" fill="none" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="0.8" />
-      <text x="12" y="20.2" textAnchor="middle" fill={palette.text} fontSize="10.5" fontWeight="700">{rank}</text>
+      <circle cx="12" cy="16.5" r="9.5" fill={`url(#${gradId})`} stroke="var(--color-border-inverse)" strokeWidth="1" />
+      <circle cx="12" cy="16.5" r="7.2" fill="none" stroke="var(--color-border-inverse)" strokeOpacity="0.45" strokeWidth="0.8" />
+      <text x="12" y="20.2" textAnchor="middle" fill={palette.text} fontSize="10.5" fontWeight="var(--typography-font-weight-bold)">{rank}</text>
     </svg>
   </span>;
 }

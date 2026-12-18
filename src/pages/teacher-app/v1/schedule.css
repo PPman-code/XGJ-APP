@@ -9,8 +9,8 @@
   gap: 4px;
   min-height: 40px;
   padding-inline: 8px;
-  font-size: 17px;
-  line-height: 24px;
+  font-size: var(--typography-font-size-title-sm);
+  line-height: var(--typography-line-height-title-sm);
   font-weight: var(--typography-font-weight-medium);
 }
 
@@ -49,7 +49,7 @@
   display: inline-flex;
   align-items: center;
   padding: 2px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-fill-neutral-subtle);
 }
 
@@ -58,11 +58,11 @@
   height: 28px;
   padding: 0 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-compact);
   background: transparent;
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-caption);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   font-weight: var(--typography-font-weight-medium);
   cursor: pointer;
 }
@@ -77,7 +77,7 @@
   min-height: 30px;
   height: 30px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: var(--typography-font-size-caption);
   gap: 4px;
 }
@@ -92,7 +92,7 @@
 .schedule-top-tools .icon-button {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
 }
@@ -140,13 +140,13 @@
   min-height: 20px;
   padding-inline: 0;
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   font-weight: var(--typography-font-weight-regular);
 }
 
 .schedule-period-label {
   font-size: var(--typography-font-size-body);
-  line-height: 22px;
+  line-height: var(--typography-line-height-secondary);
   font-weight: var(--typography-font-weight-medium);
   color: var(--color-text);
   font-family: var(--typography-font-family-numeric);
@@ -155,7 +155,7 @@
 }
 
 .schedule-period-count {
-  font-size: 11px;
+  font-size: var(--typography-font-size-badge);
   line-height: 15px;
   color: var(--color-text-subtlest);
   white-space: nowrap;
@@ -172,7 +172,7 @@
   min-height: 32px;
   height: 32px;
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-caption);
@@ -253,7 +253,7 @@
 
 .schedule-filter-chip {
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-compact);
   padding: 3px 8px;
   background: var(--color-fill-brand-subtle);
   color: var(--color-text-brand);
@@ -273,7 +273,7 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   text-align: center;
   font-size: var(--typography-font-size-badge);
-  line-height: 20px;
+  line-height: var(--typography-line-height-badge);
   color: var(--color-text-subtlest);
 }
 
@@ -340,7 +340,7 @@
   justify-self: center;
   padding: 2px 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: transparent;
   cursor: pointer;
 }
@@ -353,7 +353,7 @@
   display: grid;
   place-items: center;
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   font-family: var(--typography-font-family-numeric);
   font-variant-numeric: tabular-nums;
   color: var(--color-text);
@@ -373,7 +373,7 @@
 
 .schedule-month-cell[data-today='true'] .schedule-month-num {
   color: var(--color-text-brand);
-  font-weight: 700;
+  font-weight: var(--typography-font-weight-bold);
 }
 
 .schedule-month-cell[data-selected='true'] {
@@ -504,8 +504,8 @@
 }
 
 .schedule-course-time {
-  font-size: 18px;
-  line-height: 24px;
+  font-size: var(--typography-font-size-title);
+  line-height: var(--typography-line-height-body);
   font-weight: var(--typography-font-weight-medium);
 }
 
@@ -527,7 +527,7 @@
 
 .schedule-course-name {
   font-size: var(--typography-font-size-body);
-  line-height: 22px;
+  line-height: var(--typography-line-height-secondary);
   font-weight: var(--typography-font-weight-medium);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -536,7 +536,7 @@
 
 .schedule-course-desc {
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   color: var(--color-text-subtle);
 }
 
@@ -600,7 +600,7 @@
 }
 
 .schedule-roster-count {
-  font-size: 11px;
+  font-size: var(--typography-font-size-badge);
   line-height: 16px;
   color: var(--color-text-subtlest);
   font-variant-numeric: tabular-nums;
@@ -652,14 +652,14 @@
   border-bottom: 1px solid var(--color-border-subtle);
   border-right: 1px solid var(--color-border-subtle);
   background: var(--color-background-surface);
-  font-size: 11px;
+  font-size: var(--typography-font-size-badge);
   line-height: 16px;
   color: var(--color-text-subtle);
   cursor: pointer;
 }
 
 .schedule-week-head strong {
-  font-size: 13px;
+  font-size: var(--typography-font-size-caption-lg);
   color: var(--color-text);
   font-family: var(--typography-font-family-numeric);
 }
@@ -696,7 +696,7 @@
 }
 
 .schedule-rail-head-label {
-  font-size: 11px;
+  font-size: var(--typography-font-size-badge);
   line-height: 16px;
   color: var(--color-text-subtle);
   white-space: nowrap;
@@ -712,7 +712,7 @@
   margin-top: 2px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-compact);
   background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
   cursor: pointer;
@@ -728,7 +728,7 @@
   border: 0;
   background: transparent;
   color: var(--color-text-brand);
-  font-size: 11px;
+  font-size: var(--typography-font-size-badge);
   font-weight: var(--typography-font-weight-medium);
   cursor: pointer;
 }
@@ -747,7 +747,7 @@
   border-bottom: 1px solid var(--color-border-subtle);
   background: var(--color-background-surface);
   color: var(--color-text);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   font-weight: var(--typography-font-weight-medium);
 }
 
@@ -767,7 +767,7 @@
   height: 30px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text-brand);
   cursor: pointer;
@@ -784,7 +784,7 @@
   place-items: center;
   padding: 6px 4px;
   border-bottom: 1px solid var(--color-border-subtle);
-  font-size: 11px;
+  font-size: var(--typography-font-size-badge);
   color: var(--color-text-subtle);
   text-align: center;
 }
@@ -798,21 +798,21 @@
 }
 
 .schedule-slot-start {
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 15px;
   font-weight: var(--typography-font-weight-medium);
   color: var(--color-text);
 }
 
 .schedule-slot-sep {
-  font-size: 11px;
+  font-size: var(--typography-font-size-badge);
   line-height: 8px;
   color: var(--color-text-subtlest);
 }
 
 .schedule-slot-end {
-  font-size: 11px;
-  line-height: 14px;
+  font-size: var(--typography-font-size-badge);
+  line-height: var(--typography-line-height-micro);
   font-weight: var(--typography-font-weight-regular);
   color: var(--color-text-subtlest);
 }
@@ -850,12 +850,12 @@
   padding: 5px 6px;
   border: 0;
   border-left: 3px solid var(--color-border-brand-bold);
-  border-radius: 6px;
+  border-radius: var(--radius-compact);
   background: var(--color-fill-brand-subtle);
   color: var(--color-text);
   text-align: left;
   /* 课节卡内所有文字（时间 / 班级 / 详情 / 状态标签）统一 12px，和状态标签字号一致。 */
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 1.35;
   cursor: pointer;
 }
@@ -870,7 +870,7 @@
 .schedule-week-lesson b,
 .schedule-week-event b {
   font-family: var(--typography-font-family-numeric);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   color: var(--color-text-subtle);
 }
 
@@ -883,13 +883,13 @@
 
 .schedule-week-lesson strong,
 .schedule-week-event strong {
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   font-weight: var(--typography-font-weight-medium);
 }
 
 .schedule-week-lesson .schedule-week-detail,
 .schedule-week-event .schedule-week-detail {
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   color: var(--color-text-subtle);
 }
 
@@ -936,7 +936,7 @@
   margin-top: auto;
   padding: 0;
   border: 1px dashed var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-compact);
   background: transparent;
   color: var(--color-icon-subtle);
   cursor: pointer;
@@ -949,7 +949,7 @@
 .schedule-week-hint {
   margin: 10px 0 0;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--typography-font-size-badge);
   color: var(--color-text-subtlest);
 }
 
@@ -970,7 +970,7 @@
 
 .schedule-busy-corner {
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   font-weight: var(--typography-font-weight-medium);
   color: var(--color-text-subtle);
   cursor: default;
@@ -989,7 +989,7 @@
   border-bottom: 1px solid var(--color-border-subtle);
   background: var(--color-fill-neutral-subtle);
   color: var(--color-text);
-  font-size: 13px;
+  font-size: var(--typography-font-size-caption-lg);
   font-weight: var(--typography-font-weight-medium);
   text-align: center;
   cursor: pointer;
@@ -1018,7 +1018,7 @@
   padding: 4px;
   border-bottom: 1px solid var(--color-border-subtle);
   background: var(--color-background-surface);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 1.25;
   font-family: var(--typography-font-family-numeric);
   color: var(--color-text-subtle);
@@ -1036,7 +1036,7 @@
   border-right: 1px solid var(--color-border-subtle);
   border-bottom: 1px solid var(--color-border-subtle);
   background: var(--color-fill-neutral-subtle);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 1.3;
   color: var(--color-text-subtle);
 }
@@ -1060,14 +1060,14 @@
 }
 
 .schedule-busy-summary-line {
-  font-size: 11px;
+  font-size: var(--typography-font-size-badge);
   line-height: 1.35;
   color: var(--color-text-subtle);
   font-family: var(--typography-font-family-numeric);
 }
 
 .schedule-busy-status {
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   font-weight: var(--typography-font-weight-medium);
 }
 
@@ -1149,7 +1149,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--typography-font-size-caption-lg);
   color: var(--color-text-subtle);
 }
 
@@ -1185,8 +1185,8 @@
 }
 
 .schedule-busy-detail-time {
-  font-size: 18px;
-  line-height: 24px;
+  font-size: var(--typography-font-size-title);
+  line-height: var(--typography-line-height-body);
   font-weight: var(--typography-font-weight-medium);
   color: var(--color-text);
 }
@@ -1212,7 +1212,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--typography-font-size-body);
-  line-height: 22px;
+  line-height: var(--typography-line-height-secondary);
   font-weight: var(--typography-font-weight-medium);
   color: var(--color-text);
 }
@@ -1267,7 +1267,7 @@
   min-height: 40px;
   padding: 4px 8px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-background-surface);
   color: var(--color-text);
   font: inherit;
@@ -1388,8 +1388,8 @@
 
 .schedule-detail-head h3 {
   margin: 0;
-  font-size: 16px;
-  line-height: 22px;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-secondary);
   color: var(--color-text);
   overflow-wrap: anywhere;
 }
@@ -1553,7 +1553,7 @@
   height: 42px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-compact);
   background: transparent;
   overflow: hidden;
   cursor: pointer;
@@ -1667,3 +1667,26 @@
   line-height: var(--typography-line-height-caption);
   pointer-events: none;
 }
+
+.schedule-live-link {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-subtle);
+  text-align: center;
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+}
+.schedule-live-link p { margin: 0; }
+.schedule-live-qr-state { display: grid; place-items: center; min-height: 180px; }
+.schedule-live-url {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  max-width: 100%;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  user-select: text;
+}
+.schedule-live-url > svg { flex: none; align-self: center; }
+.schedule-live-url > span { min-width: 0; overflow-wrap: anywhere; }

@@ -135,19 +135,30 @@ test('teacher App student enrollment charge flow completes from student selectio
   await expect(footer).toHaveCSS('height', '90px');
   await expect(page.locator('.ce-flow-page')).toHaveCSS('padding-bottom', '0px');
 
-  // 收费学员 / 收费项目的加号模块 32×32，距单元格上 / 下 / 右 都是 12px。
+  // 收费学员 / 收费项目整行单元格可点（外层是整行按钮），加号只是 32×32 的视觉方块，
+  // 距单元格上 / 下 / 右 都是 12px。
+  const studentRow = page.getByRole('button', { name: '收费学员', exact: true });
   const studentCell = page.locator('.base-cell').first();
-  const chooseStudentAdd = page.getByRole('button', { name: '选择学员', exact: true });
+  const studentAddSquare = studentRow.locator('.ce-student-add-square');
   const studentCellBox = (await studentCell.boundingBox())!;
-  const chooseStudentBox = (await chooseStudentAdd.boundingBox())!;
-  expect(chooseStudentBox.width).toBe(32);
-  expect(chooseStudentBox.height).toBe(32);
-  await expect(chooseStudentAdd.locator('svg')).toHaveCount(1);
-  expect(chooseStudentBox.y - studentCellBox.y).toBeCloseTo(12, 0);
-  expect(studentCellBox.y + studentCellBox.height - (chooseStudentBox.y + chooseStudentBox.height)).toBeCloseTo(12, 0);
-  expect(studentCellBox.x + studentCellBox.width - (chooseStudentBox.x + chooseStudentBox.width)).toBeCloseTo(12, 0);
+  const studentSquareBox = (await studentAddSquare.boundingBox())!;
+  expect(await studentRow.evaluate((el) => el.tagName)).toBe('BUTTON');
+  expect(await studentRow.evaluate((el) => el === el.ownerDocument.querySelector('.base-cell'))).toBe(true);
+  expect(studentCellBox.width).toBeGreaterThan(300);
+  expect(studentSquareBox.width).toBe(32);
+  expect(studentSquareBox.height).toBe(32);
+  await expect(studentAddSquare.locator('svg')).toHaveCount(1);
+  expect(studentSquareBox.y - studentCellBox.y).toBeCloseTo(12, 0);
+  expect(studentCellBox.y + studentCellBox.height - (studentSquareBox.y + studentSquareBox.height)).toBeCloseTo(12, 0);
+  expect(studentCellBox.x + studentCellBox.width - (studentSquareBox.x + studentSquareBox.width)).toBeCloseTo(12, 0);
 
-  await chooseStudentAdd.click();
+  // 未选学员时点收费项目整行不跳转，只提示先选学员。
+  await page.getByRole('button', { name: '收费项目', exact: true }).click({ position: { x: 56, y: 28 } });
+  await expect(page.getByText('请先选择收费学员。', { exact: true })).toBeVisible();
+  await expect(page.getByRole('main', { name: '报名收费', exact: true })).toBeVisible();
+
+  // 点左侧文字区域（不是加号）也能进入选择学员页。
+  await studentRow.click({ position: { x: 56, y: 28 } });
   await expect(page.getByRole('button', { name: '全部校区' })).toBeVisible();
   await expect(page.getByRole('button', { name: '全部状态' })).toBeVisible();
   await expect(page.getByText('共 20 位')).toBeVisible();
@@ -165,18 +176,26 @@ test('teacher App student enrollment charge flow completes from student selectio
 
   await page.getByRole('button', { name: /陈小宇.*13800002051/ }).click();
 
+  const itemRow = page.getByRole('button', { name: '收费项目', exact: true });
   const itemCell = page.locator('.base-cell').first();
-  const addItem = page.getByRole('button', { name: '添加收费项目', exact: true });
+  const itemAddSquare = itemRow.locator('.ce-student-add-square');
   const itemCellBox = (await itemCell.boundingBox())!;
-  const addItemBox = (await addItem.boundingBox())!;
-  expect(addItemBox.width).toBe(32);
-  expect(addItemBox.height).toBe(32);
-  await expect(addItem.locator('svg')).toHaveCount(1);
-  expect(addItemBox.y - itemCellBox.y).toBeCloseTo(12, 0);
-  expect(itemCellBox.y + itemCellBox.height - (addItemBox.y + addItemBox.height)).toBeCloseTo(12, 0);
-  expect(itemCellBox.x + itemCellBox.width - (addItemBox.x + addItemBox.width)).toBeCloseTo(12, 0);
+  const itemSquareBox = (await itemAddSquare.boundingBox())!;
+  expect(await itemRow.evaluate((el) => el.tagName)).toBe('BUTTON');
+  expect(itemSquareBox.width).toBe(32);
+  expect(itemSquareBox.height).toBe(32);
+  await expect(itemAddSquare.locator('svg')).toHaveCount(1);
+  expect(itemSquareBox.y - itemCellBox.y).toBeCloseTo(12, 0);
+  expect(itemCellBox.y + itemCellBox.height - (itemSquareBox.y + itemSquareBox.height)).toBeCloseTo(12, 0);
+  expect(itemCellBox.x + itemCellBox.width - (itemSquareBox.x + itemSquareBox.width)).toBeCloseTo(12, 0);
 
-  await addItem.click();
+  // 同样点左侧文字区域进入项目类型弹窗，选好类型后进入选择项目页（未选学员时点这里会提示先选学员）。
+  await itemRow.click({ position: { x: 56, y: 28 } });
+  const entryKindDialog = page.getByRole('dialog', { name: '收费项目类型', exact: true });
+  await expect(entryKindDialog).toBeVisible();
+  await expect(entryKindDialog.locator('.ce-kind-tile')).toHaveCount(6);
+  await entryKindDialog.getByRole('button', { name: '课程', exact: true }).click();
+  await expect(entryKindDialog).toHaveCount(0);
   await expect(page.getByRole('main', { name: '选择项目', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /阅读写作/ }).first().click();
   await page.getByRole('button', { name: '确定', exact: true }).click();
@@ -193,12 +212,36 @@ test('teacher App student enrollment charge flow completes from student selectio
   await editorSheet.getByRole('button', { name: '关闭弹层', exact: true }).click();
   await expect(editorSheet).toHaveCount(0);
 
-  // 已有收费项目后加号收到「收费项目 · N」标题行，仍是 32×32，右缘和下方项目卡片对齐。
-  const headingAdd = page.locator('.ce-student-heading').getByRole('button', { name: '添加收费项目', exact: true });
-  const headingAddBox = (await headingAdd.boundingBox())!;
+  // 已选项目收在同一张卡片里：卡片头 56px 放「收费项目 · N」和 32×32 加号（上下右各 12，和收费项目单元格一致），
+  // 项目在卡片里用分割线隔开。
+  const itemsCard = page.locator('.ce-items-card');
+  await expect(itemsCard).toHaveCount(1);
+  await expect(itemsCard.locator('.ce-item-card')).toHaveCount(1);
+  // 项目标题前用类型图标（iconfont 选课），混着加不同类型项目时靠它区分；不再用文字标签。
+  const itemHead = itemsCard.locator('.ce-item-head');
+  await expect(itemHead.locator('.ce-item-kind-icon use')).toHaveAttribute('href', /#SSX-xuanke1$/);
+  await expect(itemHead.locator('.ssx-tag')).toHaveCount(0);
+  // 卡片头整条是按钮（点击整条都触发添加项目），并吸顶；加号只是 32×32 的视觉方块（上下右各 12）。
+  const itemsHead = itemsCard.locator('.ce-items-head');
+  const itemsCardBox = (await itemsCard.boundingBox())!;
+  const itemsHeadBox = (await itemsHead.boundingBox())!;
+  expect(itemsHeadBox.height).toBe(56);
+  await expect(itemsHead).toContainText('收费项目 · 1');
+  expect(await itemsHead.evaluate((el) => el.tagName)).toBe('BUTTON');
+  expect(await itemsHead.evaluate((el) => el.getAttribute('aria-label'))).toBe('添加收费项目');
+  expect(itemsHeadBox.width).toBeCloseTo(itemsCardBox.width, 0);
+  await expect(itemsHead).toHaveCSS('position', 'sticky');
+  await expect(itemsHead).toHaveCSS('top', '0px');
+  const headingAddSquare = itemsHead.locator('.ce-student-add-square');
+  const headingAddBox = (await headingAddSquare.boundingBox())!;
   expect(headingAddBox.width).toBe(32);
   expect(headingAddBox.height).toBe(32);
-  expect(headingAddBox.x + headingAddBox.width).toBeCloseTo((await page.locator('.ce-item-card').first().boundingBox())!.x + (await page.locator('.ce-item-card').first().boundingBox())!.width, 1);
+  expect(headingAddBox.y - itemsHeadBox.y).toBeCloseTo(12, 0);
+  expect(itemsHeadBox.y + itemsHeadBox.height - (headingAddBox.y + headingAddBox.height)).toBeCloseTo(12, 0);
+  expect(itemsCardBox.x + itemsCardBox.width - (headingAddBox.x + headingAddBox.width)).toBeCloseTo(12, 0);
+  // 卡片头下面有一条分割线，把标题和项目分开。
+  const itemsHeadDivider = await itemsHead.evaluate((el) => getComputedStyle(el, '::after').content);
+  expect(itemsHeadDivider).not.toBe('none');
 
   await page.getByRole('button', { name: '去结算', exact: true }).click();
   await expect(page.getByRole('main', { name: '核对订单', exact: true })).toBeVisible();
@@ -228,11 +271,16 @@ test('course picker lists course info and expands picked items for removal', asy
   await page.getByRole('button', { name: '工作台', exact: true }).click();
   await page.getByRole('button', { name: '收费', exact: true }).click();
   await page.getByRole('button', { name: '报名收费', exact: true }).click();
-  await page.getByRole('button', { name: '选择学员', exact: true }).click();
+  await page.getByRole('button', { name: '收费学员', exact: true }).click();
   await page.getByRole('button', { name: /陈小宇.*13800002051/ }).click();
 
-  // 点击收费项目直接进入选择项目页；收费类型收在顶部导航标题下拉里（不再有页签）。
-  await page.getByRole('button', { name: '添加收费项目', exact: true }).click();
+  // 点击收费项目先弹出项目类型弹窗，选类型后进入选择项目页；页内收费类型收在顶部导航标题下拉里（不再有页签）。
+  await page.getByRole('button', { name: '收费项目', exact: true }).click();
+  const entryKindDialog = page.getByRole('dialog', { name: '收费项目类型', exact: true });
+  await expect(entryKindDialog).toBeVisible();
+  await expect(entryKindDialog.locator('.ce-kind-tile')).toHaveCount(6);
+  await entryKindDialog.getByRole('button', { name: '课程', exact: true }).click();
+  await expect(entryKindDialog).toHaveCount(0);
   await expect(page.getByRole('main', { name: '选择项目', exact: true })).toBeVisible();
   await expect(page.getByRole('tablist')).toHaveCount(0);
 
@@ -369,6 +417,18 @@ test('course picker lists course info and expands picked items for removal', asy
   const kindTiles = kindDialog.locator('.ce-kind-grid .ce-kind-tile');
   await expect(kindTiles).toHaveText(['课程', '班级', '套餐', '物品', '储值卡', '收费模板']);
   await expect(kindTiles.locator('svg')).toHaveCount(6);
+  // 类型图标用 iconfont 专用图标：课程选课 / 班级选班 / 套餐电子钱包 / 物品选物 / 储值卡储存卡。
+  const kindIconHrefs = await kindTiles.locator('svg use').evaluateAll(
+    (uses) => uses.map((use) => use.getAttribute('href')?.split('#')[1] ?? ''),
+  );
+  expect(kindIconHrefs).toEqual([
+    'SSX-xuanke1',
+    'SSX-xuanban1',
+    'SSX-dianziqianbao',
+    'SSX-xuanwu',
+    'SSX-chucunka',
+    'SSX-file-copy-line',
+  ]);
   await expect(kindDialog.getByRole('button', { name: '课程', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(kindDialog.getByRole('button', { name: '班级', exact: true })).toHaveAttribute('aria-pressed', 'false');
   await kindDialog.getByRole('button', { name: '班级', exact: true }).click();
@@ -497,9 +557,9 @@ test('course picker lists course info and expands picked items for removal', asy
   // 点「已选」打开已选项目弹层：行结构与选择列表完全一致（勾选 + 课程名 + 副标题 + 价格），
   // 删除图标紧跟在课程名后面（用户：「选择列表和已选列表保持结构一致 删除图标在标题后面」）。
   await pickedToggle.click();
-  const pickedDialog = page.getByRole('dialog', { name: /^已选课程（\d+ 项）$/ });
+  const pickedDialog = page.getByRole('dialog', { name: /^已选项目（\d+ 项）$/ });
   await expect(pickedDialog).toBeVisible();
-  await expect(page.getByRole('dialog', { name: '已选课程（2 项）' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: '已选项目（2 项）' })).toBeVisible();
   await expect(pickedToggle).toHaveAttribute('aria-expanded', 'true');
   await expect(pickedToggle.locator('svg use')).toHaveAttribute('href', /#SSX-down$/);
   const pickedRows = pickedDialog.locator('.ce-picker-list .ce-picker-row');
@@ -558,7 +618,7 @@ test('course picker lists course info and expands picked items for removal', asy
 
   // 移除一项：列表里的勾选同步取消，底栏计数跟着变，弹层保留。
   await pickedDialog.getByRole('button', { name: '移除少儿声乐考级基础课程', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: '已选课程（1 项）' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: '已选项目（1 项）' })).toBeVisible();
   await expect(pickedDialog.locator('.ce-picker-list .ce-picker-row strong')).toHaveText(['小学语文阅读写作精讲']);
   await expect(pickedDialog.locator('.ce-picker-list .ce-picker-row .ce-picker-row-price')).toHaveText(['¥120.00/课时']);
   await expect(pickedToggle).toHaveText('已选 1 项');
@@ -574,4 +634,224 @@ test('course picker lists course info and expands picked items for removal', asy
   await expect(pickedToggle).toHaveAttribute('aria-expanded', 'false');
   await expect(rowReading.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
   await expect(rowVocal.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
+});
+
+test('picker combines course, class, item and package while stored card and template prompt to clear previous picks', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('button', { name: '收费', exact: true }).click();
+  await page.getByRole('button', { name: '报名收费', exact: true }).click();
+  await page.getByRole('button', { name: '收费学员', exact: true }).click();
+  await page.getByRole('button', { name: /陈小宇.*13800002051/ }).click();
+
+  // 每次点收费项目先弹出项目类型弹窗，选类型后进入项目选择页，可以混选多个不同类型项目。
+  await page.getByRole('button', { name: '收费项目', exact: true }).click();
+  const entryKindDialog = page.getByRole('dialog', { name: '收费项目类型', exact: true });
+  await expect(entryKindDialog).toBeVisible();
+  await expect(entryKindDialog.locator('.ce-kind-tile')).toHaveCount(6);
+  await entryKindDialog.getByRole('button', { name: '课程', exact: true }).click();
+  await expect(entryKindDialog).toHaveCount(0);
+  const picker = page.getByRole('main', { name: '选择项目', exact: true });
+  await expect(picker).toBeVisible();
+  const kindButton = page.locator('.ce-picker-kind-button');
+  const pickedToggle = page.locator('.ce-picked-toggle');
+  const clearDialog = page.getByRole('dialog', { name: '清空已选项目', exact: true });
+  const switchKind = async (kind: string) => {
+    await kindButton.click();
+    const dialog = page.getByRole('dialog', { name: '收费项目类型', exact: true });
+    await expect(dialog).toBeVisible();
+    const tile = dialog.getByRole('button', { name: kind, exact: true });
+    await expect(tile).not.toBeDisabled();
+    await expect(tile).not.toHaveAttribute('title');
+    await tile.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(kindButton).toHaveText(kind);
+  };
+  // 切换类型本身不清空已选，勾选跨类型累计。
+  await switchKind('班级');
+  await switchKind('物品');
+  await switchKind('储值卡');
+  await switchKind('套餐');
+  await switchKind('收费模板');
+  await switchKind('课程');
+  await expect(pickedToggle).toHaveText('已选 0 项');
+
+  // 课程 + 班级 + 物品 + 套餐 可以同时被选择并叠加。
+  const courseRow = picker.locator('.ce-picker-row').filter({ hasText: '小学语文阅读写作精讲' });
+  await courseRow.click();
+  await expect(courseRow.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+  await expect(pickedToggle).toHaveText('已选 1 项');
+
+  await switchKind('班级');
+  const classRow = picker.locator('.ce-picker-row').filter({ hasText: '四年级语文阅读写作·秋A班' });
+  await classRow.click();
+  await expect(classRow.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+  await expect(pickedToggle).toHaveText('已选 2 项');
+
+  await switchKind('物品');
+  const itemRow = picker.locator('.ce-picker-list .base-cell').filter({ hasText: '阅读配套教材' });
+  await itemRow.click();
+  await expect(pickedToggle).toHaveText('已选 3 项');
+
+  await switchKind('套餐');
+  await picker.locator('.ce-picker-list .base-cell').filter({ hasText: '阅读写作 · 秋季基础套餐' }).click();
+  await expect(pickedToggle).toHaveText('已选 4 项');
+
+  // 已选弹层跨类型列出全部 4 项。
+  await pickedToggle.click();
+  const pickedDialog = page.getByRole('dialog', { name: '已选项目（4 项）', exact: true });
+  await expect(pickedDialog).toBeVisible();
+  for (const name of ['小学语文阅读写作精讲', '四年级语文阅读写作·秋A班', '阅读配套教材', '阅读写作 · 秋季基础套餐']) {
+    await expect(pickedDialog).toContainText(name);
+  }
+  await pickedDialog.getByRole('button', { name: '关闭弹层', exact: true }).click();
+
+  // 确定后：课程 / 班级 / 物品各 1 项，套餐拆成 2 项，共 5 项叠在同一张单里。
+  await page.getByRole('button', { name: '确定', exact: true }).click();
+  const batchEditor = page.getByRole('dialog', { name: /编辑收费项目/ });
+  await expect(batchEditor).toBeVisible();
+  await batchEditor.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await expect(page.getByRole('main', { name: '报名收费', exact: true })).toBeVisible();
+  await expect(page.locator('.ce-items-head')).toContainText('收费项目 · 5');
+  await expect(page.locator('.ce-item-card')).toHaveCount(5);
+  const itemIconHrefs = await page
+    .locator('.ce-item-card .ce-item-kind-icon use')
+    .evaluateAll((uses) => uses.map((use) => use.getAttribute('href')?.split('#')[1] ?? ''));
+  // 套餐展开成自带的课程 + 物品两项，所以 5 张卡片里只有课程 / 物品两种图标。
+  expect(itemIconHrefs).toContain('SSX-xuanke1');
+  expect(itemIconHrefs).toContain('SSX-xuanwu');
+  expect(itemIconHrefs).toHaveLength(5);
+
+  // 向上滚动后项目卡片头吸顶：头部滚过滚动容器顶部后仍停在容器顶部。
+  const sticky = await page.evaluate(() => {
+    const scroll = document.querySelector('.product-scroll') as HTMLElement;
+    const head = document.querySelector('.ce-items-head') as HTMLElement;
+    const offset = head.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
+    scroll.scrollTop = offset + 40;
+    const result = {
+      scrollTop: scroll.scrollTop,
+      scrollTopY: scroll.getBoundingClientRect().top,
+      headTop: head.getBoundingClientRect().top,
+      headHeight: head.getBoundingClientRect().height,
+      offset,
+    };
+    return result;
+  });
+  expect(sticky.scrollTop).toBeGreaterThan(sticky.offset + 20);
+  expect(sticky.headTop).toBeCloseTo(sticky.scrollTopY, 0);
+  expect(sticky.headHeight).toBe(56);
+
+  // 点整条（点左侧文字区域，不是加号）也触发添加项目：先弹出项目类型弹窗。
+  await page.locator('.ce-items-head').click({ position: { x: 56, y: 28 } });
+  const entryKindDialogAgain = page.getByRole('dialog', { name: '收费项目类型', exact: true });
+  await expect(entryKindDialogAgain).toBeVisible();
+  await entryKindDialogAgain.getByRole('button', { name: '储值卡', exact: true }).click();
+  await expect(entryKindDialogAgain).toHaveCount(0);
+  await expect(picker).toBeVisible();
+  await expect(kindButton).toHaveText('储值卡');
+  await expect(pickedToggle).toHaveText('已选 0 项');
+  await expect(pickedToggle).toBeDisabled();
+
+  // 储值卡只能单独购买：
+  const storedCardRow = picker.locator('.ce-picker-list .base-cell').filter({ hasText: '通用储值卡（示例）' });
+  await storedCardRow.click();
+  await expect(pickedToggle).toHaveText('已选 1 项');
+
+  // 先选储值卡再选其它项目：先提示会清空已选的储值卡；取消保留，确认才清空换成新选的项目。
+  await switchKind('物品');
+  const itemRowAgain = picker.locator('.ce-picker-list .base-cell').filter({ hasText: '阅读配套教材' });
+  await itemRowAgain.click();
+  await expect(clearDialog).toBeVisible();
+  await expect(clearDialog).toContainText('储值卡需单独购买，选择其它项目会清空已选的储值卡。');
+  await clearDialog.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(clearDialog).toHaveCount(0);
+  await expect(pickedToggle).toHaveText('已选 1 项');
+  await itemRowAgain.click();
+  await expect(clearDialog).toBeVisible();
+  await clearDialog.getByRole('button', { name: '确认清空', exact: true }).click();
+  await expect(clearDialog).toHaveCount(0);
+  await expect(pickedToggle).toHaveText('已选 1 项');
+  await pickedToggle.click();
+  const pickedAfterItem = page.getByRole('dialog', { name: '已选项目（1 项）', exact: true });
+  await expect(pickedAfterItem.locator('.ce-picker-row strong')).toHaveText(['阅读配套教材']);
+  await pickedAfterItem.getByRole('button', { name: '关闭弹层', exact: true }).click();
+
+  // 先选了其它项目再选储值卡：同样提示会清空前面已选的 1 项，确认后只剩储值卡。
+  await switchKind('储值卡');
+  await storedCardRow.click();
+  await expect(clearDialog).toBeVisible();
+  await expect(clearDialog).toContainText('储值卡需单独购买，选择后会清空前面已选的 1 项项目。');
+  await clearDialog.getByRole('button', { name: '确认清空', exact: true }).click();
+  await expect(clearDialog).toHaveCount(0);
+  await expect(pickedToggle).toHaveText('已选 1 项');
+  await pickedToggle.click();
+  const pickedStored = page.getByRole('dialog', { name: '已选项目（1 项）', exact: true });
+  await expect(pickedStored.locator('.ce-picker-row strong')).toHaveText(['通用储值卡（示例）']);
+  await pickedStored.getByRole('button', { name: '关闭弹层', exact: true }).click();
+
+  // 确定后：储值卡单独成单，覆盖整单前面的 5 项。
+  await page.getByRole('button', { name: '确定', exact: true }).click();
+  const storedEditor = page.getByRole('dialog', { name: /编辑收费项目/ });
+  await expect(storedEditor).toBeVisible();
+  await storedEditor.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await expect(page.getByRole('main', { name: '报名收费', exact: true })).toBeVisible();
+  await expect(page.locator('.ce-items-head')).toContainText('收费项目 · 1');
+  await expect(page.locator('.ce-item-card')).toHaveCount(1);
+  expect(await page.locator('.ce-item-card').first().textContent()).toContain('通用储值卡');
+  const storedIcon = await page.locator('.ce-item-card .ce-item-kind-icon use').first().getAttribute('href');
+  expect(storedIcon).toMatch(/#SSX-chucunka$/);
+
+  // 收费模板单独购买：先选课程再选模板要提示清空。
+  await page.locator('.ce-items-head').click();
+  const entryAgain = page.getByRole('dialog', { name: '收费项目类型', exact: true });
+  await entryAgain.getByRole('button', { name: '课程', exact: true }).click();
+  await expect(picker).toBeVisible();
+  await picker.locator('.ce-picker-row').filter({ hasText: '小学语文阅读写作精讲' }).click();
+  await expect(pickedToggle).toHaveText('已选 1 项');
+  await switchKind('收费模板');
+  const templateRow = picker.locator('.ce-picker-list .base-cell').filter({ hasText: '阅读写作续费模板' });
+  await templateRow.click();
+  await expect(clearDialog).toBeVisible();
+  await expect(clearDialog).toContainText('收费模板需单独购买，选择后会清空前面已选的 1 项项目。');
+  await clearDialog.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(pickedToggle).toHaveText('已选 1 项');
+  await templateRow.click();
+  await expect(clearDialog).toBeVisible();
+  await clearDialog.getByRole('button', { name: '确认清空', exact: true }).click();
+  await expect(pickedToggle).toHaveText('已选 1 项');
+  await pickedToggle.click();
+  const templatePicked = page.getByRole('dialog', { name: '已选项目（1 项）', exact: true });
+  await expect(templatePicked.locator('.ce-picker-row strong')).toHaveText(['阅读写作续费模板']);
+  await templatePicked.getByRole('button', { name: '关闭弹层', exact: true }).click();
+
+  // 先选了模板再选别的类型：提示会清空已选的收费模板，确认后模板被替换。
+  await switchKind('物品');
+  const itemRowTemplate = picker.locator('.ce-picker-list .base-cell').filter({ hasText: '阅读配套教材' });
+  await itemRowTemplate.click();
+  await expect(clearDialog).toBeVisible();
+  await expect(clearDialog).toContainText('收费模板需单独购买，选择其它项目会清空已选的收费模板。');
+  await clearDialog.getByRole('button', { name: '确认清空', exact: true }).click();
+  await expect(clearDialog).toHaveCount(0);
+  await expect(pickedToggle).toHaveText('已选 1 项');
+
+  // 再选收费模板 → 提示清空物品；确定后用模板的项目替换整单前面的储值卡。
+  await switchKind('收费模板');
+  await templateRow.click();
+  await expect(clearDialog).toBeVisible();
+  await clearDialog.getByRole('button', { name: '确认清空', exact: true }).click();
+  await expect(pickedToggle).toHaveText('已选 1 项');
+  await page.getByRole('button', { name: '确定', exact: true }).click();
+  const templateEditor = page.getByRole('dialog', { name: /编辑收费项目/ });
+  await expect(templateEditor).toBeVisible();
+  await templateEditor.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await expect(page.getByRole('main', { name: '报名收费', exact: true })).toBeVisible();
+  // 收费模板单独购买：前面的储值卡被覆盖，只剩模板自带的 2 项。
+  await expect(page.locator('.ce-items-head')).toContainText('收费项目 · 2');
+  await expect(page.locator('.ce-item-card')).toHaveCount(2);
+  expect((await page.locator('.ce-item-card').allTextContents()).join('|')).not.toContain('通用储值卡');
 });

@@ -1,0 +1,115 @@
+/* 我的工资条 / 工资明细：常规业务页，复用 Cell / CellGroup 与语义 token。 */
+
+.payroll-page {
+  padding: 0 12px 24px;
+}
+
+/* 年份切换栏：40px，滚轮切换控件 32px，随滚动吸顶；未滚动与页面同底，上滑后变白底并带浅分割线。
+   下方是 12px 留白的卡片列表，栏内文字按内容留白 16px（参照学员选择筛选栏、首页卡片标题），避免贴住卡片边缘。 */
+.payroll-year-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin: 0 -12px;
+  padding: 0 16px;
+  background: var(--color-background-page);
+}
+
+.payroll-year-bar[data-scrolled] {
+  background: var(--color-background-surface);
+  box-shadow: inset 0 -1px 0 var(--color-border-subtle);
+}
+
+/* 年份下拉只保留文字按钮的交互（透明底、无边框，按压降透明度），不着品牌色，用正文色。 */
+.payroll-year-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  font-weight: var(--typography-font-weight-regular);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.payroll-year-trigger:active {
+  opacity: 0.65;
+}
+
+.payroll-year-trigger:focus-visible {
+  outline: 2px solid var(--color-border-brand-bold);
+  outline-offset: 2px;
+}
+
+/* 列表直接接在年份栏下方，不留顶部间距。 */
+.payroll-month-group {
+  margin-top: 0;
+}
+
+.payroll-detail-group,
+.payroll-summary-card {
+  margin-top: 12px;
+}
+
+.payroll-summary-card {
+  /* 与「收费」顶部卡片同一套配色：品牌实底 + 120deg 青色渐变、反色文字、16px 圆角。 */
+  --color-charge-home-cyan: oklch(from var(--color-app-glow-cyan) .86 max(c, .13) h);
+  --color-payroll-gradient-start: color-mix(in srgb, var(--color-fill-brand-bold), var(--color-charge-home-cyan) 20%);
+  /* 配色沿用「收费」顶部卡片；左右 16px 内边距与下方 CellGroup 的单元内容对齐。 */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--color-fill-brand-bold);
+  background-image: linear-gradient(120deg, var(--color-payroll-gradient-start), var(--color-fill-brand-bold));
+  color: var(--color-text-inverse);
+}
+
+.payroll-summary-label {
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  /* 反色文字加透明度，弱于实发金额，形成主次。 */
+  color: color-mix(in srgb, var(--color-text-inverse) 76%, transparent);
+}
+
+.payroll-summary-amount {
+  font-family: var(--typography-font-family-numeric);
+  font-size: var(--typography-font-size-display);
+  line-height: var(--typography-line-height-display);
+  font-weight: var(--typography-font-weight-medium);
+  color: var(--color-text-inverse);
+  font-variant-numeric: tabular-nums;
+}
+
+.payroll-summary-date {
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  color: color-mix(in srgb, var(--color-text-inverse) 76%, transparent);
+}
+
+.payroll-item-amount {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.payroll-item-amount[data-total='true'] {
+  color: var(--color-text-brand);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.payroll-empty {
+  padding: 64px 0;
+  text-align: center;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  color: var(--color-text-subtlest);
+}

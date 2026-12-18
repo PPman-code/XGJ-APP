@@ -1,4 +1,5 @@
 export const localGlyphs = {
+  'live-link': { path: 'teacher-app/live-link.svg', size: 18, mode: 'mask' },
   'schedule-palette': { path: 'teacher-app/schedule-palette.svg', size: 20, mode: 'mask' },
   'schedule-cancel': { path: 'teacher-app/schedule-cancel.svg', size: 24, mode: 'mask' },
   'schedule-edit': { path: 'teacher-app/schedule-edit.svg', size: 24, mode: 'mask' },
@@ -56,6 +57,12 @@ export const localGlyphs = {
   'photo-checkin-fill': { path: 'teacher-app/camera-ai-fill.svg', size: 24, mode: 'mask' },
   'photo-checkin-line': { path: 'teacher-app/camera-ai-line.svg', size: 24, mode: 'mask' },
   'teacher-settings': { path: 'teacher-app/settings.svg', size: 24, mode: 'original' },
+  // 「我的」页五个菜单入口的用户提供彩色原稿，保留各自填色。
+  'mine-report': { path: 'teacher-app/mine-report.svg', size: 24, mode: 'original' },
+  'mine-salary': { path: 'teacher-app/mine-salary.svg', size: 24, mode: 'original' },
+  'mine-help': { path: 'teacher-app/mine-help.svg', size: 24, mode: 'original' },
+  'mine-feedback': { path: 'teacher-app/mine-feedback.svg', size: 24, mode: 'original' },
+  'mine-settings': { path: 'teacher-app/mine-settings.svg', size: 24, mode: 'original' },
   'school-chevron': { path: 'teacher-app/school-chevron.svg', size: 16, mode: 'mask' },
   'organization-chart': { path: 'teacher-app/organization-chart.svg', size: 24, mode: 'mask' },
 } as const;

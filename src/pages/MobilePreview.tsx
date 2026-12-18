@@ -1,3 +1,4 @@
+import { Stepper } from '../components/ui/Stepper';
 import { TagExamples } from '../components/TagExamples';
 import { TabsExamples } from '../components/TabsExamples';
 import { useRef, useState } from 'react';
@@ -47,6 +48,7 @@ export function MobilePreview() {
 
   const [reminders, setReminders] = useState(true);
   const [badgeCount, setBadgeCount] = useState(2);
+  const [stepperHours, setStepperHours] = useState('1.5');
   const [name, setName] = useState('');
   const [selection, setSelection] = useState('默认');
   const [draft, setDraft] = useState(selection);
@@ -60,6 +62,11 @@ export function MobilePreview() {
       case 'icon': return <IconExamples />;
       case 'tabs': return <TabsExamples />;
       case 'search': return <SearchExamples preview={previewStatus} />;
+      case 'stepper': return <section className="demo-section" aria-label="步进器">
+        <div className="demo-card stack">
+          <Stepper label="课消课时" value={stepperHours} onValueChange={setStepperHours} />
+        </div>
+      </section>;
       case 'input':
         return <>
           <InputExamples />

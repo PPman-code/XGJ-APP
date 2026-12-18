@@ -1,0 +1,79 @@
+/* 设置页：与个人资料页一致的整宽 CellGroup 行；分组之间 12px，页面左右不留白。 */
+
+.teacher-app-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+  padding: 16px 0 24px;
+}
+
+.teacher-settings-logout .base-cell-inner {
+  justify-content: center;
+}
+
+.teacher-settings-logout .base-cell-labels {
+  flex: 0 1 auto;
+  align-items: center;
+}
+
+.teacher-settings-logout .base-cell-label {
+  color: var(--color-text-brand);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  font-weight: var(--typography-font-weight-medium);
+  text-align: center;
+}
+
+.teacher-settings-password {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.teacher-settings-error {
+  margin: 0;
+  color: var(--color-text-danger);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+}
+
+.teacher-settings-hint,
+.teacher-settings-dialog-text {
+  margin: 0;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+}
+
+.teacher-settings-dialog-text {
+  color: var(--color-text-subtle);
+}
+
+.teacher-settings-about {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.teacher-settings-about strong {
+  font-size: var(--typography-font-size-title-sm);
+  line-height: var(--typography-line-height-title-sm);
+  font-weight: var(--typography-font-weight-medium);
+  color: var(--color-text);
+}
+
+.teacher-settings-about > span {
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+}
+
+.teacher-settings-about p {
+  margin: 8px 0 0;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+}

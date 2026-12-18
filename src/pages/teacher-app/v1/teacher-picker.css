@@ -15,7 +15,7 @@
   justify-self: start;
   padding: 8px 16px;
   color: var(--color-text-subtlest);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 16px;
 }
 
@@ -23,7 +23,7 @@
 .teacher-picker-breadcrumb {
   padding: 8px 16px;
   color: var(--color-text-subtlest);
-  font-size: 12px;
+  font-size: var(--typography-font-size-caption);
   line-height: 16px;
 }
 
@@ -111,7 +111,7 @@
   background: var(--color-fill-neutral);
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
+  line-height: var(--typography-line-height-caption);
   cursor: pointer;
 }
 

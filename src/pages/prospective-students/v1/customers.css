@@ -1,7 +1,7 @@
 .product-page.prospect-page { background: var(--color-background-page); }
 .prospect-content { min-height: 100%; }
 .prospect-tools { position: sticky; top: 0; z-index: 1; }
-.prospect-search { min-width: 0; flex: 1; display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 40px; min-height: 40px; border-radius: 8px; background: var(--color-fill-neutral); color: var(--color-text-subtlest); }
+.prospect-search { min-width: 0; flex: 1; display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 40px; min-height: 40px; border-radius: var(--radius-md); background: var(--color-fill-neutral); color: var(--color-text-subtlest); }
 .prospect-search input { width: 100%; min-width: 0; height: 40px; min-height: 40px; border: 0; outline: 0; background: transparent; color: var(--color-text); font-size: var(--typography-font-size-body); }
 .prospect-search:focus-within { outline: none; }
 .prospect-search button { display: flex; align-items: center; border: 0; background: transparent; color: inherit; min-width: 44px; min-height: 44px; }
@@ -11,7 +11,7 @@
   width: 36px;
   height: 36px;
   min-width: 36px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-fill-neutral-subtle);
   color: var(--color-text-subtle);
 }
@@ -26,25 +26,25 @@
 }
 .prospect-active-dot { position: absolute; right: 4px; top: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--color-fill-brand-bold); }
 .prospect-count { display: flex; align-items: center; justify-content: space-between; height: 48px; min-height: 48px; padding: 0 12px; color: var(--color-text-subtlest); font-size: var(--typography-font-size-secondary); }
-.prospect-count b { font-weight: 400; }
+.prospect-count b { font-weight: var(--typography-font-weight-regular); }
 .prospect-count .button { font-size: var(--typography-font-size-secondary); min-height: 48px; padding-right: 0; }
 .prospect-list { display: grid; gap: 12px; padding: 0 12px; }
-.prospect-card { isolation: isolate; position: relative; border: 1px solid transparent; border-radius: 8px; padding: 12px 12px 0; background: var(--color-background-surface); }
+.prospect-card { isolation: isolate; position: relative; border: 1px solid transparent; border-radius: var(--radius-md); padding: 12px 12px 0; background: var(--color-background-surface); }
 .prospect-card.is-selected { border-color: var(--color-border-brand-bold); }
 .prospect-card-select { flex-shrink: 0; width: 20px; height: 20px; min-width: 20px; min-height: 20px; padding: 0; margin: 11px 0 0; }
 .prospect-card-select::after { content: none; }
 .prospect-card-heading { display: flex; align-items: flex-start; gap: 10px; min-height: 55px; padding-bottom: 9px; }
-.prospect-avatar { width: 42px; height: 42px; flex-shrink: 0; display: grid; place-items: center; border-radius: 6px; background: var(--color-fill-brand-bold); color: var(--color-text-on-solid); font-size: var(--typography-font-size-regular); font-weight: 500; }
+.prospect-avatar { width: 42px; height: 42px; flex-shrink: 0; display: grid; place-items: center; border-radius: var(--radius-compact); background: var(--color-fill-brand-bold); color: var(--color-text-on-solid); font-size: var(--typography-font-size-regular); font-weight: var(--typography-font-weight-medium); }
 .prospect-avatar img { width: 42px; height: 42px; border-radius: inherit; object-fit: cover; }
 .prospect-person { min-width: 0; flex: 1; }
-.prospect-person-title { display: flex; gap: 4px; align-items: center; min-width: 0; min-height: 22px; line-height: 22px; }
-.prospect-person-title strong { font-size: var(--typography-font-size-body); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prospect-person-title { display: flex; gap: 4px; align-items: center; min-width: 0; min-height: 22px; line-height: var(--typography-line-height-secondary); }
+.prospect-person-title strong { font-size: var(--typography-font-size-body); font-weight: var(--typography-font-weight-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .prospect-gender { display: flex; color: var(--color-text-brand); flex-shrink: 0; }
 .prospect-gender--female { color: color-mix(in srgb, var(--color-text-danger) 65%, var(--color-background-surface)); }
-.prospect-status { flex-shrink: 0; padding: 1px 4px; border-radius: 3px; line-height: 16px; background: var(--color-fill-neutral); color: var(--color-text-subtle); font-size: 10px; }
+.prospect-status { flex-shrink: 0; padding: 1px 4px; border-radius: 3px; line-height: 16px; background: var(--color-fill-neutral); color: var(--color-text-subtle); font-size: var(--typography-font-size-micro); }
 .prospect-status--success { background: var(--color-fill-success-subtle); color: var(--color-text-success); }
 .prospect-status--trial { background: var(--color-fill-brand-subtle); color: var(--color-text-brand); }
-.prospect-phone-row { display: flex; align-items: center; gap: 4px; min-height: 20px; margin-top: 4px; font-size: var(--typography-font-size-caption); line-height: 20px; color: var(--color-text-subtlest); }
+.prospect-phone-row { display: flex; align-items: center; gap: 4px; min-height: 20px; margin-top: 4px; font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-caption); color: var(--color-text-subtlest); }
 .prospect-phone-number { white-space: nowrap; }
 .prospect-call { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: var(--color-fill-neutral); color: var(--color-icon-subtle); }
 .prospect-call:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); transform: scale(0.92); }
@@ -55,23 +55,23 @@
 .prospect-metrics > div { min-width: 0; padding: 0 10px; border-left: 1px solid var(--color-border-subtle); }
 .prospect-metrics > div:first-child { padding-left: 0; border: 0; }
 .prospect-metrics dt { font-size: var(--typography-font-size-caption); line-height: 18px; color: var(--color-text-subtlest); margin-bottom: 2px; }
-.prospect-metrics dd { font-size: var(--typography-font-size-secondary); line-height: 20px; margin: 0; min-height: 20px; overflow-wrap: anywhere; }
+.prospect-metrics dd { font-size: var(--typography-font-size-secondary); line-height: var(--typography-line-height-caption); margin: 0; min-height: 20px; overflow-wrap: anywhere; }
 .prospect-hearts { display: flex; align-items: center; gap: 1px; color: var(--color-icon-warning); }
 .prospect-card-bottom { display: flex; align-items: center; justify-content: space-between; min-height: 34px; gap: 4px; font-size: var(--typography-font-size-badge); color: var(--color-text-subtlest); }
 .prospect-card-bottom > span { display: flex; align-items: center; gap: 3px; }
-.prospect-card-bottom button { display: flex; align-items: center; background: transparent; border: 0; color: var(--color-text-subtlest); padding: 0; min-height: 44px; font-size: 11px; }
+.prospect-card-bottom button { display: flex; align-items: center; background: transparent; border: 0; color: var(--color-text-subtlest); padding: 0; min-height: 44px; font-size: var(--typography-font-size-badge); }
 .prospect-card-bottom button:active { opacity: 0.6; }
 .prospect-follow-today { color: var(--color-text-warning); }
 /* Base geometry comes from the shared bottom action area in product.css; the batch bar is a stacked variant. */
 .prospect-footer--batch { gap: 0; padding: 0 12px calc(8px + env(safe-area-inset-bottom)); }
 .prospect-batch-heading { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--color-text-subtlest); font-size: var(--typography-font-size-secondary); }
-.prospect-batch-heading b { color: var(--color-text-brand); font-weight: 500; }
+.prospect-batch-heading b { color: var(--color-text-brand); font-weight: var(--typography-font-weight-medium); }
 .prospect-batch-heading .button { font-size: var(--typography-font-size-secondary); }
 .prospect-check.ssx-checkbox { align-items: center; gap: 6px; width: auto; min-height: 40px; padding: 0; color: var(--color-text); }
-.prospect-check .ssx-checkbox-label { font-size: var(--typography-font-size-secondary); line-height: 20px; }
+.prospect-check .ssx-checkbox-label { font-size: var(--typography-font-size-secondary); line-height: var(--typography-line-height-caption); }
 .prospect-check .ssx-checkbox-mark { margin-block: 0; }
 .prospect-batch-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding-top: 8px; box-shadow: inset 0 1px var(--color-border-subtle); }
-.prospect-batch-action { display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 56px; padding: 8px 2px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-subtle); font-size: 12px; line-height: 16px; }
+.prospect-batch-action { display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 56px; padding: 8px 2px; border: 0; border-radius: var(--radius-compact); background: transparent; color: var(--color-text-subtle); font-size: var(--typography-font-size-caption); line-height: 16px; }
 .prospect-batch-action > span { white-space: nowrap; }
 .prospect-batch-action--primary:not(:disabled) { color: var(--color-text-brand); }
 .prospect-batch-action--primary:not(:disabled) > svg { color: var(--color-icon-brand); }
@@ -80,14 +80,14 @@
 .prospect-batch-action:disabled { color: var(--color-text-disabled); background: var(--color-background-surface); }
 .prospect-batch-action:disabled > svg { color: var(--color-text-disabled); }
 .prospect-empty { padding: 56px 20px; display: grid; justify-items: center; gap: 12px; color: var(--color-text-subtlest); }
-.prospect-empty h2 { font-size: 16px; font-weight: 400; }
+.prospect-empty h2 { font-size: var(--typography-font-size-body); font-weight: var(--typography-font-weight-regular); }
 /* Sort rows geometry lives in styles/product.css (shared with the students page). */
 .prospect-edit-cells { margin-inline: -16px; }
-.prospect-edit-hint { font-size: 12px; color: var(--color-text-subtlest); padding-block: 12px; }
-.prospect-error { color: var(--color-text-danger); font-size: 12px; }
+.prospect-edit-hint { font-size: var(--typography-font-size-caption); color: var(--color-text-subtlest); padding-block: 12px; }
+.prospect-error { color: var(--color-text-danger); font-size: var(--typography-font-size-caption); }
 .prospect-app-filter > .sheet-content { padding: 12px 16px 16px; }
 .prospect-filter-drawer { display: grid; gap: 12px; padding-bottom: 16px; }
-.prospect-filter-group { padding: 12px 16px 14px; border: 1px solid var(--color-border-subtle); border-radius: 12px; background: var(--color-background-surface); overflow: hidden; }
+.prospect-filter-group { padding: 12px 16px 14px; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-background-surface); overflow: hidden; }
 .prospect-filter-group:has(> :is(.prospect-ownership-cells, .prospect-date-cells):last-child) { padding-bottom: 0; }
 .prospect-filter-group .cell-group { border-top: 0; border-bottom: 0; }
 .prospect-filter-group > h3 { margin: 0 0 8px; font-size: var(--typography-font-size-caption); line-height: 18px; font-weight: var(--typography-font-weight-medium); color: var(--color-text-subtle); }
@@ -102,7 +102,7 @@
 /* The arrow expands to the card heading; sibling actions stay above its hit area. */
 .prospect-card-heading { position: relative; }
 .prospect-card-links .prospect-detail-action { position: static; }
-.prospect-detail-action::after { content: ''; position: absolute; inset: -12px -12px 0; z-index: 1; border-radius: 8px 8px 0 0; }
+.prospect-detail-action::after { content: ''; position: absolute; inset: -12px -12px 0; z-index: 1; border-radius: var(--radius-md) var(--radius-md) var(--radius-none) var(--radius-none); }
 .prospect-detail-action:focus-visible { outline: none; }
 .prospect-detail-action:focus-visible::after { outline: 2px solid var(--color-border-brand-bold); outline-offset: -2px; }
 .prospect-call { position: relative; z-index: 2; }

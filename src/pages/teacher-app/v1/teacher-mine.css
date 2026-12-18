@@ -11,36 +11,40 @@
   color: inherit;
   text-align: start;
 }
-.teacher-mine .my-name { font-size: 18px; font-weight: 600; line-height: 24px; }
-.teacher-mine-school-space { display: block; height: 24px; }
+.teacher-mine .my-name { font-size: var(--typography-font-size-title); font-weight: var(--typography-font-weight-semibold); line-height: var(--typography-line-height-body); }
 .teacher-mine .teacher-mine-school {
-  position: absolute;
-  top: 42px;
-  left: 84px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: calc(100% - 120px);
-  padding: 0;
-  border: 0;
-  background: transparent;
+  display: block;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--color-text-subtle);
-  font-size: 12px;
-  line-height: 24px;
-  text-align: start;
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-body);
 }
-.teacher-mine-school > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .teacher-mine-profile-link > svg { color: var(--color-icon-subtle); }
 .teacher-mine .menu-cell-arrow > svg { width: 16px; height: 16px; }
-.teacher-mine-school:active, .teacher-mine-profile-link:active { opacity: .65; }
-.teacher-mine-school:focus-visible, .teacher-mine-profile-link:focus-visible {
+.teacher-mine-profile-link:active { opacity: .65; }
+.teacher-mine-profile-link:focus-visible {
   outline: 2px solid var(--color-border-brand-bold);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
-.teacher-app-settings { min-height: 100%; padding: 16px 12px; }
 
 
 /* Figma 6407:10926: original image crop inside the 56px circular slot. */
-.teacher-mine-avatar { position: relative; display: block; flex-shrink: 0; width: 56px; height: 56px; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--color-background-surface) 80%, transparent); }
+.teacher-mine-avatar { position: relative; display: block; flex-shrink: 0; width: 56px; height: 56px; overflow: hidden; border-radius: var(--radius-compact); background: color-mix(in srgb, var(--color-background-surface) 80%, transparent); }
 .teacher-mine-avatar > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.app-personal-profile .product-scroll {
+  padding-top: var(--space-4, 16px);
+}
+
+.app-personal-profile .base-cell:first-child .base-cell-inner {
+  min-height: calc(var(--component-cell-min-height) + var(--space-4));
+}
+
+.app-personal-profile .app-profile-avatar {
+  width: 48px;
+  height: 48px;
+}

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CaseImagePreview } from './CaseImagePreview';
+import { ImageCropPage } from './ImageCropPage';
 import { RollCallAbsenceSheet } from '../pages/teacher-app/v1/RollCallAbsenceSheet';
 import { CampusPickerSheet } from '../pages/teacher-app/v1/CampusPickerSheet';
 import { ClassPickerPage, type ClassChoiceOption, type ClassForm } from '../pages/teacher-app/v1/ClassPickerPage';
@@ -23,6 +24,7 @@ import { getMonday, shiftDays, toIso } from '../pages/teacher-app/v1/schedule-da
 import { demoTeacherSchool } from '../mocks/teacher-organization';
 import { dateRangeLabel, type DateRange } from '../lib/date-range';
 import { Cell, CellGroup } from './ui/Cell';
+import { Avatar } from './ui/Avatar';
 import { DateRangePickerSheet } from './ui/DateRangePickerSheet';
 import { FilterPage, FilterSheet } from './ui/FilterPage';
 import { FilterSection, FilterSectionChips, FilterSectionCollapse, FilterSectionRow, FilterSectionRows } from './ui/FilterSection';
@@ -64,6 +66,7 @@ const COMPONENT_STATUS = {
   上课时段: 'done',
   课表显示方式: 'done',
   图片预览: 'done',
+  裁切图片: 'wip',
   '筛选（复杂）': 'done',
   '筛选（简单）': 'done',
 } as const satisfies Record<string, 'done' | 'wip'>;
@@ -158,11 +161,21 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   // 筛选两个形态的演示：同一份条件，一个整屏、一个底部弹层。
   const [filterDemo, setFilterDemo] = useState<'page' | 'sheet' | null>(null);
   const [casePreview, setCasePreview] = useState(false);
+  const [cropOpen, setCropOpen] = useState(false);
+  const [croppedAvatar, setCroppedAvatar] = useState<string>();
+  const cropTrigger = useRef<HTMLButtonElement>(null);
+  const restoreCropFocus = useRef(false);
   const [filterValue, setFilterValue] = useState<DemoFilter>(EMPTY_DEMO_FILTER);
   // 弹层里的草稿，点「确定」才写回 filterValue。
   const [filterDraft, setFilterDraft] = useState<DemoFilter>(filterValue);
   // 复杂筛选里那两个下拉条件：点开一行，就地补一个二选一/单选的小弹层。
   const [complexPicker, setComplexPicker] = useState<'scope' | 'campus' | null>(null);
+  useEffect(() => {
+    if (!cropOpen && restoreCropFocus.current) {
+      cropTrigger.current?.focus();
+      restoreCropFocus.current = false;
+    }
+  }, [cropOpen]);
   useEffect(() => {
     // 右侧「页面配置」按这个上下文决定显示哪个开关：校区弹层给「显示地区定位」，
     // 教室弹层和老师/学员弹层给「显示闲忙」。
@@ -332,11 +345,19 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
     );
   }
 
-  // 图片预览是固定深色的整屏查看器，和选人 / 选班级一样把示例页顶掉。
-  if (casePreview) {
+  if (casePreview || cropOpen) {
+    const closeCrop = () => {
+      restoreCropFocus.current = true;
+      setCropOpen(false);
+    };
     return (
       <div style={{ position: 'fixed', inset: 0, zIndex: 'calc(var(--z-index-overlay) - 1)' }}>
-        <CaseImagePreview preview={preview} onBack={() => setCasePreview(false)} />
+        {cropOpen ? <ImageCropPage src={`${import.meta.env.BASE_URL}mock/teachers/avatar-03.png`} preview={preview}
+          onCancel={closeCrop} onComplete={image => {
+            setCroppedAvatar(image);
+            closeCrop();
+            showToast({ message: '已应用裁切图片', type: 'success' });
+          }} /> : <CaseImagePreview preview={preview} onBack={() => setCasePreview(false)} />}
       </div>
     );
   }
@@ -406,6 +427,8 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
           <Cell leading={<ComponentStatus label="上课时段" />} label="上课时段" value={time ? <ScheduleTimeSummary value={time} /> : '请选择'} arrow onClick={() => setSheet('time')} />
           <Cell leading={<ComponentStatus label="课表显示方式" />} label="课表显示方式" value={<ScheduleDisplaySummary value={display} />} arrow onClick={() => setSheet('display')} />
           <Cell leading={<ComponentStatus label="图片预览" />} label="图片预览" value="8 张" arrow onClick={() => setCasePreview(true)} />
+          <Cell leading={<ComponentStatus label="裁切图片" />} label="裁切图片" arrow buttonRef={cropTrigger}
+            value={croppedAvatar ? <Avatar name="示例头像" identity="示例头像" src={croppedAvatar} /> : undefined} onClick={() => setCropOpen(true)} />
         </>}
       </CellGroup>
       <CellGroup label="筛选">
