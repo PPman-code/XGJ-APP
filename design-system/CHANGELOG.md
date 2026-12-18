@@ -1,5 +1,11 @@
 # 变更记录
 
+## 2026-12-18 · D 更正 17px / 18px 字号 Token 用途描述
+
+- `typography.fontSize.titleSm` / `typography.lineHeight.titleSm`（17 / 24）描述由「次级标题」更正为「导航及页面标题」，对应 App 顶部导航 `.app-page-title`、iOS 导航栏标题等实际取值。
+- `typography.fontSize.title` / `typography.lineHeight.title`（18 / 26）描述由「导航标题」更正为「重要标题及业务大数字」，覆盖工作台课程时间、经营数据、我的页姓名、工作统计百分比数字等场景。
+- 仅更正描述文字，17px / 18px 的数值、行高及生成映射不变；已重新生成 `tokens.css` 与 `token-catalog.generated.ts`，`design-system/typography.md` 共用文字样式表同步。
+
 ## 2026-12-18 · D / V 补充 13px 字号与 6px 圆角 Token
 
 - 在 `tokens/tokens.json` 登记 `typography.fontSize.captionLg`（13px 辅助文字）和 `radius.compact`（6px 紧凑圆角）。App 现有同值声明接入对应 Token，独立输入框圆角通过原组件变量引用通用档位。原有行高和字重沿用各场景配置。

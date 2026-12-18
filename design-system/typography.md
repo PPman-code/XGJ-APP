@@ -34,12 +34,14 @@
 | 输入内容、列表主要文字 | 16 / 24 | 400 | `body` 档 |
 | 默认按钮文字 | 16 / 24 | 400 | `component.button.fontSize`、`component.button.fontWeight` 和组件行高 |
 | 底部弹层标题 | 16 / 24 | 500 | `body` 档与 `typography.fontWeight.medium` |
-| 次级标题 | 17 / 24 | 500 | `titleSm` 档 |
-| 导航标题 | 18 / 26 | 500 | `title` 档 |
+| 导航及页面标题 | 17 / 24 | 500 | `titleSm` 档 |
+| 重要标题及业务大数字 | 18 / 26 | 500 | `title` 档 |
 | 重要标题 | 20 / 28 | 500 | `titleLg` 档 |
 | 区块大标题 | 24 / 32 | 500 | `headline` 档，沿用 H5 当前 Token |
 
 表中同时列出字号和行高的档位使用同名的 `typography.fontSize` 和 `typography.lineHeight` 条目。13px 档只定义字号。标题默认采用 Medium，原稿允许的 Regular 仍可用于弱化的场景。Flutter 的 `FontWeight.w400` 对应 Regular，`FontWeight.w500` 对应 Medium。
+
+2026-12-18 更正描述（用户核对）：App 顶部导航 `.app-page-title` 与 iOS 导航栏标题实际用 17 / 24（`titleSm`），此前把「导航标题」写在 18 / 26 的 `title` 上是描述错位。两者数值未变，只对调用途描述：17px 归导航及页面标题，18px 归重要标题及业务大数字（工作台课程时间、经营数据、我的页姓名、工作统计百分比数字等）。
 
 - 原稿 24 档的 1.4 倍行距与当前 `headline` 的 24/32 有差异。本交付表沿用现有 Token。需要按原稿还原标题时，先确认该场景取 33.6 还是 32。
 - 原稿的 9 档目前没有通用 Token。32/40 的 `display` 属于 H5 工作区展示。存量页面中使用的 600/700 字重按具体场景核对。

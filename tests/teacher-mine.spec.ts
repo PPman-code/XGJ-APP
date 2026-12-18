@@ -114,6 +114,25 @@ for (const version of ['v4', 'v3'] as const) {
       /出勤率\s*实到 38 人 \/ 应到 42 人\s*90\.48%/,
       /评价率\s*已评价 30 人 \/ 应评价 38 人\s*78\.95%/,
     ]);
+    // 进度条改为右侧圆环、百分比在环心：数字用数字专用字体，% 小一号并与数字底部对齐，三枚环三种语义色。
+    const rings = metrics.locator('.work-stats-ring');
+    await expect(rings).toHaveCount(3);
+    await expect(metrics.locator('.work-stats-track')).toHaveCount(0);
+    const ringStrokes = await rings.locator('.work-stats-ring-arc').evaluateAll(list => list.map(el => getComputedStyle(el).stroke));
+    expect(ringStrokes).toEqual(['rgb(117, 104, 255)', 'rgb(52, 145, 250)', 'rgb(0, 180, 42)']);
+    const value = metrics.locator('.work-stats-value').first();
+    await expect(value).toHaveCSS('font-family', /TCloudNumber/);
+    await expect(metrics.locator('.work-stats-number').first()).toHaveCSS('font-size', '18px');
+    await expect(metrics.locator('.work-stats-percent').first()).toHaveCSS('font-size', '12px');
+    const ringBox = (await rings.first().boundingBox())!;
+    const valueBox = (await value.boundingBox())!;
+    const numberBox = (await metrics.locator('.work-stats-number').first().boundingBox())!;
+    const percentBox = (await metrics.locator('.work-stats-percent').first().boundingBox())!;
+    expect(Math.round(ringBox.width)).toBe(80);
+    expect(Math.abs(valueBox.x + valueBox.width / 2 - (ringBox.x + ringBox.width / 2))).toBeLessThan(1.5);
+    expect(valueBox.x).toBeGreaterThan(ringBox.x + 6);
+    expect(valueBox.x + valueBox.width).toBeLessThan(ringBox.x + ringBox.width - 6);
+    expect(Math.abs(numberBox.y + numberBox.height - (percentBox.y + percentBox.height))).toBeLessThan(2);
 
     await page.getByRole('button', { name: '返回我的', exact: true }).click();
     await expect(entry).toBeFocused();

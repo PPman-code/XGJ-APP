@@ -70,25 +70,63 @@
   font-weight: var(--typography-font-weight-medium);
 }
 
-.work-stats-value {
-  color: var(--color-text-brand);
-  font-size: var(--typography-font-size-headline);
-  line-height: var(--typography-line-height-headline);
-  font-weight: var(--typography-font-weight-medium);
-  font-variant-numeric: tabular-nums;
+/* 进度改为右侧圆环，百分比在环心：数字用数字专用字体，「%」小一号并与数字底部对齐。 */
+.work-stats-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  flex: none;
 }
 
-.work-stats-track {
-  grid-column: 1 / -1;
-  height: 4px;
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background: var(--color-fill-neutral-subtle);
-}
-
-.work-stats-track span {
-  display: block;
+.work-stats-ring-graphic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  border-radius: inherit;
-  background: var(--color-fill-brand-bold);
+  transform: rotate(-90deg);
+}
+
+.work-stats-ring-track,
+.work-stats-ring-arc {
+  fill: none;
+  stroke-width: 6;
+}
+
+.work-stats-ring-track { stroke: var(--color-fill-neutral-subtle); }
+
+.work-stats-ring-arc {
+  stroke: var(--color-fill-brand-bold);
+  stroke-linecap: round;
+}
+
+.work-stats-metric[data-tone='info'] .work-stats-ring-arc { stroke: var(--color-fill-info-bold); }
+.work-stats-metric[data-tone='success'] .work-stats-ring-arc { stroke: var(--color-fill-success-bold); }
+
+.work-stats-value {
+  position: relative;
+  display: inline-flex;
+  /* 「%」按基线对齐数字底部（与数字底边齐平）。 */
+  align-items: baseline;
+  justify-content: center;
+  gap: 1px;
+  color: var(--color-text-brand);
+  font-family: var(--typography-font-family-numeric);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--typography-font-weight-medium);
+  line-height: 1;
+}
+
+.work-stats-metric[data-tone='info'] .work-stats-value { color: var(--color-text-info); }
+.work-stats-metric[data-tone='success'] .work-stats-value { color: var(--color-text-success); }
+
+.work-stats-number {
+  font-size: var(--typography-font-size-title);
+  line-height: 1;
+}
+
+.work-stats-percent {
+  font-size: var(--typography-font-size-caption);
+  line-height: 1;
 }
