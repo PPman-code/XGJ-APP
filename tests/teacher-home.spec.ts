@@ -2865,13 +2865,97 @@ test('new scheduling form takes the class first and saves weekly lessons', async
   await expect(roomPicker.getByRole('switch', { name: '显示教室忙闲' })).toHaveCount(0);
   await bookedRoom.click();
   await save.click();
+  // 冲突用底部弹层：每条冲突一张卡片，撞上的字段行尾标危险色「冲突」；底部只留一个「返回修改」。
   const warning = page.getByRole('dialog', { name: '发现上课冲突' });
-  await expect(warning).toContainText('有 1 节课');
-  await warning.getByRole('button', { name: '仍然保存' }).click();
+  await expect(warning).toContainText('系统中已有 1 条数据与当前排课存在冲突');
+  await expect(warning.locator('.sheet-footer .button')).toHaveText(['返回修改']);
+  await expect(warning.getByRole('button', { name: '仍然保存' })).toHaveCount(0);
+  const warningCards = warning.locator('.schedule-conflict-card');
+  await expect(warningCards).toHaveCount(1);
+  await expect(warningCards.locator('.schedule-conflict-kind')).toHaveText('排课');
+  await expect(warningCards.locator('.schedule-conflict-card-head strong')).toHaveText('少儿水彩 · A 班');
+  // 默认只露前 4 行字段，点「展开」后全部展示。
+  await expect(warningCards.locator('.schedule-conflict-row')).toHaveCount(4);
+  const warningToggle = warningCards.locator('.schedule-conflict-toggle');
+  await expect(warningToggle).toContainText('展开');
+  await warningToggle.click();
+  await expect(warningToggle).toContainText('收起');
+  await expect(warningCards.locator('.schedule-conflict-row')).toHaveCount(9);
+  expect(await warningCards.locator('.schedule-conflict-row').evaluateAll(list => list.map(row => ({
+    label: row.querySelector('dt')?.textContent,
+    value: row.querySelector('dd')?.textContent,
+    conflict: Boolean(row.querySelector('.schedule-conflict-flag')),
+  })))).toEqual([
+    { label: '日期', value: '2026-11-25', conflict: false },
+    { label: '时间', value: '08:30–09:20', conflict: false },
+    { label: '校区', value: '城东校区', conflict: false },
+    { label: '教室', value: '教室 01', conflict: true },
+    { label: '任课老师', value: '李老师', conflict: true },
+    { label: '助教', value: '王老师、陈老师', conflict: true },
+    { label: '班级', value: '少儿水彩 · A 班', conflict: true },
+    { label: '课程', value: '少儿水彩', conflict: false },
+    { label: '状态', value: '已上课', conflict: false },
+  ]);
+  await warning.getByRole('button', { name: '返回修改', exact: true }).click();
+  await expect(warning).toHaveCount(0);
+  // 只能返回修改：换个不冲突的时段（15:00–16:30）再保存才放行。
+  await form.getByRole('button', { name: /上课时段/ }).click();
+  await page.getByRole('dialog', { name: '上课时段', exact: true }).getByRole('radio', { name: '15:00–16:30', exact: true }).click();
+  await save.click();
   await expect(page.getByText('已新增 2 节课', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '回到今天', exact: true }).click();
   const day = page.getByRole('region', { name: '当天课程安排' });
   await expect(day.getByText('少儿水彩 · A 班', { exact: true })).toHaveCount(2);
+});
+
+test('online lesson keeps the room field visible as optional and labels the toggle as online lesson', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学' }).getByRole('button', { name: '课表', exact: true }).click();
+  await page.getByRole('button', { name: '快速排课', exact: true }).click();
+
+  const form = page.getByRole('main', { name: '新增排课' });
+  const other = form.getByRole('group', { name: '其他' });
+  const roomField = other.getByRole('button', { name: /上课教室/ });
+  const onlineToggle = other.getByRole('checkbox', { name: '设为线上课', exact: true });
+  await expect(other.getByText('设为在线课', { exact: true })).toHaveCount(0);
+  await expect(onlineToggle).toBeVisible();
+  // 未勾选线上课时教室是必填。
+  await expect(roomField).toHaveAccessibleName(/必填/);
+
+  // 先定班级：选教室才点得开。
+  await form.getByRole('button', { name: /上课班级/ }).click();
+  await page.getByRole('main', { name: '选择上课班级', exact: true }).getByRole('radio', { name: '创意手工 · A 班', exact: true }).click();
+
+  // 勾选线上课后：教室行不隐藏，只是去掉必填星，仍然点得开选择层。
+  await onlineToggle.click();
+  await expect(roomField).toBeVisible();
+  await expect(roomField).toHaveAccessibleName(/上课教室/);
+  await expect(roomField).not.toHaveAccessibleName(/必填/);
+  await roomField.click();
+  const roomPicker = page.getByRole('dialog', { name: '选择上课教室', exact: true });
+  await expect(roomPicker).toBeVisible();
+  await roomPicker.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await expect(roomPicker).toHaveCount(0);
+
+  // 不选教室也能保存：线上课不占教室。
+  await form.getByRole('button', { name: /上课时段/ }).click();
+  await page.getByRole('dialog', { name: '上课时段', exact: true }).getByRole('radio', { name: '14:00–15:00', exact: true }).click();
+  await expect(roomField).toContainText('请选择');
+  await page.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '确定', exact: true }).click();
+  await expect(page.getByText('请选择上课教室', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: '发现上课冲突' })).toHaveCount(0);
+  await expect(page.getByText('已新增 1 节课', { exact: true })).toBeVisible();
+  // 保存后按线上课落库：教室写成「在线课堂」并挂「线上课」标签。
+  const day = page.getByRole('region', { name: '当天课程安排' });
+  const addedCard = day.getByRole('listitem').filter({ hasText: '14:00' }).filter({ hasText: '创意手工 · A 班' });
+  await expect(addedCard.locator('.schedule-online-tag')).toHaveText('线上课');
+  await expect(addedCard.locator('.schedule-course-desc')).toContainText('在线课堂');
 });
 
 test('scheduling form only offers course switching when the class has several courses', async ({ page }) => {

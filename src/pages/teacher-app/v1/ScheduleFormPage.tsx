@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Calendar } from '../../../components/ui/Calendar';
 import { Cell, CellGroup } from '../../../components/ui/Cell';
 import { Checkbox } from '../../../components/ui/Checkbox';
+import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Dialog } from '../../../components/ui/Dialog';
+import { SheetActions } from '../../../components/ui/SheetContent';
+import { Icon } from '../../../components/ui/Icon';
 import { useToast } from '../../../components/ui/useToast';
 import { demoTeacherSchool } from '../../../mocks/teacher-organization';
 import { AppPage } from './AppPage';
@@ -14,11 +17,11 @@ import { PersonAvailabilityStatus, type PersonPickerAvailability } from './Perso
 import { ScheduleChoiceSheet } from './ScheduleChoiceSheet';
 import { TeacherPickerPage } from './TeacherPickerPage';
 import { getOrganizationTeachers } from './teacher-organization';
-import { timeOverlaps, type CourseTimeSlot } from './course-time';
+import { type CourseTimeSlot } from './course-time';
 import { ScheduleRepeatSheet } from './ScheduleRepeatSheet';
 import { ScheduleRepeatSummary } from './ScheduleRepeatSummary';
 import { ScheduleTimeSheet, ScheduleTimeSummary } from './ScheduleTimeSheet';
-import { emptyScheduleRepeat, describeScheduleRepeat, getClassCourses, getScheduleDates, type ScheduleBookings, type ScheduleClass, type ScheduleRepeat, type ScheduleSubmission } from './schedule-form-model';
+import { collectScheduleConflicts, emptyScheduleRepeat, describeScheduleRepeat, getClassCourses, getScheduleDates, type ScheduleBookings, type ScheduleClass, type ScheduleConflictCard, type ScheduleConflictReason, type ScheduleRepeat, type ScheduleSubmission } from './schedule-form-model';
 import './schedule-form.css';
 
 function fieldValue(value: string | undefined, placeholder = '请选择') {
@@ -41,7 +44,75 @@ export type ScheduleFormInitialLesson = {
   end: string;
 };
 
-export function ScheduleFormPage({ preview, initialDate, today, initialLesson, initialTime, classes, rooms, bookings, onBack, onSave }: {
+// 右侧「页面配置」打开「默认弹出排课冲突」时，演示 3 条与当前排课冲突的数据：2 条已有排课 + 1 条日程（磨课）。
+// 只展示这 3 条，不再按排课时间分组，也不带出当前表单里的时段。
+function buildMockConflicts(date: string): ScheduleConflictCard[] {
+  return [
+    {
+      kind: '排课', title: '少儿水彩 · A 班', date, start: '08:00', end: '10:00',
+      campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'],
+      group: '少儿水彩 · A 班', course: '少儿水彩', status: '未上课',
+      conflictFields: ['班级', '教室', '任课老师'],
+    },
+    {
+      kind: '排课', title: '素描基础 · C 班', date, start: '08:00', end: '10:00',
+      campus: '城东校区', room: '教室 02', instructor: '周老师', assistants: ['陈老师', '赵老师'],
+      group: '素描基础 · C 班', course: '素描基础', status: '未上课',
+      conflictFields: ['教室', '任课老师'],
+    },
+    {
+      kind: '日程', title: '磨课', date, start: '08:00', end: '10:00',
+      campus: '城东校区', instructor: '李老师',
+      conflictFields: ['任课老师'],
+    },
+  ];
+}
+
+/** 冲突卡片里的一行：左边字段名、右边值；撞上的字段行尾标一个「冲突」。 */
+function ConflictRow({ label, value, conflict = false }: { label: string; value?: string; conflict?: boolean }) {
+  if (!value) return null;
+  return (
+    <div className={`schedule-conflict-row${conflict ? ' is-conflict' : ''}`}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+      {conflict && <em className="schedule-conflict-flag">冲突</em>}
+    </div>
+  );
+}
+
+/** 冲突卡片默认只露前 4 行（日期 / 时间 / 校区 / 教室或任课老师），其余点「展开」再看。 */
+const CONFLICT_PREVIEW_ROWS = 4;
+
+function hasConflict(card: ScheduleConflictCard, field: ScheduleConflictReason) {
+  return card.conflictFields.includes(field);
+}
+
+/** 一张卡片要展示的全部字段行：排课卡按老系统字段铺开，日程卡只有日期 / 时间 / 校区 / 任课老师 / 冲突名称。 */
+function conflictCardRows(card: ScheduleConflictCard): { label: string; value?: string; conflict?: boolean }[] {
+  const shared = [
+    { label: '日期', value: card.date },
+    { label: '时间', value: `${card.start}–${card.end}` },
+    { label: '校区', value: card.campus },
+  ];
+  const rows = card.kind === '排课'
+    ? [
+        ...shared,
+        { label: '教室', value: card.room, conflict: hasConflict(card, '教室') },
+        { label: '任课老师', value: card.instructor, conflict: hasConflict(card, '任课老师') },
+        { label: '助教', value: card.assistants?.join('、'), conflict: hasConflict(card, '助教') },
+        { label: '班级', value: card.group, conflict: hasConflict(card, '班级') },
+        { label: '课程', value: card.course },
+        { label: '状态', value: card.status },
+      ]
+    : [
+        ...shared,
+        { label: '任课老师', value: card.instructor, conflict: hasConflict(card, '任课老师') },
+        { label: '冲突名称', value: card.title },
+      ];
+  return rows.filter(row => row.value);
+}
+
+export function ScheduleFormPage({ preview, initialDate, today, initialLesson, initialTime, classes, rooms, bookings, onBack, onSave, mockConflict = false }: {
   preview: boolean;
   initialDate: string;
   today: string;
@@ -53,6 +124,8 @@ export function ScheduleFormPage({ preview, initialDate, today, initialLesson, i
   bookings: readonly ScheduleBookings[];
   onBack: () => void;
   onSave: (submission: ScheduleSubmission) => void;
+  /** 预览配置「默认弹出排课冲突」：点「确定 / 保存」直接弹出冲突弹层，内容为 3 条模拟数据。 */
+  mockConflict?: boolean;
 }) {
   const isEditing = Boolean(initialLesson);
   const initialGroup = initialLesson
@@ -83,8 +156,27 @@ export function ScheduleFormPage({ preview, initialDate, today, initialLesson, i
   const [online, setOnline] = useState(Boolean(initialLesson?.online));
   const [checkConflicts, setCheckConflicts] = useState(true);
   const [leaveOpen, setLeaveOpen] = useState(false);
-  const [conflicts, setConflicts] = useState<CourseTimeSlot[]>([]);
+  const [conflicts, setConflicts] = useState<ScheduleConflictCard[]>([]);
+  const [mockConflictOpen, setMockConflictOpen] = useState(false);
+  // 冲突卡片默认只展示前 4 行字段，点「展开」后按卡片记住展开状态。
+  const [expandedConflictCards, setExpandedConflictCards] = useState<string[]>([]);
   const { showToast } = useToast();
+  useEffect(() => {
+    // 排课表单挂到页面上时通知工作区右侧显示「排课 v1」配置；返回课表后收起。
+    if (window.parent === window) return;
+    window.parent.postMessage({ type: 'ssx-schedule-form-context', active: true }, window.location.origin);
+    return () => {
+      window.parent.postMessage({ type: 'ssx-schedule-form-context', active: false }, window.location.origin);
+    };
+  }, []);
+
+  const mockConflicts: ScheduleConflictCard[] = mockConflict && mockConflictOpen ? buildMockConflicts(initialLesson?.date ?? initialDate) : [];
+  const shownConflicts = conflicts.length ? conflicts : mockConflicts;
+  const closeConflicts = () => {
+    setConflicts([]);
+    setMockConflictOpen(false);
+    setExpandedConflictCards([]);
+  };
   const availableDates = getScheduleDates(repeat);
   const selectedTeacher = teachers.find(teacher => teacher.id === instructor);
   const assistantNames = teachers.filter(teacher => assistants.includes(teacher.id)).map(teacher => teacher.name);
@@ -174,15 +266,14 @@ export function ScheduleFormPage({ preview, initialDate, today, initialLesson, i
   }
 
   function save() {
+    // 预览配置「默认弹出排课冲突」开启时，点「确定 / 保存」直接弹模拟冲突，不先拦表单校验。
+    if (mockConflict) {
+      setMockConflictOpen(true);
+      return;
+    }
     const submission = buildSubmission();
     if (!submission) return;
-    const assignedTeachers = [submission.instructor, ...submission.assistants];
-    const overlapping = checkConflicts ? submission.slots.filter(slot => bookings.some(booking =>
-      booking.date === slot.date && timeOverlaps(booking.start, booking.end, slot.start, slot.end) &&
-      (booking.title === submission.group.title ||
-        (!booking.online && !submission.online && booking.campus === submission.group.campus && booking.room === submission.room) ||
-        [booking.instructor, ...booking.assistants].some(name => assignedTeachers.includes(name))),
-    )) : [];
+    const overlapping = checkConflicts ? collectScheduleConflicts(submission, submission.slots, bookings) : [];
     if (overlapping.length) setConflicts(overlapping);
     else onSave(submission);
   }
@@ -251,7 +342,7 @@ export function ScheduleFormPage({ preview, initialDate, today, initialLesson, i
 
   return <AppPage title={isEditing ? '修改排课' : '新增排课'} preview={preview} className="schedule-form-page"
     backLabel="返回" onBack={() => edited ? setLeaveOpen(true) : onBack()}
-    actions={<Button variant="ghost" className="schedule-form-confirm" onClick={save}>{isEditing ? '保存' : '确定'}</Button>}>
+    actions={<Button variant="ghost" className="schedule-form-confirm" onClick={() => save()}>{isEditing ? '保存' : '确定'}</Button>}>
     <div className="schedule-form-content" data-editing={isEditing || undefined}>
       <CellGroup label="课程信息">
         <h2>课程信息</h2>
@@ -283,10 +374,11 @@ export function ScheduleFormPage({ preview, initialDate, today, initialLesson, i
       </CellGroup>
       <CellGroup label="其他">
         <h2>其他</h2>
-        {!online && <Cell label="上课教室" required value={fieldValue(room, group ? '请选择' : '请先选择班级')} arrow onClick={() => openField('room')} />}
+        {/* 线上课不占教室，教室行仍展示但不打必填星，也不拦保存。 */}
+        <Cell label="上课教室" required={!online} value={fieldValue(room, group ? '请选择' : '请先选择班级')} arrow onClick={() => openField('room')} />
         <Cell label="任课老师" required value={fieldValue(selectedTeacher?.name)} arrow onClick={() => openField('instructor')} />
         <Cell label="助教" value={fieldValue(assistantNames.length > 1 ? `已选 ${assistantNames.length} 人` : assistantNames[0])} arrow onClick={() => openField('assistants')} />
-        <Cell label="设为在线课" control={<Checkbox variant="square" hideLabel label="设为在线课" checked={online}
+        <Cell label="设为线上课" control={<Checkbox variant="square" hideLabel label="设为线上课" checked={online}
           onChange={value => setOnline(value)} />} />
         <Cell label="检查上课冲突" control={<Checkbox variant="square" hideLabel label="检查上课冲突" checked={checkConflicts} onChange={setCheckConflicts} />} />
       </CellGroup>
@@ -323,11 +415,50 @@ export function ScheduleFormPage({ preview, initialDate, today, initialLesson, i
       { label: '继续编辑' }, { label: '放弃编辑', danger: true, onSelect: onBack },
     ]}>退出后，本次填写的排课信息会清空。</Dialog>
 
-    <Dialog open={conflicts.length > 0} onOpenChange={open => { if (!open) setConflicts([]); }} title="发现上课冲突" actions={[
-      { label: '返回修改' }, { label: '仍然保存', onSelect: () => { const submission = buildSubmission(); if (submission) onSave(submission); } },
-    ]}>
-      <p>有 {conflicts.length} 节课与现有班级、教室或授课人员的时段重叠。</p>
-      <p>{conflicts.slice(0, 3).map(slot => `${slot.date} ${slot.start}–${slot.end}`).join('、')}{conflicts.length > 3 ? '等' : ''}</p>
-    </Dialog>
+    {/* 冲突用底部弹层展示：每条冲突一张卡片（排课 / 日程），默认只露前 4 行、可展开看全部，冲突字段行尾标「冲突」；底部只留一个「返回修改」。 */}
+    <BottomSheet
+      open={shownConflicts.length > 0}
+      onOpenChange={open => { if (!open) closeConflicts(); }}
+      title="发现上课冲突"
+      footer={<SheetActions primary={{ label: '返回修改', onClick: closeConflicts }} />}
+    >
+      <div className="schedule-conflict">
+        <p className="schedule-conflict-lead">
+          <Icon name="exclamation-circle-fill" size="sm" className="schedule-conflict-lead-icon" />
+          <span>系统中已有 <strong className="schedule-conflict-count">{shownConflicts.length}</strong> 条数据与当前排课存在冲突</span>
+        </p>
+        <ul className="schedule-conflict-list">
+          {shownConflicts.map(card => {
+            const key = `${card.kind}-${card.title}-${card.date}-${card.start}`;
+            const rows = conflictCardRows(card);
+            const expanded = expandedConflictCards.includes(key);
+            const visibleRows = expanded ? rows : rows.slice(0, CONFLICT_PREVIEW_ROWS);
+            const hasMore = rows.length > CONFLICT_PREVIEW_ROWS;
+            return (
+              <li className="schedule-conflict-card" data-kind={card.kind} key={key}>
+                <div className="schedule-conflict-card-head">
+                  <strong>{card.title}</strong>
+                  <span className="schedule-conflict-kind">{card.kind}</span>
+                </div>
+                <dl className="schedule-conflict-rows">
+                  {visibleRows.map(row => <ConflictRow key={row.label} label={row.label} value={row.value} conflict={row.conflict} />)}
+                </dl>
+                {hasMore && (
+                  <button
+                    type="button"
+                    className="schedule-conflict-toggle"
+                    aria-expanded={expanded}
+                    onClick={() => setExpandedConflictCards(current => expanded ? current.filter(item => item !== key) : [...current, key])}
+                  >
+                    <span>{expanded ? '收起' : '展开'}</span>
+                    <Icon name={expanded ? 'up' : 'down'} size="sm" />
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </BottomSheet>
   </AppPage>;
 }

@@ -23,7 +23,9 @@ import { EnrollmentChargePage } from '../../enrollment-charge/v1/EnrollmentCharg
 import { OrderManagementPage } from './OrderManagementPage';
 import { PayrollDetailPage } from './PayrollDetailPage';
 import { PayrollListPage } from './PayrollListPage';
+import { ChangePasswordPage } from './ChangePasswordPage';
 import { WorkStatsPage } from './WorkStatsPage';
+import { parseWorkStatsCounts } from './work-stats-config';
 import { RollCallPage } from './RollCallPage';
 import { ScheduleDetailPage } from './ScheduleDetailPage';
 import { SchedulePage, type ScheduleData, type ScheduleScope } from './SchedulePage';
@@ -89,6 +91,10 @@ export function TeacherAppPage() {
   const [workStatsSource, setWorkStatsSource] = useState<'mine' | 'drawer' | null>(null);
   const workStatsRef = useRef<HTMLButtonElement>(null);
   const restoreWorkStatsFocus = useRef(false);
+  // 设置 → 修改密码：跳到独立页面（导航右侧「保存」），返回时焦点回到设置里的「修改密码」行。
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const settingsPasswordRowRef = useRef<HTMLButtonElement>(null);
+  const restorePasswordRowFocus = useRef(false);
   const [drawerFocusesWorkStats, setDrawerFocusesWorkStats] = useState(false);
   const [workbenchDetailCourse, setWorkbenchDetailCourse] = useState<WorkbenchCourse | null>(null);
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -133,11 +139,12 @@ export function TeacherAppPage() {
   const showSettings = signedIn && settingsOpen && !showBusinessData && !showFollowUp && !showApproval;
   const workspaceConfigContext = !signedIn
     ? 'login'
-    : !schoolPickerSource && !profileSource && showWorkbench && !rollCallOpen && !scheduleOpen && !quickChargeOpen && !ordersOpen && !chargeOpen && !airaOpen && !payrollOpen && !payrollMonthKey && !workStatsSource
+    : !schoolPickerSource && !profileSource && showWorkbench && !rollCallOpen && !scheduleOpen && !quickChargeOpen && !ordersOpen && !chargeOpen && !airaOpen && !payrollOpen && !payrollMonthKey && !workStatsSource && !changePasswordOpen
       ? 'workbench'
       : 'other';
   const workspaceConfigTitle = !signedIn
     ? '登录'
+    : changePasswordOpen ? '修改密码'
     : workStatsSource ? '工作统计'
     : payrollMonthKey
       ? '工资明细'
@@ -221,6 +228,13 @@ export function TeacherAppPage() {
       restoreWorkStatsFocus.current = false;
     }
   }, [workStatsSource]);
+
+  useEffect(() => {
+    if (!changePasswordOpen && restorePasswordRowFocus.current && showSettings) {
+      settingsPasswordRowRef.current?.focus({ preventScroll: true });
+      restorePasswordRowFocus.current = false;
+    }
+  }, [changePasswordOpen, showSettings]);
 
   useEffect(() => {
     function syncSession(event: StorageEvent) {
@@ -548,6 +562,7 @@ export function TeacherAppPage() {
     }
     if (signedIn && workStatsSource) {
       return <WorkStatsPage preview={preview} name={profileName} school={currentSchool?.name ?? ''} photo={profilePhoto}
+        counts={parseWorkStatsCounts(params.get('workStats')) ?? undefined}
         onBack={() => {
           if (workStatsSource === 'drawer') {
             setDrawerFocusesWorkStats(true);
@@ -557,6 +572,12 @@ export function TeacherAppPage() {
           }
           setWorkStatsSource(null);
         }} />;
+    }
+    if (signedIn && changePasswordOpen) {
+      return <ChangePasswordPage preview={preview} onBack={() => {
+        restorePasswordRowFocus.current = true;
+        setChangePasswordOpen(false);
+      }} />;
     }
     if (signedIn && payrollMonthKey) {
       return <PayrollDetailPage preview={preview} monthKey={payrollMonthKey} onBack={() => setPayrollMonthKey(null)} />;
@@ -624,6 +645,7 @@ export function TeacherAppPage() {
     if (signedIn && scheduleOpen) {
       return <SchedulePage preview={preview} backLabel={sectionBackLabel} initialScope={scheduleInitialScope}
         initialRollCallCourseId={scheduleInitialRollCallCourseId}
+        mockScheduleConflict={params.get('scheduleConflict') === '1'}
         data={scheduleData} setData={setScheduleData} nextScheduleId={nextScheduleId}
         onBack={() => { setScheduleOpen(false); setScheduleInitialRollCallCourseId(undefined); }} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('schedule') : setAiraOpen(true)} />;
     }
@@ -767,7 +789,7 @@ export function TeacherAppPage() {
             : !usesTabbedWorkbench
             ? <TeacherWorkbenchV2 onOpenCourseRollCall={openCourseRollCall} courses={todayCourses} compactHome={workbenchVersion === 'v4'} shortcutIds={shortcutIds} onOpenOrders={() => setOrdersOpen(true)} todoTab={todoTab} onTodoTabChange={setTodoTab} tabsStuck={tabsStuck} onTabsStuckChange={setTabsStuck} tabScrollLeft={tabScrollLeft} onTabScrollLeftChange={setTabScrollLeft} onOpenWorkbench={() => setWorkbenchView('features')} onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => openSchedule('mine')} onOpenMyRollCall={openMyRollCall} onOpenPendingRollCall={() => openSchedule('rollcall')} onOpenCourseDetail={setWorkbenchDetailCourse} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />
             : <TeacherWorkbenchV3 onOpenCourseRollCall={openCourseRollCall} courses={todayCourses} todoTab={todoTab} onTodoTabChange={setTodoTab} tabsStuck={tabsStuck} onTabsStuckChange={setTabsStuck} tabScrollLeft={tabScrollLeft} onTabScrollLeftChange={setTabScrollLeft} onOpenWorkbench={() => setWorkbenchView('features')} onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => openSchedule('mine')} onOpenMyRollCall={openMyRollCall} onOpenPendingRollCall={() => openSchedule('rollcall')} onOpenCourseDetail={setWorkbenchDetailCourse} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => setV3Tab('data')} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />)
-        : showSettings ? <TeacherSettingsContent onLogout={() => changeStep('phone')} /> : <>
+        : showSettings ? <TeacherSettingsContent onLogout={() => changeStep('phone')} onChangePassword={() => setChangePasswordOpen(true)} passwordRowRef={settingsPasswordRowRef} /> : <>
           <h1 className="sr-only" ref={headingRef} tabIndex={-1}>我的</h1>
           <MyPageContent iosDialogs onUnavailableEntry={showUnavailable} onOpenPayroll={() => setPayrollOpen(true)}
             onOpenWorkStats={() => setWorkStatsSource('mine')} workStatsRef={workStatsRef}

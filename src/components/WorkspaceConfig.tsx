@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { defaultWorkbenchVersion, isWorkbenchVersion, workbenchVersions, type WorkbenchVersion } from '../pages/teacher-app/v1/workbench-version';
 import { defaultRollcallVersion, isRollcallVersion, rollcallVersions, type RollcallVersion } from '../pages/teacher-app/v1/rollcall-version';
 import { readLoginSession } from '../pages/teacher-app/v1/login-session';
+import { workStatsDangerRate, workStatsMetrics, workStatsWarningRate, workStatsTone } from '../pages/teacher-app/v1/work-stats-config';
 import { TeacherLoginDemoConfig } from './TeacherLoginDemoConfig';
 import { Icon } from './ui/Icon';
 import { Toggle } from './ui/Toggle';
@@ -40,18 +41,32 @@ interface Props {
   onRollCallDemoFillChange?: (enabled: boolean) => void;
   rollcallVersion?: RollcallVersion;
   onRollcallVersionChange?: (version: RollcallVersion) => void;
+  workStatsCounts?: readonly number[];
+  onWorkStatsCountsChange?: (counts: number[]) => void;
+  scheduleConflict?: boolean;
+  onScheduleConflictChange?: (enabled: boolean) => void;
 }
 
-export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, workbenchVersion = defaultWorkbenchVersion, onShowWorkbenchReportChange, onWorkbenchVersionChange, showAvailability = true, onShowAvailabilityChange, showCampusLocation = true, onShowCampusLocationChange, dynamicCharge = false, onDynamicChargeChange, manualAllocation = true, onManualAllocationChange, dailyCharge = false, onDailyChargeChange, showStudentTags = true, onShowStudentTagsChange, rollCallDemoFill = false, onRollCallDemoFillChange, rollcallVersion = defaultRollcallVersion, onRollcallVersionChange }: Props) {
+export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, workbenchVersion = defaultWorkbenchVersion, onShowWorkbenchReportChange, onWorkbenchVersionChange, showAvailability = true, onShowAvailabilityChange, showCampusLocation = true, onShowCampusLocationChange, dynamicCharge = false, onDynamicChargeChange, manualAllocation = true, onManualAllocationChange, dailyCharge = false, onDailyChargeChange, showStudentTags = true, onShowStudentTagsChange, rollCallDemoFill = false, onRollCallDemoFillChange, rollcallVersion = defaultRollcallVersion, onRollcallVersionChange, workStatsCounts = workStatsMetrics.map(metric => metric.completed), onWorkStatsCountsChange, scheduleConflict = false, onScheduleConflictChange }: Props) {
   const [teacherAppContext, setTeacherAppContext] = useState<TeacherAppContext>(() => (readLoginSession().schoolId ? 'workbench' : 'login'));
   const [teacherAppTitle, setTeacherAppTitle] = useState<string>(() => (readLoginSession().schoolId ? '首页' : '登录'));
   const [rollCallActive, setRollCallActive] = useState(false);
+  const [workStatsActive, setWorkStatsActive] = useState(false);
+  const [scheduleFormActive, setScheduleFormActive] = useState(false);
   const [businessPicker, setBusinessPicker] = useState<BusinessPickerContext>(null);
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       if (event.data?.type === 'ssx-rollcall-context') {
         setRollCallActive(Boolean(event.data.active));
+        return;
+      }
+      if (event.data?.type === 'ssx-work-stats-context') {
+        setWorkStatsActive(Boolean(event.data.active));
+        return;
+      }
+      if (event.data?.type === 'ssx-schedule-form-context') {
+        setScheduleFormActive(Boolean(event.data.active));
         return;
       }
       if (event.data?.type === 'ssx-business-picker-context') {
@@ -74,6 +89,9 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
   const isTeacherHome = pageId === 'teacher-app' && teacherAppContext === 'workbench' && !rollCallActive;
   const showReportToggle = isTeacherHome && (workbenchVersion === 'v1' || workbenchVersion === 'v2');
   const showRollCallConfig = pageId === 'teacher-app' && rollCallActive;
+  const showWorkStatsConfig = pageId === 'teacher-app' && workStatsActive;
+  const showScheduleFormConfig = pageId === 'teacher-app' && scheduleFormActive;
+  const toneLabels: Record<string, string> = { brand: '正常', warning: '警示', danger: '危险' };
   return <section className="workspace-config" aria-label="页面配置">
     <div className="config-heading">
       <h2>页面配置</h2>
@@ -92,9 +110,41 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
             {rollcallVersions.map(version => <option key={version} value={version}>点名 {version}</option>)}
           </select>
           <Icon name="down" size="xs" className="config-version-chevron" />
-        </> : <span>{(pageId === 'business-components' && businessPicker ? businessPickerLabels[businessPicker] : pageName) || '组件预览'}</span>}
+        </> : showWorkStatsConfig ? <span>工作统计 v1</span>
+        : showScheduleFormConfig ? <span>排课 v1</span>
+        : <span>{(pageId === 'business-components' && businessPicker ? businessPickerLabels[businessPicker] : pageName) || '组件预览'}</span>}
       </div>
     </div>
+    {showWorkStatsConfig && (
+      <div className="config-toggles work-stats-config">
+        <h3>指标进度</h3>
+        <p className="work-stats-config-hint">拖动各指标的完成数，环色按达成率变化：低于 {Math.round(workStatsWarningRate * 100)}% 警示，低于 {Math.round(workStatsDangerRate * 100)}% 危险。</p>
+        {workStatsMetrics.map((metric, index) => {
+          const completed = Math.min(Math.max(workStatsCounts[index] ?? metric.completed, 0), metric.total);
+          const ratio = completed / metric.total;
+          const tone = workStatsTone(ratio);
+          const percent = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 2 }).format(ratio);
+          return <div className="work-stats-config-row" key={metric.key}>
+            <div className="work-stats-config-label">
+              <span>{metric.label}</span>
+              <span className="work-stats-config-readout" data-tone={tone}>{completed}/{metric.total} · {percent}<small>{toneLabels[tone]}</small></span>
+            </div>
+            <input type="range" min={0} max={metric.total} step={1} value={completed}
+              aria-label={`${metric.label}完成数量`} aria-valuetext={`${completed}${metric.unit} / ${metric.total}${metric.unit}，${percent}`}
+              onChange={event => {
+                const next = workStatsMetrics.map((item, itemIndex) => itemIndex === index ? Number(event.target.value) : Math.min(Math.max(workStatsCounts[itemIndex] ?? item.completed, 0), item.total));
+                onWorkStatsCountsChange?.(next);
+              }} />
+          </div>;
+        })}
+      </div>
+    )}
+    {showScheduleFormConfig && (
+      <div className="config-toggles">
+        <div className="config-toggle-row"><span>默认弹出排课冲突</span><Toggle label="默认弹出排课冲突" checked={scheduleConflict} onChange={onScheduleConflictChange} /></div>
+        <p className="config-hint">开启后点「确定 / 保存」直接弹出「发现上课冲突」，用 3 条模拟数据展示冲突卡片（排课与日程，班级 / 教室 / 老师等冲突字段）。</p>
+      </div>
+    )}
     {showRollCallConfig && (
       <div className="config-toggles">
         <div className="config-toggle-row"><span>动态课消</span><Toggle label="动态课消" checked={dynamicCharge} onChange={onDynamicChargeChange} /></div>

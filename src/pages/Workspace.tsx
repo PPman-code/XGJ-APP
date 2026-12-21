@@ -16,6 +16,7 @@ import { SemanticTokens } from './SemanticTokens';
 import { useTokenNotices } from './use-token-notices';
 import { resolveWorkbenchVersion } from './teacher-app/v1/workbench-version';
 import { resolveRollcallVersion } from './teacher-app/v1/rollcall-version';
+import { defaultWorkStatsCounts, parseWorkStatsCounts, serializeWorkStatsCounts } from './teacher-app/v1/work-stats-config';
 import { businessPreviewKey, businessPreviewLabels, componentNavGroups } from '../components/component-nav';
 import { defaultBrandName, previewBrands, previewThemeQuery, type ColorMode, type PreviewBrand } from '../theme-preview';
 
@@ -48,7 +49,8 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
   const currentPage = matchesPage ? previewPage : selectedPage;
   const currentParams = matchesPage && previewLocation ? new URLSearchParams(previewLocation.search) : params;
   const currentPageName = currentPage?.name;
-  const appParams = (isTeacherApp ? ['appNav', 'appBack', 'appAction', 'workbenchReport', 'workbenchVersion', 'rollcallVersion'] : []).map(key => currentParams.has(key) ? `${key}=${encodeURIComponent(currentParams.get(key)!)}` : '').filter(Boolean);
+  const workStatsCounts = parseWorkStatsCounts(currentParams.get('workStats')) ?? defaultWorkStatsCounts();
+  const appParams = (isTeacherApp ? ['appNav', 'appBack', 'appAction', 'workbenchReport', 'workbenchVersion', 'rollcallVersion', 'workStats', 'scheduleConflict'] : []).map(key => currentParams.has(key) ? `${key}=${encodeURIComponent(currentParams.get(key)!)}` : '').filter(Boolean);
   const initialAllocationParam = isTeacherApp && params.get('manualAllocation') === '0' ? '&manualAllocation=0' : '';
   const initialDynamicChargeParam = isTeacherApp && params.get('dynamicCharge') === '1' ? '&dynamicCharge=1' : '';
   const directRoute = selectedPage
@@ -62,7 +64,7 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
   const activeDirectRoute = matchesPage && currentPage && previewLocation
     ? `${currentPage.route}?${directParams}`
     : `${directRoute}${businessPreview && !showAvailability ? '&availability=0' : ''}${businessPreview && !showCampusLocation ? '&campusLocation=0' : ''}`;
-  function updatePreviewConfig(key: 'workbenchReport' | 'workbenchVersion' | 'rollcallVersion' | 'manualAllocation' | 'dynamicCharge', value: string) {
+  function updatePreviewConfig(key: 'workbenchReport' | 'workbenchVersion' | 'rollcallVersion' | 'manualAllocation' | 'dynamicCharge' | 'workStats' | 'scheduleConflict', value: string) {
     document.querySelector('iframe')?.contentWindow?.postMessage({ type: 'ssx-preview-config', key, value }, window.location.origin);
   }
   useEffect(() => {
@@ -211,6 +213,13 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
             }}
             rollcallVersion={resolveRollcallVersion(currentParams.get('rollcallVersion'))}
             onRollcallVersionChange={version => updatePreviewConfig('rollcallVersion', version)}
+            workStatsCounts={workStatsCounts}
+            onWorkStatsCountsChange={counts => {
+              const serialized = serializeWorkStatsCounts(counts);
+              updatePreviewConfig('workStats', serialized === serializeWorkStatsCounts(defaultWorkStatsCounts()) ? '' : serialized);
+            }}
+            scheduleConflict={currentParams.get('scheduleConflict') === '1'}
+            onScheduleConflictChange={enabled => updatePreviewConfig('scheduleConflict', enabled ? '1' : '')}
           /></aside>}
         </div>
       </main>

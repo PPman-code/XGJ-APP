@@ -1,26 +1,32 @@
 import { useEffect, useRef } from 'react';
 import { Avatar } from '../../../components/ui/Avatar';
 import { AppPage } from './AppPage';
+import { workStatsMetrics, workStatsTone } from './work-stats-config';
 import './work-stats.css';
 
-// tone 决定右侧圆环的颜色：三枚环各用一种语义色。
-const demoMetrics = [
-  { label: '上课率', completed: 4, total: 5, completedLabel: '已上', totalLabel: '共计', unit: '节', tone: 'brand' },
-  { label: '出勤率', completed: 38, total: 42, completedLabel: '实到', totalLabel: '应到', unit: '人', tone: 'info' },
-  { label: '评价率', completed: 30, total: 38, completedLabel: '已评价', totalLabel: '应评价', unit: '人', tone: 'success' },
-] as const;
 const formatPercent = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 2 });
 // 圆环 SVG：viewBox 80，r=37，描边 6（与 CSS 里的 stroke-width 一致）。
 const ringRadius = 37;
 const ringCircumference = 2 * Math.PI * ringRadius;
 
-export function WorkStatsPage({ preview, name, school, photo, onBack }: {
+export function WorkStatsPage({ preview, name, school, photo, onBack, counts }: {
   preview: boolean; name: string; school: string; photo: string; onBack: () => void;
+  /** 右侧「页面配置」控制的各指标完成数（顺序同 workStatsMetrics）；不传时用演示默认值。 */
+  counts?: readonly number[];
 }) {
   const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
+  }, []);
+
+  // 通知工作区右侧页面配置面板：当前在工作统计页，可显示「工作统计 v1」进度控制。
+  useEffect(() => {
+    if (window.parent === window) return;
+    window.parent.postMessage({ type: 'ssx-work-stats-context', active: true }, window.location.origin);
+    return () => {
+      window.parent.postMessage({ type: 'ssx-work-stats-context', active: false }, window.location.origin);
+    };
   }, []);
 
   return <AppPage title="工作统计" preview={preview} enterFromRight backLabel="返回我的" onBack={onBack}
@@ -36,14 +42,16 @@ export function WorkStatsPage({ preview, name, school, photo, onBack }: {
       <section className="work-stats-card" aria-labelledby="work-stats-period">
         <h2 id="work-stats-period">近 7 天</h2>
         <ul className="work-stats-metrics">
-          {demoMetrics.map(metric => {
-            const ratio = metric.completed / metric.total;
+          {workStatsMetrics.map((metric, index) => {
+            const completed = Math.min(Math.max(counts?.[index] ?? metric.completed, 0), metric.total);
+            const ratio = completed / metric.total;
             // 百分比拆成数字与「%」：数字用专用数字字体，「%」小一号并与数字底部对齐。
             const number = formatPercent.format(ratio).split('%')[0];
-            return <li className="work-stats-metric" key={metric.label} data-tone={metric.tone}>
+            const tone = workStatsTone(ratio);
+            return <li className="work-stats-metric" key={metric.key} data-tone={tone}>
               <div className="work-stats-metric-text">
                 <h3>{metric.label}</h3>
-                <p>{metric.completedLabel} {metric.completed} {metric.unit} / {metric.totalLabel} {metric.total} {metric.unit}</p>
+                <p>{metric.completedLabel} {completed} {metric.unit} / {metric.totalLabel} {metric.total} {metric.unit}</p>
               </div>
               <div className="work-stats-ring">
                 <svg className="work-stats-ring-graphic" viewBox="0 0 80 80" aria-hidden="true">

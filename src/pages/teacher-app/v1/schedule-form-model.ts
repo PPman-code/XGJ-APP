@@ -1,5 +1,5 @@
 import { parseIso, shiftDays, weekdayHeaders } from './schedule-date';
-import type { CourseTimeSlot } from './course-time';
+import { timeOverlaps, type CourseTimeSlot } from './course-time';
 import type { ClassForm, ClassType } from './class-choice-model';
 
 export type ScheduleClass = {
@@ -33,6 +33,10 @@ export function getClassCourses(classes: readonly ScheduleClass[], title: string
 
 export type ScheduleBookings = CourseTimeSlot & {
   title: string;
+  /** 排课对应的课程名；冲突卡片里单列一行「课程」，演示数据可能没有。 */
+  course?: string;
+  /** 这条已有排课的上课状态（未上课 / 已上课 / 已取消），冲突卡片里单列一行「状态」。 */
+  status?: string;
   campus: string;
   room: string;
   instructor: string;
@@ -49,6 +53,67 @@ export type ScheduleSubmission = {
   online: boolean;
   slots: CourseTimeSlot[];
 };
+
+/** 冲突原因：逐条比对已有排课，同一条数据可能同时撞上多项；对应行右侧标「冲突」。 */
+export type ScheduleConflictReason = '班级' | '教室' | '任课老师' | '助教';
+
+/**
+ * 一条冲突数据（弹层里一张卡片）：已有排课标「排课」，磨课 / 公开课这类日程标「日程」。
+ * 卡片按老系统那条数据的字段铺开，`conflictFields` 里有的字段在行尾标「冲突」。
+ */
+export type ScheduleConflictCard = {
+  kind: '排课' | '日程';
+  /** 卡片标题：排课是班级名，日程是日程名（如「磨课」）。 */
+  title: string;
+  date: string;
+  start: string;
+  end: string;
+  campus: string;
+  /** 排课才有教室；线上课写「线上课」。 */
+  room?: string;
+  instructor?: string;
+  assistants?: readonly string[];
+  /** 班级名：和当前排的班级相同就算「班级」冲突。 */
+  group?: string;
+  course?: string;
+  status?: string;
+  conflictFields: readonly ScheduleConflictReason[];
+};
+
+/** 保存前检查：逐条已有排课比对班级、教室、老师，返回与本次排课存在冲突的数据。 */
+export function collectScheduleConflicts(
+  submission: Pick<ScheduleSubmission, 'group' | 'room' | 'online' | 'instructor' | 'assistants'>,
+  slots: readonly CourseTimeSlot[],
+  bookings: readonly ScheduleBookings[],
+): ScheduleConflictCard[] {
+  return bookings.flatMap(booking => {
+    const overlaps = slots.some(slot => booking.date === slot.date && timeOverlaps(booking.start, booking.end, slot.start, slot.end));
+    if (!overlaps) return [];
+    const reasons: ScheduleConflictReason[] = [];
+    if (booking.title === submission.group.title) reasons.push('班级');
+    if (!booking.online && !submission.online && booking.campus === submission.group.campus && booking.room === submission.room) reasons.push('教室');
+    const bookingTeachers = [booking.instructor, ...booking.assistants];
+    // 新排课的任课老师 / 助教只要在这条数据里任教（不论当时是任课还是助教）就算与授课人员冲突。
+    if (submission.instructor && bookingTeachers.includes(submission.instructor)) reasons.push('任课老师');
+    if (submission.assistants.some(name => bookingTeachers.includes(name))) reasons.push('助教');
+    if (!reasons.length) return [];
+    return [{
+      kind: '排课' as const,
+      title: booking.title,
+      date: booking.date,
+      start: booking.start,
+      end: booking.end,
+      campus: booking.campus,
+      room: booking.online ? '线上课' : booking.room,
+      instructor: booking.instructor,
+      assistants: booking.assistants,
+      group: booking.title,
+      course: booking.course,
+      status: booking.status,
+      conflictFields: reasons,
+    }];
+  });
+}
 
 const demoHolidays = new Set(['01-01', '05-01', '10-01']);
 

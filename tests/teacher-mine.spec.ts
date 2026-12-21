@@ -114,12 +114,35 @@ for (const version of ['v4', 'v3'] as const) {
       /出勤率\s*实到 38 人 \/ 应到 42 人\s*90\.48%/,
       /评价率\s*已评价 30 人 \/ 应评价 38 人\s*78\.95%/,
     ]);
-    // 进度条改为右侧圆环、百分比在环心：数字用数字专用字体，% 小一号并与数字底部对齐，三枚环三种语义色。
+    // 进度条改为右侧圆环、百分比在环心：数字用数字专用字体，% 小一号并与数字底部对齐。
+    // 环色统一品牌紫，只按达成率分级：低于 60% 警示、低于 30% 危险；当前三条均 ≥ 60%，全部品牌紫。
     const rings = metrics.locator('.work-stats-ring');
     await expect(rings).toHaveCount(3);
     await expect(metrics.locator('.work-stats-track')).toHaveCount(0);
+    const tones = await metrics.locator('.work-stats-metric').evaluateAll(list => list.map(el => el.getAttribute('data-tone')));
+    expect(tones).toEqual(['brand', 'brand', 'brand']);
     const ringStrokes = await rings.locator('.work-stats-ring-arc').evaluateAll(list => list.map(el => getComputedStyle(el).stroke));
-    expect(ringStrokes).toEqual(['rgb(117, 104, 255)', 'rgb(52, 145, 250)', 'rgb(0, 180, 42)']);
+    expect(ringStrokes).toEqual(['rgb(117, 104, 255)', 'rgb(117, 104, 255)', 'rgb(117, 104, 255)']);
+    const valueColors = await metrics.locator('.work-stats-value').evaluateAll(list => list.map(el => getComputedStyle(el).color));
+    expect(valueColors).toEqual(['rgb(117, 104, 255)', 'rgb(117, 104, 255)', 'rgb(117, 104, 255)']);
+    // 阈值分级的样式映射：临时挂一条警示、一条危险记录验证环色与数字色（样式读取后移除）。
+    const toneColors = await page.evaluate(() => {
+      const host = document.querySelector('.work-stats-metrics')!;
+      const pick = (tone: string) => {
+        const item = document.createElement('li');
+        item.className = 'work-stats-metric';
+        item.dataset.tone = tone;
+        item.innerHTML = '<svg class="work-stats-ring-graphic"><circle class="work-stats-ring-arc" /></svg><strong class="work-stats-value"></strong>';
+        host.appendChild(item);
+        const arc = getComputedStyle(item.querySelector('.work-stats-ring-arc')!).stroke;
+        const value = getComputedStyle(item.querySelector('.work-stats-value')!).color;
+        item.remove();
+        return [arc, value];
+      };
+      return { warning: pick('warning'), danger: pick('danger') };
+    });
+    expect(toneColors.warning).toEqual(['rgb(255, 125, 0)', 'rgb(255, 125, 0)']);
+    expect(toneColors.danger).toEqual(['rgb(245, 63, 63)', 'rgb(245, 63, 63)']);
     const value = metrics.locator('.work-stats-value').first();
     await expect(value).toHaveCSS('font-family', /TCloudNumber/);
     await expect(metrics.locator('.work-stats-number').first()).toHaveCSS('font-size', '18px');
@@ -133,6 +156,16 @@ for (const version of ['v4', 'v3'] as const) {
     expect(valueBox.x).toBeGreaterThan(ringBox.x + 6);
     expect(valueBox.x + valueBox.width).toBeLessThan(ringBox.x + ringBox.width - 6);
     expect(Math.abs(numberBox.y + numberBox.height - (percentBox.y + percentBox.height))).toBeLessThan(2);
+
+    // 头像姓名块与下方统计卡片叠加：卡片上沿压进头像块底部 16px，两者同宽无间隙，姓名信息不被卡片遮住。
+    const personBox = (await stats.locator('.work-stats-person').boundingBox())!;
+    const cardBox = (await stats.locator('.work-stats-card').boundingBox())!;
+    const schoolBox = (await stats.getByText('星禾艺术学校', { exact: true }).boundingBox())!;
+    expect(personBox.x).toBeCloseTo(cardBox.x, 0);
+    expect(personBox.width).toBeCloseTo(cardBox.width, 0);
+    expect(Math.round(personBox.y + personBox.height - cardBox.y)).toBe(16);
+    expect(cardBox.y).toBeGreaterThan(schoolBox.y + schoolBox.height);
+    await expect(stats.locator('.work-stats-card')).toHaveCSS('position', 'relative');
 
     await page.getByRole('button', { name: '返回我的', exact: true }).click();
     await expect(entry).toBeFocused();
@@ -158,26 +191,49 @@ test('settings uses profile-style rows for password, cache, about and logout', a
   expect(Math.round(generalBox.width)).toBe(390);
   const logout = page.getByRole('button', { name: '退出登录', exact: true });
   await expect(logout).toBeVisible();
-  await expect(logout.locator('.base-cell-label')).toHaveCSS('color', 'rgb(117, 104, 255)');
+  await expect(logout.locator('.base-cell-label')).toHaveCSS('color', 'rgb(169, 174, 184)');
+  await expect(logout.locator('.base-cell-label')).toHaveCSS('font-weight', '400');
   await expect(logout.locator('.base-cell-inner')).toHaveCSS('justify-content', 'center');
 
-  await general.getByRole('button', { name: '修改密码', exact: true }).click();
-  const passwordDialog = page.getByRole('dialog', { name: '修改密码', exact: true });
-  await passwordDialog.getByRole('button', { name: '保存', exact: true }).click();
-  await expect(passwordDialog.getByRole('alert')).toHaveText('请输入原密码');
-  await passwordDialog.getByLabel('原密码', { exact: true }).fill('111111');
-  await passwordDialog.getByLabel('新密码', { exact: true }).fill('123456');
-  await passwordDialog.getByLabel('确认新密码', { exact: true }).fill('123456');
-  await passwordDialog.getByRole('button', { name: '保存', exact: true }).click();
-  await expect(passwordDialog.getByRole('alert')).toHaveText('原密码不正确');
-  await passwordDialog.getByLabel('原密码', { exact: true }).fill('888888');
-  await passwordDialog.getByLabel('确认新密码', { exact: true }).fill('1234567');
-  await passwordDialog.getByRole('button', { name: '保存', exact: true }).click();
-  await expect(passwordDialog.getByRole('alert')).toHaveText('两次输入的新密码不一致');
-  await passwordDialog.getByLabel('确认新密码', { exact: true }).fill('123456');
-  await passwordDialog.getByRole('button', { name: '保存', exact: true }).click();
-  await expect(passwordDialog).toBeHidden();
+  // 修改密码不再是弹窗：点击后跳到独立页面，导航右侧是「保存」，表单用 Input 组件搭三行。
+  const changePasswordRow = general.getByRole('button', { name: '修改密码', exact: true });
+  await changePasswordRow.click();
+  await expect(page.getByRole('heading', { name: '修改密码', exact: true })).toBeFocused();
+  const passwordPage = page.getByRole('main', { name: '修改密码', exact: true });
+  const saveButton = page.locator('.app-page-nav-actions').getByRole('button', { name: '保存', exact: true });
+  await expect(saveButton).toBeVisible();
+  const saveBox = (await saveButton.boundingBox())!;
+  const navBox = (await page.getByRole('navigation', { name: 'App 顶部导航' }).boundingBox())!;
+  expect(saveBox.x + saveBox.width).toBeGreaterThan(navBox.x + navBox.width - 24);
+  expect(saveBox.y).toBeGreaterThanOrEqual(navBox.y);
+  expect(saveBox.y + saveBox.height).toBeLessThanOrEqual(navBox.y + navBox.height);
+  const fields = passwordPage.locator('.change-password-fields .ssx-input');
+  await expect(fields).toHaveCount(3);
+  expect(await fields.evaluateAll(list => list.map(el => el.querySelector('.ssx-input-label')?.textContent))).toEqual(['原密码', '新密码', '确认新密码']);
+  for (const label of ['原密码', '新密码', '确认新密码']) await expect(passwordPage.getByLabel(label, { exact: true })).toHaveAttribute('type', 'password');
+
+  await saveButton.click();
+  await expect(passwordPage.getByRole('alert')).toHaveText('请输入原密码');
+  await passwordPage.getByLabel('原密码', { exact: true }).fill('111111');
+  await passwordPage.getByLabel('新密码', { exact: true }).fill('123456');
+  await passwordPage.getByLabel('确认新密码', { exact: true }).fill('123456');
+  await saveButton.click();
+  await expect(passwordPage.getByRole('alert')).toHaveText('原密码不正确');
+  await passwordPage.getByLabel('原密码', { exact: true }).fill('888888');
+  await passwordPage.getByLabel('确认新密码', { exact: true }).fill('1234567');
+  await saveButton.click();
+  await expect(passwordPage.getByRole('alert')).toHaveText('两次输入的新密码不一致');
+  await passwordPage.getByLabel('确认新密码', { exact: true }).fill('123456');
+  await saveButton.click();
+  await expect(page.getByRole('heading', { name: '设置', exact: true })).toBeVisible();
   await expect(page.getByText('密码已修改', { exact: true })).toBeVisible();
+  // 保存成功返回设置后，焦点回到「修改密码」行；从页面左上返回同样回设置并恢复焦点。
+  await expect(changePasswordRow).toBeFocused();
+  await changePasswordRow.click();
+  await expect(page.getByRole('heading', { name: '修改密码', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '返回设置', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '设置', exact: true })).toBeVisible();
+  await expect(changePasswordRow).toBeFocused();
 
   await general.getByRole('button', { name: /^清除缓存/ }).click();
   const cacheDialog = page.getByRole('dialog', { name: '清除缓存', exact: true });

@@ -60,3 +60,153 @@
   color: var(--color-text-subtlest);
   font-size: var(--typography-font-size-secondary);
 }
+
+/* 排课冲突底弹层：每条冲突一张卡片（排课 / 日程），默认只露 4 行字段、可展开看全部，冲突字段行尾标「冲突」。 */
+.schedule-conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+
+.schedule-conflict-lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+}
+
+/* 提示前的警示图标与数量：用警示色把「几条冲突」点出来。 */
+.schedule-conflict-lead-icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--color-icon-warning);
+}
+
+.schedule-conflict-count {
+  color: var(--color-text-warning);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.schedule-conflict-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.schedule-conflict-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-fill-neutral-subtle);
+}
+
+.schedule-conflict-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.schedule-conflict-card-head strong {
+  min-width: 0;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  font-weight: var(--typography-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+/* 右上角的类型标签：排课品牌紫、日程警示橙；冲突标记统一危险色。 */
+.schedule-conflict-kind {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-fill-brand-subtle);
+  color: var(--color-text-brand);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.schedule-conflict-card[data-kind='日程'] .schedule-conflict-kind {
+  background: var(--color-fill-warning-subtle);
+  color: var(--color-text-warning);
+}
+
+.schedule-conflict-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.schedule-conflict-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+}
+
+.schedule-conflict-row dt {
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-caption);
+  line-height: 18px;
+}
+
+.schedule-conflict-row dd {
+  margin: 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.schedule-conflict-row.is-conflict dd {
+  color: var(--color-text-danger);
+}
+
+.schedule-conflict-flag {
+  grid-column: 3;
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-fill-danger-subtle);
+  color: var(--color-text-danger);
+  font-size: 11px;
+  line-height: 18px;
+  font-style: normal;
+}
+
+/* 卡片字段多于 4 行时底部给一个展开 / 收起，文字与箭头用链接色，箭头跟着方向换。 */
+.schedule-conflict-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  align-self: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-link);
+  font-size: var(--typography-font-size-caption);
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.schedule-conflict-toggle svg {
+  color: var(--color-icon-link);
+}
+
+.schedule-conflict-toggle:active {
+  opacity: 0.7;
+}

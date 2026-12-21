@@ -396,26 +396,41 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   }
 
   return (
-    <div className="demo-section">
-      <CellGroup label="业务选择">
-        {only !== 'student' && <Cell leading={<ComponentStatus label="选择校区" />} label="选择校区" value={demoCampusLabel(campusId)} arrow onClick={() => setSheet('campus')} />}
-        {!only && <>
-          <Cell leading={<ComponentStatus label="选择课程" />} label="选择课程" value={courseName || '请选择'} arrow onClick={() => setSheet('course')} />
-          <Cell leading={<ComponentStatus label="选择班级" />} label="选择班级" value={className || '请选择'} arrow onClick={() => setSheet('class')} />
-          <Cell leading={<ComponentStatus label="选择教室" />} label="选择教室" required value={roomName || (classCampus ? '请选择' : '请先选择班级')} arrow onClick={() => {
-            if (classCampus) setSheet('room');
-            else showToast({ message: '请先选择上课班级' });
-          }} />
-          {/* 多选不挑校区：跨校区一起看，底部「已选 N 间」可以点开查看。 */}
-          <Cell leading={<ComponentStatus label="选择教室（多选）" />} label="选择教室（多选）" value={roomNames.length ? `已选 ${roomNames.length} 间` : '请选择'} arrow onClick={() => setSheet('rooms')} />
-        </>}
-        {only !== 'campus' && <>
+    <div className="demo-section business-examples">
+      {/* 分类展示：校区 / 课程 / 班级 / 教室一类（教室及往上）；学员与老师选人一类；筛选一类；其余归「其他」。每一类是一张卡片，卡片间隔 12px。 */}
+      {only !== 'student' && (
+        <CellGroup label="校区 / 课程 / 班级 / 教室">
+          <Cell leading={<ComponentStatus label="选择校区" />} label="选择校区" value={demoCampusLabel(campusId)} arrow onClick={() => setSheet('campus')} />
+          {!only && <>
+            <Cell leading={<ComponentStatus label="选择课程" />} label="选择课程" value={courseName || '请选择'} arrow onClick={() => setSheet('course')} />
+            <Cell leading={<ComponentStatus label="选择班级" />} label="选择班级" value={className || '请选择'} arrow onClick={() => setSheet('class')} />
+            <Cell leading={<ComponentStatus label="选择教室" />} label="选择教室" required value={roomName || (classCampus ? '请选择' : '请先选择班级')} arrow onClick={() => {
+              if (classCampus) setSheet('room');
+              else showToast({ message: '请先选择上课班级' });
+            }} />
+            {/* 多选不挑校区：跨校区一起看，底部「已选 N 间」可以点开查看。 */}
+            <Cell leading={<ComponentStatus label="选择教室（多选）" />} label="选择教室（多选）" value={roomNames.length ? `已选 ${roomNames.length} 间` : '请选择'} arrow onClick={() => setSheet('rooms')} />
+          </>}
+        </CellGroup>
+      )}
+      {only !== 'campus' && (
+        <CellGroup label="老师学员选择">
           <Cell leading={<ComponentStatus label="选择学员" />} label="选择学员" value={`${selected.name} · ${demoCampusLabel(selected.campus)}`} arrow onClick={() => setPicker('student')} />
           <Cell leading={<ComponentStatus label="选择学员（多选）" />} label="选择学员（多选）" value={selectedMultiple.length ? `已选 ${selectedMultiple.length} 人` : '请选择'} arrow onClick={() => setPicker('students')} />
-        </>}
-        {!only && <>
-          <Cell leading={<ComponentStatus label="选择老师" />} label="选择老师" value={demoTeachers.find(teacher => teacher.id === teacherId)?.name ?? '请选择'} arrow onClick={() => setPicker('teacher')} />
-          <Cell leading={<ComponentStatus label="选择老师（多选）" />} label="选择老师（多选）" value={teacherIds.length ? `已选 ${teacherIds.length} 人${roleSummary}` : '请选择'} arrow onClick={() => setPicker('teachers')} />
+          {!only && <>
+            <Cell leading={<ComponentStatus label="选择老师" />} label="选择老师" value={demoTeachers.find(teacher => teacher.id === teacherId)?.name ?? '请选择'} arrow onClick={() => setPicker('teacher')} />
+            <Cell leading={<ComponentStatus label="选择老师（多选）" />} label="选择老师（多选）" value={teacherIds.length ? `已选 ${teacherIds.length} 人${roleSummary}` : '请选择'} arrow onClick={() => setPicker('teachers')} />
+          </>}
+        </CellGroup>
+      )}
+      {!only && <>
+        <CellGroup label="筛选">
+          {/* 两个是同签名组件：条件多就走整屏页（和「选择班级」一样右侧滑入），
+              只有一两组就用跟着内容长高的弹层。复杂的那个是混搭——选项多的走下拉、少的就地平铺。 */}
+          <Cell leading={<ComponentStatus label="筛选（复杂）" />} label="筛选（复杂）" value={filterSummary} arrow onClick={() => openFilterDemo('page')} />
+          <Cell leading={<ComponentStatus label="筛选（简单）" />} label="筛选（简单）" value={filterSummary} arrow onClick={() => openFilterDemo('sheet')} />
+        </CellGroup>
+        <CellGroup label="其他">
           <Cell leading={<ComponentStatus label="选择一周" />} label="选择一周" value={`${weekStart} 至 ${shiftDays(weekStart, 6)}`} arrow onClick={() => {
             setWeekDraft(week);
             setSheet('week');
@@ -429,14 +444,8 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
           <Cell leading={<ComponentStatus label="图片预览" />} label="图片预览" value="8 张" arrow onClick={() => setCasePreview(true)} />
           <Cell leading={<ComponentStatus label="裁切图片" />} label="裁切图片" arrow buttonRef={cropTrigger}
             value={croppedAvatar ? <Avatar name="示例头像" identity="示例头像" src={croppedAvatar} /> : undefined} onClick={() => setCropOpen(true)} />
-        </>}
-      </CellGroup>
-      <CellGroup label="筛选">
-        {/* 两个是同签名组件：条件多就走整屏页（和「选择班级」一样右侧滑入），
-            只有一两组就用跟着内容长高的弹层。复杂的那个是混搭——选项多的走下拉、少的就地平铺。 */}
-        <Cell leading={<ComponentStatus label="筛选（复杂）" />} label="筛选（复杂）" value={filterSummary} arrow onClick={() => openFilterDemo('page')} />
-        <Cell leading={<ComponentStatus label="筛选（简单）" />} label="筛选（简单）" value={filterSummary} arrow onClick={() => openFilterDemo('sheet')} />
-      </CellGroup>
+        </CellGroup>
+      </>}
       <FilterPage
         {...filterShellProps}
         open={filterDemo === 'page'}

@@ -485,6 +485,7 @@ export function SchedulePage({
   onOpenAira,
   initialScope = 'mine',
   initialRollCallCourseId,
+  mockScheduleConflict = false,
   data,
   setData,
   nextScheduleId,
@@ -497,6 +498,8 @@ export function SchedulePage({
   initialScope?: ScheduleScope;
   /** 从首页「今日上课」点名/修改点名进来时，直接落到这一节课的上课点名页。 */
   initialRollCallCourseId?: string;
+  /** 预览配置「默认弹出排课冲突」：排课表单进入时默认弹出冲突弹窗。 */
+  mockScheduleConflict?: boolean;
   data: ScheduleData;
   setData: Dispatch<SetStateAction<ScheduleData>>;
   nextScheduleId: { current: number };
@@ -1151,10 +1154,11 @@ export function SchedulePage({
   if (scheduleFormOpen || editingCourse) {
     return <ScheduleFormPage preview={preview === true}
       initialDate={editingCourse ? editingCourse.date : scheduleFormPrefill?.date ?? selectedDate} today={todayIso}
+      mockConflict={mockScheduleConflict}
       initialLesson={editingCourse ?? undefined}
       initialTime={editingCourse ? undefined : scheduleFormPrefill?.time}
       classes={scheduleClasses} rooms={scheduleRooms}
-      bookings={[...courses.filter(course => course.phase !== 'canceled' && course.id !== editingCourse?.id), ...scheduleAvailabilitySamples]}
+      bookings={[...courses.filter(course => course.phase !== 'canceled' && course.id !== editingCourse?.id).map(course => ({ ...course, status: phaseLabel[course.phase] })), ...scheduleAvailabilitySamples]}
       onBack={() => {
         setScheduleFormOpen(false);
         setScheduleFormPrefill(null);

@@ -2,7 +2,8 @@
 
 .work-stats {
   display: grid;
-  gap: 12px;
+  /* 头像姓名块与下方统计卡片相互叠压，不再留间隙。 */
+  gap: 0;
   max-width: 560px;
   margin-inline: auto;
   padding: 12px;
@@ -11,13 +12,14 @@
 .work-stats-person,
 .work-stats-card {
   border-radius: var(--radius-lg);
-  padding: 16px;
 }
 
 .work-stats-person {
+  /* 底部多留 16px 给下方卡片向上叠压，姓名信息不被遮住。 */
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 16px 16px 32px;
   background: var(--color-fill-brand-subtle);
 }
 
@@ -42,7 +44,13 @@
   line-height: var(--typography-line-height-secondary);
 }
 
-.work-stats-card { background: var(--color-background-surface); }
+.work-stats-card {
+  /* 白色卡片向上叠在头像姓名块底部：上移 16px 盖住其底部留白，形成叠加层次。 */
+  position: relative;
+  margin-top: -16px;
+  padding: 16px;
+  background: var(--color-background-surface);
+}
 
 .work-stats-card h2 {
   color: var(--color-text-subtle);
@@ -70,7 +78,8 @@
   font-weight: var(--typography-font-weight-medium);
 }
 
-/* 进度改为右侧圆环，百分比在环心：数字用数字专用字体，「%」小一号并与数字底部对齐。 */
+/* 进度改为右侧圆环，百分比在环心：数字用数字专用字体，「%」小一号并与数字底部对齐。
+   环色统一品牌紫，仅按达成率分级变色（低于 60% 警示、低于 30% 危险）。 */
 .work-stats-ring {
   position: relative;
   display: grid;
@@ -101,8 +110,9 @@
   stroke-linecap: round;
 }
 
-.work-stats-metric[data-tone='info'] .work-stats-ring-arc { stroke: var(--color-fill-info-bold); }
-.work-stats-metric[data-tone='success'] .work-stats-ring-arc { stroke: var(--color-fill-success-bold); }
+/* 环色统一品牌紫，仅按达成率分级：低于 60% 警示、低于 30% 危险（阈值见 WorkStatsPage toneOf）。 */
+.work-stats-metric[data-tone='warning'] .work-stats-ring-arc { stroke: var(--color-fill-warning-bold); }
+.work-stats-metric[data-tone='danger'] .work-stats-ring-arc { stroke: var(--color-fill-danger-bold); }
 
 .work-stats-value {
   position: relative;
@@ -118,8 +128,8 @@
   line-height: 1;
 }
 
-.work-stats-metric[data-tone='info'] .work-stats-value { color: var(--color-text-info); }
-.work-stats-metric[data-tone='success'] .work-stats-value { color: var(--color-text-success); }
+.work-stats-metric[data-tone='warning'] .work-stats-value { color: var(--color-text-warning); }
+.work-stats-metric[data-tone='danger'] .work-stats-value { color: var(--color-text-danger); }
 
 .work-stats-number {
   font-size: var(--typography-font-size-title);

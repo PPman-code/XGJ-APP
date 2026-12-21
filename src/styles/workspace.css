@@ -216,6 +216,18 @@
 .config-toggles { margin-top: 16px; }
 .config-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-size: 14px; color: var(--color-text); }
 
+/* 工作统计 v1 配置：三项指标各一条滑块控制完成数（总数固定），读数带达成率与等级。 */
+.work-stats-config h3 { margin: 0 0 4px; font-size: 14px; line-height: 22px; font-weight: var(--typography-font-weight-medium); color: var(--color-text); }
+.work-stats-config-hint,
+.config-hint { margin: 0 0 8px; font-size: 11px; line-height: 18px; color: var(--color-text-subtle); }
+.work-stats-config-row { padding: 8px 0; }
+.work-stats-config-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--color-text); }
+.work-stats-config-readout { color: var(--color-text-subtle); font-family: var(--typography-font-family-numeric); font-variant-numeric: tabular-nums; font-size: 12px; }
+.work-stats-config-readout small { margin-inline-start: 6px; font-family: var(--typography-font-family-sans); font-size: 11px; }
+.work-stats-config-readout[data-tone='warning'] { color: var(--color-text-warning); }
+.work-stats-config-readout[data-tone='danger'] { color: var(--color-text-danger); }
+.work-stats-config-row input[type='range'] { display: block; width: 100%; margin: 8px 0 0; accent-color: var(--color-fill-brand-bold); }
+
 .login-demo-config { margin-top: 20px; }
 .login-demo-config h3 { margin: 0 0 12px; font-size: 14px; font-weight: 500; }
 .login-demo-group + .login-demo-group { margin-top: 12px; }

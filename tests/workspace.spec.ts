@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 
 test('avatar preview uses stable palette slots and falls back when a photo fails', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -57,17 +57,33 @@ test('component browser groups by category and navigates to a single component',
   await expect(business).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('complementary', { name: '组件分类' })).toHaveCount(0);
   const preview = page.frameLocator('iframe');
-  const rows = preview.getByRole('group', { name: '业务选择' });
-  await expect(rows.getByRole('button')).toHaveCount(17);
-  const dateRangeCell = rows.getByRole('button', { name: /^选择日期区间/ });
+  // 业务组件按四类分组展示，顺序与归属固定。
+  expect(await preview.getByRole('group').evaluateAll(list => list.map(el => el.getAttribute('aria-label')))).toEqual([
+    '校区 / 课程 / 班级 / 教室', '老师学员选择', '筛选', '其他',
+  ]);
+  const cellLabels = (group: Locator) => group.locator('.base-cell-label').evaluateAll(list => list.map(el => el.textContent));
+  const basics = preview.getByRole('group', { name: '校区 / 课程 / 班级 / 教室' });
+  const people = preview.getByRole('group', { name: '老师学员选择' });
+  const filters = preview.getByRole('group', { name: '筛选' });
+  const others = preview.getByRole('group', { name: '其他' });
+  expect(await cellLabels(basics)).toEqual(['选择校区', '选择课程', '选择班级', '选择教室* 必填', '选择教室（多选）']);
+  expect(await cellLabels(people)).toEqual(['选择学员', '选择学员（多选）', '选择老师', '选择老师（多选）']);
+  expect(await cellLabels(filters)).toEqual(['筛选（复杂）', '筛选（简单）']);
+  expect(await cellLabels(others)).toEqual(['选择一周', '选择日期区间', '重复规则', '缺勤原因', '上课时段', '课表显示方式', '图片预览', '裁切图片']);
+  // 每一类是一张独立卡片（CellGroup），卡片之间隔 12px。
+  await expect(basics).toHaveCSS('border-radius', '12px');
+  await expect(people).toHaveCSS('margin-top', '12px');
+  await expect(filters).toHaveCSS('margin-top', '12px');
+  await expect(others).toHaveCSS('margin-top', '12px');
+  const dateRangeCell = others.getByRole('button', { name: /^选择日期区间/ });
   await dateRangeCell.click();
   const dateRangeSheet = preview.getByRole('dialog', { name: '选择日期区间', exact: true });
   await expect(dateRangeSheet).toBeVisible();
   await dateRangeSheet.getByRole('button', { name: '本月', exact: true }).click();
   await dateRangeSheet.getByRole('button', { name: '确认', exact: true }).click();
   await expect(dateRangeCell).not.toContainText('请选择');
-  const courseField = rows.getByRole('button', { name: /^选择课程/ });
-  const classField = rows.getByRole('button', { name: /^选择班级/ });
+  const courseField = basics.getByRole('button', { name: /^选择课程/ });
+  const classField = basics.getByRole('button', { name: /^选择班级/ });
   const courseDialog = preview.getByRole('dialog', { name: '选择课程', exact: true });
   // 班级选择是整屏页：点开就把示例页顶掉，选中或关闭才回来。
   const classPage = preview.getByRole('main', { name: '选择班级', exact: true });
@@ -96,7 +112,7 @@ test('component browser groups by category and navigates to a single component',
   await courseField.click();
   await courseDialog.getByText('创意手工', { exact: true }).click();
   await expect(classField).toContainText('请选择');
-  const roomField = rows.getByRole('button', { name: /^选择教室 必填/ });
+  const roomField = basics.getByRole('button', { name: /^选择教室 必填/ });
   const roomDialog = preview.getByRole('dialog', { name: '选择教室', exact: true });
   await roomField.click();
   await expect(preview.getByText('请先选择上课班级', { exact: true })).toBeVisible();
@@ -113,7 +129,7 @@ test('component browser groups by category and navigates to a single component',
   await expect(roomDialog.locator('.ssx-radio-label').filter({ hasText: '综合教室B' })).toContainText('冲突');
   await roomDialog.getByText('综合教室A', { exact: true }).click();
   await expect(roomField).toContainText('综合教室A');
-  const campus = rows.getByRole('button', { name: /选择校区/ });
+  const campus = basics.getByRole('button', { name: /选择校区/ });
   await campus.click();
   const campusSheet = preview.getByRole('dialog', { name: '选择校区', exact: true });
   await expect(campusSheet).toBeVisible();
@@ -121,7 +137,7 @@ test('component browser groups by category and navigates to a single component',
   await campusSheet.getByText(campusName, { exact: true }).click();
   await expect(campusSheet).toHaveCount(0);
   await expect(campus).toContainText(campusName);
-  await rows.getByRole('button', { name: /选择学员/ }).first().click();
+  await people.getByRole('button', { name: /选择学员/ }).first().click();
   await expect(preview.getByRole('main', { name: '选择学员', exact: true })).toBeVisible();
   // 单选没有底部工具栏，但安全区要留一层 surface 衬底，home 条才落在白面上。
   const pickerSafeArea = preview.locator('.person-picker-safe-area');
@@ -131,7 +147,7 @@ test('component browser groups by category and navigates to a single component',
   const closePicker = pickerTop.getByRole('button', { name: '关闭', exact: true });
   await expect(closePicker.locator('use')).toHaveAttribute('href', /-close$/);
   await closePicker.click();
-  await rows.getByRole('button', { name: /选择学员（多选）/ }).click();
+  await people.getByRole('button', { name: /选择学员（多选）/ }).click();
   await expect(closePicker.locator('use')).toHaveAttribute('href', /-close$/);
   await expect(preview.getByRole('button', { name: '确定', exact: true })).toBeVisible();
   await preview.getByRole('button', { name: /已选 2 人/ }).click();
@@ -148,7 +164,7 @@ test('business pickers show schedule availability only with a lesson time', asyn
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/#/?component=business-components&theme=light');
   const preview = page.frameLocator('iframe');
-  const entries = preview.getByRole('group', { name: '业务选择' });
+  const entries = preview.getByRole('group', { name: '老师学员选择' });
   const config = page.getByRole('region', { name: '页面配置' });
   const teacherEntry = entries.getByRole('button', { name: /选择老师（多选）/ });
 
@@ -231,7 +247,9 @@ test('business examples confirm teachers, a week, and schedule settings', async 
   await page.clock.setFixedTime(new Date('2026-12-09T12:00:00Z'));
   await page.goto('/#/?component=business-components&theme=light');
   const preview = page.frameLocator('iframe');
-  const entries = preview.getByRole('group', { name: '业务选择' });
+  const entries = preview.getByRole('group', { name: '老师学员选择' });
+  const basics = preview.getByRole('group', { name: '校区 / 课程 / 班级 / 教室' });
+  const others = preview.getByRole('group', { name: '其他' });
   const singleTeacher = entries.getByRole('button', { name: /^选择老师 / });
   const teachers = entries.getByRole('button', { name: /选择老师（多选）/ });
   await singleTeacher.click();
@@ -255,8 +273,8 @@ test('business examples confirm teachers, a week, and schedule settings', async 
   await expect(currentOrganization).toHaveText('选择校区');
   await expect(teacherList).toHaveCount(0);
   await expect(rootTeacherCount).toHaveCount(0);
-  // 组织架构里每一行报的是这个架构下的所有人，含各级下级：岳麓校区直属 14 人，加上两个部门共 22 人。
-  await expect(campuses.getByRole('button', { name: /岳麓校区/ })).toContainText('22 人');
+  // 组织架构里每一行报的是这个架构下的所有人，含各级下级：岳麓校区直属 16 人，加上两个部门共 24 人。
+  await expect(campuses.getByRole('button', { name: /岳麓校区/ })).toContainText('24 人');
   await expect(campuses.getByRole('button', { name: /芙蓉校区/ })).toContainText('0 人');
   await expect(backOrganization.locator('use')).toHaveAttribute('href', /-left$/);
   // 进了组织架构就有路径条：这一层只到学校，没法再往上点。
@@ -272,12 +290,12 @@ test('business examples confirm teachers, a week, and schedule settings', async 
   await campuses.getByRole('button', { name: /岳麓校区/ }).click();
   await expect(currentOrganization).toHaveText('岳麓校区');
   await expect(teacherList.getByRole('button', { name: '周老师' })).toBeVisible();
-  await expect(teacherList.getByRole('button')).toHaveCount(14);
+  await expect(teacherList.getByRole('button')).toHaveCount(16);
   // 每往下走一层，路径条就多一段；前面的层级都能点回。
   await expect(breadcrumb.locator('li')).toHaveCount(2);
   await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText('岳麓校区');
   // 每一层名单上方都报这一层的人数，根列表也报。
-  await expect(rootTeacherCount).toHaveText('共 14 人');
+  await expect(rootTeacherCount).toHaveText('共 16 人');
   // 再下一级同样算到底：教学教研部自己两位，加上美术、音乐、素描三个小组共 6 人。
   await expect(departments.getByRole('button', { name: /教学教研部/ })).toContainText('6 人');
   await departments.getByRole('button', { name: /教学教研部/ }).click();
@@ -371,7 +389,7 @@ test('business examples confirm teachers, a week, and schedule settings', async 
   await preview.getByRole('button', { name: '取消', exact: true }).click();
   await expect(teachers).toContainText('已选 2 人');
 
-  await entries.getByRole('button', { name: /选择校区/ }).click();
+  await basics.getByRole('button', { name: /选择校区/ }).click();
   await preview.getByRole('dialog', { name: '选择校区' }).getByText('梅溪湖校区', { exact: true }).click();
   await teachers.click();
   await organization.click();
@@ -399,7 +417,7 @@ test('business examples confirm teachers, a week, and schedule settings', async 
   await closeTeacherPicker.click();
   await expect(teachers).toContainText('已选 2 人');
 
-  const week = entries.getByRole('button', { name: /选择一周/ });
+  const week = others.getByRole('button', { name: /选择一周/ });
   await week.click();
   const weekSheet = preview.getByRole('dialog', { name: '选择一周' });
   const currentWeek = weekSheet.getByRole('button', { name: '回到本周', exact: true });
@@ -429,7 +447,7 @@ test('business examples confirm teachers, a week, and schedule settings', async 
   await expect(weekSheet).toHaveCount(0);
   await expect(week).toContainText('2026-12-14 至 2026-12-20');
 
-  const repeat = entries.getByRole('button', { name: /重复规则/ });
+  const repeat = others.getByRole('button', { name: /重复规则/ });
   await repeat.click();
   const repeatSheet = preview.getByRole('dialog', { name: '设置重复规则', exact: true });
   const repeatModes = repeatSheet.getByRole('group', { name: '排课方式' }).getByRole('button');
@@ -455,7 +473,7 @@ test('business examples confirm teachers, a week, and schedule settings', async 
   await expect(repeat).toContainText('2026-12-09');
   await expect(repeat).toContainText('排课 1 节');
 
-  const time = entries.getByRole('button', { name: /上课时段/ });
+  const time = others.getByRole('button', { name: /上课时段/ });
   await time.click();
   const timePresets = preview.getByRole('dialog', { name: '上课时段', exact: true });
   await expect(timePresets.getByRole('radio')).toHaveCount(9);
@@ -543,7 +561,7 @@ test('business class picker works without a course and filters by type', async (
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/#/?component=business-components&theme=light');
   const preview = page.frameLocator('iframe');
-  const entries = preview.getByRole('group', { name: '业务选择' });
+  const entries = preview.getByRole('group', { name: '校区 / 课程 / 班级 / 教室' });
   const classCell = entries.getByRole('button', { name: /^选择班级/ });
   const courseCell = entries.getByRole('button', { name: /^选择课程/ });
   // 班级选择是整屏页（不是弹层）：页面标题就是「选择班级」。
@@ -777,7 +795,7 @@ test('business room picker supports multi-select with a selected list', async ({
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/#/?component=business-components&theme=light');
   const preview = page.frameLocator('iframe');
-  const entries = preview.getByRole('group', { name: '业务选择' });
+  const entries = preview.getByRole('group', { name: '校区 / 课程 / 班级 / 教室' });
   const cell = entries.getByRole('button', { name: /^选择教室（多选）/ });
   const sheet = preview.getByRole('dialog', { name: '选择教室', exact: true });
   await expect(cell).toContainText('已选 2 间');
@@ -835,7 +853,7 @@ test('business course picker filters by six dimensions', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/#/?component=business-components&theme=light');
   const preview = page.frameLocator('iframe');
-  const entries = preview.getByRole('group', { name: '业务选择' });
+  const entries = preview.getByRole('group', { name: '校区 / 课程 / 班级 / 教室' });
   const courseCell = entries.getByRole('button', { name: /^选择课程/ });
   const sheet = preview.getByRole('dialog', { name: '选择课程', exact: true });
   await courseCell.click();
@@ -1091,7 +1109,7 @@ test('business display mode uses the shared sheet and keeps the wheel title', as
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/#/?component=business-components&theme=light');
   const preview = page.frameLocator('iframe');
-  const cell = preview.getByRole('group', { name: '业务选择' }).getByRole('button', { name: /^课表显示方式/ });
+  const cell = preview.getByRole('group', { name: '其他' }).getByRole('button', { name: /^课表显示方式/ });
   await expect(cell).toContainText('按时段');
   await cell.click();
   const sheet = preview.getByRole('dialog', { name: '课表显示方式', exact: true });
@@ -1116,7 +1134,7 @@ test('business image preview uses fixed dark canvas, swipe and delete confirmati
   for (const theme of ['light', 'dark']) {
     await page.goto(`/#/?component=business-components&theme=${theme}`);
     const preview = page.frameLocator('iframe');
-    const cell = preview.getByRole('group', { name: '业务选择' }).getByRole('button', { name: /^图片预览/ });
+    const cell = preview.getByRole('group', { name: '其他' }).getByRole('button', { name: /^图片预览/ });
     await expect(cell).toContainText('8 张');
     await cell.click();
     await expect(preview.locator('.case-preview-counter')).toHaveText('2/8');
@@ -1891,4 +1909,229 @@ test('stepper preview renders one control with rounded outer ends', async ({ pag
   await expect(hours).toHaveCSS('border-radius', '0px');
   await expect(preview.getByRole('button', { name: '减少课消课时' })).toHaveCSS('border-radius', '4px 0px 0px 4px');
   await expect(preview.getByRole('button', { name: '增加课消课时' })).toHaveCSS('border-radius', '0px 4px 4px 0px');
+});
+
+test('work stats v1 config sliders control the three rings and their threshold tones', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/#/?page=teacher-app&theme=light');
+  const preview = page.frameLocator('iframe');
+  await preview.getByRole('button', { name: '账号登录', exact: true }).click();
+  await preview.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await preview.getByLabel('密码', { exact: true }).fill('888888');
+  await preview.getByRole('button', { name: '登录', exact: true }).click();
+  await preview.getByRole('button', { name: '我的', exact: true }).click();
+  await preview.getByRole('button', { name: '工作统计', exact: true }).click();
+
+  const config = page.getByRole('region', { name: '页面配置' });
+  await expect(config).toContainText('工作统计 v1');
+  const sliders = config.locator('input[type=range]');
+  await expect(sliders).toHaveCount(3);
+  await expect(config.locator('.work-stats-config-readout')).toHaveText([
+    /4\/5 · 80%.*?正常/,
+    /38\/42 · 90\.48%.*?正常/,
+    /30\/38 · 78\.95%.*?正常/,
+  ]);
+
+  const metrics = preview.locator('.work-stats-metric');
+  const arcStroke = (index: number) => metrics.nth(index).locator('.work-stats-ring-arc').evaluate(el => getComputedStyle(el).stroke);
+  expect(await metrics.evaluateAll(list => list.map(el => el.getAttribute('data-tone')))).toEqual(['brand', 'brand', 'brand']);
+
+  // 40% 警示；28.57% 危险；57.89% 警示。
+  await sliders.nth(0).fill('2');
+  await sliders.nth(1).fill('12');
+  await sliders.nth(2).fill('22');
+  await expect(metrics.nth(0)).toHaveAttribute('data-tone', 'warning');
+  await expect(metrics.nth(1)).toHaveAttribute('data-tone', 'danger');
+  await expect(metrics.nth(2)).toHaveAttribute('data-tone', 'warning');
+  await expect(metrics.nth(0)).toContainText('已上 2 节 / 共计 5 节');
+  await expect(metrics.nth(0)).toContainText('40%');
+  await expect(metrics.nth(1)).toContainText('实到 12 人 / 应到 42 人');
+  await expect(metrics.nth(1)).toContainText('28.57%');
+  expect(await arcStroke(0)).toBe('rgb(255, 125, 0)');
+  expect(await arcStroke(1)).toBe('rgb(245, 63, 63)');
+  expect(await arcStroke(2)).toBe('rgb(255, 125, 0)');
+  await expect(metrics.nth(1).locator('.work-stats-value')).toHaveCSS('color', 'rgb(245, 63, 63)');
+  await expect(config.locator('.work-stats-config-readout')).toHaveText([
+    /2\/5 · 40%.*?警示/,
+    /12\/42 · 28\.57%.*?危险/,
+    /22\/38 · 57\.89%.*?警示/,
+  ]);
+  // 参数写入地址栏，独立打开可复现。
+  expect(await page.locator('iframe').getAttribute('src')).toContain('workStats=2%2C12%2C22');
+
+  // 回到我的后配置面板不再显示工作统计控制；再次进入仍保留刚调好的进度。
+  await preview.getByRole('button', { name: '返回我的', exact: true }).click();
+  await expect(config).not.toContainText('工作统计 v1');
+  await expect(config.locator('input[type=range]')).toHaveCount(0);
+  await preview.getByRole('button', { name: '工作统计', exact: true }).click();
+  await expect(sliders).toHaveCount(3);
+  await expect(metrics.nth(1)).toHaveAttribute('data-tone', 'danger');
+});
+
+test('schedule form v1 config toggle pops a simulated conflict dialog on confirm', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/#/?page=teacher-app&theme=light');
+  const preview = page.frameLocator('iframe');
+  await preview.getByRole('button', { name: '账号登录', exact: true }).click();
+  await preview.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await preview.getByLabel('密码', { exact: true }).fill('888888');
+  await preview.getByRole('button', { name: '登录', exact: true }).click();
+  await preview.getByRole('button', { name: '工作台', exact: true }).click();
+  await preview.getByRole('region', { name: '教学' }).getByRole('button', { name: '课表', exact: true }).click();
+
+  // 课表页本身不显示排课开关；进入排课表单才出现「排课 v1」配置。
+  const config = page.getByRole('region', { name: '页面配置' });
+  const toggle = config.getByRole('switch', { name: '默认弹出排课冲突', exact: true });
+  await expect(toggle).toHaveCount(0);
+  await preview.getByRole('button', { name: '快速排课', exact: true }).click();
+  const form = preview.getByRole('main', { name: '新增排课' });
+  await expect(form).toBeVisible();
+  await expect(config).toContainText('排课 v1');
+  await expect(toggle).not.toBeChecked();
+  const conflict = preview.getByRole('dialog', { name: '发现上课冲突', exact: true });
+  await expect(conflict).toHaveCount(0);
+
+  // 打开开关：进入表单不自动弹；点「确定」直接弹出冲突，模拟 3 条数据（2 条排课 + 1 条日程，不分时段组）。
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  expect(await page.locator('iframe').getAttribute('src')).toContain('scheduleConflict=1');
+  await expect(conflict).toHaveCount(0);
+  const confirm = preview.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '确定', exact: true });
+  await confirm.click();
+  await expect(conflict).toBeVisible();
+  await expect(conflict).toContainText('系统中已有 3 条数据与当前排课存在冲突');
+  // 提示前有警示图标，数量用警示色点出来。
+  const lead = conflict.locator('.schedule-conflict-lead');
+  await expect(lead.locator('.schedule-conflict-lead-icon')).toBeVisible();
+  await expect(lead.locator('.schedule-conflict-count')).toHaveText('3');
+  const tokenColor = (token: string) => preview.locator('html').evaluate((root, name) => {
+    const probe = document.createElement('span');
+    probe.style.color = `var(${name})`;
+    root.appendChild(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }, token);
+  await expect(lead.locator('.schedule-conflict-count')).toHaveCSS('color', await tokenColor('--color-text-warning'));
+  await expect(lead.locator('.schedule-conflict-lead-icon')).toHaveCSS('color', await tokenColor('--color-icon-warning'));
+  // 底部只保留一个「返回修改」。
+  await expect(conflict.locator('.sheet-footer .button')).toHaveText(['返回修改']);
+  await expect(conflict.getByRole('button', { name: '仍然保存' })).toHaveCount(0);
+  const cards = conflict.locator('.schedule-conflict-card');
+  await expect(cards).toHaveCount(3);
+  // 默认每张卡只展示前 4 行字段，点「展开」后才全部展示、再点「收起」收回。
+  for (const index of [0, 1, 2]) {
+    const cardToggle = cards.nth(index).locator('.schedule-conflict-toggle');
+    await expect(cards.nth(index).locator('.schedule-conflict-row')).toHaveCount(4);
+    await expect(cardToggle).toContainText('展开');
+    await expect(cardToggle).toHaveAttribute('aria-expanded', 'false');
+    await cardToggle.click();
+    await expect(cardToggle).toContainText('收起');
+    await expect(cardToggle).toHaveAttribute('aria-expanded', 'true');
+  }
+  await expect(cards.nth(0).locator('.schedule-conflict-row')).toHaveCount(9);
+  await expect(cards.nth(2).locator('.schedule-conflict-row')).toHaveCount(5);
+  expect(await cards.evaluateAll(list => list.map(el => ({
+    kind: el.querySelector('.schedule-conflict-kind')?.textContent,
+    title: el.querySelector('.schedule-conflict-card-head strong')?.textContent,
+    rows: [...el.querySelectorAll('.schedule-conflict-row')].map(row => ({
+      label: row.querySelector('dt')?.textContent,
+      value: row.querySelector('dd')?.textContent,
+      conflict: Boolean(row.querySelector('.schedule-conflict-flag')),
+    })),
+  })))).toEqual([
+    {
+      kind: '排课',
+      title: '少儿水彩 · A 班',
+      rows: [
+        { label: '日期', value: '2026-11-25', conflict: false },
+        { label: '时间', value: '08:00–10:00', conflict: false },
+        { label: '校区', value: '城东校区', conflict: false },
+        { label: '教室', value: '教室 01', conflict: true },
+        { label: '任课老师', value: '李老师', conflict: true },
+        { label: '助教', value: '王老师', conflict: false },
+        { label: '班级', value: '少儿水彩 · A 班', conflict: true },
+        { label: '课程', value: '少儿水彩', conflict: false },
+        { label: '状态', value: '未上课', conflict: false },
+      ],
+    },
+    {
+      kind: '排课',
+      title: '素描基础 · C 班',
+      rows: [
+        { label: '日期', value: '2026-11-25', conflict: false },
+        { label: '时间', value: '08:00–10:00', conflict: false },
+        { label: '校区', value: '城东校区', conflict: false },
+        { label: '教室', value: '教室 02', conflict: true },
+        { label: '任课老师', value: '周老师', conflict: true },
+        { label: '助教', value: '陈老师、赵老师', conflict: false },
+        { label: '班级', value: '素描基础 · C 班', conflict: false },
+        { label: '课程', value: '素描基础', conflict: false },
+        { label: '状态', value: '未上课', conflict: false },
+      ],
+    },
+    {
+      kind: '日程',
+      title: '磨课',
+      rows: [
+        { label: '日期', value: '2026-11-25', conflict: false },
+        { label: '时间', value: '08:00–10:00', conflict: false },
+        { label: '校区', value: '城东校区', conflict: false },
+        { label: '任课老师', value: '李老师', conflict: true },
+        { label: '冲突名称', value: '磨课', conflict: false },
+      ],
+    },
+  ]);
+  // 标签配色：排课品牌紫、日程警示橙、冲突危险色（直接和主题 token 比）。
+  await expect(cards.nth(0).locator('.schedule-conflict-kind')).toHaveCSS('color', await tokenColor('--color-text-brand'));
+  // 展开按钮与箭头用链接色，不是品牌色。
+  const moreToggle = cards.nth(1).locator('.schedule-conflict-toggle');
+  await expect(moreToggle).toHaveCSS('color', await tokenColor('--color-text-link'));
+  await expect(moreToggle.locator('svg')).toHaveCSS('color', await tokenColor('--color-icon-link'));
+  await expect(cards.nth(2).locator('.schedule-conflict-kind')).toHaveCSS('color', await tokenColor('--color-text-warning'));
+  const flag = cards.nth(0).locator('.schedule-conflict-flag').first();
+  await expect(flag).toHaveCSS('color', await tokenColor('--color-text-danger'));
+  await expect(flag).toHaveCSS('background-color', await tokenColor('--color-fill-danger-subtle'));
+  // 收起一张卡只收回这一张，其它卡保持展开。
+  const firstCardToggle = cards.nth(0).locator('.schedule-conflict-toggle');
+  await firstCardToggle.click();
+  await expect(firstCardToggle).toContainText('展开');
+  await expect(cards.nth(0).locator('.schedule-conflict-row')).toHaveCount(4);
+  await expect(cards.nth(1).locator('.schedule-conflict-row')).toHaveCount(9);
+
+  // 返回修改：弹窗关闭、开关保持开启，再点确定又弹出（重开时卡片回到默认 4 行）。
+  await conflict.getByRole('button', { name: '返回修改', exact: true }).click();
+  await expect(conflict).toHaveCount(0);
+  await expect(toggle).toBeChecked();
+  await confirm.click();
+  await expect(conflict).toBeVisible();
+  await expect(conflict.locator('.schedule-conflict-card').nth(0).locator('.schedule-conflict-row')).toHaveCount(4);
+  await conflict.getByRole('button', { name: '返回修改', exact: true }).click();
+
+  // 退出再进排课表单：开关仍开启，仍需点「确定」才弹。
+  await preview.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '返回', exact: true }).click();
+  await expect(form).toHaveCount(0);
+  await expect(config).not.toContainText('排课 v1');
+  await expect(toggle).toHaveCount(0);
+  await preview.getByRole('button', { name: '快速排课', exact: true }).click();
+  await expect(toggle).toBeChecked();
+  await expect(conflict).toHaveCount(0);
+  await confirm.click();
+  await expect(conflict).toBeVisible();
+  await conflict.getByRole('button', { name: '返回修改', exact: true }).click();
+
+  // 关闭开关后点「确定」不再弹模拟冲突，走正常校验提示未选班级。
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await confirm.click();
+  await expect(conflict).toHaveCount(0);
+  await expect(preview.getByText('请选择上课班级', { exact: true })).toBeVisible();
+
+  // 重新开启：点「确定」弹模拟冲突；「返回修改」只关弹窗，不继续保存。
+  await toggle.click();
+  await confirm.click();
+  await expect(conflict).toBeVisible();
+  await conflict.getByRole('button', { name: '返回修改', exact: true }).click();
+  await expect(conflict).toHaveCount(0);
+  await expect(preview.getByText('请选择上课班级', { exact: true })).toHaveCount(0);
 });

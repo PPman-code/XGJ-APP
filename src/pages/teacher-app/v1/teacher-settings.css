@@ -18,24 +18,11 @@
 }
 
 .teacher-settings-logout .base-cell-label {
-  color: var(--color-text-brand);
+  color: var(--color-text-placeholder);
   font-size: var(--typography-font-size-body);
   line-height: var(--typography-line-height-body);
-  font-weight: var(--typography-font-weight-medium);
+  font-weight: var(--typography-font-weight-regular);
   text-align: center;
-}
-
-.teacher-settings-password {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.teacher-settings-error {
-  margin: 0;
-  color: var(--color-text-danger);
-  font-size: var(--typography-font-size-secondary);
-  line-height: var(--typography-line-height-secondary);
 }
 
 .teacher-settings-hint,
@@ -76,4 +63,28 @@
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-secondary);
   line-height: var(--typography-line-height-secondary);
+}
+
+/* 修改密码页：设置跳转的独立页面，导航右侧「保存」，表单用 Input 横排行（与设置行同款 56px 白底）。 */
+.change-password-save {
+  padding-inline: 12px;
+  color: var(--color-button-brand-text);
+}
+
+.change-password-page .product-scroll {
+  padding-top: 16px;
+}
+
+.change-password-fields {
+  background: var(--color-background-surface);
+}
+
+/* 最后一行去掉下分隔线（Input 自带 field-divider 只在 cell-group 内自动省略）。 */
+.change-password-fields > .field-divider:last-child::after {
+  content: none;
+}
+
+/* 错误说明与右侧输入内容左对齐：横向 Input 标签列 81px + 间距 16px。 */
+.change-password-fields .ssx-input--horizontal .ssx-input-description {
+  padding-left: 97px;
 }

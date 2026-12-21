@@ -23,6 +23,8 @@
 .demo-section + .demo-section { margin-top: var(--layout-section-gap); }
 /* 业务组件列表的设计进度标记：紧贴标签左侧，不占用整块 24px 图标位。 */
 .business-component-status { font-size: var(--typography-font-size-secondary); line-height: 1; }
+/* 业务组件示例按类分卡：每一类一张独立卡片（CellGroup 自带圆角与底色），卡片之间隔 12px。 */
+.business-examples > .cell-group + .cell-group { margin-top: var(--space-3); }
 .base-cell-leading:has(> .business-component-status) { width: auto; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .section-heading h2 { font-size: var(--typography-font-size-body); }
