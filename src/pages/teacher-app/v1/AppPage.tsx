@@ -43,6 +43,23 @@ export function AppPage({ enterFromRight = false, exiting = false, onExitComplet
     if (scrollRef.current) scrollRef.current.scrollTop = scrollTopRef.current;
   }, [scrollTopRef]);
   useEffect(() => { const previous = document.title; document.title = title; return () => { document.title = previous; }; }, [title]);
+  useEffect(() => {
+    if (preview || exiting) return;
+    const header = headerRef.current;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!header || !meta) return;
+    const previous = meta.getAttribute('content') ?? '#ffffff';
+    const isTransparent = (value: string) => !value || value === 'transparent' || value === 'rgba(0, 0, 0, 0)';
+    let color = getComputedStyle(header).backgroundColor;
+    if (isTransparent(color)) {
+      const pageEl = header.closest('.app-page');
+      if (pageEl) color = getComputedStyle(pageEl).backgroundColor;
+    }
+    if (!isTransparent(color)) {
+      meta.setAttribute('content', color);
+    }
+    return () => { meta.setAttribute('content', previous); };
+  }, [preview, exiting, background, className, title]);
   return <div data-enter-from-right={enterFromRight || undefined} data-exiting={exiting || undefined} className={`product-page app-page ${preview ? 'app-page--preview' : ''} ${className ?? ''}`} onAnimationEnd={onExitComplete ? event => {
     // 只认自己身上那条退场动画，子元素的动画会冒泡上来。
     if (event.target !== event.currentTarget || event.animationName !== 'app-page-exit-to-right') return;

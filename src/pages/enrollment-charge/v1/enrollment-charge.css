@@ -2,6 +2,7 @@
 .product-page.app-page.enrollment-charge { padding-bottom: 0; background: var(--color-fill-brand-bold); }
 .app-page.enrollment-charge > .app-page-top { background: transparent; color: var(--color-text-inverse); }
 .app-page.enrollment-charge > .app-page-top[data-scrolled='true'] { background: color-mix(in srgb, var(--color-fill-brand-bold) 94%, transparent); }
+.app-page.enrollment-charge > .app-page-top .ios-status-bar { color: var(--color-text-inverse); }
 .app-page.enrollment-charge > .app-page-top .preview-system-status img { filter: invert(1); }
 .app-page.enrollment-charge > .app-page-top .app-page-icon-button { --app-nav-icon-background: transparent; }
 .app-page.enrollment-charge .quick-charge-panel {

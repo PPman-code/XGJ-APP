@@ -4,6 +4,7 @@ import { defaultRollcallVersion, isRollcallVersion, rollcallVersions, type Rollc
 import { readLoginSession } from '../pages/teacher-app/v1/login-session';
 import { workStatsDangerRate, workStatsMetrics, workStatsWarningRate, workStatsTone } from '../pages/teacher-app/v1/work-stats-config';
 import { TeacherLoginDemoConfig } from './TeacherLoginDemoConfig';
+import { Button } from './ui/Button';
 import { Icon } from './ui/Icon';
 import { Toggle } from './ui/Toggle';
 
@@ -53,6 +54,7 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
   const [rollCallActive, setRollCallActive] = useState(false);
   const [workStatsActive, setWorkStatsActive] = useState(false);
   const [scheduleFormActive, setScheduleFormActive] = useState(false);
+  const [ocrUploadActive, setOcrUploadActive] = useState(false);
   const [businessPicker, setBusinessPicker] = useState<BusinessPickerContext>(null);
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -67,6 +69,10 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
       }
       if (event.data?.type === 'ssx-schedule-form-context') {
         setScheduleFormActive(Boolean(event.data.active));
+        return;
+      }
+      if (event.data?.type === 'ssx-ocr-upload-context') {
+        setOcrUploadActive(Boolean(event.data.active));
         return;
       }
       if (event.data?.type === 'ssx-business-picker-context') {
@@ -86,11 +92,12 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, []);
-  const isTeacherHome = pageId === 'teacher-app' && teacherAppContext === 'workbench' && !rollCallActive;
+  const isTeacherHome = pageId === 'teacher-app' && teacherAppContext === 'workbench' && !rollCallActive && !ocrUploadActive;
   const showReportToggle = isTeacherHome && (workbenchVersion === 'v1' || workbenchVersion === 'v2');
   const showRollCallConfig = pageId === 'teacher-app' && rollCallActive;
   const showWorkStatsConfig = pageId === 'teacher-app' && workStatsActive;
   const showScheduleFormConfig = pageId === 'teacher-app' && scheduleFormActive;
+  const showOcrUploadConfig = pageId === 'teacher-app' && ocrUploadActive;
   const toneLabels: Record<string, string> = { brand: '正常', warning: '警示', danger: '危险' };
   return <section className="workspace-config" aria-label="页面配置">
     <div className="config-heading">
@@ -112,6 +119,7 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
           <Icon name="down" size="xs" className="config-version-chevron" />
         </> : showWorkStatsConfig ? <span>工作统计 v1</span>
         : showScheduleFormConfig ? <span>排课 v1</span>
+        : showOcrUploadConfig ? <span>新增学员 v1</span>
         : <span>{(pageId === 'business-components' && businessPicker ? businessPickerLabels[businessPicker] : pageName) || '组件预览'}</span>}
       </div>
     </div>
@@ -167,6 +175,24 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
     {pageId === 'business-components' && businessPicker !== null && businessPicker !== 'campus' && (
       <div className="config-toggles">
         <div className="config-toggle-row"><span>显示闲忙</span><Toggle label="显示闲忙" checked={showAvailability} onChange={onShowAvailabilityChange} /></div>
+      </div>
+    )}
+    {showOcrUploadConfig && (
+      <div className="config-toggles">
+        <div className="config-toggle-row">
+          <span>使用示例图</span>
+          <Button
+            variant="text"
+            size="sm"
+            onClick={() => {
+              document
+                .querySelector<HTMLIFrameElement>('.device-frame iframe')
+                ?.contentWindow?.postMessage({ type: 'ssx-ocr-add-example' }, window.location.origin);
+            }}
+          >
+            使用
+          </Button>
+        </div>
       </div>
     )}
     {pageId === 'teacher-app' && teacherAppContext === 'login' && <TeacherLoginDemoConfig />}

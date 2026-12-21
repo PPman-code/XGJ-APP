@@ -11,6 +11,7 @@ import { Icon } from '../../../../components/ui/Icon';
 import { Input } from '../../../../components/ui/Input';
 import { PopoverMenu } from '../../../../components/ui/PopoverMenu';
 import { Radio, RadioGroup } from '../../../../components/ui/Radio';
+import { Steps } from '../../../../components/ui/Steps';
 import { Tabs } from '../../../../components/ui/Tabs';
 import { Tag } from '../../../../components/ui/Tag';
 import { Toggle } from '../../../../components/ui/Toggle';
@@ -74,12 +75,37 @@ import {
   ReceiptSplitSheet,
   WalletDeductionDialog,
 } from './EnrollmentModals';
+import {
+  DuplicateStudentsView,
+  NewStudentFormView,
+  OcrEntrySheet,
+  OcrReviewView,
+} from './NewStudentFlow';
+import {
+  OCR_FIELD_LABELS,
+  clearNewStudentDraft,
+  createEmptyNewStudent,
+  createEmptyOcrSession,
+  findDuplicateStudents,
+  hasNewStudentContent,
+  readNewStudentDraft,
+  stripAccountSuffix,
+  writeNewStudentDraft,
+  type NewStudentDraftState,
+  type NewStudentPendingDraft,
+  type OcrFieldKey,
+  type OcrFileItem,
+  type OcrSessionState,
+} from './new-student-model';
 import './enrollment.css';
 
 type EnrollmentView =
   | 'edit'
   | 'students'
   | 'newStudent'
+  | 'duplicateStudents'
+  | 'ocrUpload'
+  | 'ocrReview'
   | 'picker'
   | 'settle'
   | 'address'
@@ -123,7 +149,7 @@ export function EnrollmentFlowPage({
   onBack: () => void;
   onOpenOrders?: () => void;
 }) {
-  const { showToast } = useToast();
+  const { showToast, closeToast } = useToast();
 
   const [view, setView] = useState<EnrollmentView>('edit');
   const [campus, setCampus] = useState<EnrollmentCampusId>('east');
@@ -160,17 +186,23 @@ export function EnrollmentFlowPage({
 
   const [intentStudentConfirm, setIntentStudentConfirm] = useState<EnrollmentStudent | null>(null);
   const [newStudentReturn, setNewStudentReturn] = useState<'edit' | 'students'>('students');
-  const [newStudent, setNewStudent] = useState({
-    name: '',
-    phone: '',
-    account: '',
-    more: false,
-    gender: '',
-    birthday: '',
-    address: '',
-    school: '',
-  });
-  const [ocrMode, setOcrMode] = useState<'form' | 'id' | null>(null);
+  const [newStudent, setNewStudent] = useState<NewStudentDraftState>(() => createEmptyNewStudent());
+  const studentFormRef = useRef<HTMLDivElement>(null);
+
+  function promptStudentField(field: 'name' | 'phone' | 'account', message: string) {
+    const input = studentFormRef.current?.querySelector<HTMLInputElement>(`input[name="${field}"]`);
+    input?.focus();
+    input?.scrollIntoView({ block: 'nearest' });
+    showToast({ message });
+  }
+  const [pendingNewDraft, setPendingNewDraft] = useState<NewStudentPendingDraft | null>(null);
+  const [duplicateMatches, setDuplicateMatches] = useState<EnrollmentStudent[]>([]);
+  const [duplicateSignature, setDuplicateSignature] = useState('');
+  const [acknowledgedDuplicates, setAcknowledgedDuplicates] = useState<string[]>([]);
+  const [duplicateAlertOpen, setDuplicateAlertOpen] = useState(false);
+  const [duplicateSaveErrorOpen, setDuplicateSaveErrorOpen] = useState(false);
+  const [ocrSession, setOcrSession] = useState<OcrSessionState | null>(null);
+  const [ocrEntryOpen, setOcrEntryOpen] = useState(false);
 
   const [pickerKind, setPickerKind] = useState<EnrollmentProjectKind>('课程');
   const [pickerFilters, setPickerFilters] = useState<PickerFilterValues>({});
@@ -650,6 +682,121 @@ export function EnrollmentFlowPage({
     setView('edit');
   }
 
+  useEffect(() => {
+    if (!['newStudent', 'duplicateStudents', 'ocrUpload', 'ocrReview'].includes(view) || pendingNewDraft) return;
+    const timer = window.setTimeout(() => {
+      if (hasNewStudentContent(newStudent)) {
+        writeNewStudentDraft({ newStudent, campus, savedAt: Date.now() });
+      } else {
+        clearNewStudentDraft();
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [view, newStudent, campus, pendingNewDraft]);
+
+  function openNewStudentFlow(returnTo: 'edit' | 'students') {
+    setNewStudentReturn(returnTo);
+    setNewStudent(createEmptyNewStudent());
+    setAcknowledgedDuplicates([]);
+    setDuplicateMatches([]);
+    setDuplicateSignature('');
+    setPendingNewDraft(readNewStudentDraft());
+    setView('newStudent');
+  }
+
+  function handleCheckDuplicate(field: 'name' | 'phone', draftOverride?: NewStudentDraftState) {
+    if (view !== 'newStudent') return;
+    const draft = draftOverride ?? newStudent;
+    const value = draft[field].trim();
+    if (!value || (field === 'phone' && !/^1\d{10}$/.test(value))) return;
+    const signature = `${field}|${value}`;
+    if (acknowledgedDuplicates.includes(signature)) return;
+    const matches = findDuplicateStudents(students, draft, field);
+    if (!matches.length) return;
+    setDuplicateMatches(matches);
+    setDuplicateSignature(signature);
+    setDuplicateAlertOpen(true);
+  }
+
+  function handleRecognizeFiles(files: OcrFileItem[]) {
+    if (!files.length) return;
+    const hasId = files.some((f) => f.kind === 'id');
+    const hasDoc = files.some((f) => f.kind !== 'id');
+    showToast({ type: 'loading', message: `正在识别 ${files.length} 张图片…` });
+
+    window.setTimeout(() => {
+      const values: Partial<Record<OcrFieldKey, string>> = hasId
+        ? {
+            name: '林晓禾',
+            gender: '女',
+            idNumber: '000000200308160024',
+            birthday: '2003-08-16',
+            address: '示例市青禾区学苑路18号',
+          }
+        : {
+            name: '陈子墨',
+            phone: '13800001022',
+            gender: '男',
+            school: '育才小学',
+          };
+      if (hasId && hasDoc) {
+        values.phone = '13800001022';
+        values.school = '育才小学';
+      }
+      const rows = (Object.entries(values) as Array<[OcrFieldKey, string]>).map(([key, original]) => {
+        const previous = newStudent[key] || '';
+        return {
+          key,
+          original,
+          value: key === 'school' ? '' : original,
+          needsMatch: key === 'school',
+          selected: key !== 'school',
+          previous,
+          merge: previous ? ('keep' as const) : ('replace' as const),
+        };
+      });
+      closeToast();
+      setOcrSession({ ...createEmptyOcrSession(), files, rows });
+      setView('ocrReview');
+    }, 900);
+  }
+
+  function handleConfirmOcrFill() {
+    if (!ocrSession) return;
+    const selected = ocrSession.rows.filter((row) => row.selected);
+    for (const row of selected) {
+      if (!row.value.trim() || (row.key === 'phone' && !/^1\d{10}$/.test(row.value.trim()))) {
+        const errorMsg =
+          row.key === 'school' ? '请选择对应学校后再填入。' : `请核对${OCR_FIELD_LABELS[row.key]}后再填入。`;
+        setOcrSession((prev) => (prev ? { ...prev, error: errorMsg } : null));
+        return;
+      }
+    }
+    setNewStudent((prev) => {
+      const next = { ...prev };
+      for (const row of selected) {
+        if (!(row.previous && row.merge === 'keep')) {
+          next[row.key] = row.value.trim();
+        }
+      }
+      if (
+        selected.some((row) =>
+          (['gender', 'birthday', 'idNumber', 'address', 'school'] as OcrFieldKey[]).includes(row.key),
+        )
+      ) {
+        next.more = true;
+      }
+      if (next.name.trim() && (!next.account || next.account === prev.accountAutoName)) {
+        next.account = next.name.trim();
+        next.accountAutoName = next.name.trim();
+      }
+      return next;
+    });
+    setOcrSession(null);
+    setView('newStudent');
+    showToast({ message: '识别结果已填入，可继续修改' });
+  }
+
   function handlePageBack() {
     if (view === 'edit') {
       onBack();
@@ -666,6 +813,24 @@ export function EnrollmentFlowPage({
     }
     if (view === 'newStudent') {
       setView(newStudentReturn);
+      return;
+    }
+    if (view === 'duplicateStudents') {
+      if (duplicateSignature) {
+        setAcknowledgedDuplicates((prev) => (prev.includes(duplicateSignature) ? prev : [...prev, duplicateSignature]));
+      }
+      setView('newStudent');
+      return;
+    }
+    if (view === 'ocrUpload') {
+      setOcrSession((prev) => (prev ? { ...prev, token: prev.token + 1, busy: false } : null));
+      setOcrSession(null);
+      setView('newStudent');
+      return;
+    }
+    if (view === 'ocrReview') {
+      setOcrSession(null);
+      setView('newStudent');
       return;
     }
     if (view === 'address') {
@@ -693,6 +858,9 @@ export function EnrollmentFlowPage({
     edit: '报名收费',
     students: '选择学员',
     newStudent: '新增学员',
+    duplicateStudents: '可能重复的学员',
+    ocrUpload: 'AI识别录入',
+    ocrReview: '核对识别结果',
     picker: '选择项目',
     settle: walletMode ? '预存电子钱包' : '核对订单',
     address: '编辑收货地址',
@@ -708,21 +876,15 @@ export function EnrollmentFlowPage({
 
   const progressStep = view === 'edit' ? 1 : view === 'settle' ? 2 : view === 'pay' ? 3 : 0;
 
-  const progressHeader =
-    progressStep > 0 ? (
-      <ol className="ce-progress" aria-label="收费进度">
-        {['选择项目', '结算', '收款'].map((label, idx) => {
-          const stepNum = idx + 1;
-          const cls = stepNum === progressStep ? 'active' : stepNum < progressStep ? 'done' : '';
-          return (
-            <li key={label} className={cls} aria-current={stepNum === progressStep ? 'step' : undefined}>
-              <b>{stepNum}</b>
-              <span>{label}</span>
-            </li>
-          );
-        })}
-      </ol>
-    ) : undefined;
+  // 收费进度步骤条只跟收费流程走；核对识别结果页不再显示步骤条。
+  const progressSteps =
+    progressStep > 0
+      ? { label: '收费进度', active: progressStep, items: ['选择项目', '结算', '收款'] }
+      : null;
+
+  const progressHeader = progressSteps ? (
+    <Steps variant="inline" items={progressSteps.items} current={progressSteps.active} label={progressSteps.label} />
+  ) : undefined;
 
   // 套餐 / 收费模板没有筛选维度；收费模板单独购买（单选），其余类型都可以多选、跨类型混选。
   const isFilterlessKind = pickerKind === '套餐' || pickerKind === '收费模板';
@@ -861,37 +1023,83 @@ export function EnrollmentFlowPage({
       return (
         <footer className="ce-footer product-footer product-footer--row">
           <div className="ce-footer-summary">
-            <span>保存后选中并返回收费</span>
+            <span>保存后选中学员，继续办理收费</span>
           </div>
           <Button
             variant="primary"
             onClick={() => {
-              if (!newStudent.name.trim() || !/^1\d{10}$/.test(newStudent.phone) || !newStudent.account.trim()) {
-                showToast({ message: '请填写姓名、11位手机号和师生信账号。' });
+              const name = newStudent.name.trim();
+              const phone = newStudent.phone.trim();
+              const accountLocal = stripAccountSuffix(newStudent.account);
+              if (!name) return promptStudentField('name', '请填写姓名');
+              if (!phone) return promptStudentField('phone', '请填写手机号');
+              if (!/^1\d{10}$/.test(phone)) return promptStudentField('phone', '请输入有效手机号');
+              if (!accountLocal) return promptStudentField('account', '请填写师生信账号');
+              if (findDuplicateStudents(students, newStudent).length > 0) {
+                setDuplicateSaveErrorOpen(true);
                 return;
               }
-              if (students.some((x) => x.name === newStudent.name.trim() && x.phone === newStudent.phone)) {
-                showToast({ message: '已有同姓名、同手机号学员，请返回选择，避免重复新增。' });
-                return;
-              }
+              const now = new Date();
+              const createdAt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+                now.getDate(),
+              ).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
               const created: EnrollmentStudent = {
                 id: `new-${students.length + 1}`,
-                name: newStudent.name.trim(),
-                phone: newStudent.phone,
-                account: newStudent.account.trim(),
+                name,
+                phone,
+                account: `${accountLocal}@test`,
                 campus,
                 status: '在读',
                 wallet: 0,
                 points: 0,
                 arrears: 0,
                 code: `S${7000 + students.length}`,
+                gender: newStudent.gender || undefined,
+                birthday: newStudent.birthday || undefined,
+                idNumber: newStudent.idNumber.trim() || undefined,
+                address: newStudent.address.trim() || undefined,
+                school: newStudent.school.trim() || undefined,
+                createdAt,
               };
               setStudents((prev) => [created, ...prev]);
               setStudent(created);
-              setView(newStudentReturn);
+              clearNewStudentDraft();
+              setPendingNewDraft(null);
+              setAcknowledgedDuplicates([]);
+              setView('edit');
             }}
           >
-            保存并继续
+            保存并收费
+          </Button>
+        </footer>
+      );
+    }
+    if (view === 'duplicateStudents') {
+      return (
+        <footer className="ce-footer product-footer">
+          <Button
+            variant="primary"
+            block
+            onClick={() => {
+              if (duplicateSignature) {
+                setAcknowledgedDuplicates((prev) =>
+                  prev.includes(duplicateSignature) ? prev : [...prev, duplicateSignature],
+                );
+              }
+              setView('newStudent');
+            }}
+          >
+            不是重复学员，继续录入
+          </Button>
+        </footer>
+      );
+    }
+    if (view === 'ocrReview') {
+      const selectedCount = ocrSession?.rows.filter((r) => r.selected).length ?? 0;
+      return (
+        <footer className="ce-footer product-footer">
+          <Button block variant="primary" disabled={selectedCount === 0} onClick={handleConfirmOcrFill}>
+            确认并填入（{selectedCount}）
           </Button>
         </footer>
       );
@@ -1171,11 +1379,7 @@ export function EnrollmentFlowPage({
           students={students}
           selectedStudentId={student?.id ?? null}
           onBack={handlePageBack}
-          onAddStudent={() => {
-            setNewStudentReturn('students');
-            setNewStudent({ name: '', phone: '', account: '', more: false, gender: '', birthday: '', address: '', school: '' });
-            setView('newStudent');
-          }}
+          onAddStudent={() => openNewStudentFlow('students')}
           shouldExitOnSelect={(u) => u.status !== '试听'}
           onSelect={(u) => {
             if (u.status === '试听') {
@@ -1215,6 +1419,8 @@ export function EnrollmentFlowPage({
     <AppPage
       title={pageTitleMap[view]}
       className="ce-flow-page"
+      // 新增学员页与核对识别结果页顶部导航透明，露出页面底色。
+      background={view === 'newStudent' || view === 'ocrReview' ? 'transparent' : 'surface'}
       preview={preview}
       backIcon="left"
       backLabel="返回"
@@ -1299,7 +1505,7 @@ export function EnrollmentFlowPage({
       footer={renderFooter()}
     >
       {view === 'edit' && (
-        <div className="ce-content">
+        <>
           <div className="ce-purchase-campus-line">
             <button
               type="button"
@@ -1313,15 +1519,12 @@ export function EnrollmentFlowPage({
             <button
               type="button"
               className="ce-campus-plain-btn ce-campus-secondary-btn"
-              onClick={() => {
-                setNewStudentReturn('edit');
-                setNewStudent({ name: '', phone: '', account: '', more: false, gender: '', birthday: '', address: '', school: '' });
-                setView('newStudent');
-              }}
+              onClick={() => openNewStudentFlow('edit')}
             >
               ＋ 录入新学员
             </button>
           </div>
+          <div className="ce-content">
 
           {!student ? (
             <CellGroup>
@@ -1524,86 +1727,42 @@ export function EnrollmentFlowPage({
               </button>
             </div>
           )}
-        </div>
+          </div>
+        </>
       )}
 
       {view === 'newStudent' && (
-        <div className="ce-content">
-          <div className="ce-student-heading">
-            <h2 className="ce-section-title">学员基本信息</h2>
-            <Button variant="text" size="sm" onClick={() => setOcrMode('form')}>
-              AI识别录入
-            </Button>
-          </div>
-          <CellGroup>
-            <Input
-              label="姓名"
-              required
-              value={newStudent.name}
-              onValueChange={(name) => setNewStudent({ ...newStudent, name })}
-              placeholder="请输入"
-              suffix={
-                <Button variant="text" size="sm" onClick={() => setOcrMode('id')}>
-                  身份证识别
-                </Button>
-              }
-            />
-            <Input
-              label="手机号"
-              required
-              type="tel"
-              maxLength={11}
-              value={newStudent.phone}
-              onValueChange={(phone) => setNewStudent({ ...newStudent, phone })}
-              placeholder="请输入"
-            />
-            <Input
-              label="师生信账号"
-              required
-              value={newStudent.account}
-              onValueChange={(account) => setNewStudent({ ...newStudent, account })}
-              placeholder="请输入"
-            />
-            <Cell label="报名校区" value={campusLabel(campus)} arrow onClick={() => setCampusSheetOpen(true)} />
-          </CellGroup>
+        <NewStudentFormView
+          formRef={studentFormRef}
+          newStudent={newStudent}
+          campus={campus}
+          onChange={setNewStudent}
+          onCheckDuplicate={handleCheckDuplicate}
+          onOpenCampusPicker={() => setCampusSheetOpen(true)}
+          onOpenOcr={() => setOcrEntryOpen(true)}
+        />
+      )}
 
-          <Button
-            variant="text"
-            size="sm"
-            onClick={() => setNewStudent({ ...newStudent, more: !newStudent.more })}
-          >
-            {newStudent.more ? '收起更多信息' : '填写更多信息'}
-          </Button>
+      {view === 'duplicateStudents' && (
+        <DuplicateStudentsView
+          matches={duplicateMatches}
+          onSelectStudent={(matched) => {
+            setStudent(matched);
+            setNewStudent(createEmptyNewStudent());
+            clearNewStudentDraft();
+            setPendingNewDraft(null);
+            setAcknowledgedDuplicates([]);
+            setDuplicateMatches([]);
+            setView('edit');
+          }}
+        />
+      )}
 
-          {newStudent.more && (
-            <CellGroup>
-              <Input
-                label="性别"
-                value={newStudent.gender}
-                onValueChange={(gender) => setNewStudent({ ...newStudent, gender })}
-                placeholder="请输入"
-              />
-              <Input
-                label="出生日期"
-                type="date"
-                value={newStudent.birthday}
-                onValueChange={(birthday) => setNewStudent({ ...newStudent, birthday })}
-              />
-              <Input
-                label="家庭住址"
-                value={newStudent.address}
-                onValueChange={(address) => setNewStudent({ ...newStudent, address })}
-                placeholder="请输入"
-              />
-              <Input
-                label="就读学校"
-                value={newStudent.school}
-                onValueChange={(school) => setNewStudent({ ...newStudent, school })}
-                placeholder="请输入"
-              />
-            </CellGroup>
-          )}
-        </div>
+      {view === 'ocrReview' && ocrSession && (
+        <OcrReviewView
+          session={ocrSession}
+          onChangeSession={(updater) => setOcrSession((prev) => (prev ? updater(prev) : prev))}
+        />
       )}
 
       {view === 'picker' && (
@@ -2381,35 +2540,75 @@ export function EnrollmentFlowPage({
       </Dialog>
 
       <Dialog
-        open={Boolean(ocrMode)}
+        open={view === 'newStudent' && pendingNewDraft !== null}
+        title="恢复填写记录"
         onOpenChange={(open) => {
-          if (!open) setOcrMode(null);
+          if (!open) setView(newStudentReturn);
         }}
-        title={ocrMode === 'id' ? '身份证识别' : 'AI识别录入'}
         actions={[
-          { label: '取消', closeOnSelect: true },
           {
-            label: '体验示例回填',
+            label: '放弃',
+            closeOnSelect: false,
             onSelect: () => {
-              const isId = ocrMode === 'id';
-              setNewStudent((prev) => ({
-                ...prev,
-                name: '识别示例学员',
-                ...(isId
-                  ? { gender: '女', birthday: '2015-06-12', address: '示例地址（请核对修改）', more: true }
-                  : { phone: '13800001234', account: 'demo_student' }),
-              }));
-              setOcrMode(null);
-              showToast({ message: '已填入演示识别结果，请核对修改。未连接真实OCR服务。' });
+              clearNewStudentDraft();
+              setPendingNewDraft(null);
+            },
+          },
+          {
+            label: '恢复',
+            closeOnSelect: false,
+            onSelect: () => {
+              if (!pendingNewDraft) return;
+              setNewStudent(pendingNewDraft.newStudent);
+              setCampus(pendingNewDraft.campus);
+              setPendingNewDraft(null);
             },
           },
         ]}
       >
-        <p className="ce-dialog-text">
-          {ocrMode === 'id'
-            ? '拍摄身份证，识别姓名、性别、出生日期等信息。原型未接入OCR，可体验示例识别结果回填。'
-            : '拍摄线下填写的学员资料表，识别内容后核对填写。原型未接入OCR，可体验示例识别结果回填。'}
-        </p>
+        <p className="ce-dialog-text">检测到上次未提交的填写内容，是否恢复？</p>
+      </Dialog>
+
+      {view === 'newStudent' && !pendingNewDraft && (
+        <OcrEntrySheet
+          open={ocrEntryOpen}
+          onOpenChange={setOcrEntryOpen}
+          onFilesReady={handleRecognizeFiles}
+        />
+      )}
+
+      <Dialog
+        open={duplicateAlertOpen}
+        onOpenChange={setDuplicateAlertOpen}
+        title="学员重复提醒"
+        actions={[
+          { label: '取消', closeOnSelect: true },
+          {
+            label: '查看学员',
+            onSelect: () => {
+              setDuplicateAlertOpen(false);
+              setView('duplicateStudents');
+            },
+          },
+        ]}
+      >
+        <div className="ce-nd-dialog-body">
+          <div className="ce-nd-alert-symbol" aria-hidden="true">
+            !
+          </div>
+          <p className="ce-dialog-text">
+            发现 <strong>{duplicateMatches.length}</strong> 名可能重复的学员
+          </p>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={duplicateSaveErrorOpen}
+        onOpenChange={setDuplicateSaveErrorOpen}
+        title="提示"
+        actions={[{ label: '确定', closeOnSelect: true }]}
+      >
+        <p className="ce-dialog-text">该学员已存在，请不要重复录入。</p>
       </Dialog>
 
       {/* 储值卡 / 收费模板单独购买：会清空前面已选项目时先提示确认。 */}

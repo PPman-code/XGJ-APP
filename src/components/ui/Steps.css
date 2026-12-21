@@ -1,0 +1,122 @@
+.ssx-steps {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  margin: 0;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  list-style: none;
+  background: var(--color-background-surface);
+}
+
+.ssx-step {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.ssx-step-track {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 6px;
+}
+
+.ssx-step-line {
+  flex: 1;
+  height: 1px;
+  background: var(--color-border-subtle);
+}
+
+.ssx-step-line[data-hidden] {
+  background: transparent;
+}
+
+.ssx-step-line[data-done] {
+  background: var(--color-fill-brand-bold);
+}
+
+.ssx-step-dot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-fill-neutral);
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption-lg);
+  line-height: 1;
+  font-weight: var(--typography-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.ssx-step[data-status='process'] .ssx-step-dot {
+  background: var(--color-fill-brand-bold);
+  color: var(--color-text-inverse);
+}
+
+.ssx-step[data-status='finish'] .ssx-step-dot {
+  background: var(--color-fill-brand-subtle);
+  color: var(--color-text-brand);
+}
+
+.ssx-step-title {
+  max-width: 100%;
+  padding-inline: 4px;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption-lg);
+  line-height: var(--typography-line-height-caption);
+  font-weight: var(--typography-font-weight-regular);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ssx-step[data-status='process'] .ssx-step-title {
+  color: var(--color-text-brand);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.ssx-step[data-status='finish'] .ssx-step-title {
+  color: var(--color-text);
+}
+
+.ssx-steps--inline {
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px;
+}
+
+.ssx-step--inline {
+  flex: 1;
+  min-width: 0;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.ssx-step--inline[data-last] {
+  flex: 0 0 auto;
+}
+
+.ssx-step--inline .ssx-step-dot {
+  width: 18px;
+  height: 18px;
+  font-size: var(--typography-font-size-badge);
+}
+
+.ssx-step--inline .ssx-step-title {
+  padding-inline: 0;
+  flex: 0 1 auto;
+}
+
+.ssx-step--inline .ssx-step-line {
+  min-width: 8px;
+}

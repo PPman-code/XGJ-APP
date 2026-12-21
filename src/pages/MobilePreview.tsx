@@ -1,6 +1,8 @@
 import { Stepper } from '../components/ui/Stepper';
 import { TagExamples } from '../components/TagExamples';
 import { TabsExamples } from '../components/TabsExamples';
+import { StepsExamples } from '../components/StepsExamples';
+import { UploadExamples } from '../components/UploadExamples';
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getPreviewBrand, previewThemeQuery } from '../theme-preview';
@@ -61,6 +63,8 @@ export function MobilePreview() {
       case 'button': return <ButtonExamples />;
       case 'icon': return <IconExamples />;
       case 'tabs': return <TabsExamples />;
+      case 'steps': return <StepsExamples />;
+      case 'upload': return <UploadExamples />;
       case 'search': return <SearchExamples preview={previewStatus} />;
       case 'stepper': return <section className="demo-section" aria-label="步进器">
         <div className="demo-card stack">

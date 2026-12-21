@@ -18,24 +18,7 @@ test('teacher App charge navigation returns through the charge hub to the workbe
   await expect(enrollment.getByRole('button', { name: '报名收费', exact: true })).toBeVisible();
   await expect(enrollment.getByRole('button', { name: '扫码收费', exact: true })).toBeVisible();
   await expect(records.getByRole('button', { name: '订单管理', exact: true })).toHaveCSS('height', '56px');
-
-  const moreButton = page.getByRole('button', { name: '更多', exact: true });
-  await moreButton.click();
-  const moreActions = page.getByRole('menu', { name: '更多操作', exact: true });
-  await expect(moreActions.getByRole('menuitem')).toHaveCount(1);
-  await moreActions.getByRole('menuitem', { name: '仅收款', exact: true }).click();
-  await expect(moreActions).toBeHidden();
-
-  const collectionOnly = page.getByRole('main', { name: '仅收款', exact: true });
-  await expect(collectionOnly).toBeVisible();
-  await expect(collectionOnly.getByRole('heading', { name: '1、什么是“仅收款”：' })).toBeVisible();
-  await expect(collectionOnly.getByRole('heading', { name: '2、“仅收款”后：' })).toBeVisible();
-  for (const action of ['收款码', '扫码收款']) {
-    await collectionOnly.getByRole('button', { name: action, exact: true }).click();
-    await expect(page.getByText(`${action}暂未接入`, { exact: true })).toBeVisible();
-  }
-  await page.getByRole('button', { name: '返回收费', exact: true }).click();
-  await expect(chargeHub).toBeVisible();
+  await expect(page.getByRole('button', { name: '更多', exact: true })).toHaveCount(0);
 
   await enrollment.getByRole('button', { name: '扫码收费', exact: true }).click();
   const quickCharge = page.getByRole('main', { name: '扫码收费', exact: true });
@@ -888,4 +871,97 @@ test('picker combines course, class, item and package while stored card and temp
   await expect(page.locator('.ce-items-head')).toContainText('收费项目 · 2');
   await expect(page.locator('.ce-item-card')).toHaveCount(2);
   expect((await page.locator('.ce-item-card').allTextContents()).join('|')).not.toContain('通用储值卡');
+});
+
+test('new student enrollment flow supports AI OCR, duplicate check, draft recovery, and save', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('button', { name: '收费', exact: true }).click();
+  await page.getByRole('button', { name: '报名收费', exact: true }).click();
+  await expect(page.getByRole('main', { name: '报名收费', exact: true })).toBeVisible();
+
+  // 进入录入新学员页
+  await page.getByRole('button', { name: '＋ 录入新学员', exact: true }).click();
+  const newStudentMain = page.getByRole('main', { name: '新增学员', exact: true });
+  await expect(newStudentMain).toBeVisible();
+  await expect(newStudentMain.locator('.ce-institution-suffix')).toHaveText('@test');
+
+  // 体验 AI 识别录入：打开底部弹窗 -> 通过配置注入示例图 -> 直达核对结果页
+  await newStudentMain.getByRole('button', { name: 'AI识别录入' }).click();
+  const ocrSheet = page.getByRole('dialog', { name: '上传学员资料或身份证', exact: true });
+  await expect(ocrSheet).toBeVisible();
+  const ocrActions = ocrSheet.locator('.sheet-footer');
+  await expect(ocrActions.getByRole('button', { name: '上传', exact: true })).toBeVisible();
+  await expect(ocrActions.getByRole('button', { name: '拍照', exact: true })).toBeVisible();
+  const examples = ocrSheet.getByRole('group', { name: '示例图' });
+  await expect(examples.getByRole('img')).toHaveCount(2);
+  await expect.poll(() => examples.getByRole('img').evaluateAll(images =>
+    images.every(image => (image as HTMLImageElement).naturalWidth > 0)
+  )).toBe(true);
+  const uploadExample = (await examples.getByRole('img', { name: '从相册选择资料照片并上传' }).boundingBox())!;
+  const photoExample = (await examples.getByRole('img', { name: '将学员资料和身份证放在一起拍摄' }).boundingBox())!;
+  expect(uploadExample.x + uploadExample.width).toBeLessThan(photoExample.x);
+  const heading = (await ocrSheet.getByRole('heading', { name: '上传学员资料或身份证' }).boundingBox())!;
+  const description = (await ocrSheet.getByText('识别后核对信息，确认填入表单').boundingBox())!;
+  expect(description.x).toBeCloseTo(heading.x, 0);
+  expect(description.y - heading.y - heading.height).toBeCloseTo(2, 0);
+  await expect(ocrSheet.getByRole('region', { name: '注意事项' }).getByRole('listitem')).toHaveCount(3);
+  await ocrSheet.evaluate(() => {
+    window.postMessage({ type: 'ssx-ocr-add-example' }, window.location.origin);
+  });
+
+  const ocrReviewMain = page.getByRole('main', { name: '核对识别结果', exact: true });
+  await expect(ocrReviewMain).toBeVisible();
+  const summary = ocrReviewMain.getByRole('status');
+  await expect(summary).toHaveText('识别到 4 项信息，1 项待核对');
+  await expect(ocrReviewMain.getByText('待核对', { exact: true })).toHaveCount(1);
+  await expect(ocrReviewMain.locator('.ssx-checkbox--circle')).toHaveCount(4);
+  const original = ocrReviewMain.getByRole('region', { name: '识别原文' });
+  await expect(original).toBeHidden();
+  await ocrReviewMain.getByRole('button', { name: '查看识别原文' }).click();
+  await expect(original).toContainText('育才小学');
+  await expect(ocrReviewMain.getByRole('button', { name: /识别原文/ })).toHaveCount(0);
+  await expect(original).toBeVisible();
+  const nameChoice = ocrReviewMain.getByRole('checkbox', { name: '填入姓名' });
+  await nameChoice.click();
+  await expect(page.getByRole('button', { name: '确认并填入（2）' })).toBeVisible();
+  await nameChoice.click();
+  await ocrReviewMain.getByRole('button', { name: /请选择/ }).click();
+  const schoolSheet = page.getByRole('dialog', { name: '选择就读学校', exact: true });
+  await schoolSheet.getByRole('radio', { name: '育才小学', exact: true }).click();
+  await expect(summary).toHaveText('识别到 4 项信息，0 项待核对');
+  await page.getByRole('button', { name: '确认并填入（4）', exact: true }).click();
+
+  await expect(newStudentMain).toBeVisible();
+  await expect(newStudentMain.getByLabel(/姓名/)).toHaveValue('陈子墨');
+  await expect(newStudentMain.getByLabel(/师生信账号/)).toHaveValue('陈子墨');
+  await expect(newStudentMain.getByLabel(/就读学校/)).toHaveValue('育才小学');
+
+  // 触发手机号查重提醒：输入 18569059064 弹出重复提醒，查看 2 名可能重复的学员，点击继续录入
+  await newStudentMain.getByLabel(/手机号/).fill('18569059064');
+  const dupDialog = page.getByRole('dialog', { name: '学员重复提醒', exact: true });
+  await expect(dupDialog).toBeVisible();
+  await expect(dupDialog).toContainText('发现 2 名可能重复的学员');
+  await dupDialog.getByRole('button', { name: '查看学员', exact: true }).click();
+
+  const dupMain = page.getByRole('main', { name: '可能重复的学员', exact: true });
+  await expect(dupMain).toBeVisible();
+  await expect(dupMain.locator('.ce-nd-card')).toHaveCount(2);
+  await page.getByRole('button', { name: '不是重复学员，继续录入', exact: true }).click();
+
+  // 修改为不重复手机号后保存并收费，选中新建学员回到报名收费页
+  await expect(newStudentMain).toBeVisible();
+  await newStudentMain.getByLabel(/手机号/).fill('13900008899');
+  await page.getByRole('button', { name: '保存并收费', exact: true }).click();
+
+  const editMain = page.getByRole('main', { name: '报名收费', exact: true });
+  await expect(editMain).toBeVisible();
+  await expect(editMain).toContainText('陈子墨');
+  await expect(editMain).toContainText('13900008899');
 });

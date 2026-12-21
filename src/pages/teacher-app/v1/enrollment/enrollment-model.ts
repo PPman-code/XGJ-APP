@@ -474,6 +474,7 @@ export interface EnrollmentStudent {
   idNumber?: string;
   address?: string;
   school?: string;
+  createdAt?: string;
 }
 
 const SEED_STUDENT_ROWS: ReadonlyArray<{
@@ -484,27 +485,29 @@ const SEED_STUDENT_ROWS: ReadonlyArray<{
   wallet: number;
   points: number;
   arrears: number;
+  gender?: string;
+  createdAt?: string;
 }> = [
-  { id: 'u1', name: '陈小宇', phone: '13800002051', status: '在读', wallet: 28875, points: 8200, arrears: 0 },
-  { id: 'u2', name: '周子涵', phone: '13800004519', status: '在读', wallet: 3200, points: 3600, arrears: 200 },
-  { id: 'u3', name: '王小米', phone: '13800003102', status: '试听', wallet: 0, points: 0, arrears: 0 },
-  { id: 'u4', name: '林晓晴', phone: '13700003921', status: '在读', wallet: 1200, points: 500, arrears: 0 },
-  { id: 'u5', name: '金子轩', phone: '13900001628', status: '休学', wallet: 0, points: 0, arrears: 0 },
-  { id: 'u6', name: '欧阳晨宇', phone: '13600008812', status: '退学', wallet: 0, points: 0, arrears: 0 },
-  { id: 'u7', name: '林可欣', phone: '13800001107', status: '在读', wallet: 800, points: 420, arrears: 0 },
-  { id: 'u8', name: '许子轩', phone: '13800001108', status: '在读', wallet: 0, points: 120, arrears: 0 },
-  { id: 'u9', name: '陈雨桐', phone: '13800001109', status: '试听', wallet: 0, points: 0, arrears: 0 },
-  { id: 'u10', name: '李沐阳', phone: '13800001110', status: '在读', wallet: 1500, points: 900, arrears: 0 },
-  { id: 'u11', name: '王欣然', phone: '13800001111', status: '在读', wallet: 600, points: 300, arrears: 0 },
-  { id: 'u12', name: '张子墨', phone: '13800001112', status: '休学', wallet: 0, points: 0, arrears: 0 },
-  { id: 'u13', name: '赵梓萱', phone: '13800001113', status: '在读', wallet: 2400, points: 1100, arrears: 0 },
-  { id: 'u14', name: '刘思远', phone: '13800001114', status: '在读', wallet: 0, points: 200, arrears: 0 },
-  { id: 'u15', name: '郑家禾', phone: '13800001115', status: '试听', wallet: 0, points: 0, arrears: 0 },
-  { id: 'u16', name: '徐嘉宁', phone: '13800001116', status: '在读', wallet: 500, points: 180, arrears: 0 },
-  { id: 'u17', name: '沈一诺', phone: '13800001117', status: '在读', wallet: 0, points: 0, arrears: 0 },
-  { id: 'u18', name: '陆星辰', phone: '13800001118', status: '在读', wallet: 920, points: 650, arrears: 0 },
-  { id: 'u19', name: '韩沐辰', phone: '13800001119', status: '退学', wallet: 0, points: 0, arrears: 0 },
-  { id: 'u20', name: '宋语桐', phone: '13800001120', status: '在读', wallet: 300, points: 150, arrears: 0 },
+  { id: 'u1', name: '陈小宇', phone: '13800002051', status: '在读', wallet: 28875, points: 8200, arrears: 0, gender: '男', createdAt: '2026-01-15 14:20' },
+  { id: 'u2', name: '周子涵', phone: '13800004519', status: '在读', wallet: 3200, points: 3600, arrears: 200, gender: '女', createdAt: '2026-02-03 10:15' },
+  { id: 'u3', name: '王小米', phone: '13800003102', status: '试听', wallet: 0, points: 0, arrears: 0, gender: '女', createdAt: '2026-03-08 16:40' },
+  { id: 'u4', name: '林晓晴', phone: '13700003921', status: '在读', wallet: 1200, points: 500, arrears: 0, gender: '女', createdAt: '2026-01-20 09:30' },
+  { id: 'u5', name: '金子轩', phone: '13900001628', status: '休学', wallet: 0, points: 0, arrears: 0, gender: '男', createdAt: '2025-11-12 11:05' },
+  { id: 'u6', name: '欧阳晨宇', phone: '13600008812', status: '退学', wallet: 0, points: 0, arrears: 0, gender: '男', createdAt: '2025-09-25 15:50' },
+  { id: 'u7', name: '林可欣', phone: '13800001107', status: '在读', wallet: 800, points: 420, arrears: 0, gender: '女', createdAt: '2026-02-18 13:10' },
+  { id: 'u8', name: '许子轩', phone: '13800001108', status: '在读', wallet: 0, points: 120, arrears: 0, gender: '男', createdAt: '2026-03-01 17:00' },
+  { id: 'u9', name: '陈雨桐', phone: '13800001109', status: '试听', wallet: 0, points: 0, arrears: 0, gender: '女', createdAt: '2026-03-10 10:20' },
+  { id: 'u10', name: '李沐阳', phone: '13800001110', status: '在读', wallet: 1500, points: 900, arrears: 0, gender: '男', createdAt: '2026-01-08 09:45' },
+  { id: 'u11', name: '王欣然', phone: '13800001111', status: '在读', wallet: 600, points: 300, arrears: 0, gender: '女', createdAt: '2026-02-22 14:50' },
+  { id: 'u12', name: '张子墨', phone: '13800001112', status: '休学', wallet: 0, points: 0, arrears: 0, gender: '男', createdAt: '2025-12-04 16:15' },
+  { id: 'u13', name: '赵梓萱', phone: '13800001113', status: '在读', wallet: 2400, points: 1100, arrears: 0, gender: '女', createdAt: '2026-01-29 11:30' },
+  { id: 'u14', name: '刘思远', phone: '13800001114', status: '在读', wallet: 0, points: 200, arrears: 0, gender: '男', createdAt: '2026-02-11 15:20' },
+  { id: 'u15', name: '郑家禾', phone: '13800001115', status: '试听', wallet: 0, points: 0, arrears: 0, gender: '男', createdAt: '2026-03-14 09:10' },
+  { id: 'u16', name: '徐嘉宁', phone: '13800001116', status: '在读', wallet: 500, points: 180, arrears: 0, gender: '女', createdAt: '2026-02-27 16:05' },
+  { id: 'u17', name: '沈一诺', phone: '13800001117', status: '在读', wallet: 0, points: 0, arrears: 0, gender: '女', createdAt: '2026-03-05 13:40' },
+  { id: 'u18', name: '陆星辰', phone: '13800001118', status: '在读', wallet: 920, points: 650, arrears: 0, gender: '男', createdAt: '2026-01-19 10:55' },
+  { id: 'u19', name: '韩沐辰', phone: '13800001119', status: '退学', wallet: 0, points: 0, arrears: 0, gender: '男', createdAt: '2025-10-18 14:30' },
+  { id: 'u20', name: '宋语桐', phone: '13800001120', status: '在读', wallet: 300, points: 150, arrears: 0, gender: '女', createdAt: '2026-03-12 11:25' },
 ];
 
 export function createSeedStudents(defaultCampus: EnrollmentCampusId = 'east'): EnrollmentStudent[] {

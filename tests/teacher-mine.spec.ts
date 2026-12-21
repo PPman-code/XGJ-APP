@@ -216,22 +216,30 @@ test('settings uses profile-style rows for password, cache, about and logout', a
   await page.setViewportSize({ width: 320, height: 700 });
   await themeColor.click();
   const colorMenu = page.getByRole('menu', { name: '主题色' });
-  await expectArrowAtChevron(colorMenu, themeColor);
+  await expect(colorMenu.locator('.popover-menu-arrow')).toHaveCount(0);
+  await expect.poll(async () => {
+    const panel = (await colorMenu.boundingBox())!;
+    const row = (await themeColor.boundingBox())!;
+    return Math.abs(panel.y - row.y - row.height);
+  }).toBeLessThanOrEqual(1);
   const colorOptions = colorMenu.getByRole('menuitemradio');
   await expect(colorOptions).toHaveText([
     '焕新紫-默认', '极致蓝', '海蔚蓝', '碧涛青', '黄昏金', '仙野绿', '新生绿',
     '品红', '活力橙', '晚秋红', '青春紫', '暗夜紫', '浪漫红', '柠檬黄',
   ]);
   await expect(colorOptions.locator('.popover-menu-swatch')).toHaveCount(14);
+  const firstOption = colorOptions.first();
+  const check = (await firstOption.locator('.popover-menu-check').boundingBox())!;
+  const swatch = (await firstOption.locator('.popover-menu-swatch').boundingBox())!;
+  expect(check.x + check.width).toBeLessThan(swatch.x);
   const defaultColor = colorOptions.getByText('焕新紫-默认', { exact: true });
   const expectDefaultColorOnOneLine = () => expect.poll(() => defaultColor.evaluate(element =>
     element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)
   )).toBe(1);
   await expectDefaultColorOnOneLine();
-  // 主题色菜单不靠 :has()/max-content：渲染时挂 popover-menu--swatch，定宽 192px + 标签不换行，
-  // 避免老 WebView 把弹层压窄后「焕新紫-默认」被挤成两行。
+  // The leading check slot keeps the menu width stable across selections.
   await expect(colorMenu).toHaveClass(/popover-menu--swatch/);
-  expect((await colorMenu.boundingBox())!.width).toBe(192);
+  const menuWidth = (await colorMenu.boundingBox())!.width;
   await expect(defaultColor).toHaveCSS('white-space', 'nowrap');
   // 列表高 382px = 7.5 项 × 51px，第 8 项「品红」露一半，提示还能上下滚动。
   await expect.poll(async () => {
@@ -246,6 +254,7 @@ test('settings uses profile-style rows for password, cache, about and logout', a
   await expect(root).toHaveAttribute('style', /--role-brand-500:/);
   await themeColor.click();
   await expectDefaultColorOnOneLine();
+  expect((await colorMenu.boundingBox())!.width).toBeCloseTo(menuWidth, 0);
   await colorMenu.getByRole('menuitemradio', { name: '焕新紫-默认', exact: true }).click();
   await expect(root).not.toHaveAttribute('style', /--role-brand-500:/);
   await page.setViewportSize({ width: 390, height: 844 });

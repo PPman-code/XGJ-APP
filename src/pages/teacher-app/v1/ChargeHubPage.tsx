@@ -1,6 +1,5 @@
 import { Cell, CellGroup } from '../../../components/ui/Cell';
 import { Icon } from '../../../components/ui/Icon';
-import { PopoverMenu } from '../../../components/ui/PopoverMenu';
 import { useToast } from '../../../components/ui/useToast';
 import { AppPage } from './AppPage';
 import { BusinessDataAira } from './BusinessData';
@@ -46,31 +45,18 @@ export function CollectionOnlyPage({ preview, onBack, onOpenAira }: {
   </AppPage>;
 }
 
-export function ChargeHubPage({ preview, backLabel = '返回首页', onBack, onOpenStudentCharge, onOpenQuickCharge, onOpenCollectionOnly, onOpenOrders, onOpenAira }: {
+export function ChargeHubPage({ preview, backLabel = '返回首页', onBack, onOpenStudentCharge, onOpenQuickCharge, onOpenOrders, onOpenAira }: {
   preview?: boolean;
   backLabel?: string;
   onBack: () => void;
   onOpenStudentCharge: () => void;
   onOpenQuickCharge: () => void;
-  onOpenCollectionOnly: () => void;
+  onOpenCollectionOnly?: () => void;
   onOpenOrders: () => void;
   onOpenAira: () => void;
 }) {
   return <AppPage title="收费" className="charge-hub-page" preview={preview} backIcon="left" backLabel={backLabel} onBack={onBack}
     scrollKey="charge-hub"
-    actions={
-      <PopoverMenu
-        label="更多操作"
-        trigger={
-          <button type="button" className="app-page-icon-button" aria-label="更多">
-            <Icon name="more" size="md" />
-          </button>
-        }
-        actions={[
-          { key: 'collection-only', label: '仅收款', icon: 'charge-hub-collection', onSelect: onOpenCollectionOnly },
-        ]}
-      />
-    }
     footer={<BusinessDataAira onOpen={onOpenAira} />}>
     <div className="charge-hub">
       <section className="charge-hub-hero-card" aria-label="主要收费方式">

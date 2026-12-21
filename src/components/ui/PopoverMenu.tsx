@@ -31,18 +31,17 @@ const assets = `${import.meta.env.BASE_URL}components/popover-menu`;
 export function PopoverMenu({ label, trigger, actions, appearance = 'dark', placement = 'bottom-end', anchor, open, onOpenChange }: Props) {
   const [side, alignment] = placement.split('-');
   const align = alignment === 'start' || alignment === 'end' ? alignment : 'center';
-  // 带色块的菜单（主题色）在渲染时直接挂类，不靠 CSS :has()：老版本手机 WebView 不支持 :has()，
-  // 宽度会退回自适应收缩，把「焕新紫-默认」挤成两行。
+  // Use an explicit variant class for older mobile WebViews.
   const hasSwatch = actions.some(action => action.swatch);
   return <Menu.Root modal={false} open={open} onOpenChange={onOpenChange}>
     <Menu.Trigger render={trigger} openOnHover={false} />
     <Menu.Portal>
       <Menu.Positioner className="popover-menu-positioner" anchor={anchor} side={side === 'top' ? 'top' : 'bottom'} align={align}
-        sideOffset={9} alignOffset={anchor && align === 'end' ? -8 : 0}
+        sideOffset={hasSwatch ? 0 : 9} alignOffset={!hasSwatch && anchor && align === 'end' ? -8 : 0}
         collisionPadding={anchor ? { top: 12, bottom: 12, left: 8, right: 8 } : 12}
         arrowPadding={anchor ? 8 : 12}>
         <Menu.Popup className={`popover-menu popover-menu--${appearance}${hasSwatch ? ' popover-menu--swatch' : ''}`} aria-label={label} finalFocus>
-          <Menu.Arrow className="popover-menu-arrow" />
+          {!hasSwatch && <Menu.Arrow className="popover-menu-arrow" />}
           <div className="popover-menu-list">
             {actions.map(action => <Menu.Item key={action.key} className="popover-menu-item" label={action.label} role={action.checked === undefined ? undefined : 'menuitemradio'} aria-checked={action.checked} data-danger={action.danger || undefined} disabled={action.disabled} onClick={action.onSelect} closeOnClick>
               {action.icon && <span className="popover-menu-icon"><Icon name={action.icon} /></span>}

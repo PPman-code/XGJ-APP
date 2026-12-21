@@ -55,6 +55,7 @@ export const localGlyphs = {
   'photo-checkin': { path: 'teacher-app/photo-checkin.svg', size: 16, mode: 'mask' },
   // 拍照点名图标：外面入口（学员列表标题旁按钮）用面性 fill，菜单里面用线性 line。
   'photo-checkin-fill': { path: 'teacher-app/camera-ai-fill.svg', size: 24, mode: 'mask' },
+  'file-image-fill': { path: 'teacher-app/file-image-fill.svg', size: 24, mode: 'mask' },
   'photo-checkin-line': { path: 'teacher-app/camera-ai-line.svg', size: 24, mode: 'mask' },
   'teacher-settings': { path: 'teacher-app/settings.svg', size: 24, mode: 'original' },
   // 「我的」页五个菜单入口的用户提供彩色原稿，保留各自填色。
@@ -65,4 +66,5 @@ export const localGlyphs = {
   'mine-settings': { path: 'teacher-app/mine-settings.svg', size: 24, mode: 'original' },
   'school-chevron': { path: 'teacher-app/school-chevron.svg', size: 16, mode: 'mask' },
   'organization-chart': { path: 'teacher-app/organization-chart.svg', size: 24, mode: 'mask' },
+  'ai-ocr-spark': { path: 'teacher-app/ai-ocr-spark.svg', size: 17, mode: 'original' },
 } as const;

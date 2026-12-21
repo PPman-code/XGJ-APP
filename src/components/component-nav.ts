@@ -36,7 +36,7 @@ export const componentNavGroups: readonly ComponentNavGroup[] = [
       { key: 'indexes', label: 'Indexes 索引', implemented: false },
       { key: 'navbar', label: 'Navbar 导航栏', implemented: false },
       { key: 'sidebar', label: 'SideBar 侧边栏', implemented: false },
-      { key: 'steps', label: 'Steps 步骤条', implemented: false },
+      { key: 'steps', label: 'Steps 步骤条', implemented: true },
     ],
   },
   {
@@ -58,7 +58,7 @@ export const componentNavGroups: readonly ComponentNavGroup[] = [
       { key: 'slider', label: 'Slider 滑动选择器', implemented: false },
       { key: 'textarea', label: 'Textarea 多行文本框', implemented: false },
       { key: 'treeselect', label: 'TreeSelect 树形选择', implemented: false },
-      { key: 'upload', label: 'Upload 上传', implemented: false },
+      { key: 'upload', label: 'Upload 上传', implemented: true },
     ],
   },
   {

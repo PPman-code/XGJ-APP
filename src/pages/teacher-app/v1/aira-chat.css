@@ -189,6 +189,10 @@ html:has(.app-page--preview) .sheet.aira-chat {
   overflow-wrap: anywhere;
 }
 
+.aira-chat-prompts .button svg {
+  color: var(--color-app-aira-send);
+}
+
 .aira-chat-prompts,
 .aira-chat-messages {
   gap: 16px;
@@ -236,7 +240,7 @@ html:has(.app-page--preview) .sheet.aira-chat {
   @supports (background-clip: text) {
     .aira-chat-think-text {
       background-image: linear-gradient(110deg,
-        var(--color-text-subtle) 32%, var(--color-text-brand) 50%, var(--color-text-subtle) 68%);
+        var(--color-text-subtle) 32%, var(--color-app-aira-send) 50%, var(--color-text-subtle) 68%);
       background-size: 240% 100%;
       background-clip: text;
       color: transparent;
@@ -293,7 +297,7 @@ html:has(.app-page--preview) .sheet.aira-chat {
 
 .aira-chat-message-meta .button:active {
   background: transparent;
-  color: var(--color-icon-brand);
+  color: var(--color-app-aira-send);
 }
 
 @media (prefers-reduced-motion: no-preference) {

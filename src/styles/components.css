@@ -405,9 +405,10 @@ html:has(.mobile-page)::-webkit-scrollbar { display: none; }
 /* 带色块的菜单（主题色）：定宽 192px 给最长标签「焕新紫-默认」留余量并禁止换行。
    不用 :has() + max-content——老版本手机 WebView 不支持 :has()，宽度会退回自适应收缩，
    把标签挤成两行。列表 382px = 7.5 项 × 51px，第 8 项露一半提示还能滚动。 */
-.popover-menu--swatch { width: 192px; }
+.popover-menu--swatch { width: 192px; width: max-content; }
 .popover-menu--swatch .popover-menu-label { white-space: nowrap; overflow-wrap: normal; }
-.popover-menu--swatch .popover-menu-item:not(:last-child)::after { left: 48px; }
+.popover-menu--swatch .popover-menu-item:not(:last-child)::after { left: 76px; }
+.popover-menu--swatch .popover-menu-check { order: -1; margin-inline-start: 0; }
 .popover-menu--swatch .popover-menu-list { max-height: min(382px, var(--available-height)); }
 .popover-menu-list { position: relative; max-height: min(360px, var(--available-height)); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; border-radius: var(--radius-md); background: var(--menu-surface); color: var(--menu-text); }
 .popover-menu-list::-webkit-scrollbar { display: none; }
