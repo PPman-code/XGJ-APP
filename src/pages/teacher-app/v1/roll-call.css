@@ -47,17 +47,15 @@
   color: var(--color-text-subtle);
 }
 
-.roll-call-date-bar > .roll-call-date-arrow {
-  grid-column: 1;
-  justify-self: start;
+.roll-call-date-group {
+  grid-column: 2;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .button.roll-call-date-trigger { --button-tone-text: var(--color-text); }
-
-:is(.roll-call-date-trigger, .roll-call-date-bar .schedule-period-trigger) {
-  grid-column: 2;
-  justify-self: center;
-}
 
 .roll-call-date-trigger {
   gap: 4px;

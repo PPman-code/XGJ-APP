@@ -1583,7 +1583,7 @@ button.ce-student-add-square:active {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: contain;
-  background: var(--color-fill-brand-subtle);
+  background: var(--color-background-page);
   border-radius: var(--radius-lg);
 }
 

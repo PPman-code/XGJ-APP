@@ -328,7 +328,6 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
     className={usesScheduleDateBar ? 'schedule-period-trigger' : 'roll-call-date-trigger'}
     aria-haspopup="dialog" aria-expanded={dateOpen} onClick={() => { setDraftDate(date); setDateOpen(true); }}>
     <span>{formatDateHeading(date, usesScheduleDateBar ? '-' : '/')}</span>
-    <Icon name="down" size="xs" />
   </Button>;
 
   // 点名课表列表页：下面详情 / 点名页都叠在它上面，返回时它一直在原地不动。
@@ -351,10 +350,15 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
     footer={<BusinessDataAira onOpen={onOpenAira} />}>
     <div className="roll-call-sticky">
       <div className="roll-call-date-bar roll-call-date-bar--stepper">
-        <button type="button" className="icon-button touch-target roll-call-date-arrow" aria-label="前一天" onClick={() => setDate(shiftIsoDate(date, -1))}>
-          <Icon name="left" size="sm" />
-        </button>
-        {dateTrigger}
+        <div className="roll-call-date-group">
+          <button type="button" className="icon-button touch-target roll-call-date-arrow" aria-label="前一天" onClick={() => setDate(shiftIsoDate(date, -1))}>
+            <Icon name="left" size="sm" />
+          </button>
+          {dateTrigger}
+          <button type="button" className="icon-button touch-target roll-call-date-arrow" aria-label="后一天" onClick={() => setDate(shiftIsoDate(date, 1))}>
+            <Icon name="right" size="sm" />
+          </button>
+        </div>
         <div className="roll-call-tools">
           {date !== defaultDate && (
             <Button variant="soft" size="sm"
@@ -364,9 +368,6 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
                 dateButtonRef.current?.focus();
               }}>今</Button>
           )}
-          <button type="button" className="icon-button touch-target roll-call-date-arrow" aria-label="后一天" onClick={() => setDate(shiftIsoDate(date, 1))}>
-            <Icon name="right" size="sm" />
-          </button>
         </div>
       </div>
       <Tabs className="roll-call-tabs" label="课程状态" size="secondary" items={tabItems} value={tab} onValueChange={setTab} />
