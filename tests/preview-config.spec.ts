@@ -204,6 +204,9 @@ test('teacher App lists complete home version names and loads the shared empty i
   await expect(frame.getByRole('tablist', { name: '我的待办' })).toHaveCount(0);
   await tasks.getByRole('button', { name: /待点名/ }).click();
   await expect(frame.getByRole('main', { name: '点名课表', exact: true })).toBeVisible();
+  // 从首页「待点名」进入，直接落在点名课表的「未点名」页签。
+  await expect(frame.getByRole('tab', { name: /^未点名 \d+$/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(frame.getByRole('tab', { name: /^全部 \d+$/ })).toHaveAttribute('aria-selected', 'false');
 });
 
 test('manual roll call allocation defaults on and switches to read-only order details', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { TeacherAppPage } from './pages/teacher-app/v1/TeacherAppPage';
 import { SamplesPage } from './pages/samples/v1/SamplesPage';
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { Link, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { workbenchVersions } from './pages/teacher-app/v1/workbench-version';
 import { rollcallVersions } from './pages/teacher-app/v1/rollcall-version';
@@ -8,6 +8,13 @@ import { parseWorkStatsCounts } from './pages/teacher-app/v1/work-stats-config';
 import { Workspace } from './pages/Workspace';
 import { MobilePreview } from './pages/MobilePreview';
 import { getPreviewBrand } from './theme-preview';
+
+const systemAppearance = window.matchMedia('(prefers-color-scheme: dark)');
+
+function subscribeToSystemAppearance(onChange: () => void) {
+  systemAppearance.addEventListener('change', onChange);
+  return () => systemAppearance.removeEventListener('change', onChange);
+}
 
 export function App() {
   const [params, setParams] = useSearchParams();
@@ -50,7 +57,9 @@ export function App() {
     window.addEventListener('message', onPreviewConfig);
     return () => window.removeEventListener('message', onPreviewConfig);
   }, [setParams, location.pathname]);
-  const mode = params.get('theme') === 'dark' ? 'dark' : 'light';
+  const systemDark = useSyncExternalStore(subscribeToSystemAppearance, () => systemAppearance.matches);
+  const appearance = params.get('theme');
+  const mode = appearance === 'dark' || (appearance === 'system' && systemDark) ? 'dark' : 'light';
   const brand = getPreviewBrand(params.get('brand'));
   useLayoutEffect(() => {
     const root = document.documentElement;

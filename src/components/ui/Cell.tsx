@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactElement, ReactNode, Ref } from 'react';
 import { Icon } from './Icon';
 import './CellIcons.css';
 import './FieldDivider.css';
@@ -9,7 +9,7 @@ interface ContentProps {
   overline?: string;
   leading?: ReactNode;
   value?: ReactNode;
-  arrow?: boolean;
+  arrow?: boolean | 'down';
   multiline?: boolean;
   required?: boolean;
   media?: 'avatar' | 'image';
@@ -23,20 +23,22 @@ interface ContentProps {
  * 只传 control 时外层是 div，control 自己负责点击。
  */
 type Props = ContentProps & (
-  | { control: ReactNode; onClick?: never; disabled?: never }
-  | { control?: ReactNode; onClick: () => void; disabled?: boolean }
-  | { control?: never; onClick?: never; disabled?: never }
+  | { control: ReactNode; onClick?: never; disabled?: never; renderButton?: never }
+  | { control?: never; onClick?: never; disabled?: never; renderButton: (button: ReactElement) => ReactNode }
+  | { control?: ReactNode; onClick: () => void; disabled?: boolean; renderButton?: never }
+  | { control?: never; onClick?: never; disabled?: never; renderButton?: never }
 );
 
-export function Cell({ label, description, overline, leading, value, arrow = false, multiline = false, required = false, media = 'avatar', flush = false, control, onClick, disabled = false, buttonRef }: Props) {
+export function Cell({ label, description, overline, leading, value, arrow = false, multiline = false, required = false, media = 'avatar', flush = false, control, onClick, disabled = false, buttonRef, renderButton }: Props) {
   const className = `base-cell field-divider ${description ? 'base-cell--description' : ''} ${multiline || overline ? 'base-cell--multiline' : ''} ${media === 'image' ? 'base-cell--image' : ''} ${flush ? 'base-cell--flush' : ''}`;
   const content = <span className="base-cell-inner">
     {leading && <span className="base-cell-leading">{leading}</span>}
     <span className="base-cell-labels">{overline && <span className="base-cell-overline">{overline}</span>}<span className="base-cell-label">{label}{required && <><span className="base-cell-required" aria-hidden="true">*</span><span className="sr-only"> 必填</span></>}</span>{description && <span className="base-cell-description">{description}</span>}</span>
     {value != null && <span className="base-cell-value">{value}</span>}
     {control != null && <span className="base-cell-control">{control}</span>}
-    {arrow && <span className="base-cell-arrow"><Icon name="right" size="md" /></span>}
+    {arrow && <span className="base-cell-arrow"><Icon name={arrow === 'down' ? 'down' : 'right'} size="md" /></span>}
   </span>;
+  if (renderButton) return renderButton(<button ref={buttonRef} type="button" className={className}>{content}</button>);
   return onClick ? <button ref={buttonRef} type="button" className={className} onClick={onClick} disabled={disabled}>{content}</button> : <div className={className}>{content}</div>;
 }
 

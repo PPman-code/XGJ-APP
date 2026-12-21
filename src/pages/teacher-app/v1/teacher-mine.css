@@ -37,7 +37,8 @@
 .teacher-mine-avatar > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 .app-personal-profile .product-scroll {
-  padding-top: var(--space-4, 16px);
+  /* 与设置页统一：导航与下方内容间隔 12px。 */
+  padding-top: var(--space-3);
 }
 
 .app-personal-profile .base-cell:first-child .base-cell-inner {
@@ -47,4 +48,117 @@
 .app-personal-profile .app-profile-avatar {
   width: 48px;
   height: 48px;
+}
+
+.teacher-mine-profile-link { flex: 1; min-width: 0; }
+.teacher-mine-profile:has(> .teacher-mine-recruitment) .my-identity {
+  margin-inline-end: calc(var(--layout-touch-target) + var(--space-1));
+}
+.teacher-mine-recruitment {
+  position: absolute;
+  inset-inline-end: calc(var(--mine-profile-end-inset, var(--space-4)) + 16px + var(--space-1));
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+}
+.recruitment-qr-title { margin: 0; }
+/* 我的招生码页：顶部老师 / 学校信息，中间二维码卡片（卡内含保存与分享两个操作），下方提示（3 号文字色）。
+   顶部沿用工作统计页的叠加样式：品牌浅底信息块，白卡片上移 16px 叠压其底部。 */
+.recruitment-qr {
+  display: grid;
+  gap: 0;
+  max-width: 560px;
+  margin-inline: auto;
+  padding: var(--space-3);
+}
+.recruitment-qr-person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 16px 16px 32px;
+  border-radius: var(--radius-lg);
+  background: var(--color-fill-brand-subtle);
+}
+.recruitment-qr-person .recruitment-qr-avatar { width: 44px; height: 44px; flex: 0 0 44px; }
+.recruitment-qr-identity { min-width: 0; flex: 1; }
+.recruitment-qr-identity p { margin: 0; }
+.recruitment-qr-name {
+  font-size: var(--typography-font-size-title-sm);
+  line-height: var(--typography-line-height-title-sm);
+  font-weight: var(--typography-font-weight-medium);
+  color: var(--color-text);
+}
+.recruitment-qr-school {
+  margin-top: 2px;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+}
+.recruitment-qr-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  /* 二维码、提示、操作栏之间的间距各自用 margin 控制：提示紧贴二维码（码图白边只有 1 模块），操作栏拉开 20px。 */
+  gap: 0;
+  margin-top: -16px;
+  padding: var(--space-8) var(--space-4) 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-background-surface);
+  text-align: center;
+  overflow: hidden;
+}
+.recruitment-qr-card + .recruitment-qr-tip { margin-top: var(--space-3); }
+.recruitment-qr-card p { margin: 0; }
+.recruitment-qr-image { display: block; max-width: 100%; height: auto; }
+.recruitment-qr-state { display: grid; place-items: center; min-height: 260px; }
+.recruitment-qr-caption {
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+}
+/* 卡片底部两个操作沿用对话框底部按钮：通栏两等分、上方分割线、中间一条竖线，文字用链接色。 */
+.recruitment-qr-actions {
+  display: flex;
+  justify-self: stretch;
+  /* 与「扫码填写学员信息」拉开 20px，提示不贴着底栏。 */
+  margin: 20px calc(var(--space-4) * -1) 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+.recruitment-qr-actions .button {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--radius-none);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  font-weight: var(--typography-font-weight-regular);
+  color: var(--color-text-link);
+}
+/* 两个按钮之间是短竖线（20px，垂直居中），不是通高分割线。 */
+.recruitment-qr-actions .button + .button { position: relative; }
+.recruitment-qr-actions .button + .button::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 50%;
+  width: 1px;
+  height: 20px;
+  transform: translateY(-50%);
+  background: var(--color-border-subtle);
+}
+.recruitment-qr-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0 var(--space-1);
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+}
+.recruitment-qr-tip-icon {
+  flex: none;
+  /* 顶部对齐防换行；14px 图标在 22px 行高里居中，需上边距 4px，否则会偏高 2px。 */
+  margin-top: 4px;
+  color: var(--color-icon-subtlest);
 }

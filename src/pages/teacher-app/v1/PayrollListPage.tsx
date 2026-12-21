@@ -37,7 +37,7 @@ export function PayrollListPage({ preview, year, onYearChange, onBack, onOpenMon
     return () => scroller.removeEventListener('scroll', sync);
   }, []);
 
-  return <AppPage title="我的工资条" preview={preview} backIcon="left" backLabel="返回我的" onBack={onBack}>
+  return <AppPage title="我的工资条" preview={preview} backIcon="left" background="transparent" backLabel="返回我的" onBack={onBack}>
     <div className="payroll-page">
       <div ref={barRef} className="payroll-year-bar" data-scrolled={scrolled || undefined}>
         <button ref={triggerRef} type="button" className="payroll-year-trigger"

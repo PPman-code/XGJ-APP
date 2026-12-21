@@ -17,7 +17,7 @@ import { useToast } from '../../../components/ui/useToast';
 import { mockStudentPortraits } from '../../../mocks/student-avatars';
 import { AppPage } from './AppPage';
 import { BusinessDataAira } from './BusinessData';
-import { RollCallPage, type RollCallCourse } from './RollCallPage';
+import { RollCallPage, type RollCallCourse, type RollCallStatusTab } from './RollCallPage';
 import { ScheduleDetailPage } from './ScheduleDetailPage';
 import { ScheduleRollCallPage, type RollCallDraft, type RollCallLesson } from './ScheduleRollCallPage';
 import { SlidePageStack } from './SlidePageStack';
@@ -485,6 +485,7 @@ export function SchedulePage({
   onOpenAira,
   initialScope = 'mine',
   initialRollCallCourseId,
+  initialRollCallTab = 'all',
   mockScheduleConflict = false,
   data,
   setData,
@@ -498,6 +499,8 @@ export function SchedulePage({
   initialScope?: ScheduleScope;
   /** 从首页「今日上课」点名/修改点名进来时，直接落到这一节课的上课点名页。 */
   initialRollCallCourseId?: string;
+  /** 进入「点名课表」时的状态页签：首页「待点名」进来默认「未点名」，从课表里切范围仍默认「全部」。 */
+  initialRollCallTab?: RollCallStatusTab;
   /** 预览配置「默认弹出排课冲突」：排课表单进入时默认弹出冲突弹窗。 */
   mockScheduleConflict?: boolean;
   data: ScheduleData;
@@ -528,6 +531,8 @@ export function SchedulePage({
 
   // 顶部范围切换（我的课表 / 全部课表 / 老师课表 / 教室课表 / 点名课表）
   const [scope, setScope] = useState<ScheduleScope>(initialScope);
+  // 点名课表的状态页签只在首次进入（首页「待点名」）用传入值；课表内切范围回点名课表时回到「全部」。
+  const [rollCallInitialTab, setRollCallInitialTab] = useState<RollCallStatusTab>(initialRollCallTab);
   const [scopeOpen, setScopeOpen] = useState(false);
   const scopeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -782,6 +787,7 @@ export function SchedulePage({
 
   function selectScope(next: ScheduleScope) {
     setScope(next);
+    if (next === 'rollcall') setRollCallInitialTab('all');
     // 换到看不见这些条件的范围时顺手清掉，别留下一个删不掉、又悄悄把列表筛空的条件。
     const hidden = hiddenFilterKeys[next];
     if (hidden.length) {
@@ -2045,6 +2051,7 @@ export function SchedulePage({
           onBack={onBack}
           onOpenAira={onOpenAira}
           initialDate={selectedDate}
+          initialTab={rollCallInitialTab}
           onDateChange={setSelectedDate}
           coursesOnDate={getRollCallCourses}
           markedDates={getRollCallMarkedDates()}

@@ -1913,6 +1913,7 @@ test('stepper preview renders one control with rounded outer ends', async ({ pag
 
 test('work stats v1 config sliders control the three rings and their threshold tones', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/#/?page=teacher-app&theme=light');
   const preview = page.frameLocator('iframe');
   await preview.getByRole('button', { name: '账号登录', exact: true }).click();
@@ -1920,6 +1921,15 @@ test('work stats v1 config sliders control the three rings and their threshold t
   await preview.getByLabel('密码', { exact: true }).fill('888888');
   await preview.getByRole('button', { name: '登录', exact: true }).click();
   await preview.getByRole('button', { name: '我的', exact: true }).click();
+  await preview.getByRole('button', { name: '设置', exact: true }).click();
+  await preview.getByRole('button', { name: /^外观/ }).click();
+  await preview.getByRole('menuitemradio', { name: '跟随系统' }).click();
+  await preview.getByRole('button', { name: /^主题色/ }).click();
+  await preview.getByRole('menuitemradio', { name: '极致蓝' }).click();
+  const previewRoot = preview.locator('html');
+  const brandStyle = /--role-brand-500: var\(--palette-arcoblue-500\)/;
+  await expect(previewRoot).toHaveAttribute('style', brandStyle);
+  await preview.getByRole('button', { name: '返回我的', exact: true }).click();
   await preview.getByRole('button', { name: '工作统计', exact: true }).click();
 
   const config = page.getByRole('region', { name: '页面配置' });
@@ -1956,8 +1966,8 @@ test('work stats v1 config sliders control the three rings and their threshold t
     /12\/42 · 28\.57%.*?危险/,
     /22\/38 · 57\.89%.*?警示/,
   ]);
-  // 参数写入地址栏，独立打开可复现。
-  expect(await page.locator('iframe').getAttribute('src')).toContain('workStats=2%2C12%2C22');
+  await expect(previewRoot).toHaveAttribute('style', brandStyle);
+  await expect(page.getByRole('link', { name: '独立打开' })).toHaveAttribute('href', /theme=system&brand=arcoblue&workStats=2%2C12%2C22/);
 
   // 回到我的后配置面板不再显示工作统计控制；再次进入仍保留刚调好的进度。
   await preview.getByRole('button', { name: '返回我的', exact: true }).click();
@@ -1994,7 +2004,7 @@ test('schedule form v1 config toggle pops a simulated conflict dialog on confirm
   // 打开开关：进入表单不自动弹；点「确定」直接弹出冲突，模拟 3 条数据（2 条排课 + 1 条日程，不分时段组）。
   await toggle.click();
   await expect(toggle).toBeChecked();
-  expect(await page.locator('iframe').getAttribute('src')).toContain('scheduleConflict=1');
+  await expect(page.getByRole('link', { name: '独立打开' })).toHaveAttribute('href', /scheduleConflict=1/);
   await expect(conflict).toHaveCount(0);
   const confirm = preview.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '确定', exact: true });
   await confirm.click();

@@ -130,6 +130,23 @@ export function EnrollmentFlowPage({
   const [students, setStudents] = useState<EnrollmentStudent[]>(() => createSeedStudents('east'));
   const [student, setStudent] = useState<EnrollmentStudent | null>(null);
   const [items, setItems] = useState<EnrollmentCartItem[]>([]);
+  const itemsCardRef = useRef<HTMLElement>(null);
+  const itemsHeaderAnchor = useRef<HTMLSpanElement>(null);
+  const hasItems = items.length > 0;
+
+  useEffect(() => {
+    const card = itemsCardRef.current;
+    const anchor = itemsHeaderAnchor.current;
+    const viewport = card?.closest('.product-scroll');
+    if (!card || !anchor || !viewport) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      card.toggleAttribute('data-head-stuck', Boolean(entry?.rootBounds && entry.boundingClientRect.bottom <= entry.rootBounds.top));
+    }, { root: viewport });
+    observer.observe(anchor);
+    return () => observer.disconnect();
+  }, [view, hasItems]);
+
   const [walletMode, setWalletMode] = useState(false);
   const [depositAmount, setDepositAmount] = useState('');
   const [depositType, setDepositType] = useState<'预存-新增' | '预存-续存'>('预存-新增');
@@ -1314,24 +1331,24 @@ export function EnrollmentFlowPage({
                 onClick={() => setView('students')}
                 control={
                   <span className="ce-student-add-square" aria-hidden="true">
-                    <Icon name="plus" size="md" />
+                    <Icon name="plus" size="sm" />
                   </span>
                 }
               />
             </CellGroup>
           ) : (
-            <div className="ce-card">
+            <div className="ce-card ce-student-card">
               <div className="ce-person">
                 <Avatar className="ce-avatar" name={student.name} identity={student.id} src={student.avatar ? `${import.meta.env.BASE_URL}${student.avatar.replace(/^\//, '')}` : undefined} />
-                <span className="ce-person-copy">
+                <div className="ce-person-copy">
                   <strong>{student.name}</strong>
+                  <Button variant="text" size="sm" icon="swap" onClick={() => setView('students')}>
+                    更换
+                  </Button>
                   <small>
                     {student.phone} · {campusLabel(student.campus)}
                   </small>
-                </span>
-                <Button variant="text" size="sm" icon="swap" onClick={() => setView('students')}>
-                  更换
-                </Button>
+                </div>
               </div>
               <div className="ce-balances">
                 <span>
@@ -1355,7 +1372,7 @@ export function EnrollmentFlowPage({
                 onClick={openPicker}
                 control={
                   <span className="ce-student-add-square" aria-hidden="true">
-                    <Icon name="plus" size="md" />
+                    <Icon name="plus" size="sm" />
                   </span>
                 }
               />
@@ -1363,7 +1380,8 @@ export function EnrollmentFlowPage({
           ) : (
             // 已选项目收在同一张卡片里：卡片头 56px 放「收费项目 · N」和 32×32 加号（同原来单元格的边距），
             // 下面各项用分割线隔开。头部吸顶，整条都能点着添加项目（加号只是视觉方块，不能再嵌按钮）。
-            <section className="ce-card ce-items-card">
+            <section className="ce-card ce-items-card" ref={itemsCardRef}>
+              <span ref={itemsHeaderAnchor} className="ce-items-head-anchor" aria-hidden="true" />
               <button
                 type="button"
                 className="ce-items-head field-divider"
@@ -1372,7 +1390,7 @@ export function EnrollmentFlowPage({
               >
                 <span className="ce-section-title">收费项目 · {items.length}</span>
                 <span className="ce-student-add-square" aria-hidden="true">
-                  <Icon name="plus" size="md" />
+                  <Icon name="plus" size="sm" />
                 </span>
               </button>
               {items.map((item) => {
@@ -1395,29 +1413,26 @@ export function EnrollmentFlowPage({
                     <span>{item.name}</span>
                     <Icon name="right" size="sm" />
                   </button>
-                  <select
-                    className="ce-charge-type-native"
-                    aria-label={`${item.name}收费类型`}
-                    value={item.chargeType}
-                    onChange={(e) =>
-                      setItems((prev) =>
-                        prev.map((x) =>
-                          x.id === item.id ? { ...x, chargeType: e.target.value as EnrollmentCartItem['chargeType'] } : x,
-                        ),
-                      )
-                    }
-                  >
-                    {CHARGE_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                  <PopoverMenu
+                    label={`${item.name}收费类型`}
+                    appearance="light"
+                    trigger={<Button variant="ghost" size="sm" className="ce-charge-type-trigger"
+                      aria-label={`${item.name}收费类型：${item.chargeType}`}>
+                      {item.chargeType}<Icon name="down" size="sm" />
+                    </Button>}
+                    actions={CHARGE_TYPES.map(type => ({
+                      key: type,
+                      label: type,
+                      icon: type === item.chargeType ? 'check' : undefined,
+                      onSelect: () => setItems(prev => prev.map(x => x.id === item.id ? { ...x, chargeType: type } : x)),
+                    }))}
+                  />
                   <Button
                     variant="text"
                     size="sm"
                     icon="close"
                     iconOnly
+                    className="ce-item-remove"
                     aria-label={`删除${item.name}`}
                     onClick={() => setRemoveConfirmId(item.id)}
                   />
@@ -1450,10 +1465,10 @@ export function EnrollmentFlowPage({
                 {item.pricing && <div className="ce-selected-pricing">{pricingSummary(item)}</div>}
 
                 {item.className && (
-                  <div className="ce-card-class">
-                    <span>上课班级：{item.className}</span>
-                    <span>入班：{item.joinDate || todayDateString()}</span>
-                  </div>
+                  <dl className="ce-card-class">
+                    <dt>上课班级</dt><dd>{item.className}</dd>
+                    <dt>入班日期</dt><dd>{item.joinDate || todayDateString()}</dd>
+                  </dl>
                 )}
 
                 {vLabel !== '不限' && (

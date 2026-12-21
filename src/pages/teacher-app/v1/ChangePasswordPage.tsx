@@ -36,7 +36,7 @@ export function ChangePasswordPage({ preview, onBack }: { preview: boolean; onBa
     onBack();
   }
 
-  return <AppPage title="修改密码" preview={preview} enterFromRight backLabel="返回设置" onBack={onBack} className="change-password-page"
+  return <AppPage title="修改密码" preview={preview} enterFromRight background="transparent" backLabel="返回设置" onBack={onBack} className="change-password-page"
     navTitle={<h1 className="app-page-title" tabIndex={-1} ref={titleRef}>修改密码</h1>}
     actions={<Button variant="ghost" className="change-password-save" onClick={save}>保存</Button>}>
     <form className="change-password-content" onSubmit={event => { event.preventDefault(); save(); }}>

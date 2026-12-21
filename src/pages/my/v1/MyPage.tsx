@@ -1,3 +1,4 @@
+import { Button } from '../../../components/ui/Button';
 import { simulateRefresh } from '../../../preview/simulateRefresh';
 import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -18,7 +19,7 @@ const feedbackLimit = 200;
 const workStatsLabel = '工作统计';
 
 const groups: readonly (readonly { label: string; icon: IconName; iconClassName?: string }[])[] = [
-  [{ label: '招生二维码', icon: 'qrcode-line' }, { label: '老师秀', icon: 'tongue-line' },
+  [{ label: '我的招生码', icon: 'qrcode-line' }, { label: '老师秀', icon: 'tongue-line' },
     { label: '我的考勤', icon: 'schedule-line' }, { label: '自定义报表', icon: 'chart-pie-2-line' }, { label: '我的工资条', icon: 'bill-line' }],
   [{ label: feedbackLabel, icon: 'chat-1-line' }, { label: '帮助中心', icon: 'question-line' }],
 ];
@@ -30,7 +31,7 @@ export function MyPage() {
   </MobilePage>;
 }
 
-export function MyPageContent({ children, iosDialogs = false, onUnavailableEntry, onOpenPayroll, onOpenWorkStats, app, profileRef, settingsRef, workStatsRef }: {
+export function MyPageContent({ children, iosDialogs = false, onUnavailableEntry, onOpenPayroll, onOpenWorkStats, app, profileRef, settingsRef, workStatsRef, recruitmentRef, onOpenRecruitment }: {
   children?: ReactNode;
   iosDialogs?: boolean;
   onUnavailableEntry?: () => void;
@@ -38,6 +39,8 @@ export function MyPageContent({ children, iosDialogs = false, onUnavailableEntry
   onOpenWorkStats?: () => void;
   profileRef?: RefObject<HTMLButtonElement | null>;
   settingsRef?: RefObject<HTMLButtonElement | null>;
+  onOpenRecruitment?: () => void;
+  recruitmentRef?: RefObject<HTMLButtonElement | null>;
   workStatsRef?: RefObject<HTMLButtonElement | null>;
   app?: { schoolName: string; profileName?: string; profilePhoto?: string; onProfile?: () => void; schoolSwitcher?: ReactNode; onSettings: () => void };
 }) {
@@ -85,6 +88,8 @@ export function MyPageContent({ children, iosDialogs = false, onUnavailableEntry
           </span>
           <Icon name="right" size="base" />
         </button>
+        {onOpenRecruitment && <Button ref={recruitmentRef} className="teacher-mine-recruitment"
+          variant="ghost" iconOnly icon="qrcode" aria-label="我的招生码" onClick={onOpenRecruitment} />}
       </div> : <button type="button" className="my-profile" onClick={() => openEntry('个人信息')} aria-label="查看个人信息">
         <img className="my-avatar" src={`${assets}avatar.png`} width="56" height="56" alt="用户头像" />
         <span className="my-identity"><span className="my-name">用户名称</span><span className="my-role">班主任</span></span>

@@ -4,7 +4,7 @@
   padding: 0 12px 24px;
 }
 
-/* 年份切换栏：40px，滚轮切换控件 32px，随滚动吸顶；未滚动与页面同底，上滑后变白底并带浅分割线。
+/* 年份切换栏：40px，滚轮切换控件 32px，随滚动吸顶；顶部导航透明，吸顶后仍保持页面同底色，只加底部浅分割线，不变成白底。
    下方是 12px 留白的卡片列表，栏内文字按内容留白 16px（参照学员选择筛选栏、首页卡片标题），避免贴住卡片边缘。 */
 .payroll-year-bar {
   position: sticky;
@@ -19,7 +19,6 @@
 }
 
 .payroll-year-bar[data-scrolled] {
-  background: var(--color-background-surface);
   box-shadow: inset 0 -1px 0 var(--color-border-subtle);
 }
 

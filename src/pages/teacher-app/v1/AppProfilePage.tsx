@@ -64,7 +64,7 @@ export function AppProfilePage({ name, photo, phone, schoolName, schoolRowRef, p
   }
 
   return (
-    <AppPage title="个人资料" preview={preview} backLabel="返回我的" onBack={onBack} className="app-personal-profile">
+    <AppPage title="个人资料" preview={preview} background="transparent" backLabel="返回我的" onBack={onBack} className="app-personal-profile">
       <CellGroup variant="block" label="个人信息">
         <Cell label="头像" arrow value={<Avatar name={name} identity={schoolName} src={photo} className="app-profile-avatar" />}
           buttonRef={avatarRow} onClick={() => fileInput.current?.click()} />

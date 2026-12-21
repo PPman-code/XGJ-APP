@@ -402,14 +402,25 @@ html:has(.mobile-page)::-webkit-scrollbar { display: none; }
 .popover-menu-positioner { z-index: var(--z-index-modal); }
 .popover-menu { --menu-surface: var(--color-popover-menu-dark-surface); --menu-text: var(--color-popover-dark-text); --menu-divider: color-mix(in srgb, var(--menu-text) 12%, transparent); --menu-pressed: color-mix(in srgb, var(--menu-text) 12%, var(--menu-surface)); min-width: 145px; max-width: min(240px, calc(100vw - 24px)); border-radius: var(--radius-md); outline: none; filter: drop-shadow(0 2px 2.5px var(--color-popover-menu-shadow)); }
 .popover-menu--light { --menu-surface: var(--color-popover-light-surface); --menu-text: var(--color-popover-light-text); --menu-divider: color-mix(in srgb, var(--menu-text) 8%, transparent); --menu-pressed: color-mix(in srgb, var(--menu-text) 8%, var(--menu-surface)); }
+/* 带色块的菜单（主题色）：定宽 192px 给最长标签「焕新紫-默认」留余量并禁止换行。
+   不用 :has() + max-content——老版本手机 WebView 不支持 :has()，宽度会退回自适应收缩，
+   把标签挤成两行。列表 382px = 7.5 项 × 51px，第 8 项露一半提示还能滚动。 */
+.popover-menu--swatch { width: 192px; }
+.popover-menu--swatch .popover-menu-label { white-space: nowrap; overflow-wrap: normal; }
+.popover-menu--swatch .popover-menu-item:not(:last-child)::after { left: 48px; }
+.popover-menu--swatch .popover-menu-list { max-height: min(382px, var(--available-height)); }
 .popover-menu-list { position: relative; max-height: min(360px, var(--available-height)); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; border-radius: var(--radius-md); background: var(--menu-surface); color: var(--menu-text); }
 .popover-menu-list::-webkit-scrollbar { display: none; }
 .popover-menu-item { position: relative; display: flex; align-items: center; gap: 8px; min-height: 51px; padding: 12px 20px; font-size: var(--typography-font-size-body); line-height: var(--typography-line-height-body); font-weight: var(--typography-font-weight-regular); outline: none; }
 .popover-menu-item:not(:last-child)::after { content: ''; position: absolute; bottom: 0; left: 20px; right: 0; height: 0.5px; background: var(--menu-divider); }
-.popover-menu-item:has(.popover-menu-icon):not(:last-child)::after { left: 48px; }
+.popover-menu-item:has(.popover-menu-icon, .popover-menu-swatch):not(:last-child)::after { left: 48px; }
+.popover-menu-swatch { display: grid; place-items: center; flex: 0 0 20px; }
+.popover-menu-swatch::before { content: ''; width: 12px; height: 12px; border-radius: var(--radius-full); background: var(--color-menu-swatch-light); }
+[data-color-mode='dark'] .popover-menu-swatch::before { background: var(--color-menu-swatch-dark); }
 .popover-menu-label { min-width: 0; overflow-wrap: anywhere; }
 .popover-menu-icon { display: flex; align-items: center; justify-content: center; flex: 0 0 20px; }
 .popover-menu-icon > svg { width: 20px; height: 20px; }
+.popover-menu-check { display: flex; flex: 0 0 20px; margin-inline-start: auto; }
 .popover-menu-item:active:not([data-disabled]) { background: var(--menu-pressed); }
 .popover-menu-item:focus-visible { outline: 2px solid var(--color-border-brand-bold); outline-offset: -2px; }
 .popover-menu-item[data-disabled] { opacity: 0.4; }

@@ -1,5 +1,5 @@
 import { Menu } from '@base-ui/react/menu';
-import type { ReactElement } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 import { Icon, type IconName } from './Icon';
 import type { PopoverPlacement } from './Popover';
 
@@ -7,6 +7,8 @@ export interface PopoverMenuAction {
   key: string;
   label: string;
   icon?: IconName;
+  swatch?: { light: string; dark: string };
+  checked?: boolean;
   dot?: boolean;
   count?: number;
   danger?: boolean;
@@ -19,25 +21,39 @@ interface Props {
   actions: readonly PopoverMenuAction[];
   appearance?: 'light' | 'dark';
   placement?: PopoverPlacement;
+  anchor?: Menu.Positioner.Props['anchor'];
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
 const assets = `${import.meta.env.BASE_URL}components/popover-menu`;
 
-export function PopoverMenu({ label, trigger, actions, appearance = 'dark', placement = 'bottom-end', open, onOpenChange }: Props) {
+export function PopoverMenu({ label, trigger, actions, appearance = 'dark', placement = 'bottom-end', anchor, open, onOpenChange }: Props) {
   const [side, alignment] = placement.split('-');
   const align = alignment === 'start' || alignment === 'end' ? alignment : 'center';
+  // 带色块的菜单（主题色）在渲染时直接挂类，不靠 CSS :has()：老版本手机 WebView 不支持 :has()，
+  // 宽度会退回自适应收缩，把「焕新紫-默认」挤成两行。
+  const hasSwatch = actions.some(action => action.swatch);
   return <Menu.Root modal={false} open={open} onOpenChange={onOpenChange}>
     <Menu.Trigger render={trigger} openOnHover={false} />
     <Menu.Portal>
-      <Menu.Positioner className="popover-menu-positioner" side={side === 'top' ? 'top' : 'bottom'} align={align} sideOffset={9} collisionPadding={12} arrowPadding={12}>
-        <Menu.Popup className={`popover-menu popover-menu--${appearance}`} aria-label={label} finalFocus>
+      <Menu.Positioner className="popover-menu-positioner" anchor={anchor} side={side === 'top' ? 'top' : 'bottom'} align={align}
+        sideOffset={9} alignOffset={anchor && align === 'end' ? -8 : 0}
+        collisionPadding={anchor ? { top: 12, bottom: 12, left: 8, right: 8 } : 12}
+        arrowPadding={anchor ? 8 : 12}>
+        <Menu.Popup className={`popover-menu popover-menu--${appearance}${hasSwatch ? ' popover-menu--swatch' : ''}`} aria-label={label} finalFocus>
           <Menu.Arrow className="popover-menu-arrow" />
           <div className="popover-menu-list">
-            {actions.map(action => <Menu.Item key={action.key} className="popover-menu-item" label={action.label} data-danger={action.danger || undefined} disabled={action.disabled} onClick={action.onSelect} closeOnClick>
+            {actions.map(action => <Menu.Item key={action.key} className="popover-menu-item" label={action.label} role={action.checked === undefined ? undefined : 'menuitemradio'} aria-checked={action.checked} data-danger={action.danger || undefined} disabled={action.disabled} onClick={action.onSelect} closeOnClick>
               {action.icon && <span className="popover-menu-icon"><Icon name={action.icon} /></span>}
+              {action.swatch && <span className="popover-menu-swatch" aria-hidden="true" style={{
+                '--color-menu-swatch-light': action.swatch.light,
+                '--color-menu-swatch-dark': action.swatch.dark,
+              } as CSSProperties} />}
               <span className="popover-menu-label">{action.label}</span>
+              {(action.checked || action.swatch) && <span className="popover-menu-check" aria-hidden="true">
+                {action.checked && <Icon name="check" />}
+              </span>}
               {typeof action.count === 'number' && action.count > 0 && <span className="popover-menu-count">{action.count}</span>}
               {action.dot && <span className="popover-menu-dot" role="img" aria-label="有新消息"><img src={`${assets}/${appearance}-dot.svg`} alt="" width={appearance === 'dark' ? 24 : 20} height={appearance === 'dark' ? 24 : 20} /></span>}
             </Menu.Item>)}

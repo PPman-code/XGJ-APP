@@ -182,6 +182,74 @@ test('settings uses profile-style rows for password, cache, about and logout', a
   await page.getByRole('button', { name: '我的', exact: true }).click();
   await page.getByRole('button', { name: '设置', exact: true }).click();
 
+  const display = page.getByRole('group', { name: '显示', exact: true });
+  const appearance = display.getByRole('button', { name: /^外观/ });
+  const themeColor = display.getByRole('button', { name: /^主题色/ });
+  const root = page.locator('html');
+  await appearance.click();
+  const appearanceMenu = page.getByRole('menu', { name: '外观' });
+  const expectArrowAtChevron = async (menu: typeof appearanceMenu, trigger: typeof appearance) => {
+    await expect.poll(async () => {
+      const arrow = await menu.locator('.popover-menu-arrow').boundingBox();
+      const chevron = await trigger.locator('.base-cell-arrow').boundingBox();
+      return arrow && chevron ? Math.abs(arrow.x + arrow.width / 2 - chevron.x - chevron.width / 2) : Infinity;
+    }).toBeLessThanOrEqual(2);
+    const arrow = (await menu.locator('.popover-menu-arrow').boundingBox())!;
+    const surface = menu.locator('.popover-menu-list');
+    const panel = (await surface.boundingBox())!;
+    const radius = await surface.evaluate(element => parseFloat(getComputedStyle(element).borderTopRightRadius));
+    expect(panel.x + panel.width - (arrow.x + arrow.width)).toBeGreaterThanOrEqual(radius - 0.5);
+  };
+  await expectArrowAtChevron(appearanceMenu, appearance);
+  await expect(appearanceMenu.getByRole('menuitemradio', { checked: true })).toHaveText('浅色');
+  await appearanceMenu.getByRole('menuitemradio', { name: '深色' }).click();
+  await expect(root).toHaveAttribute('data-color-mode', 'dark');
+  await expect(appearance).toBeFocused();
+  await appearance.click();
+  await appearanceMenu.getByRole('menuitemradio', { name: '跟随系统' }).click();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(root).toHaveAttribute('data-color-mode', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(root).toHaveAttribute('data-color-mode', 'dark');
+  await appearance.click();
+  await appearanceMenu.getByRole('menuitemradio', { name: '浅色' }).click();
+  await page.setViewportSize({ width: 320, height: 700 });
+  await themeColor.click();
+  const colorMenu = page.getByRole('menu', { name: '主题色' });
+  await expectArrowAtChevron(colorMenu, themeColor);
+  const colorOptions = colorMenu.getByRole('menuitemradio');
+  await expect(colorOptions).toHaveText([
+    '焕新紫-默认', '极致蓝', '海蔚蓝', '碧涛青', '黄昏金', '仙野绿', '新生绿',
+    '品红', '活力橙', '晚秋红', '青春紫', '暗夜紫', '浪漫红', '柠檬黄',
+  ]);
+  await expect(colorOptions.locator('.popover-menu-swatch')).toHaveCount(14);
+  const defaultColor = colorOptions.getByText('焕新紫-默认', { exact: true });
+  const expectDefaultColorOnOneLine = () => expect.poll(() => defaultColor.evaluate(element =>
+    element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)
+  )).toBe(1);
+  await expectDefaultColorOnOneLine();
+  // 主题色菜单不靠 :has()/max-content：渲染时挂 popover-menu--swatch，定宽 192px + 标签不换行，
+  // 避免老 WebView 把弹层压窄后「焕新紫-默认」被挤成两行。
+  await expect(colorMenu).toHaveClass(/popover-menu--swatch/);
+  expect((await colorMenu.boundingBox())!.width).toBe(192);
+  await expect(defaultColor).toHaveCSS('white-space', 'nowrap');
+  // 列表高 382px = 7.5 项 × 51px，第 8 项「品红」露一半，提示还能上下滚动。
+  await expect.poll(async () => {
+    const list = await colorMenu.locator('.popover-menu-list').boundingBox();
+    const eighth = await colorOptions.nth(7).boundingBox();
+    return list && eighth ? Math.round(list.y + list.height - eighth.y) : 0;
+  }).toBe(25);
+  const blueSwatch = colorOptions.filter({ hasText: '极致蓝' }).locator('.popover-menu-swatch');
+  expect(await blueSwatch.evaluate(el => getComputedStyle(el, '::before').backgroundColor)).toBe('rgb(22, 93, 255)');
+  await colorMenu.getByRole('menuitemradio', { name: '极致蓝' }).click();
+  await expect(themeColor).toHaveText(/极致蓝/);
+  await expect(root).toHaveAttribute('style', /--role-brand-500:/);
+  await themeColor.click();
+  await expectDefaultColorOnOneLine();
+  await colorMenu.getByRole('menuitemradio', { name: '焕新紫-默认', exact: true }).click();
+  await expect(root).not.toHaveAttribute('style', /--role-brand-500:/);
+  await page.setViewportSize({ width: 390, height: 844 });
+
   const general = page.getByRole('group', { name: '通用', exact: true });
   for (const name of [/^修改密码$/, /^清除缓存/, /^关于校管家焕新版/]) {
     await expect(general.getByRole('button', { name })).toBeVisible();
@@ -243,11 +311,32 @@ test('settings uses profile-style rows for password, cache, about and logout', a
   await expect(general.getByRole('button', { name: /^清除缓存/ })).toContainText('0 KB');
   await expect(page.getByText('缓存已清除', { exact: true })).toBeVisible();
 
-  await general.getByRole('button', { name: /^关于校管家焕新版/ }).click();
-  const aboutDialog = page.getByRole('dialog', { name: '关于校管家焕新版', exact: true });
-  await expect(aboutDialog.getByText('教师端 · v1.0.0', { exact: true })).toBeVisible();
-  await aboutDialog.getByRole('button', { name: '知道了', exact: true }).click();
-  await expect(aboutDialog).toBeHidden();
+  // 关于不再是弹窗：点击后跳到独立页面，品牌区（logo / 产品名 / 版本）+「服务协议 / 隐私政策」两行白卡。
+  const aboutRow = general.getByRole('button', { name: /^关于校管家焕新版/ });
+  await aboutRow.click();
+  await expect(page.getByRole('heading', { name: '关于校管家', exact: true })).toBeFocused();
+  const aboutPage = page.getByRole('main', { name: '关于校管家', exact: true });
+  await expect(aboutPage.getByRole('img', { name: '校管家' })).toBeVisible();
+  await expect(aboutPage.getByRole('heading', { name: '校管家焕新版', exact: true })).toBeVisible();
+  await expect(aboutPage.getByText('V1.0.0', { exact: true })).toBeVisible();
+  const aboutCard = aboutPage.locator('.about-links .cell-group');
+  const aboutLinks = aboutCard.getByRole('button');
+  await expect(aboutLinks).toHaveCount(2);
+  expect(await aboutLinks.locator('.base-cell-label').allTextContents()).toEqual(['服务协议', '隐私政策']);
+  // 白卡左右各 12px；两行复用规范 Cell 行：行高 56、左右内边距 16、箭头用规范色。
+  // 页面从右侧滑入，等动画到位后再量卡片位置。
+  await expect.poll(async () => Math.round((await aboutCard.boundingBox())!.x)).toBe(12);
+  const aboutCardBox = (await aboutCard.boundingBox())!;
+  expect(Math.round(aboutCardBox.width)).toBe(366);
+  await expect(aboutLinks.nth(0).locator('.base-cell-inner')).toHaveCSS('min-height', '56px');
+  expect(Math.round((await aboutLinks.nth(0).boundingBox())!.height)).toBe(56);
+  // 协议正文页未接入：点任一行给未接入提示。
+  await aboutLinks.nth(0).click();
+  await expect(page.getByText('功能暂未接入', { exact: true })).toBeVisible();
+  // 从关于页返回设置后，焦点回到「关于校管家焕新版」行。
+  await page.getByRole('button', { name: '返回设置', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '设置', exact: true })).toBeVisible();
+  await expect(aboutRow).toBeFocused();
 
   await logout.click();
   const logoutDialog = page.getByRole('dialog', { name: '退出登录', exact: true });
@@ -256,3 +345,76 @@ test('settings uses profile-style rows for password, cache, about and logout', a
   await expect(logoutDialog).toBeHidden();
   await expect(page.getByRole('heading', { name: '设置', exact: true })).toBeVisible();
 });
+
+for (const version of ['v4', 'v3'] as const) {
+  test(`recruitment QR opens separately from the profile and restores focus in ${version}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/#/pages/teacher-app/v1?theme=light&chrome=app&workbenchVersion=${version}`);
+    await page.getByRole('button', { name: '账号登录', exact: true }).click();
+    await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+    await page.getByLabel('密码', { exact: true }).fill('888888');
+    await page.getByRole('button', { name: '登录', exact: true }).click();
+    await page.getByRole('button', { name: version === 'v3' ? '我的与校区' : '我的', exact: true }).click();
+    const entry = page.getByRole('button', { name: '我的招生码', exact: true });
+    const profileArrow = page.getByRole('button', { name: '查看个人信息', exact: true }).locator(':scope > svg');
+    await expect(entry).toBeVisible();
+    const [entryBox, arrowBox] = await Promise.all([entry.boundingBox(), profileArrow.boundingBox()]);
+    expect(entryBox!.x + entryBox!.width).toBeLessThanOrEqual(arrowBox!.x);
+    await entry.click();
+    const qrPage = page.getByRole('main', { name: '我的招生码', exact: true });
+    await expect(qrPage.locator('.recruitment-qr-name')).toHaveText('李老师');
+    await expect(qrPage.locator('.recruitment-qr-school')).toHaveText('星禾艺术学校');
+    await expect(qrPage.getByRole('img', { name: '我的招生码' })).toHaveAttribute('src', /^data:image\/png/);
+    await expect(qrPage.getByText('扫码填写学员信息', { exact: true })).toBeVisible();
+    // 保存 / 分享两个操作在白卡内部；提示在卡片下方，用 3 号文字色。
+    const cardActions = qrPage.locator('.recruitment-qr-card .recruitment-qr-actions');
+    await expect(cardActions.getByRole('button', { name: '保存招生码', exact: true })).toBeVisible();
+    await expect(cardActions.getByRole('button', { name: '分享给家长', exact: true })).toBeVisible();
+    // 操作栏仿对话框底部按钮：通栏两等分、高 56、上分割线、中间 20px 短竖线、链接色、无圆角。
+    await expect(cardActions).toHaveCSS('border-top-width', '1px');
+    const saveButton = cardActions.getByRole('button', { name: '保存招生码', exact: true });
+    const shareButton = cardActions.getByRole('button', { name: '分享给家长', exact: true });
+    await expect(saveButton).toHaveCSS('color', 'rgb(87, 107, 149)');
+    await expect(saveButton).toHaveCSS('border-radius', '0px');
+    await expect(saveButton).toHaveCSS('min-height', '56px');
+    await expect(shareButton).toHaveCSS('min-height', '56px');
+    // 短竖线是分享按钮 ::before：1px 宽、20px 高、垂直居中，不再用通高 border-left。
+    await expect(shareButton).toHaveCSS('border-left-width', '0px');
+    const divider = await shareButton.evaluate(el => {
+      const style = getComputedStyle(el, '::before');
+      return { width: style.width, height: style.height, top: style.top };
+    });
+    expect(divider).toEqual({ width: '1px', height: '20px', top: '28px' });
+    const [cardBox, actionsBox, saveBox, shareBox] = await Promise.all([
+      qrPage.locator('.recruitment-qr-card').boundingBox(), cardActions.boundingBox(),
+      cardActions.getByRole('button', { name: '保存招生码', exact: true }).boundingBox(),
+      cardActions.getByRole('button', { name: '分享给家长', exact: true }).boundingBox(),
+    ]);
+    expect(Math.abs(actionsBox!.x - cardBox!.x)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(actionsBox!.width - cardBox!.width)).toBeLessThanOrEqual(0.5);
+    // 两等分允许 1px 内的取整误差。
+    expect(Math.abs(saveBox!.width - shareBox!.width)).toBeLessThanOrEqual(1.5);
+    expect(Math.round(saveBox!.height)).toBe(56);
+    // 「扫码填写学员信息」紧贴二维码（与图片框无额外间距，码图自身只有 1 模块白边），与底部操作栏拉开 20px。
+    const [qrBox, captionBox] = await Promise.all([
+      qrPage.getByRole('img', { name: '我的招生码' }).boundingBox(), qrPage.locator('.recruitment-qr-caption').boundingBox(),
+    ]);
+    expect(Math.round(captionBox!.y - (qrBox!.y + qrBox!.height))).toBe(0);
+    expect(Math.round(actionsBox!.y - (captionBox!.y + captionBox!.height))).toBe(20);
+    await expect(qrPage.locator('.recruitment-qr-tip')).toHaveCSS('color', 'rgb(134, 144, 156)');
+    // 提示图标与首行文字垂直居中：14px 图标在 22px 行高里上边距 4px。
+    const tipIcon = qrPage.locator('.recruitment-qr-tip-icon');
+    await expect(tipIcon).toHaveCSS('margin-top', '4px');
+    const [tipBox, iconBox] = await Promise.all([qrPage.locator('.recruitment-qr-tip').boundingBox(), tipIcon.boundingBox()]);
+    expect(Math.abs((iconBox!.y + iconBox!.height / 2) - (tipBox!.y + 11))).toBeLessThanOrEqual(0.5);
+    await qrPage.getByRole('button', { name: '保存招生码', exact: true }).click();
+    await expect(page.getByText('招生码已保存', { exact: true })).toBeVisible();
+    // 分享给家长后续接原生分享，当前按未接入提示。
+    await cardActions.getByRole('button', { name: '分享给家长', exact: true }).click();
+    await expect(page.getByText('功能暂未接入', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '返回我的', exact: true }).click();
+    await expect(entry).toBeFocused();
+    await page.getByRole('button', { name: '查看个人信息', exact: true }).click();
+    await expect(page.getByRole('main', { name: '个人资料', exact: true })).toBeVisible();
+  });
+}

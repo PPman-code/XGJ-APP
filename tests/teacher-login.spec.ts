@@ -278,6 +278,7 @@ test('unavailable App entries share the same toast without leaving the workbench
   await expect(toast).toBeHidden();
   await attendance.click();
   await expect(page.getByRole('main', { name: '点名课表', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^未点名 \d+$/ })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: '返回首页', exact: true }).click();
   await expect(tasks).toBeVisible();
 

@@ -29,7 +29,7 @@ export function WorkStatsPage({ preview, name, school, photo, onBack, counts }: 
     };
   }, []);
 
-  return <AppPage title="工作统计" preview={preview} enterFromRight backLabel="返回我的" onBack={onBack}
+  return <AppPage title="工作统计" preview={preview} enterFromRight background="transparent" backLabel="返回我的" onBack={onBack}
     navTitle={<h1 className="app-page-title work-stats-title" tabIndex={-1} ref={title}>工作统计</h1>}>
     <div className="work-stats">
       <header className="work-stats-person">

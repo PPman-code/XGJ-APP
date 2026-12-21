@@ -957,6 +957,7 @@
 }
 
 .v3-drawer-body .teacher-mine-profile {
+  --mine-profile-end-inset: var(--space-2);
   width: 100%;
   margin: 0;
   padding: 4px 8px 8px;

@@ -84,10 +84,11 @@
 }
 
 .ce-content {
+  --ce-content-gutter: var(--space-3);
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 8px 12px calc(92px + var(--product-bottom-safe-area, env(safe-area-inset-bottom)));
+  padding: 8px var(--ce-content-gutter) calc(92px + var(--product-bottom-safe-area, env(safe-area-inset-bottom)));
 }
 
 .ce-purchase-campus-line {
@@ -96,8 +97,7 @@
   justify-content: space-between;
   gap: 8px;
   min-height: 36px;
-  padding-inline: 8px;
-  margin-bottom: -4px;
+  padding-inline: var(--space-4);
 }
 
 .ce-campus-plain-btn {
@@ -137,7 +137,8 @@
   border: 0;
   border-radius: var(--radius-compact);
   background: var(--color-fill-neutral);
-  color: var(--color-icon-subtle);
+  /* 加号用最浅一级图标色（图标本身 14px），视觉比原来更轻。 */
+  color: var(--color-icon-subtlest);
 }
 
 /* 只有独立按钮（卡片头加号）按下时自己变灰；单元格里的加号是整行按钮内的视觉方块，整行按压反馈由 .base-cell 负责。 */
@@ -211,11 +212,33 @@ button.ce-student-add-square:active {
   background: var(--color-background-surface);
 }
 
+.ce-student-card {
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.ce-student-card .ce-person { gap: var(--space-3); }
+.ce-student-card .ce-balances { padding-top: var(--space-3); }
+.ce-student-card .ce-person-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+.ce-student-card .ce-person-copy > strong { line-height: var(--typography-line-height-secondary); }
+.ce-student-card .ce-person-copy > small {
+  grid-column: 1 / -1;
+  line-height: var(--typography-line-height-caption);
+}
+.ce-student-card .ce-person-copy > .button { --button-tone-text: var(--color-text-subtle); }
+.ce-student-card .ce-person-copy > .button .icon { color: var(--color-icon-subtle); }
+
 /* 收费项目卡片：已选项目收在同一张卡片里，卡片头 56px 放「收费项目 · N」和 32×32 加号
    （与原来收费项目单元格同高、左右内边距 16，加号向右收 4 让右边距 12）；下面各项之间用分割线隔开。
    卡片不能 overflow:hidden，否则里面吸顶的卡片头会失效；圆角改由卡片头自己带。
    卡片头整条是按钮（点击整条都触发添加项目）、吸顶在滚动容器顶部。 */
 .ce-items-card {
+  position: relative;
   gap: 0;
   padding: 0;
 }
@@ -238,6 +261,23 @@ button.ce-student-add-square:active {
   text-align: left;
 }
 
+.ce-items-head-anchor {
+  position: absolute;
+  inset: -1px auto auto 0;
+  inline-size: 1px;
+  block-size: 1px;
+  pointer-events: none;
+}
+
+.ce-items-card[data-head-stuck] > .ce-items-head {
+  width: calc(100% + 2 * var(--ce-content-gutter));
+  margin-inline: calc(-1 * var(--ce-content-gutter));
+  padding-inline: calc(var(--space-4) + var(--ce-content-gutter));
+  border-radius: var(--radius-none);
+}
+
+.ce-items-card[data-head-stuck] > .ce-items-head::after { inset-inline: 0; }
+
 .ce-items-head:active {
   box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
 }
@@ -253,8 +293,8 @@ button.ce-student-add-square:active {
 .ce-item-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
 }
 
 /* 最后一项下面不用再画分割线。 */
@@ -355,7 +395,8 @@ button.ce-student-add-square:active {
 .ce-item-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  min-height: var(--layout-touch-target);
+  gap: var(--space-2);
 }
 
 /* 项目标题前的类型图标（iconfont 原色）：多个类型的项目混着加时靠它区分，不被标题挤压。 */
@@ -366,16 +407,17 @@ button.ce-student-add-square:active {
 .ce-item-title-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   flex: 1;
   min-width: 0;
-  min-height: 40px;
+  min-height: var(--layout-touch-target);
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--color-text);
-  font-size: var(--typography-font-size-regular);
-  font-weight: var(--typography-font-weight-semibold);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  font-weight: var(--typography-font-weight-medium);
   text-align: left;
 }
 
@@ -385,28 +427,36 @@ button.ce-student-add-square:active {
   white-space: nowrap;
 }
 
-.ce-charge-type-native {
-  min-height: 32px;
-  padding: 2px 6px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--color-fill-neutral-subtle);
-  color: var(--color-text);
-  font-size: var(--typography-font-size-caption);
+.ce-charge-type-trigger.button {
+  flex-shrink: 0;
+  min-height: var(--layout-touch-target);
+  padding-inline: var(--space-2);
+  color: var(--color-text-subtle);
+  gap: var(--space-1);
 }
+
+.ce-item-title-btn > svg,
+.ce-item-purchase > .ssx-stepper { flex-shrink: 0; }
+
+.ce-item-remove { --button-tone-text: var(--color-icon-subtle); }
+.ce-item-bottom > .button { flex-shrink: 0; }
 
 .ce-item-purchase {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-2);
+  min-height: var(--layout-touch-target);
 }
 
 .ce-standard {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 40px;
+  flex-wrap: wrap;
+  column-gap: var(--space-1);
+  row-gap: 0;
+  min-width: 0;
+  min-height: var(--layout-touch-target);
   padding: 0;
   border: 0;
   background: transparent;
@@ -427,32 +477,37 @@ button.ce-student-add-square:active {
 }
 
 .ce-card-class {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: var(--radius-md);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-compact);
   background: var(--color-fill-neutral-subtle);
   font-size: var(--typography-font-size-caption);
-  color: var(--color-text-subtle);
+  line-height: var(--typography-line-height-caption);
 }
+
+.ce-card-class dt { color: var(--color-text-subtle); }
+.ce-card-class dd { margin: 0; color: var(--color-text); overflow-wrap: anywhere; }
 
 .ce-item-bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-top: 8px;
+  gap: var(--space-2);
+  min-height: var(--layout-touch-target);
+  padding-top: var(--space-1);
   border-top: 1px solid var(--color-border-subtle);
 }
 
 .ce-card-subtotal {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
-  margin-left: auto;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-inline-start: auto;
   font-variant-numeric: tabular-nums;
 }
 

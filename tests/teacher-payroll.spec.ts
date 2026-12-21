@@ -23,7 +23,8 @@ test('my payroll list switches years with the wheel picker and opens a monthly d
   await page.setViewportSize({ width: 390, height: 500 });
   await page.locator('.product-scroll').evaluate(el => { el.scrollTop = 120; });
   await expect(yearBar).toHaveAttribute('data-scrolled', 'true');
-  await expect(yearBar).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  // 顶部导航透明，吸顶后年份栏保持页面底色，不变成白色，只保留底部分割线。
+  await expect(yearBar).toHaveCSS('background-color', 'rgb(247, 248, 250)');
   await expect(yearBar).toHaveCSS('box-shadow', /inset/);
   await page.locator('.product-scroll').evaluate(el => { el.scrollTop = 0; });
   await expect(yearBar).not.toHaveAttribute('data-scrolled', 'true');

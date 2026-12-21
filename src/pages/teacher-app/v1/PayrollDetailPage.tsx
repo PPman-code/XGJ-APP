@@ -12,7 +12,7 @@ export function PayrollDetailPage({ preview, monthKey, onBack }: {
   const month = getPayrollMonth(monthKey);
   const title = month ? `${month.year}年${month.title}` : '工资明细';
 
-  return <AppPage title={title} preview={preview} backIcon="left" backLabel="返回我的工资条" onBack={onBack}>
+  return <AppPage title={title} preview={preview} backIcon="left" background="transparent" backLabel="返回我的工资条" onBack={onBack}>
     <div className="payroll-page">
       {month ? <>
         <section className="payroll-summary-card" aria-label="工资概况">

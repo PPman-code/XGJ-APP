@@ -136,7 +136,7 @@ test('teacher App student enrollment charge flow completes from student selectio
   await expect(page.locator('.ce-flow-page')).toHaveCSS('padding-bottom', '0px');
 
   // 收费学员 / 收费项目整行单元格可点（外层是整行按钮），加号只是 32×32 的视觉方块，
-  // 距单元格上 / 下 / 右 都是 12px。
+  // 距单元格上 / 下 / 右 都是 12px；加号图标本身 14px 且用最浅一级图标色（#86909C）。
   const studentRow = page.getByRole('button', { name: '收费学员', exact: true });
   const studentCell = page.locator('.base-cell').first();
   const studentAddSquare = studentRow.locator('.ce-student-add-square');
@@ -148,6 +148,8 @@ test('teacher App student enrollment charge flow completes from student selectio
   expect(studentSquareBox.width).toBe(32);
   expect(studentSquareBox.height).toBe(32);
   await expect(studentAddSquare.locator('svg')).toHaveCount(1);
+  await expect(studentAddSquare.locator('svg')).toHaveCSS('font-size', '14px');
+  await expect(studentAddSquare.locator('svg')).toHaveCSS('color', 'rgb(134, 144, 156)');
   expect(studentSquareBox.y - studentCellBox.y).toBeCloseTo(12, 0);
   expect(studentCellBox.y + studentCellBox.height - (studentSquareBox.y + studentSquareBox.height)).toBeCloseTo(12, 0);
   expect(studentCellBox.x + studentCellBox.width - (studentSquareBox.x + studentSquareBox.width)).toBeCloseTo(12, 0);
@@ -175,6 +177,9 @@ test('teacher App student enrollment charge flow completes from student selectio
   await expect(page.getByRole('button', { name: '城东校区', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: /陈小宇.*13800002051/ }).click();
+  const studentCard = page.locator('.ce-student-card');
+  await expect(studentCard).toHaveCSS('padding', '12px 16px');
+  await expect(studentCard.locator('.ce-balances')).toHaveCSS('padding-top', '12px');
 
   const itemRow = page.getByRole('button', { name: '收费项目', exact: true });
   const itemCell = page.locator('.base-cell').first();
@@ -185,6 +190,8 @@ test('teacher App student enrollment charge flow completes from student selectio
   expect(itemSquareBox.width).toBe(32);
   expect(itemSquareBox.height).toBe(32);
   await expect(itemAddSquare.locator('svg')).toHaveCount(1);
+  await expect(itemAddSquare.locator('svg')).toHaveCSS('font-size', '14px');
+  await expect(itemAddSquare.locator('svg')).toHaveCSS('color', 'rgb(134, 144, 156)');
   expect(itemSquareBox.y - itemCellBox.y).toBeCloseTo(12, 0);
   expect(itemCellBox.y + itemCellBox.height - (itemSquareBox.y + itemSquareBox.height)).toBeCloseTo(12, 0);
   expect(itemCellBox.x + itemCellBox.width - (itemSquareBox.x + itemSquareBox.width)).toBeCloseTo(12, 0);
@@ -233,6 +240,8 @@ test('teacher App student enrollment charge flow completes from student selectio
   await expect(itemsHead).toHaveCSS('position', 'sticky');
   await expect(itemsHead).toHaveCSS('top', '0px');
   const headingAddSquare = itemsHead.locator('.ce-student-add-square');
+  await expect(headingAddSquare.locator('svg')).toHaveCSS('font-size', '14px');
+  await expect(headingAddSquare.locator('svg')).toHaveCSS('color', 'rgb(134, 144, 156)');
   const headingAddBox = (await headingAddSquare.boundingBox())!;
   expect(headingAddBox.width).toBe(32);
   expect(headingAddBox.height).toBe(32);
@@ -726,6 +735,12 @@ test('picker combines course, class, item and package while stored card and temp
   expect(itemIconHrefs).toContain('SSX-xuanke1');
   expect(itemIconHrefs).toContain('SSX-xuanwu');
   expect(itemIconHrefs).toHaveLength(5);
+  const chargeType = page.locator('.ce-item-card').first().locator('.ce-charge-type-trigger');
+  await chargeType.click();
+  const chargeTypeMenu = page.getByRole('menu', { name: /收费类型$/ });
+  await chargeTypeMenu.getByRole('menuitem', { name: '新报', exact: true }).click();
+  await expect(chargeType).toHaveText('新报');
+  await expect(chargeType).toBeFocused();
 
   // 向上滚动后项目卡片头吸顶：头部滚过滚动容器顶部后仍停在容器顶部。
   const sticky = await page.evaluate(() => {
@@ -745,6 +760,25 @@ test('picker combines course, class, item and package while stored card and temp
   expect(sticky.scrollTop).toBeGreaterThan(sticky.offset + 20);
   expect(sticky.headTop).toBeCloseTo(sticky.scrollTopY, 0);
   expect(sticky.headHeight).toBe(56);
+  const fullWidthHead = page.locator('.ce-items-card[data-head-stuck] > .ce-items-head');
+  await expect(fullWidthHead).toHaveCSS('border-radius', '0px');
+  expect(await fullWidthHead.evaluate(el => {
+    const divider = getComputedStyle(el, '::after');
+    return [divider.left, divider.right];
+  })).toEqual(['0px', '0px']);
+  const [barBox, scrollBox] = await Promise.all([
+    fullWidthHead.boundingBox(),
+    page.locator('.product-scroll').boundingBox(),
+  ]);
+  expect(barBox!.x).toBeCloseTo(scrollBox!.x, 0);
+  expect(barBox!.width).toBeCloseTo(scrollBox!.width, 0);
+  await page.locator('.product-scroll').evaluate(el => { el.scrollTop = 0; });
+  await expect(fullWidthHead).toHaveCount(0);
+  await page.locator('.product-scroll').evaluate(el => {
+    const head = el.querySelector('.ce-items-head')!;
+    el.scrollTop = head.getBoundingClientRect().top - el.getBoundingClientRect().top + 40;
+  });
+  await expect(fullWidthHead).toBeVisible();
 
   // 点整条（点左侧文字区域，不是加号）也触发添加项目：先弹出项目类型弹窗。
   await page.locator('.ce-items-head').click({ position: { x: 56, y: 28 } });

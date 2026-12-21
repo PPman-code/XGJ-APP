@@ -5,7 +5,8 @@
   flex-direction: column;
   gap: 12px;
   min-height: 100%;
-  padding: 16px 0 24px;
+  /* 与个人资料页统一：导航与下方内容间隔 12px。 */
+  padding: var(--space-3) 0 24px;
 }
 
 .teacher-settings-logout .base-cell-inner {
@@ -25,44 +26,50 @@
   text-align: center;
 }
 
-.teacher-settings-hint,
 .teacher-settings-dialog-text {
   margin: 0;
-  color: var(--color-text-subtlest);
+  color: var(--color-text-subtle);
   font-size: var(--typography-font-size-secondary);
   line-height: var(--typography-line-height-secondary);
 }
 
-.teacher-settings-dialog-text {
-  color: var(--color-text-subtle);
+/* 关于校管家页：设置进入的独立页面。品牌区居中，下面一张圆角白卡放「服务协议 / 隐私政策」两行（复用 Cell 规范行）。 */
+.about-content {
+  /* 卡片左右 12px 沿用首页等卡片页统一留白；顶部到 logo 52px、logo 到名称 16px、名称到版本 8px、版本到卡片 24px（按用户调整稿）。 */
+  padding: 52px var(--space-3) var(--space-6);
 }
 
-.teacher-settings-about {
+.about-brand {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
   text-align: center;
 }
 
-.teacher-settings-about strong {
-  font-size: var(--typography-font-size-title-sm);
-  line-height: var(--typography-line-height-title-sm);
-  font-weight: var(--typography-font-weight-medium);
+.about-logo {
+  display: block;
+  width: 68px;
+  height: 68px;
+}
+
+.about-name {
+  margin: var(--space-4) 0 0;
   color: var(--color-text);
+  /* 品牌名比页面大标题收一号：20px / 28px，避免压过 68px 的 logo。 */
+  font-size: var(--typography-font-size-title-lg);
+  line-height: var(--typography-line-height-title-lg);
+  font-weight: var(--typography-font-weight-semibold);
 }
 
-.teacher-settings-about > span {
+.about-version {
+  margin: var(--space-2) 0 0;
   color: var(--color-text-subtle);
-  font-size: var(--typography-font-size-secondary);
+  font-size: var(--typography-font-size-body);
   line-height: var(--typography-line-height-secondary);
 }
 
-.teacher-settings-about p {
-  margin: 8px 0 0;
-  color: var(--color-text-subtle);
-  font-size: var(--typography-font-size-secondary);
-  line-height: var(--typography-line-height-secondary);
+.about-links {
+  margin-top: var(--space-6);
 }
 
 /* 修改密码页：设置跳转的独立页面，导航右侧「保存」，表单用 Input 横排行（与设置行同款 56px 白底）。 */

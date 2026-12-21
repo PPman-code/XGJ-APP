@@ -25,7 +25,8 @@ import type { StudentLessonMark } from './student-statuses';
 import './roll-call.css';
 
 type CoursePhase = 'upcoming' | 'ongoing' | 'finished';
-type StatusTab = 'all' | 'unrecorded' | 'recorded';
+/** 点名课表的状态筛选：全部 / 未点名 / 已点名。首页「待点名」进来默认「未点名」。 */
+export type RollCallStatusTab = 'all' | 'unrecorded' | 'recorded';
 type CourseType = '集体班' | '一对一' | '一对多';
 
 export type RollCallCourse = {
@@ -114,10 +115,12 @@ function formatDateHeading(iso: string, separator = '/') {
 
 const extraStudentNames = ['宋雨', '赵悦', '何沐', '王磊', '徐畅', '张悦', '陈宇', '林夕'] as const;
 
-export function RollCallPage({ preview, initialTeachers = [], initialDate = defaultDate, onDateChange, coursesOnDate, markedDates, backLabel = '返回首页', onBack, onOpenAira, onOpenCourseRollCall, onOpenCourseDetail, title = '上课点名', navTitle, dateBarLayout = 'stepper', scrollKey = 'roll-call', scrollTopRef, className, overlays }: {
+export function RollCallPage({ preview, initialTeachers = [], initialDate = defaultDate, initialTab = 'all', onDateChange, coursesOnDate, markedDates, backLabel = '返回首页', onBack, onOpenAira, onOpenCourseRollCall, onOpenCourseDetail, title = '上课点名', navTitle, dateBarLayout = 'stepper', scrollKey = 'roll-call', scrollTopRef, className, overlays }: {
   preview?: boolean;
   initialTeachers?: readonly string[];
   initialDate?: string;
+  /** 状态筛选的初始页签，默认「全部」。 */
+  initialTab?: RollCallStatusTab;
   onDateChange?: (date: string) => void;
   coursesOnDate?: (date: string) => readonly RollCallCourse[];
   /** 有课的日期（ISO）：日期选择日历上用品牌色圆点标出来。 */
@@ -142,7 +145,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
   const seedStudentsByName = useMemo(() => new Map(seedStudents.map(s => [s.name, s])), [seedStudents]);
   const [date, setLocalDate] = useState(initialDate);
   const [draftDate, setDraftDate] = useState(initialDate);
-  const [tab, setTab] = useState<StatusTab>('all');
+  const [tab, setTab] = useState<RollCallStatusTab>(initialTab);
   const [selectedTeachers, setSelectedTeachers] = useState<string[]>(() => [...initialTeachers]);
   const [draftTeachers, setDraftTeachers] = useState<string[]>(() => [...initialTeachers]);
   const [teacherPickerDraft, setTeacherPickerDraft] = useState<string[]>([]);
@@ -271,7 +274,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
     : tab === 'unrecorded' ? dayCourses.filter(item => item.attendance !== 'recorded')
     : dayCourses.filter(item => item.attendance === 'recorded');
 
-  const tabItems: readonly TabItem<StatusTab>[] = [
+  const tabItems: readonly TabItem<RollCallStatusTab>[] = [
     { value: 'all', label: `全部 ${dayCourses.length}`, id: 'roll-call-tab-all', panelId: 'roll-call-panel' },
     { value: 'unrecorded', label: `未点名 ${unrecordedCount}`, id: 'roll-call-tab-unrecorded', panelId: 'roll-call-panel' },
     { value: 'recorded', label: `已点名 ${recordedCount}`, id: 'roll-call-tab-recorded', panelId: 'roll-call-panel' },

@@ -50,7 +50,8 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
   const currentParams = matchesPage && previewLocation ? new URLSearchParams(previewLocation.search) : params;
   const currentPageName = currentPage?.name;
   const workStatsCounts = parseWorkStatsCounts(currentParams.get('workStats')) ?? defaultWorkStatsCounts();
-  const appParams = (isTeacherApp ? ['appNav', 'appBack', 'appAction', 'workbenchReport', 'workbenchVersion', 'rollcallVersion', 'workStats', 'scheduleConflict'] : []).map(key => currentParams.has(key) ? `${key}=${encodeURIComponent(currentParams.get(key)!)}` : '').filter(Boolean);
+  // Live config is sent to the running preview. Only the workspace URL seeds the iframe.
+  const appParams = (isTeacherApp ? ['appNav', 'appBack', 'appAction', 'workbenchReport', 'workbenchVersion', 'rollcallVersion', 'workStats', 'scheduleConflict'] : []).map(key => params.has(key) ? `${key}=${encodeURIComponent(params.get(key)!)}` : '').filter(Boolean);
   const initialAllocationParam = isTeacherApp && params.get('manualAllocation') === '0' ? '&manualAllocation=0' : '';
   const initialDynamicChargeParam = isTeacherApp && params.get('dynamicCharge') === '1' ? '&dynamicCharge=1' : '';
   const directRoute = selectedPage
@@ -59,8 +60,6 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
   const iframeRoute = `${directRoute}&chrome=${selectedPage ? 'app' : 'status'}${isTeacherApp && dailyCharge ? '&dailyCharge=1' : ''}${isTeacherApp && !showRollCallTags ? '&studentTags=0' : ''}${isTeacherApp && rollCallDemoFill ? '&demoFill=1' : ''}`;
   const directParams = new URLSearchParams(previewLocation?.search);
   directParams.delete('chrome');
-  directParams.set('theme', mode);
-  if (brand) directParams.set('brand', brand.light.name); else directParams.delete('brand');
   const activeDirectRoute = matchesPage && currentPage && previewLocation
     ? `${currentPage.route}?${directParams}`
     : `${directRoute}${businessPreview && !showAvailability ? '&availability=0' : ''}${businessPreview && !showCampusLocation ? '&campusLocation=0' : ''}`;
