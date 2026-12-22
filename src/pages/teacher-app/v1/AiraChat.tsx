@@ -21,7 +21,7 @@ import './aira-chat.css';
 type ReplyRating = 'like' | 'dislike';
 type AiraMessage =
   | { role: 'user'; text: string; attachments: string[] }
-  | { role: 'assistant'; text: string; time: Date; rating: ReplyRating | null };
+  | { role: 'assistant'; text: string; time: Date; rating: ReplyRating | null; followUps?: readonly string[] };
 
 const replyTimeFormat = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
 
@@ -29,6 +29,7 @@ const replyTimeFormat = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minu
 const sidebarChats: { id: string; title: string; pinned?: boolean; completed?: boolean }[] = [
   { id: 'pin-week-unmarked', title: '统计本周还没点名的课程', pinned: true },
   { id: 'pin-parent-leads', title: '整理今天家长咨询的意向学员', pinned: true },
+  { id: 'today-mock-data', title: '模拟数据' },
   { id: 'today-tomorrow', title: '帮我看看明天的课表' },
   { id: 'today-room-check', title: '周四下午创意手工教室 01 有没有空', completed: true },
   { id: 'today-renewal', title: '给少儿水彩 · A 班的续费学员发提醒' },
@@ -36,6 +37,34 @@ const sidebarChats: { id: string; title: string; pinned?: boolean; completed?: b
   { id: 'today-leads-follow', title: '给本周新增的意向学员建跟进提醒' },
   { id: 'today-charge-check', title: '上周的收费对账帮我核一下' },
   { id: 'today-parent-notice', title: '明天早上的课提醒家长别迟到' },
+];
+
+const defaultReplyFollowUps = [
+  '查看本周课表安排',
+  '统计还没点名的班级',
+  '生成学员续费跟进话术',
+] as const;
+
+const mockDataMessages: AiraMessage[] = [
+  { role: 'user', text: '帮我汇总一下本周还没点名的课程，按校区列出来', attachments: [] },
+  {
+    role: 'assistant',
+    text: '好的，本周共有 3 个班次尚未完成点名：城东校区「少儿水彩 · A 班」（周三 16:00）、城东校区「创意手工 · 提高班」（周四 18:30）、西溪校区「硬笔书法 · 启蒙班」（周五 17:00）。',
+    time: new Date(Date.now() - 8 * 60 * 1000),
+    rating: null,
+  },
+  { role: 'user', text: '城东校区这两个班的任课老师是谁？顺便看下有没有需要重点回访的续费学员', attachments: [] },
+  {
+    role: 'assistant',
+    text: '城东校区「少儿水彩 · A 班」由林夕老师授课，「创意手工 · 提高班」由陈默老师授课。目前这两个班共有 4 位学员剩余课时不足 3 节，建议本周课后优先沟通续费。',
+    time: new Date(Date.now() - 3 * 60 * 1000),
+    rating: null,
+    followUps: [
+      '给林夕、陈默发送点名提醒',
+      '生成这 4 位学员的续费跟进话术',
+      '导出本周未点名与续费明细',
+    ],
+  },
 ];
 const imChats: { id: string; title: string }[] = [
   { id: 'im-parent-reply', title: '整理待回复的家长消息' },
@@ -79,7 +108,7 @@ const airaSkillGroups = [
 const airaAssistants = [
   { id: 'workbench', avatar: 'aira-composer-assistant.png', name: 'AIRA工作台', description: 'AIRA工作台助理，通用业务助手' },
   { id: 'scheduler', avatar: 'aira-assistant-scheduler.png', name: '教务排课官', description: '专注教学排程的数字员工：查课表课次、排课调课补课、点名提醒、学员班级调转等。' },
-  { id: 'renewal', avatar: 'aira-composer-assistant.png', name: '续费管家', description: '专注续费业务的数字员工：盯欠费、低课时、未回访名单，配跟进话术，可按周跟进续费转化。' },
+  { id: 'renewal', avatar: 'aira-assistant-renewal.png', name: '续费管家', description: '专注续费业务的数字员工：盯欠费、低课时、未回访名单，配跟进话术，可按周跟进续费转化。' },
 ] as const;
 
 const pageMentionPrompts: Record<string, string> = {
@@ -221,7 +250,7 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, init
     if (!open || pendingReply === null) return;
     const timer = window.setTimeout(() => {
       if (document.activeElement === stopButton.current) document.getElementById(inputId)?.focus();
-      setMessages(current => [...current, { role: 'assistant', text: pendingReply, time: new Date(), rating: null }]);
+      setMessages(current => [...current, { role: 'assistant', text: pendingReply, time: new Date(), rating: null, followUps: defaultReplyFollowUps }]);
       setPendingReply(null);
       setReplyJustCompleted(true);
     }, 3000);
@@ -361,9 +390,10 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, init
     return () => cancelAnimationFrame(frame);
   }, [canUseChat, initialPageMention, insertComposerChip, open]);
 
-  // 侧边栏「新对话」：清空当前会话，保留在 AIRA 里。
+  // 侧栏「新对话」：清空当前会话，保留在 AIRA 里。
   function startNewChat() {
     setReplyJustCompleted(false);
+    setSelectedChatId('current');
     setMessages([]);
     setAttachments([]);
     clearComposer();
@@ -418,12 +448,13 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, init
     <Icon name="aira-chat-wordmark" className="aira-chat-wordmark" />
   </div>;
   const currentChatTitle = messages.find(message => message.role === 'user')?.text.trim();
+  const hasUnsavedCurrentChat = currentChatTitle !== undefined && selectedChatId !== 'today-mock-data';
   // 侧栏历史：置顶分组只在有置顶对话时出现；有当前会话时排在「今天」最上面。
   // 默认只展示前 6 条，其余折叠到「查看全部...」后面。
   const pinnedChats = sidebarChats.filter(chat => chat.pinned);
   const todayChats = sidebarChats.filter(chat => !chat.pinned);
   const todayRows: { id: string; title: string; current?: boolean; completed?: boolean }[] = [
-    ...(chatFolder === 'workbench' && currentChatTitle !== undefined ? [{ id: 'current', title: currentChatTitle || '新对话', current: true }] : []),
+    ...(chatFolder === 'workbench' && hasUnsavedCurrentChat ? [{ id: 'current', title: currentChatTitle || '新对话', current: true }] : []),
     ...todayChats,
   ];
   const totalChatCount = pinnedChats.length + todayRows.length;
@@ -458,12 +489,12 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, init
     ];
   };
 
-  const activeChat: { id: string; title: string; pinned?: boolean } = currentChatTitle !== undefined
+  const activeChat: { id: string; title: string; pinned?: boolean } = hasUnsavedCurrentChat
     ? { id: chatFolder === 'im' ? 'current-im' : 'current', title: currentChatTitle || '新对话' }
     : ([...sidebarChats, ...imChats].find(chat => chat.id === selectedChatId) ?? { id: selectedChatId, title: '当前对话' });
 
   const renderChat = (chat: { id: string; title: string; current?: boolean; pinned?: boolean; completed?: boolean }, inProgress = false) => {
-    const isSelected = Boolean(chat.current || (currentChatTitle === undefined && chat.id === selectedChatId));
+    const isSelected = Boolean(chat.current || (!hasUnsavedCurrentChat && chat.id === selectedChatId));
     const displayTitle = chatTitles[chat.id] ?? chat.title;
     return (
     <li key={chat.id}>
@@ -471,6 +502,13 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, init
         <button type="button" className="aira-sidebar-chat-select" onClick={() => {
           setSelectedChatId(chat.id);
           if (chat.current) setReplyJustCompleted(false);
+          if (!chat.current) {
+            setReplyJustCompleted(false);
+            setPendingReply(null);
+            setAttachments([]);
+            clearComposer();
+            setMessages(chat.id === 'today-mock-data' ? mockDataMessages : []);
+          }
           setSidebarOpen(false);
         }}>
           <span>{displayTitle}</span>
@@ -760,6 +798,16 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, init
               icon={message.rating === 'dislike' ? 'aira-message-dislike-filled' : 'aira-message-dislike'}
               aria-label="踩" aria-pressed={message.rating === 'dislike'} onClick={() => rateReply(index, 'dislike')} />
           </div>}
+          {message.role === 'assistant' && !responding && index === messageCount - 1 && message.followUps && message.followUps.length > 0 && (
+            <div className="aira-chat-followups" aria-label="追问提示">
+              {message.followUps.map(prompt => (
+                <button key={prompt} type="button" className="aira-chat-followup" onClick={() => sendPrompt(prompt)}>
+                  <span>{prompt}</span>
+                  <Icon name="right" size="xs" />
+                </button>
+              ))}
+            </div>
+          )}
         </li>)}
         {responding && <li className="aira-chat-message" ref={attachLatestMessage}>
           <span className="aira-chat-think" role="status">
@@ -809,7 +857,7 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, init
             <h3>聊天</h3>
             {([
               { id: 'workbench', label: 'AIRA 工作台', count: todayRows.length },
-              { id: 'im', label: 'AIRA-IM 助理', count: imChats.length + (chatFolder === 'im' && currentChatTitle !== undefined ? 1 : 0) },
+              { id: 'im', label: 'AIRA-IM 助理', count: imChats.length + (chatFolder === 'im' && hasUnsavedCurrentChat ? 1 : 0) },
             ] as const).map(({ id, label, count }) => (
               <div key={id}>
                 <div className="aira-sidebar-folder-row">
