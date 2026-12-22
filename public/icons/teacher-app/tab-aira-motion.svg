@@ -2,22 +2,17 @@
 
 <style>
 @media (prefers-reduced-motion: no-preference) {
-  g[id="Ellipse 2"] { transform-origin: 22px 22px; animation: aira-color-first 8s ease-in-out infinite alternate; }
-  g[id="Ellipse 3"] { transform-origin: 22px 22px; animation: aira-color-second 7s ease-in-out -3s infinite alternate; }
-  #aira-highlight { transform-origin: 22px 22px; animation: aira-highlight-flow 5s ease-in-out infinite; }
+  g[id="Ellipse 2"] { transform-origin: 22px 22px; animation: aira-color-first 5s ease-in-out infinite alternate; }
+  g[id="Ellipse 3"] { transform-origin: 22px 22px; animation: aira-color-second 5s ease-in-out infinite alternate; }
   g[id="Star 4"] { transform-origin: 22px 22px; animation: aira-icon-turn 6s ease-in-out infinite; }
 }
 @keyframes aira-color-first {
-  from { transform: translate(0, 0) scale(1); opacity: 1; }
-  to { transform: translate(-10px, -9px) scale(1.12); opacity: .86; }
+  from { transform: translate(-4px, -7px); }
+  to { transform: translate(-24px, -20px); }
 }
 @keyframes aira-color-second {
-  from { transform: translate(0, 0) scale(.94); opacity: .8; }
-  to { transform: translate(14px, -7px) scale(1.08); opacity: 1; }
-}
-@keyframes aira-highlight-flow {
-  0%, 100% { transform: translate(-3px, 2px) rotate(-12deg); opacity: .35; }
-  50% { transform: translate(7px, 5px) rotate(18deg); opacity: .75; }
+  from { transform: translate(20px, -39px); }
+  to { transform: translate(2px, -24px); }
 }
 /* Same vertical-axis flip stages as the login AI glyph, with a longer rest. */
 @keyframes aira-icon-turn {
@@ -38,11 +33,7 @@
 <circle cx="42.9017" cy="42.9017" r="28.8955" fill="#FB9CC5"/>
 </g>
 <g id="Ellipse 3" filter="url(#filter1_f_0_9)">
-<circle cx="0.871881" cy="56.0361" r="28.8955" fill="#FB9CC5"/>
-</g>
-<!-- A soft moving reflection adds light without shading the original colours. -->
-<g id="aira-highlight" opacity=".5">
-<ellipse cx="14" cy="10" rx="14" ry="6" transform="rotate(-28 14 10)" fill="url(#aira-gloss)"/>
+<circle cx="0.871881" cy="56.0361" r="28.8955" fill="#7568FF"/>
 </g>
 <g id="Star 4">
 <use xlink:href="#stroke0_0_9" fill="white"/>
@@ -54,11 +45,6 @@
 </g>
 </g>
 <defs>
-<radialGradient id="aira-gloss">
-  <stop stop-color="white" stop-opacity=".85"/>
-  <stop offset=".45" stop-color="white" stop-opacity=".3"/>
-  <stop offset="1" stop-color="white" stop-opacity="0"/>
-</radialGradient>
 <filter id="filter0_f_0_9" x="-1.99379" y="-1.99379" width="89.791" height="89.791" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
 <feFlood flood-opacity="0" result="BackgroundImageFix"/>
 <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
