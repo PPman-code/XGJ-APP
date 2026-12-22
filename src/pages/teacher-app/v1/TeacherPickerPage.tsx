@@ -89,6 +89,9 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
   const organizationIcon = <span className="student-picker-avatar teacher-picker-organization-icon">
     <Icon name="organization-chart" />
   </span>;
+  const campusIcon = <span className="student-picker-avatar teacher-picker-organization-icon">
+    <Icon name="organization-campus" />
+  </span>;
 
   /** 组织架构的路径条：从学校一级一级到当前这一层，点前面任意一层直接跳回去。 */
   const breadcrumbRef = useRef<HTMLOListElement>(null);
@@ -312,7 +315,7 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
         {current.children.map(child => <Cell
           key={child.id}
           label={child.label}
-          leading={organizationIcon}
+          leading={path.length === 1 ? campusIcon : organizationIcon}
           // 数的是这个架构下的所有人，含各级下级架构。
           value={`${getOrganizationTeacherCount(child)} 人`}
           arrow

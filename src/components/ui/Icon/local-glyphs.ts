@@ -79,6 +79,7 @@ export const localGlyphs = {
   'mine-settings': { path: 'teacher-app/mine-settings.svg', size: 24, mode: 'original' },
   'school-chevron': { path: 'teacher-app/school-chevron.svg', size: 16, mode: 'mask' },
   'organization-chart': { path: 'teacher-app/organization-chart.svg', size: 24, mode: 'mask' },
+  'organization-campus': { path: 'teacher-app/organization-campus.svg', size: 24, mode: 'mask' },
   'ai-ocr-spark': { path: 'teacher-app/ai-ocr-spark.svg', size: 17, mode: 'original' },
   'aira-chat-analysis': { path: 'teacher-app/aira-chat-analysis.svg', size: 24, mode: 'mask' },
   'alarm-01': { path: 'teacher-app/alarm-01.svg', size: 24, mode: 'mask' },
