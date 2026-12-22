@@ -120,8 +120,6 @@
 }
 
 .workbench-module-empty {
-  display: grid;
-  justify-items: center;
   padding-top: 32px;
   color: var(--color-text-subtle);
 }

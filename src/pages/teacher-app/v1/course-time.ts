@@ -23,3 +23,6 @@ export function shiftTime(start: string, minutes: number) {
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
 }
+
+// 首页预览使用固定时间，让时间轴和示例课次保持一致。
+export const workbenchPreviewTime = '10:45';

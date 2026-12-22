@@ -358,19 +358,9 @@
 }
 
 .student-picker-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
   padding: 40px 16px;
   color: var(--color-text-subtle);
   font-size: var(--typography-font-size-caption-lg);
-  text-align: center;
-}
-
-.student-picker-empty p {
-  margin: 0;
 }
 
 .student-picker-footer {

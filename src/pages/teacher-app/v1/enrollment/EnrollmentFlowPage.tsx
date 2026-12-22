@@ -6,7 +6,7 @@ import { Button } from '../../../../components/ui/Button';
 import { Cell, CellGroup } from '../../../../components/ui/Cell';
 import { Checkbox } from '../../../../components/ui/Checkbox';
 import { Dialog } from '../../../../components/ui/Dialog';
-import { EmptyStateIllustration } from '../../../../components/ui/EmptyStateIllustration';
+import { EmptyState } from '../../../../components/ui/EmptyState';
 import { Icon } from '../../../../components/ui/Icon';
 import { Input } from '../../../../components/ui/Input';
 import { PopoverMenu } from '../../../../components/ui/PopoverMenu';
@@ -874,7 +874,7 @@ export function EnrollmentFlowPage({
     contractSign: '手写签名',
   };
 
-  const progressStep = view === 'edit' ? 1 : view === 'settle' ? 2 : view === 'pay' ? 3 : 0;
+  const progressStep = view === 'settle' ? 2 : view === 'pay' ? 3 : 0;
 
   // 收费进度步骤条只跟收费流程走；核对识别结果页不再显示步骤条。
   const progressSteps =
@@ -1464,10 +1464,7 @@ export function EnrollmentFlowPage({
               );
               if (!matched.length) {
                 return (
-                  <div className="app-search-empty" role="status">
-                    <EmptyStateIllustration />
-                    暂无符合条件的项目
-                  </div>
+                  <EmptyState className="app-search-empty" message="暂无符合条件的项目" />
                 );
               }
               return (
@@ -1515,13 +1512,6 @@ export function EnrollmentFlowPage({
             >
               <span>{campusLabel(campus)}</span>
               <Icon name="down" size="sm" />
-            </button>
-            <button
-              type="button"
-              className="ce-campus-plain-btn ce-campus-secondary-btn"
-              onClick={() => openNewStudentFlow('edit')}
-            >
-              ＋ 录入新学员
             </button>
           </div>
           <div className="ce-content">

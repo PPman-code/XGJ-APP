@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { Button } from '../../../components/ui/Button';
 import { Icon } from '../../../components/ui/Icon';
 import { WorkbenchTodayCard, WorkbenchTodoCard } from './TeacherWorkbench';
@@ -96,6 +96,7 @@ export function TeacherWorkbenchV2({
   onOpenCharge,
   onOpenSchedule,
   onOpenMyRollCall,
+  onOpenTodayCourses,
   onOpenPendingRollCall,
   onOpenCourseDetail,
   onOpenCourseRollCall,
@@ -119,7 +120,7 @@ export function TeacherWorkbenchV2({
   tabScrollLeft?: number;
   onTabScrollLeftChange?: (left: number) => void;
   onOpenWorkbench: () => void;
-  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenMyRollCall: () => void; onOpenPendingRollCall?: () => void; onOpenCourseDetail?: (course: WorkbenchCourse) => void; onOpenCourseRollCall: (course: WorkbenchCourse) => void; courses?: readonly WorkbenchCourse[]; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
+  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenTodayCourses: () => void; onOpenMyRollCall: () => void; onOpenPendingRollCall?: () => void; onOpenCourseDetail?: (course: WorkbenchCourse) => void; onOpenCourseRollCall: (course: WorkbenchCourse) => void; courses?: readonly WorkbenchCourse[]; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
 }) {
   const now = new Date();
   const assets = `${import.meta.env.BASE_URL}pages/teacher-app/v1/home/`;
@@ -172,7 +173,7 @@ export function TeacherWorkbenchV2({
 
     {compactHome ? <div className="workbench-home-agenda">
       <WorkbenchTodoCard onOpenEntry={onOpenEntry} onOpenFollowUp={onOpenFollowUp} onOpenApproval={onOpenApproval} onOpenPendingRollCall={onOpenPendingRollCall ?? onOpenMyRollCall} courses={courses} />
-      <WorkbenchTodayCard onOpenEntry={onOpenEntry} onOpenMyRollCall={onOpenMyRollCall} onOpenSchedule={onOpenSchedule} onOpenCourseDetail={onOpenCourseDetail} onOpenCourseRollCall={onOpenCourseRollCall} courses={courses} />
+      <WorkbenchTodayCard onOpenEntry={onOpenEntry} onOpenMyRollCall={onOpenMyRollCall} onOpenSchedule={onOpenTodayCourses} onOpenCourseDetail={onOpenCourseDetail} onOpenCourseRollCall={onOpenCourseRollCall} courses={courses} />
     </div> : <WorkbenchTodoPanels
       todoTab={controlledTodoTab}
       onTodoTabChange={onTodoTabChange}
@@ -318,22 +319,16 @@ function WorkbenchTodoPanels({
               <h3><time dateTime={date.toLocaleDateString('sv-SE')}>{workbenchDate.format(date)}</time></h3>
               <WorkbenchCourseList items={group.courses} onRollCall={() => (onOpenPendingRollCall ? onOpenPendingRollCall() : onOpenEntry())} onOpenCourse={onOpenCourseDetail} showTimeline={false} />
             </section>;
-          }) : <div className="workbench-v2-empty">
-            <EmptyStateIllustration />
-            <p>暂无待点名课程</p>
-          </div>}
+          }) : <EmptyState className="workbench-v2-empty" message="暂无待点名课程" />}
         </div>
       )}
 
       {emptyPanel && (
         <div id={emptyPanel.id} role="tabpanel" aria-labelledby={emptyPanel.tabId} className="workbench-v2-panel">
-          <div className="workbench-v2-empty">
-            <EmptyStateIllustration />
-            <p>{emptyPanel.text}</p>
-            {emptyPanel.actionLabel && emptyPanel.onAction && (
+          <EmptyState className="workbench-v2-empty" message={emptyPanel.text}
+            action={emptyPanel.actionLabel && emptyPanel.onAction && (
               <Button variant="soft" size="sm" onClick={emptyPanel.onAction}>{emptyPanel.actionLabel}</Button>
-            )}
-          </div>
+            )} />
         </div>
       )}
     </section>

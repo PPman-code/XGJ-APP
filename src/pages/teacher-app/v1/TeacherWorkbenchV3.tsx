@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { Button } from '../../../components/ui/Button';
 import { Icon } from '../../../components/ui/Icon';
 import { WorkbenchCourseSummary } from './TeacherWorkbench';
@@ -197,22 +197,16 @@ export function TeacherWorkbenchV3({
               <h3><time dateTime={date.toLocaleDateString('sv-SE')}>{workbenchDate.format(date)}</time></h3>
               <WorkbenchCourseList items={group.courses} onRollCall={() => (onOpenPendingRollCall ? onOpenPendingRollCall() : onOpenEntry())} onOpenCourse={onOpenCourseDetail} showTimeline={false} />
             </section>;
-          }) : <div className="workbench-v2-empty">
-            <EmptyStateIllustration />
-            <p>暂无待点名课程</p>
-          </div>}
+          }) : <EmptyState className="workbench-v2-empty" message="暂无待点名课程" />}
         </div>
       )}
 
       {emptyPanel && (
         <div id={emptyPanel.id} role="tabpanel" aria-labelledby={emptyPanel.tabId} className="workbench-v2-panel">
-          <div className="workbench-v2-empty">
-            <EmptyStateIllustration />
-            <p>{emptyPanel.text}</p>
-            {emptyPanel.actionLabel && emptyPanel.onAction && (
+          <EmptyState className="workbench-v2-empty" message={emptyPanel.text}
+            action={emptyPanel.actionLabel && emptyPanel.onAction && (
               <Button variant="soft" size="sm" onClick={emptyPanel.onAction}>{emptyPanel.actionLabel}</Button>
-            )}
-          </div>
+            )} />
         </div>
       )}
       </section>

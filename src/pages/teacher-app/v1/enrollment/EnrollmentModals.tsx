@@ -97,8 +97,6 @@ export function ProjectKindSheet({
       open={open}
       onOpenChange={onOpenChange}
       title="收费项目类型"
-      description="课程、班级、物品和套餐可同时选择并叠加；储值卡、收费模板需单独购买，选择后会清空前面的已选。"
-      descriptionPlacement="under-title"
       mode="selection"
     >
       <div className="ce-kind-grid" role="group" aria-label="收费项目类型">
@@ -113,7 +111,8 @@ export function ProjectKindSheet({
               onSelectKind(kind);
             }}
           >
-            <Icon name={KIND_ICON_MAP[kind]} size="md" />
+            {/* 沿用工作台常用功能入口：上面 48px 圆角色块、下面文字；图标后续提供，先用固定配色色块占位（不随主题变化）。 */}
+            <span className="ce-kind-swatch" data-kind={kind} aria-hidden="true" />
             <span>{kind}</span>
           </button>
         ))}

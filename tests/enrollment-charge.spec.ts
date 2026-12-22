@@ -56,9 +56,11 @@ test('teacher App order management uses navigation controls and filters demo ord
   await expect(nav).toHaveCSS('height', '44px');
   await expect(orders.getByRole('tab', { name: '全部 (15)' })).toHaveAttribute('aria-selected', 'true');
   await expect(orders.getByRole('tab', { name: '已付款 (10)' })).toBeVisible();
+  // 导航右侧「学员收费」接入现有的报名收费流程，返回时回到订单管理。
   await nav.getByRole('button', { name: '学员收费', exact: true }).click();
-  await expect(page.getByText('学员收费暂未接入', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '学员收费', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('main', { name: '报名收费', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '返回', exact: true }).click();
+  await expect(orders).toBeVisible();
   const searchRow = orders.getByRole('search', { name: '搜索学员订单区域' });
   const searchEntry = searchRow.getByRole('button', { name: '搜索学员订单', exact: true });
   const searchPage = page.getByRole('dialog', { name: '搜索学员订单', exact: true });
@@ -408,19 +410,21 @@ test('course picker lists course info and expands picked items for removal', asy
   await expect(page.locator('.ce-picker-kind-button')).toHaveAttribute('aria-expanded', 'true');
   const kindTiles = kindDialog.locator('.ce-kind-grid .ce-kind-tile');
   await expect(kindTiles).toHaveText(['课程', '班级', '套餐', '物品', '储值卡', '收费模板']);
-  await expect(kindTiles.locator('svg')).toHaveCount(6);
-  // 类型图标用 iconfont 专用图标：课程选课 / 班级选班 / 套餐电子钱包 / 物品选物 / 储值卡储存卡。
-  const kindIconHrefs = await kindTiles.locator('svg use').evaluateAll(
-    (uses) => uses.map((use) => use.getAttribute('href')?.split('#')[1] ?? ''),
-  );
-  expect(kindIconHrefs).toEqual([
-    'SSX-xuanke1',
-    'SSX-xuanban1',
-    'SSX-dianziqianbao',
-    'SSX-xuanwu',
-    'SSX-chucunka',
-    'SSX-file-copy-line',
+  // 图标后续提供：先用固定配色色块占位（48px 圆角方块，不随主题变化），上面色块、下面文字。
+  const swatches = kindTiles.locator('.ce-kind-swatch');
+  await expect(swatches).toHaveCount(6);
+  await expect(kindTiles.locator('svg')).toHaveCount(0);
+  expect(await swatches.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor))).toEqual([
+    'rgb(24, 144, 255)',
+    'rgb(255, 143, 31)',
+    'rgb(36, 189, 221)',
+    'rgb(114, 216, 100)',
+    'rgb(158, 120, 255)',
+    'rgb(142, 150, 166)',
   ]);
+  await expect(swatches.first()).toHaveCSS('width', '48px');
+  await expect(swatches.first()).toHaveCSS('height', '48px');
+  await expect(swatches.first()).toHaveCSS('border-top-left-radius', '14px');
   await expect(kindDialog.getByRole('button', { name: '课程', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(kindDialog.getByRole('button', { name: '班级', exact: true })).toHaveAttribute('aria-pressed', 'false');
   await kindDialog.getByRole('button', { name: '班级', exact: true }).click();
@@ -887,7 +891,7 @@ test('new student enrollment flow supports AI OCR, duplicate check, draft recove
   await expect(page.getByRole('main', { name: '报名收费', exact: true })).toBeVisible();
 
   // 进入录入新学员页
-  await page.getByRole('button', { name: '＋ 录入新学员', exact: true }).click();
+  await page.getByRole('button', { name: '收费学员', exact: true }).click();  await page.getByRole('button', { name: '新增学员', exact: true }).click();
   const newStudentMain = page.getByRole('main', { name: '新增学员', exact: true });
   await expect(newStudentMain).toBeVisible();
   await expect(newStudentMain.locator('.ce-institution-suffix')).toHaveText('@test');
@@ -907,6 +911,9 @@ test('new student enrollment flow supports AI OCR, duplicate check, draft recove
   const uploadExample = (await examples.getByRole('img', { name: '从相册选择资料照片并上传' }).boundingBox())!;
   const photoExample = (await examples.getByRole('img', { name: '将学员资料和身份证放在一起拍摄' }).boundingBox())!;
   expect(uploadExample.x + uploadExample.width).toBeLessThan(photoExample.x);
+  await ocrSheet.evaluate(async sheet => {
+    await Promise.all(sheet.getAnimations().map(animation => animation.finished));
+  });
   const heading = (await ocrSheet.getByRole('heading', { name: '上传学员资料或身份证' }).boundingBox())!;
   const description = (await ocrSheet.getByText('识别后核对信息，确认填入表单').boundingBox())!;
   expect(description.x).toBeCloseTo(heading.x, 0);

@@ -1522,6 +1522,24 @@
   color: var(--color-text-subtle);
 }
 
+.schedule-detail-students--inactive {
+  margin-top: 16px;
+}
+
+.schedule-detail-student--inactive .schedule-detail-student-avatar {
+  opacity: 0.65;
+}
+
+.schedule-detail-student-status {
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  line-height: 1.2;
+}
+
+.schedule-detail-student-status[data-tone='warning'] {
+  color: var(--color-text-warning);
+}
+
 .schedule-detail-student-grid,
 .schedule-detail-student-list {
   margin: 0;
@@ -1620,12 +1638,27 @@
 }
 
 .schedule-empty {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
   padding: 48px 16px;
-  color: var(--color-text-subtlest);
+}
+
+/* 空状态里的「+ 新增排课」：链接色，紧跟在「当天暂无课程」下方。 */
+.schedule-empty-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-link);
+  font: inherit;
   font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-caption);
+  cursor: pointer;
+}
+
+.schedule-empty-add:active {
+  opacity: .7;
 }
 
 /* 撤销上课弹窗：沿用点名里学员备注那种多行输入，下面一行右对齐字数。

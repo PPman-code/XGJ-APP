@@ -6,7 +6,7 @@ import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Checkbox } from '../../../components/ui/Checkbox';
 import { Dialog } from '../../../components/ui/Dialog';
-import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { Icon } from '../../../components/ui/Icon';
 import { PopoverMenu } from '../../../components/ui/PopoverMenu';
 import { Search } from '../../../components/ui/Search';
@@ -647,10 +647,7 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
             : sortedStudents;
           if (trimmedQuery && visibleStudents.length === 0) {
             return (
-              <li className="rollcall-search-empty" role="status">
-                <EmptyStateIllustration />
-                <span>未找到匹配的学员</span>
-              </li>
+              <EmptyState as="li" className="rollcall-search-empty" message="未找到匹配的学员" />
             );
           }
           return visibleStudents.map(student => {

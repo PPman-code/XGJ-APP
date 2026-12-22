@@ -229,8 +229,8 @@
   align-items: center;
   gap: 0 8px;
   margin: 2px 0 0;
-  font-size: var(--typography-font-size-caption);
-  line-height: 18px;
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
   color: var(--color-text-subtle);
 }
 
@@ -256,12 +256,13 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  min-height: 36px;
   flex-wrap: wrap;
 }
 
 .roll-call-attendance-count {
-  font-size: var(--typography-font-size-badge);
-  line-height: 16px;
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
   color: var(--color-text-subtlest);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -322,6 +323,11 @@
   color: var(--color-text);
 }
 
+.roll-call-card-chevron {
+  flex: none;
+  color: var(--color-icon-subtle);
+}
+
 /* 点名 / 修改点名等宽（宽度按「修改点名」四字定死），不同状态切换时按钮不跳宽。 */
 .roll-call-action-btn {
   width: 72px;
@@ -356,10 +362,5 @@
 }
 
 .roll-call-empty {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
   padding: 48px 16px;
-  color: var(--color-text-subtlest);
-  font-size: var(--typography-font-size-secondary);
 }

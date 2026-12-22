@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Cell, CellGroup } from '../../../components/ui/Cell';
-import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { FilterSheet } from '../../../components/ui/FilterPage';
 import { FilterSectionCollapse } from '../../../components/ui/FilterSection';
 import { Icon } from '../../../components/ui/Icon';
@@ -284,7 +284,7 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
               }
               close();
               pickTeacher(teacher);
-            }, true) : <div className="app-search-empty" role="status"><EmptyStateIllustration />未找到匹配的老师</div>}
+            }, true) : <EmptyState className="app-search-empty" message="未找到匹配的老师" />}
           </>;
         }}
       </AppSearch>
@@ -325,13 +325,11 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
       {!!visibleTeachers.length && teacherRows(visibleTeachers, teacher => pickTeacher(teacher))}
 
       {!current?.children?.length && !visibleTeachers.length &&
-        <div className="app-search-empty">
-          <EmptyStateIllustration />
-          <div role="status">{filtered ? '没有符合筛选条件的老师' : current ? '该组织暂无部门或老师' : '暂无老师'}</div>
-          {filtered
+        <EmptyState className="app-search-empty"
+          message={filtered ? '没有符合筛选条件的老师' : current ? '该组织暂无部门或老师' : '暂无老师'}
+          action={filtered
             ? <Button className="teacher-picker-empty-back" variant="text" size="sm" onClick={() => setFilter(emptyTeacherFilter)}>清空筛选</Button>
-            : current && <Button className="teacher-picker-empty-back" variant="text" size="sm" onClick={goUpOrganization}>上一级</Button>}
-        </div>}
+            : current && <Button className="teacher-picker-empty-back" variant="text" size="sm" onClick={goUpOrganization}>上一级</Button>} />}
     </div>
     {/* 简单筛选：只有科目、年级两组，就地切标签就能定，不用整屏页。
         两组都可展开收起，默认摊开——两行标签看全了才知道有哪些条件。

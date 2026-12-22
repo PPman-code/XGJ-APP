@@ -1,5 +1,5 @@
 import { Avatar } from '../../../components/ui/Avatar';
-import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { ListEnd } from '../../../components/ui/ListEnd';
 import { simulateRefresh } from '../../../preview/simulateRefresh';
 import { useRef, useState } from 'react';
@@ -97,7 +97,8 @@ export function CustomerPage({ appShell }: { appShell?: CustomerAppShell } = {})
           <dl className="prospect-metrics"><div><dt>主责任人</dt><dd>{customer.owner || '\u00a0'}</dd></div><div><dt>意向级别</dt><dd className="prospect-hearts" aria-label={customer.level == null ? '未设置意向级别' : `${customer.level}心`}>{Array.from({ length: customer.level ?? 0 }, (_, heart) => <Icon key={heart} name="shoucangxuanzhong" size="xs" />)}</dd></div><div><dt>上次沟通</dt><dd>{dateLabel(customer.lastDate) || '\u00a0'}</dd></div></dl>
           <div className="prospect-card-bottom"><span className={customer.nextDate.slice(0, 10) === localDay() ? 'prospect-follow-today' : ''}><Icon name="clock-circle" size="xs" />下次跟进 {dateLabel(customer.nextDate, true)}</span>{!batch && <button type="button" onClick={(event) => { event.stopPropagation(); externalFlow('基本信息', customer); }}>查看资料<Icon name="right" size="xs" /></button>}</div>
         </article>)}</div>
-        {!results.length ? <div className="prospect-empty" role="status"><EmptyStateIllustration /><h2>暂无符合条件的客户</h2><Button variant="text" onClick={onClear}>清除条件</Button></div> : <ListEnd />}
+        {!results.length ? <EmptyState className="prospect-empty" message="暂无符合条件的客户"
+          action={<Button variant="text" onClick={onClear}>清除条件</Button>} /> : <ListEnd />}
     </>;
   }
 

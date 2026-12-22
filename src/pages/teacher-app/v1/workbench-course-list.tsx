@@ -1,7 +1,8 @@
 import { Button } from '../../../components/ui/Button';
+import { Icon } from '../../../components/ui/Icon';
 import { Tag } from '../../../components/ui/Tag';
 import { type AttendanceStatus } from './CourseAttendanceStatus';
-import { courseDurationMinutes } from './course-time';
+import { courseDurationMinutes, workbenchPreviewTime } from './course-time';
 import { type WorkbenchCourse } from './workbench-courses';
 import './home-page.css';
 import './teacher-workbench.css';
@@ -24,7 +25,7 @@ export function WorkbenchCourseList({ items, onRollCall, onOpenCourse, showTimel
       const [start, end] = time.split('–');
       return <li className="workbench-course" data-phase={showTimeline ? phase : undefined} data-attendance={attendance} key={`${time}-${className}`}>
         <div className="workbench-course-meta">
-          {showTimeline && <span className="app-course-dot" aria-hidden="true" />}
+          {showTimeline && <span className="app-course-dot" data-past={start < workbenchPreviewTime} aria-hidden="true" />}
           <div className="workbench-course-time"><strong>{time}</strong><Tag size="sm" tone="neutral">{courseDurationMinutes(start, end)}分钟</Tag>{showTimeline && <span className="sr-only">{status}</span>}</div>
         </div>
         <div className="workbench-course-body">
@@ -58,13 +59,16 @@ export function WorkbenchCourseList({ items, onRollCall, onOpenCourse, showTimel
               <div className="workbench-course-attendance">
                 <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/{total}</strong></span>
               </div>
-              {/* 按钮和点名课表卡片一致：未上课是品牌实色「点名」，已上课（已点名）是中性描边「修改点名」。 */}
-              <Button variant={attendance === 'recorded' ? 'secondary' : 'primary'} size="sm" className="workbench-course-action touch-target" onClick={event => {
-                event.stopPropagation();
-                onRollCall(course);
-              }}>
-                {attendance === 'recorded' ? '修改点名' : '点名'}
-              </Button>
+              {attendance === 'recorded' ? (
+                onOpenCourse && <Icon name="right" size="sm" className="workbench-course-detail-arrow" />
+              ) : (
+                <Button variant="primary" size="sm" className="workbench-course-action touch-target" onClick={event => {
+                  event.stopPropagation();
+                  onRollCall(course);
+                }}>
+                  点名
+                </Button>
+              )}
             </div>
           </div>
         </div>

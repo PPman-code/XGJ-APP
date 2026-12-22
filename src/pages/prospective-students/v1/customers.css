@@ -79,8 +79,9 @@
 .prospect-batch-action:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
 .prospect-batch-action:disabled { color: var(--color-text-disabled); background: var(--color-background-surface); }
 .prospect-batch-action:disabled > svg { color: var(--color-text-disabled); }
-.prospect-empty { padding: 56px 20px; display: grid; justify-items: center; gap: 12px; color: var(--color-text-subtlest); }
-.prospect-empty h2 { font-size: var(--typography-font-size-body); font-weight: var(--typography-font-weight-regular); }
+.prospect-empty { padding: 56px 20px; color: var(--color-text-subtlest); }
+.prospect-empty h2,
+.prospect-empty .empty-state-message { font-size: var(--typography-font-size-body); font-weight: var(--typography-font-weight-regular); }
 /* Sort rows geometry lives in styles/product.css (shared with the students page). */
 .prospect-edit-cells { margin-inline: -16px; }
 .prospect-edit-hint { font-size: var(--typography-font-size-caption); color: var(--color-text-subtlest); padding-block: 12px; }

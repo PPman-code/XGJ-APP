@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { Tabs } from '../../../components/ui/Tabs';
 import { AppPage } from './AppPage';
@@ -29,7 +30,7 @@ export function ApprovalPage({ preview, onBack }: { preview: boolean; onBack: ()
 
   return <AppPage title="审批" preview={preview} backIcon="left" backLabel="返回首页" onBack={onBack}
     actions={<AppSearch label="搜索审批" placeholder="搜索审批名称、内容、发起人" preview={preview} iconOnly>
-      {query => query && <div className="app-search-empty" role="status"><EmptyStateIllustration />暂无可搜索的审批记录</div>}
+      {query => query && <EmptyState className="app-search-empty" message="暂无可搜索的审批记录" />}
     </AppSearch>}
     scrollKey={`approval-${tab}`}>
     <div className="approval-tabs-bar">

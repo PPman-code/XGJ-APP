@@ -3,7 +3,7 @@ import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { CellGroup } from '../../../components/ui/Cell';
 import { Checkbox } from '../../../components/ui/Checkbox';
-import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { Icon } from '../../../components/ui/Icon';
 import { SheetActions, SheetSelectionList } from '../../../components/ui/SheetContent';
 import { studentStatuses } from './student-statuses';
@@ -382,10 +382,7 @@ export function StudentPickerPage({
                 ))}
               </CellGroup>
             ) : (
-              <div className="app-search-empty" role="status">
-                <EmptyStateIllustration />
-                未找到匹配的学员
-              </div>
+              <EmptyState className="app-search-empty" message="未找到匹配的学员" />
             )}
           </>;
         }}
@@ -440,15 +437,12 @@ export function StudentPickerPage({
           ))}
         </CellGroup>
       ) : (
-        <div className="student-picker-empty">
-          <EmptyStateIllustration />
-          <p>{emptyText}</p>
-          {(campusFilter !== 'all' || statusFilter !== 'all') && (
+        <EmptyState className="student-picker-empty" message={emptyText}
+          action={(campusFilter !== 'all' || statusFilter !== 'all') && (
             <Button variant="soft" onClick={resetFilters}>
               重置筛选
             </Button>
-          )}
-        </div>
+          )} />
       )}
 
       <CampusPickerSheet

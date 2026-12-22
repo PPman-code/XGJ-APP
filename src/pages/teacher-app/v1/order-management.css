@@ -116,8 +116,7 @@
   min-width: 36px;
   padding: 0;
 }
-.order-empty { display: grid; justify-items: center; gap: 12px; padding: 48px 12px; color: var(--color-text-subtle); }
-.order-empty p { margin: 0; }
+.order-empty { padding: 48px 12px; color: var(--color-text-subtle); }
 
 .order-detail { display: grid; margin: 0; }
 .order-detail > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; }

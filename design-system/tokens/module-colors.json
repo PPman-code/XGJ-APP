@@ -102,6 +102,36 @@
       "dark": "#FF924E",
       "description": "首页与工作台入口橙色图标底，商城使用"
     },
+    "enrollmentKind.course": {
+      "light": "#1890FF",
+      "dark": "#1890FF",
+      "description": "收费项目类型固定色块 · 课程（不随主题变化）"
+    },
+    "enrollmentKind.class": {
+      "light": "#FF8F1F",
+      "dark": "#FF8F1F",
+      "description": "收费项目类型固定色块 · 班级（不随主题变化）"
+    },
+    "enrollmentKind.package": {
+      "light": "#24BDDD",
+      "dark": "#24BDDD",
+      "description": "收费项目类型固定色块 · 套餐（不随主题变化）"
+    },
+    "enrollmentKind.item": {
+      "light": "#72D864",
+      "dark": "#72D864",
+      "description": "收费项目类型固定色块 · 物品（不随主题变化）"
+    },
+    "enrollmentKind.card": {
+      "light": "#9E78FF",
+      "dark": "#9E78FF",
+      "description": "收费项目类型固定色块 · 储值卡（不随主题变化）"
+    },
+    "enrollmentKind.template": {
+      "light": "#8E96A6",
+      "dark": "#8E96A6",
+      "description": "收费项目类型固定色块 · 收费模板（图标未定，先用中性灰固定色块）"
+    },
     "appAmbient.cyanBase": {
       "light": "#9DDDFF",
       "dark": "#9DDDFF",

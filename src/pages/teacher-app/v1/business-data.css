@@ -706,7 +706,7 @@
   background: color-mix(in srgb, var(--color-background-surface) 92%, transparent);
   backdrop-filter: blur(8px);
   box-shadow: var(--elevation-shadow-md);
-  color: var(--color-text-brand);
+  color: var(--color-app-aira-send);
   font-size: var(--typography-font-size-micro);
   line-height: var(--typography-line-height-micro);
 }

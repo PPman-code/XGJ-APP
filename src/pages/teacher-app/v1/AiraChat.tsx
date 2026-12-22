@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Avatar } from '../../../components/ui/Avatar';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { Icon } from '../../../components/ui/Icon';
 import { Input } from '../../../components/ui/Input';
+import { PopoverMenu } from '../../../components/ui/PopoverMenu';
+import { SideDrawer } from '../../../components/ui/SideDrawer';
 import { useToast } from '../../../components/ui/useToast';
 import { copyText } from '../../../lib/clipboard';
 import { AiraWelcome } from './AiraWelcome';
@@ -16,6 +21,20 @@ type AiraMessage =
   | { role: 'assistant'; text: string; time: Date; rating: ReplyRating | null };
 
 const replyTimeFormat = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+/** 侧栏历史对话的模拟数据；置顶的排在「置顶」分组，其余归「今天」。默认只展示前 6 条。 */
+const sidebarChats: { id: string; title: string; pinned?: boolean; completed?: boolean }[] = [
+  { id: 'pin-week-unmarked', title: '统计本周还没点名的课程', pinned: true },
+  { id: 'pin-parent-leads', title: '整理今天家长咨询的意向学员', pinned: true },
+  { id: 'today-tomorrow', title: '帮我看看明天的课表' },
+  { id: 'today-room-check', title: '周四下午创意手工教室 01 有没有空', completed: true },
+  { id: 'today-renewal', title: '给少儿水彩 · A 班的续费学员发提醒' },
+  { id: 'today-attendance', title: '查一下三年级二班本周的出勤率' },
+  { id: 'today-leads-follow', title: '给本周新增的意向学员建跟进提醒' },
+  { id: 'today-charge-check', title: '上周的收费对账帮我核一下' },
+  { id: 'today-parent-notice', title: '明天早上的课提醒家长别迟到' },
+];
+const HISTORY_PREVIEW_COUNT = 6;
 
 function observeComposerFooter(form: HTMLFormElement | null) {
   const footer = form?.closest<HTMLElement>('.sheet-footer');
@@ -54,16 +73,26 @@ function AiraVoiceButton() {
   </Button>;
 }
 
-export function AiraChat({ open, onOpenChange, preview, glassStyle = false }: {
+export function AiraChat({ open, onOpenChange, preview, glassStyle = false, profileName = '李老师', profilePhoto, schoolName = '' }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   preview: boolean;
   glassStyle?: boolean;
+  /** 全屏侧边栏底部用户区：与「我的」共用同一份资料。 */
+  profileName?: string;
+  profilePhoto?: string;
+  schoolName?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [openFolders, setOpenFolders] = useState({ workbench: true, im: false });
+  const [chatFolder, setChatFolder] = useState<'workbench' | 'im'>('workbench');
+  const [selectedChatId, setSelectedChatId] = useState<string>('today-renewal');
+  const [historyExpanded, setHistoryExpanded] = useState(false);
   const [promptGroup, setPromptGroup] = useState(0);
   const [draft, setDraft] = useState('');
   const [voiceMode, setVoiceMode] = useState(false);
+  const [, setReplyJustCompleted] = useState(false);
   const [pendingReply, setPendingReply] = useState<string | null>(null);
   const [messages, setMessages] = useState<AiraMessage[]>([]);
   const log = useRef<HTMLDivElement>(null);
@@ -104,6 +133,7 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false }: {
       if (document.activeElement === stopButton.current) document.getElementById(inputId)?.focus();
       setMessages(current => [...current, { role: 'assistant', text: pendingReply, time: new Date(), rating: null }]);
       setPendingReply(null);
+      setReplyJustCompleted(true);
     }, 3000);
     return () => window.clearTimeout(timer);
   }, [inputId, open, pendingReply]);
@@ -114,16 +144,27 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false }: {
     modeButton.current?.focus({ preventScroll: true });
   }, [expanded]);
 
-  function changeDisplayMode(nextExpanded: boolean) {
+  function expandChat() {
     restoreModeFocus.current = true;
-    setExpanded(nextExpanded);
+    setExpanded(true);
   }
 
   function close() {
+    setSidebarOpen(false);
     setExpanded(false);
     setVoiceMode(false);
     setPendingReply(null);
     onOpenChange(false);
+  }
+
+  // 侧边栏「新对话」：清空当前会话，保留在 AIRA 里。
+  function startNewChat() {
+    setReplyJustCompleted(false);
+    setMessages([]);
+    setDraft('');
+    setPendingReply(null);
+    setVoiceMode(false);
+    setSidebarOpen(false);
   }
 
   function sendDraft() {
@@ -140,6 +181,7 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false }: {
   }
 
   function submitMessage(message: string) {
+    setReplyJustCompleted(false);
     setMessages(current => [...current, { role: 'user', text: message }]);
     setPendingReply(/^(你好|您好)[！!。？?]*$/.test(message)
       ? '你好啊，有什么可以帮助你？'
@@ -170,8 +212,74 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false }: {
     <Icon name="aira-chat-mark" className="aira-chat-mark" />
     <Icon name="aira-chat-wordmark" className="aira-chat-wordmark" />
   </div>;
+  const currentChatTitle = messages.find(message => message.role === 'user')?.text.trim();
+  // 侧栏历史：置顶分组只在有置顶对话时出现；有当前会话时排在「今天」最上面。
+  // 默认只展示前 6 条，其余折叠到「查看全部...」后面。
+  const pinnedChats = sidebarChats.filter(chat => chat.pinned);
+  const todayChats = sidebarChats.filter(chat => !chat.pinned);
+  const todayRows: { id: string; title: string; current?: boolean; completed?: boolean }[] = [
+    ...(chatFolder === 'workbench' && currentChatTitle !== undefined ? [{ id: 'current', title: currentChatTitle || '新对话', current: true }] : []),
+    ...todayChats,
+  ];
+  const totalChatCount = pinnedChats.length + todayRows.length;
+  const hasMoreChats = totalChatCount > HISTORY_PREVIEW_COUNT;
+  const visiblePinned = historyExpanded ? pinnedChats : pinnedChats.slice(0, HISTORY_PREVIEW_COUNT);
+  const todayLimit = historyExpanded ? todayRows.length : Math.max(0, HISTORY_PREVIEW_COUNT - visiblePinned.length);
+  const visibleToday = todayRows.slice(0, todayLimit);
+  const renderChat = (chat: { id: string; title: string; current?: boolean; pinned?: boolean; completed?: boolean }, inProgress = false) => {
+    const isSelected = Boolean(chat.current || (currentChatTitle === undefined && chat.id === selectedChatId));
+    return (
+    <li key={chat.id}>
+      <div className="aira-sidebar-chat" data-current={isSelected || undefined}>
+        <button type="button" className="aira-sidebar-chat-select" onClick={() => {
+          setSelectedChatId(chat.id);
+          if (chat.current) setReplyJustCompleted(false);
+          setSidebarOpen(false);
+        }}>
+          <span>{chat.title}</span>
+        </button>
+        {isSelected ? (
+          <PopoverMenu
+            placement="bottom-end"
+            label="对话操作"
+            trigger={
+              <button type="button" className="aira-sidebar-chat-more" aria-label="对话更多操作">
+                <Icon name="more-vertical" size="sm" />
+              </button>
+            }
+            actions={[
+              {
+                key: 'pin',
+                label: chat.pinned ? '取消置顶' : '置顶',
+                icon: 'pushpin',
+                onSelect: () => toast.showToast({ message: `已模拟${chat.pinned ? '取消置顶' : '置顶'}「${chat.title}」` }),
+              },
+              {
+                key: 'archive',
+                label: '归档',
+                icon: 'archive',
+                onSelect: () => toast.showToast({ message: `已模拟归档「${chat.title}」` }),
+              },
+              {
+                key: 'rename',
+                label: '重命名',
+                icon: 'pen',
+                onSelect: () => toast.showToast({ message: '重命名功能暂未接入' }),
+              },
+            ]}
+          />
+        ) : inProgress ? (
+          <Icon name="aira-chat-loading" size="sm" label="对话进行中" className="aira-sidebar-chat-loading" />
+        ) : chat.completed ? (
+          <span className="aira-sidebar-chat-complete" role="img" aria-label="对话已完成" />
+        ) : null}
+      </div>
+    </li>
+    );
+  };
 
-  return <BottomSheet open={open} onOpenChange={next => { if (!next) close(); }}
+  return <>
+  <BottomSheet open={open} onOpenChange={next => { if (!next) close(); }}
     onCloseRequest={expanded ? close : undefined}
     title="AIRA" mode={expanded ? 'editor' : 'selection'}
     className={`aira-chat${expanded ? ' aira-chat--expanded' : ''}${glassStyle ? ' aira-chat--glass' : ''}`}
@@ -179,11 +287,12 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false }: {
       {preview && <AppPreviewStatus />}
       <nav className="app-page-nav" aria-label="AIRA 顶部导航">
         <div className="app-page-nav-side">
-          <Button ref={modeButton} variant="ghost" className="app-page-icon-button" iconOnly icon="left" aria-label="返回" onClick={close} />
+          <Button ref={modeButton} variant="ghost" className="app-page-icon-button" iconOnly icon="aira-sidebar-menu" aria-label="打开侧边栏" onClick={() => setSidebarOpen(true)} />
+          <Button variant="ghost" className="app-page-icon-button" iconOnly icon="message-alert-plus" aria-label="新对话" onClick={startNewChat} />
         </div>
         {brand}
         <div className="app-page-nav-side app-page-nav-actions">
-          <Button variant="ghost" className="app-page-icon-button" iconOnly icon="shrink" aria-label="弹窗" onClick={() => changeDisplayMode(false)} />
+          <Button variant="ghost" className="app-page-icon-button" iconOnly icon="close" aria-label="关闭对话" onClick={close} />
         </div>
       </nav>
     </header> : <div className="aira-chat-header">
@@ -192,7 +301,7 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false }: {
       </Button>
       {brand}
       <Button ref={modeButton} variant="ghost" className="aira-chat-expand" iconOnly icon="expand"
-        aria-label="展开对话" onClick={() => changeDisplayMode(true)} />
+        aria-label="展开对话" onClick={expandChat} />
     </div>}
     footer={<form ref={observeComposerFooter} className={voiceMode ? 'aira-chat-composer aira-chat-composer--voice' : 'aira-chat-composer'} onSubmit={event => { event.preventDefault(); sendDraft(); }}>
       {voiceMode
@@ -266,5 +375,85 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false }: {
         </li>}
       </ul>
     </div>
-  </BottomSheet>;
+  </BottomSheet>
+  {/* 全屏 AIRA 侧边栏骨架：先占位新版对话、搜索、历史会话和底部用户区，功能项后续再接。 */}
+  <SideDrawer open={sidebarOpen} onOpenChange={setSidebarOpen} title="AIRA 侧边栏" side="left" hideHeader
+    stacked stackLevel={2} className="aira-sidebar-drawer" finalFocus={modeButton}>
+    <div className="aira-sidebar">
+      {/* 预览壳的状态栏画在页面里；侧栏顶满全屏后会盖住 AIRA 顶栏那条，改由侧栏在整屏宽度上重画。 */}
+      {preview && sidebarOpen && createPortal(<div className="aira-sidebar-status"><AppPreviewStatus /></div>, document.body)}
+      <div className="aira-sidebar-body">
+        <div className="aira-sidebar-head">
+          {brand}
+          <Button variant="ghost" className="aira-sidebar-search" iconOnly icon="search" aria-label="搜索对话"
+            onClick={() => toast.showToast({ message: '搜索对话暂未接入' })} />
+        </div>
+        <nav className="aira-sidebar-history" aria-label="历史对话">
+          {visiblePinned.length > 0 && <section className="aira-sidebar-group" aria-label="置顶">
+            <h3>置顶</h3>
+            <ul>{visiblePinned.map(chat => renderChat(chat))}</ul>
+          </section>}
+          <section className="aira-sidebar-group" aria-label="聊天">
+            <h3>聊天</h3>
+            {([
+              { id: 'workbench', label: 'AIRA 工作台', count: todayRows.length },
+              { id: 'im', label: 'AIRA-IM 助理', count: 2 + (chatFolder === 'im' && currentChatTitle !== undefined ? 1 : 0) },
+            ] as const).map(({ id, label, count }) => (
+              <div key={id}>
+                <div className="aira-sidebar-folder-row">
+                  <Button
+                    variant="ghost"
+                    className="aira-sidebar-folder-toggle"
+                    icon={openFolders[id] ? 'aira-folder-open' : 'aira-folder'}
+                    aria-expanded={openFolders[id]}
+                    onClick={() => setOpenFolders(previous => ({ ...previous, [id]: !previous[id] }))}
+                  >
+                    {label} <span className="aira-sidebar-folder-count">{count}</span>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    iconOnly
+                    className="aira-sidebar-folder-new-chat"
+                    icon="message-alert-plus"
+                    aria-label={`${label}新对话`}
+                    onClick={() => {
+                      setChatFolder(id);
+                      startNewChat();
+                    }}
+                  />
+                </div>
+                {openFolders[id] && (id === 'workbench' ? (
+                  <div className="aira-sidebar-group aira-sidebar-folder-chats">
+                    {visibleToday.length > 0
+                      ? <ul>{visibleToday.map(chat => renderChat(chat, chat.current ? responding : !responding && chat.id === todayChats[0]?.id))}</ul>
+                      : <EmptyState className="aira-sidebar-empty" message="暂无历史对话" />}
+                    {hasMoreChats && !historyExpanded && (
+                      <button type="button" className="aira-sidebar-more" onClick={() => setHistoryExpanded(true)}>查看全部...</button>
+                    )}
+                  </div>
+                ) : (
+                  <ul className="aira-sidebar-group aira-sidebar-folder-chats">
+                    {chatFolder === 'im' && currentChatTitle !== undefined &&
+                      renderChat({ id: 'current-im', title: currentChatTitle || '新对话', current: true }, responding)}
+                    {renderChat({ id: 'im-parent-reply', title: '整理待回复的家长消息' })}
+                    {renderChat({ id: 'im-class-notice', title: '起草本周上课提醒' })}
+                  </ul>
+                ))}
+              </div>
+            ))}
+          </section>
+        </nav>
+        <div className="aira-sidebar-new-row">
+          <Button variant="primary" className="aira-sidebar-new-chat" icon="message-alert-plus" onClick={() => {
+            setChatFolder('workbench');
+            startNewChat();
+          }}>新对话</Button>
+          <span className="aira-sidebar-avatar-wrap" role="img" aria-label={schoolName ? `${profileName} · ${schoolName}` : profileName}>
+            <Avatar name={profileName} identity={profileName} src={profilePhoto} className="aira-sidebar-avatar" />
+          </span>
+        </div>
+      </div>
+    </div>
+  </SideDrawer>
+  </>;
 }

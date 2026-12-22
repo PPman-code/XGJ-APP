@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { demoStudentProfileFields } from '../../../mocks/student-profile-fields';
-import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { ActionSheet } from '../../../components/ui/ActionSheet';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Dialog } from '../../../components/ui/Dialog';
@@ -486,6 +486,7 @@ export function SchedulePage({
   initialScope = 'mine',
   initialRollCallCourseId,
   initialRollCallTab = 'all',
+  initialRollCallMineOnly = false,
   mockScheduleConflict = false,
   data,
   setData,
@@ -501,6 +502,7 @@ export function SchedulePage({
   initialRollCallCourseId?: string;
   /** 进入「点名课表」时的状态页签：首页「待点名」进来默认「未点名」，从课表里切范围仍默认「全部」。 */
   initialRollCallTab?: RollCallStatusTab;
+  initialRollCallMineOnly?: boolean;
   /** 预览配置「默认弹出排课冲突」：排课表单进入时默认弹出冲突弹窗。 */
   mockScheduleConflict?: boolean;
   data: ScheduleData;
@@ -530,6 +532,7 @@ export function SchedulePage({
   }
 
   // 顶部范围切换（我的课表 / 全部课表 / 老师课表 / 教室课表 / 点名课表）
+  const [rollCallMineOnly, setRollCallMineOnly] = useState(initialRollCallMineOnly);
   const [scope, setScope] = useState<ScheduleScope>(initialScope);
   // 点名课表的状态页签只在首次进入（首页「待点名」）用传入值；课表内切范围回点名课表时回到「全部」。
   const [rollCallInitialTab, setRollCallInitialTab] = useState<RollCallStatusTab>(initialRollCallTab);
@@ -787,6 +790,7 @@ export function SchedulePage({
 
   function selectScope(next: ScheduleScope) {
     setScope(next);
+    setRollCallMineOnly(false);
     if (next === 'rollcall') setRollCallInitialTab('all');
     // 换到看不见这些条件的范围时顺手清掉，别留下一个删不掉、又悄悄把列表筛空的条件。
     const hidden = hiddenFilterKeys[next];
@@ -964,7 +968,7 @@ export function SchedulePage({
   }
 
   function getRollCallCourses(date: string): RollCallCourse[] {
-    return courses.filter(course => course.date === date && course.phase !== 'canceled')
+    return courses.filter(course => course.date === date && course.phase !== 'canceled' && (!rollCallMineOnly || course.isMine))
       .sort((a, b) => a.start.localeCompare(b.start))
       .map(course => {
         const students = getCourseStudents(course);
@@ -983,7 +987,7 @@ export function SchedulePage({
 
   // 点名课表日历上要打点的日期：有课的日期（不算已取消），和点名课表的课次同源。
   function getRollCallMarkedDates(): string[] {
-    return Array.from(new Set(courses.filter(course => course.phase !== 'canceled').map(course => course.date)));
+    return Array.from(new Set(courses.filter(course => course.phase !== 'canceled' && (!rollCallMineOnly || course.isMine)).map(course => course.date)));
   }
 
   // 取消不是删：这节课还留在课表里，只是整条转成「已取消」的灰。课表按月/周看，灰着的那节
@@ -1121,13 +1125,13 @@ export function SchedulePage({
         onToggle={value => setPickerDraft(prev =>
           value === '__all__' ? [] : prev.includes(value) ? prev.filter(item => item !== value) : [...prev, value]
         )} />
-      {keyword && !options.length && <div className="app-search-empty" role="status"><EmptyStateIllustration />没有匹配的选项</div>}
+      {keyword && !options.length && <EmptyState className="app-search-empty" message="没有匹配的选项" />}
     </>;
   }
 
   function renderRosterOptions(keyword: string) {
     const options = rosterOptions.filter(name => name.includes(keyword));
-    if (!options.length) return <div className="app-search-empty" role="status"><EmptyStateIllustration />没有匹配的学员</div>;
+    if (!options.length) return <EmptyState className="app-search-empty" message="没有匹配的学员" />;
     return <SheetSelectionList multiple label="上课学员名单"
       options={options.map(name => ({ value: name, label: name }))}
       value={rosterSelection}
@@ -1705,13 +1709,8 @@ export function SchedulePage({
 
         <div className="schedule-busy-wrap">
           {busyTeachers.length === 0 ? (
-            <div className="schedule-empty">
-              <EmptyStateIllustration className="schedule-empty-image" />
-              <p>请选择老师和时间范围</p>
-              <Button variant="soft" size="sm" onClick={openBusyFilter}>
-                去筛选
-              </Button>
-            </div>
+            <EmptyState className="schedule-empty" message="请选择老师和时间范围"
+              action={<Button variant="soft" size="sm" onClick={openBusyFilter}>去筛选</Button>} />
           ) : (
             <div className="schedule-week-scroll">
               <div
@@ -2371,27 +2370,32 @@ export function SchedulePage({
               {formatSelectedDateLabel(selectedDate)}
               <span>（共{dayCourses.length}节课）</span>
             </h2>
-            <button type="button" className="schedule-day-add-btn" aria-label="添加排课" onClick={() => openScheduleForm()}>
-              <Icon name="plus" size="base" />
-            </button>
+            {dayCourses.length > 0 && (
+              <button type="button" className="schedule-day-add-btn" aria-label="添加排课" onClick={() => openScheduleForm()}>
+                <Icon name="plus" size="base" />
+              </button>
+            )}
           </header>
 
           {dayCourses.length === 0 ? (
-            <div className="schedule-empty">
-              <EmptyStateIllustration className="schedule-empty-image" />
-              <p>当天暂无课程</p>
-              {filterCount > 0 && (
-                <Button
-                  variant="soft"
-                  size="sm"
-                  onClick={() => {
-                    setFilters(emptyScheduleFilters);
-                  }}
-                >
-                  清空筛选
-                </Button>
-              )}
-            </div>
+            /* 空状态里「+ 新增排课」直接排在提示下方（链接色），底部那条灰色「新增排课…」只在有课的日子出现。 */
+            <EmptyState className="schedule-empty" message="当天暂无课程"
+              action={<>
+                <button type="button" className="schedule-empty-add" onClick={() => openScheduleForm()}>
+                  <Icon name="plus" size="sm" />新增排课
+                </button>
+                {filterCount > 0 && (
+                  <Button
+                    variant="soft"
+                    size="sm"
+                    onClick={() => {
+                      setFilters(emptyScheduleFilters);
+                    }}
+                  >
+                    清空筛选
+                  </Button>
+                )}
+              </>} />
           ) : (
             <ul className="schedule-list">
               {dayEntries.map(entry => entry.kind === 'event' ? (
@@ -2454,7 +2458,7 @@ export function SchedulePage({
               ))}
             </ul>
           )}
-          <button type="button" className="schedule-day-add-row" onClick={() => openScheduleForm()}>新增排课…</button>
+          {dayCourses.length > 0 && <button type="button" className="schedule-day-add-row" onClick={() => openScheduleForm()}>新增排课…</button>}
         </section>
       ) : (
         <div className="schedule-week-wrap">
@@ -2651,13 +2655,10 @@ export function SchedulePage({
             </div>
           </div>
           {isResourceScope && activeResources.length === 0 ? (
-            <div className="schedule-empty">
-              <EmptyStateIllustration className="schedule-empty-image" />
-              <p>请选择要查看的{scope === 'teacher' ? '老师' : '教室'}</p>
-              <Button variant="soft" size="sm" onClick={openResourcePicker}>
+            <EmptyState className="schedule-empty" message={`请选择要查看的${scope === 'teacher' ? '老师' : '教室'}`}
+              action={<Button variant="soft" size="sm" onClick={openResourcePicker}>
                 添加{scope === 'teacher' ? '老师' : '教室'}
-              </Button>
-            </div>
+              </Button>} />
           ) : (
             <p className="schedule-week-hint">左右滑动查看更多日期，点击课程卡片查看详情</p>
           )}

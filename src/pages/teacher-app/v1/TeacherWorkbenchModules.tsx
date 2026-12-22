@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { Button } from '../../../components/ui/Button';
-import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { Icon } from '../../../components/ui/Icon';
 import { AppSearch } from './AppSearch';
 import { workbenchBusinessMetrics } from './business-overview-demo';
@@ -25,10 +25,7 @@ export function WorkbenchModuleSearch({ preview, openModule }: {
             openModule(entry.destination);
           }}><span className="workbench-module-placeholder" data-tone={entry.tone} aria-hidden="true" />{entry.label}<Icon name="right" size="base" /></Button>
         </li>)}
-      </ul> : <div className="workbench-module-empty">
-        <EmptyStateIllustration />
-        <p>未找到相关功能</p>
-      </div>;
+      </ul> : <EmptyState className="workbench-module-empty" message="未找到相关功能" />;
     }}
   </AppSearch>;
 }

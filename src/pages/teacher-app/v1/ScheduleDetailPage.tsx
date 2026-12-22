@@ -290,74 +290,114 @@ export function ScheduleDetailPage({
                 preview={preview}
               />
             </div>
-            <div className="schedule-detail-students">
-              <h4>{hasRecordedAttendance
-                ? `出勤 ${presentStudentCount}/${students.length}`
-                : `上课学员（${students.length} 人）`}</h4>
-              {students.length === 0 && <p className="schedule-detail-empty">暂无上课学员</p>}
-              <ul className={hasRecordedAttendance ? 'schedule-detail-student-list' : 'schedule-detail-student-grid'} aria-label="上课学员名单">
-                {students.map((student, i) => (
-                  <li key={`${student.name}-${i}`} className="schedule-detail-student">
-                    <StudentAvatarPopover
-                      student={{
-                        name: student.name,
-                        tag: student.tag,
-                        photo: student.photo,
-                        phone: student.phone,
-                        category: student.category,
-                        absenceCount: student.absenceCount,
-                        note: student.note,
-                      }}
-                      open={activeStudent === student.name}
-                      onOpenChange={open => setActiveStudent(current => (open ? student.name : current === student.name ? null : current))}
-                      locked={hasRecordedAttendance}
-                      onSaveNote={hasRecordedAttendance ? note => onSaveStudentNote(student.name, note) : undefined}
-                      onTempTransfer={() => onTempTransfer?.(student.name)}
-                      onSetTrial={onSetTrial ? trial => onSetTrial(student.name, trial) : undefined}
-                      noteDialogStacked
-                      onRemove={() => setRemoveStudent(student.name)}
-                      trigger={
-                        <button type="button" className="schedule-detail-student-avatar" aria-label={`查看${student.name}的学员资料`}>
-                          <Avatar name={student.name} identity={student.name} src={student.photo ? `${import.meta.env.BASE_URL}${student.photo.slice(1)}` : undefined} />
-                          <StudentLessonBadges mark={student.tag} className="schedule-detail-student-tag" />
-                        </button>
-                      }
-                    />
-                    <div className="schedule-detail-student-info">
-                      <span className="schedule-detail-student-name">{student.name}</span>
-                      {student.note && <span className="schedule-student-note" title={student.note}>{student.note}</span>}
+            {(() => {
+              const untaggedCandidates = !hasRecordedAttendance
+                ? students.filter(student => !student.tag).slice(0, 5)
+                : [];
+              const inactiveNames = new Set(untaggedCandidates.map(student => student.name));
+              const inactiveDemoMeta = [
+                { status: '已停课' as const, pausedAt: '2026-03-04', note: '家长反馈近期学业压力较大，计划期中考试后恢复上课。' },
+                { status: '已停课' as const, pausedAt: '2026-02-18', note: '孩子手腕扭伤休养中，预计下月初复课。' },
+                { status: '已停课' as const, pausedAt: '2026-03-10', note: '周末与学校合唱团排练时间冲突，暂申请停课一个月。' },
+                { status: '已流失' as const, churnReason: '家庭搬迁至外区，通勤不便已转至附近机构。' },
+                { status: '已流失' as const, churnReason: '孩子兴趣转移，家长确认本学期不再续费。' },
+              ];
+              const inactiveStudents = untaggedCandidates.map((student, index) => ({
+                student,
+                inactiveInfo: inactiveDemoMeta[index] ?? inactiveDemoMeta[0],
+              }));
+              const activeStudents = inactiveStudents.length > 0
+                ? students.filter(student => !inactiveNames.has(student.name))
+                : students;
+              const renderStudentItem = (
+                student: ScheduleDetailStudent,
+                i: number,
+                inactiveInfo?: (typeof inactiveDemoMeta)[number],
+              ) => (
+                <li
+                  key={`${student.name}-${i}`}
+                  className={`schedule-detail-student${inactiveInfo ? ' schedule-detail-student--inactive' : ''}`}
+                >
+                  <StudentAvatarPopover
+                    student={{
+                      name: student.name,
+                      tag: student.tag,
+                      photo: student.photo,
+                      phone: student.phone,
+                      category: student.category,
+                      absenceCount: student.absenceCount,
+                      note: student.note,
+                    }}
+                    open={activeStudent === student.name}
+                    onOpenChange={open => setActiveStudent(current => (open ? student.name : current === student.name ? null : current))}
+                    locked={hasRecordedAttendance}
+                    inactive={Boolean(inactiveInfo)}
+                    inactiveInfo={inactiveInfo}
+                    onSaveNote={hasRecordedAttendance ? note => onSaveStudentNote(student.name, note) : undefined}
+                    onTempTransfer={() => onTempTransfer?.(student.name)}
+                    onSetTrial={onSetTrial ? trial => onSetTrial(student.name, trial) : undefined}
+                    noteDialogStacked
+                    onRemove={() => setRemoveStudent(student.name)}
+                    trigger={
+                      <button type="button" className="schedule-detail-student-avatar" aria-label={`查看${student.name}的学员资料`}>
+                        <Avatar name={student.name} identity={student.name} src={student.photo ? `${import.meta.env.BASE_URL}${student.photo.slice(1)}` : undefined} />
+                        <StudentLessonBadges mark={student.tag} className="schedule-detail-student-tag" />
+                      </button>
+                    }
+                  />
+                  <div className="schedule-detail-student-info">
+                    <span className="schedule-detail-student-name">{student.name}</span>
+                    {inactiveInfo && (
+                      <span
+                        className="schedule-detail-student-status"
+                        data-tone={inactiveInfo.status === '已停课' ? 'warning' : 'neutral'}
+                      >
+                        {inactiveInfo.status}
+                      </span>
+                    )}
+                    {student.note && <span className="schedule-student-note" title={student.note}>{student.note}</span>}
+                  </div>
+                  {hasRecordedAttendance && (
+                    <div className="schedule-detail-attendance">
+                      <span className="schedule-detail-attendance-status" data-tone={student.present ? 'success' : 'danger'}>
+                        <Icon name={student.present ? 'check-circle-fill' : 'exclamation-polygon-fill'} size="sm" />
+                        {student.present ? '出勤' : '缺勤'}
+                      </span>
+                      {/* 出勤 / 缺勤下方显示这节课的课消数量：没有课消写「不课消」，有则写「x 课时 / x 次」。 */}
+                      <span className="schedule-detail-attendance-charge">
+                        {(student.chargeUnits ?? 0) > 0
+                          ? `${chargeNumberFormat.format(student.chargeUnits ?? 0)} ${course.chargeUnit ?? '课时'}`
+                          : '不课消'}
+                      </span>
                     </div>
-                    {hasRecordedAttendance && (
-                      <div className="schedule-detail-attendance">
-                        <span className="schedule-detail-attendance-status" data-tone={student.present ? 'success' : 'danger'}>
-                          <Icon name={student.present ? 'check-circle-fill' : 'exclamation-polygon-fill'} size="sm" />
-                          {student.present ? '出勤' : '缺勤'}
-                        </span>
-                        {/* 出勤 / 缺勤下方显示这节课的课消数量：没有课消写「不课消」，有则写「x 课时 / x 次」。 */}
-                        <span className="schedule-detail-attendance-charge">
-                          {(student.chargeUnits ?? 0) > 0
-                            ? `${chargeNumberFormat.format(student.chargeUnits ?? 0)} ${course.chargeUnit ?? '课时'}`
-                            : '不课消'}
-                        </span>
-                      </div>
-                    )}
-                  </li>
-                ))}
-                {course.phase !== 'canceled' && !hasRecordedAttendance && (
-                  <>
-                    {onAddStudent && (
-                      <li role="none" className="schedule-detail-student">
-                        <Button
-                          className="schedule-detail-roster-action"
-                          variant="ghost"
-                          iconOnly
-                          icon="schedule-student-add"
-                          aria-label="添加学员"
-                          onClick={onAddStudent}
-                        />
-                      </li>
-                    )}
-                    {onRemoveStudent && (
+                  )}
+                </li>
+              );
+
+              return (
+                <>
+                  <div className="schedule-detail-students">
+                    <h4>{hasRecordedAttendance
+                      ? `出勤 ${presentStudentCount}/${students.length}`
+                      : `上课学员（${activeStudents.length} 人）`}</h4>
+                    {activeStudents.length === 0 && <p className="schedule-detail-empty">暂无上课学员</p>}
+                    <ul className={hasRecordedAttendance ? 'schedule-detail-student-list' : 'schedule-detail-student-grid'} aria-label="上课学员名单">
+                      {activeStudents.map((student, i) => renderStudentItem(student, i))}
+                      {course.phase !== 'canceled' && !hasRecordedAttendance && (
+                        <>
+                          {onAddStudent && (
+                            <li role="none" className="schedule-detail-student">
+                              <Button
+                                className="schedule-detail-roster-action"
+                                variant="ghost"
+                                iconOnly
+                                icon="schedule-student-add"
+                                aria-label="添加学员"
+                                onClick={onAddStudent}
+                              />
+                            </li>
+                          )}
+                          {onRemoveStudent && (
                       <li role="none" className="schedule-detail-student">
                         <Button
                           className="schedule-detail-roster-action"
@@ -371,8 +411,19 @@ export function ScheduleDetailPage({
                     )}
                   </>
                 )}
-              </ul>
-            </div>
+                      </ul>
+                    </div>
+                    {inactiveStudents.length > 0 && (
+                      <div className="schedule-detail-students schedule-detail-students--inactive">
+                        <h4>停课/流失学员（{inactiveStudents.length} 人）</h4>
+                        <ul className="schedule-detail-student-grid" aria-label="停课或流失学员名单">
+                          {inactiveStudents.map(({ student, inactiveInfo }, i) => renderStudentItem(student, i, inactiveInfo))}
+                        </ul>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
           </div>
         )}
       </AppPage>

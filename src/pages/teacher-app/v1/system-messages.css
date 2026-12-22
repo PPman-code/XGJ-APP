@@ -1,0 +1,85 @@
+.system-messages-page {
+  background: var(--color-background-page);
+}
+
+.system-messages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 12px calc(16px + var(--product-bottom-safe-area, env(safe-area-inset-bottom)));
+}
+
+.system-message-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  overflow: hidden;
+}
+
+.system-message-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.system-message-head h2 {
+  margin: 0;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  font-weight: var(--typography-font-weight-semibold);
+  color: var(--color-text);
+}
+
+.system-message-head time {
+  flex: none;
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+  color: var(--color-text-subtlest);
+  font-variant-numeric: tabular-nums;
+}
+
+.system-message-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.system-message-subject {
+  margin: 0;
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  color: var(--color-text-subtlest);
+}
+
+.system-message-content {
+  margin: 0;
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  color: var(--color-text-subtle);
+}
+
+.system-message-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-top: 1px solid var(--color-border-subtle);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+  cursor: pointer;
+}
+
+.system-message-action:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+}

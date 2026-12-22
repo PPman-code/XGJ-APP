@@ -1,11 +1,12 @@
 import { useId, useRef, useState } from 'react';
+import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { CellGroup } from '../../../components/ui/Cell';
-import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { FilterPage } from '../../../components/ui/FilterPage';
 import { FilterSection, FilterSectionCollapse, FilterSectionRow, FilterSectionRows } from '../../../components/ui/FilterSection';
 import { Icon } from '../../../components/ui/Icon';
-import { useToast } from '../../../components/ui/useToast';
+import { SheetSelectionList } from '../../../components/ui/SheetContent';
 import { AppPage } from './AppPage';
 import { AppSearch } from './AppSearch';
 import { CampusPickerSheet, type CampusOption } from './CampusPickerSheet';
@@ -86,7 +87,7 @@ function ClassPickerRow({ item, selected, onSelect }: {
 
 /**
  * 业务组件：选择班级（页面承载）。班级不依赖先选课程，列表直接给全部班级，选中后由调用方回填课程。
- * 上方常驻搜索行（右侧是筛选入口），下面一行校区筛选。
+ * 上方常驻搜索行（右侧是筛选入口），下面一行是校区、课程两个可切换筛选。
  * 「筛选」里先是班级自己的两件事（类型、是否含结业班），再把课程的六维一并收进来——
  * 现在主流程是「先挑班级」，站在班级列表上还得能按年份期段年级这些课程维度收窄。
  */
@@ -95,8 +96,8 @@ export function ClassPickerPage({
   classes,
   value = '',
   campuses,
-  lockedCampus,
-  lockedCourse,
+  initialCampus,
+  initialCourse,
   teacherSchool,
   onSelect,
   onBack,
@@ -107,21 +108,23 @@ export function ClassPickerPage({
   value?: string;
   /** 校区筛选项；不给就从班级数据里自己汇总。 */
   campuses?: readonly CampusOption[];
-  /** 锁定校区（如临时调课只能选当前课程所在校区），展示但不允许切换。 */
-  lockedCampus?: string;
-  /** 锁定课程（如临时调课只能选同一门课程的班级），过滤列表并隐藏课程维度筛选。 */
-  lockedCourse?: string;
+  /** 初始校区（如临时调课带入当前班级所在校区），可在筛选条里切换。 */
+  initialCampus?: string;
+  /** 初始课程（如临时调课带入当前班级的课程），可在筛选条里切换。 */
+  initialCourse?: string;
   /** 老师的组织架构：筛选里的「任课老师」用它开「选择老师」页；不给就用全校那份演示架构。 */
   teacherSchool?: TeacherOrganization;
   onSelect: (title: string) => void;
   onBack: () => void;
   preview?: boolean;
 }) {
-  const { showToast } = useToast();
   // 已应用的筛选与筛选弹层里的草稿分开，弹层取消时不影响列表。
   // 班级类型是多选，空数组表示「全部」；「全部」与具体类型互斥，选中它等于清空其余选项。
-  const [campus, setCampus] = useState(lockedCampus ?? 'all');
+  // 校区、课程两个筛选直接放在筛选条上，切换即筛选列表。
+  const [campus, setCampus] = useState(initialCampus ?? 'all');
   const [campusOpen, setCampusOpen] = useState(false);
+  const [course, setCourse] = useState(initialCourse ?? 'all');
+  const [courseOpen, setCourseOpen] = useState(false);
   const [includeGraduated, setIncludeGraduated] = useState(false);
   const [types, setTypes] = useState<ClassType[]>([]);
   // 授课形式只选一种，空串表示「全部」。
@@ -143,6 +146,7 @@ export function ClassPickerPage({
   const [openCourseGroups, setOpenCourseGroups] = useState<CourseFilterKey[]>([]);
   const filterButton = useRef<HTMLButtonElement>(null);
   const campusButton = useRef<HTMLButtonElement>(null);
+  const courseButton = useRef<HTMLButtonElement>(null);
   // 选完老师回来，焦点要落回筛选页里「任课老师」那一行。
   const teacherRow = useRef<HTMLButtonElement>(null);
   const { exiting, exit, complete } = useSlidePageExit();
@@ -155,8 +159,12 @@ export function ClassPickerPage({
         .filter(([id]) => id),
     ).values()]),
   ];
-  const activeCampus = lockedCampus ?? campus;
-  const campusLabel = campusOptions.find(item => item.id === activeCampus)?.label ?? activeCampus ?? '全部校区';
+  const campusLabel = campusOptions.find(item => item.id === campus)?.label ?? campus ?? '全部校区';
+  const courseOptions = [
+    { value: 'all', label: '全部课程' },
+    ...[...new Set(classes.map(item => item.course).filter((name): name is string => Boolean(name)))].map(name => ({ value: name, label: name })),
+  ];
+  const courseLabel = courseOptions.find(item => item.value === course)?.label ?? course ?? '全部课程';
 
   // 任课老师走「选择老师」整屏页，那一页按老师 id 说话，而班级上存的是姓名，两头换一下。
   // 名单就用全校组织架构（和排课表单、查忙闲同一个），不另造一份——同一个「选择老师」，
@@ -167,16 +175,16 @@ export function ClassPickerPage({
   const teacherNameOf = (id: string) => teacherDirectory.find(item => item.id === id)?.name ?? id;
 
   const filtered = includeGraduated || types.length > 0 || Boolean(form) || teachers.length > 0
-    || (!lockedCampus && activeCampus !== 'all') || (!lockedCourse && hasCourseFilter(courseFilter));
+    || campus !== 'all' || course !== 'all' || hasCourseFilter(courseFilter);
   const visible = classes.filter(item => (includeGraduated || !item.graduated)
-    && (activeCampus === 'all' || item.campus === activeCampus)
-    && (!lockedCourse || item.course === lockedCourse)
+    && (campus === 'all' || item.campus === campus)
+    && (course === 'all' || item.course === course)
     && (types.length === 0 || types.includes(item.type ?? '常规班级'))
     && (!form || item.form === form)
     // 老师是多选：命中其中任意一位就算这条班级留下来。
     && (teachers.length === 0 || teachers.includes(teacherText(item)))
     // 课程那六维取交集：班级名里看不出年份期段，按「2026 秋」这类条件缩小范围最省事。
-    && (lockedCourse ? true : matchesCourseFilter(classCourseAttrs(item), courseFilter)));
+    && matchesCourseFilter(classCourseAttrs(item), courseFilter));
 
   const filterClasses = (keyword: string) => {
     const normalized = keyword.trim().toLowerCase();
@@ -217,7 +225,8 @@ export function ClassPickerPage({
   }
 
   function resetFilters() {
-    if (!lockedCampus) setCampus('all');
+    setCampus('all');
+    setCourse('all');
     setIncludeGraduated(false);
     setTypes([]);
     setForm('');
@@ -272,53 +281,36 @@ export function ClassPickerPage({
             </div>
           </CellGroup>
         ) : (
-          <div className="app-search-empty" role="status">
-            <EmptyStateIllustration />
-            没有匹配的班级
-          </div>
+          <EmptyState className="app-search-empty" message="没有匹配的班级" />
         );
       }}
     </AppSearch>
     <div className="student-picker-filter-bar">
       <div className="student-picker-filters">
-        {lockedCampus && lockedCourse ? (
-          <button
-            type="button"
-            className="student-picker-filter-btn"
-            data-locked="true"
-            onClick={() => showToast({ message: `已限定当前课程所在校区及对应课程，不可更换` })}
-          >
-            <span>{campusLabel} · {lockedCourse}</span>
-          </button>
-        ) : (
-          <>
-            <button
-              ref={campusButton}
-              type="button"
-              className="student-picker-filter-btn"
-              data-active={!lockedCampus && activeCampus !== 'all' ? 'true' : undefined}
-              data-locked={lockedCampus ? 'true' : undefined}
-              aria-haspopup={lockedCampus ? undefined : 'dialog'}
-              aria-expanded={lockedCampus ? undefined : campusOpen}
-              onClick={() => lockedCampus
-                ? showToast({ message: `已限定课程所在校区（${campusLabel}），不可更换` })
-                : setCampusOpen(true)}
-            >
-              <span>{campusLabel}</span>
-              {!lockedCampus && <Icon name="down" size="sm" />}
-            </button>
-            {lockedCourse && (
-              <button
-                type="button"
-                className="student-picker-filter-btn"
-                data-locked="true"
-                onClick={() => showToast({ message: `已限定对应课程（${lockedCourse}），不可更换` })}
-              >
-                <span>{lockedCourse}</span>
-              </button>
-            )}
-          </>
-        )}
+        <button
+          ref={campusButton}
+          type="button"
+          className="student-picker-filter-btn"
+          data-active={campus !== 'all' ? 'true' : undefined}
+          aria-haspopup="dialog"
+          aria-expanded={campusOpen}
+          onClick={() => setCampusOpen(true)}
+        >
+          <span>{campusLabel}</span>
+          <Icon name="down" size="sm" />
+        </button>
+        <button
+          ref={courseButton}
+          type="button"
+          className="student-picker-filter-btn"
+          data-active={course !== 'all' ? 'true' : undefined}
+          aria-haspopup="dialog"
+          aria-expanded={courseOpen}
+          onClick={() => setCourseOpen(true)}
+        >
+          <span>{courseLabel}</span>
+          <Icon name="down" size="sm" />
+        </button>
       </div>
       <span className="student-picker-count">共 {visible.length} 个</span>
     </div>
@@ -332,13 +324,10 @@ export function ClassPickerPage({
           onSelect={() => pick(item.title)}
         />)}
       </div>
-    </CellGroup> : <div className="class-picker-empty">
-      <EmptyStateIllustration />
-      <p>{filtered ? '没有符合筛选条件的班级' : '暂无班级'}</p>
-      {filtered && <Button variant="soft" onClick={resetFilters}>重置筛选</Button>}
-    </div>}
+    </CellGroup> : <EmptyState className="class-picker-empty" message={filtered ? '没有符合筛选条件的班级' : '暂无班级'}
+      action={filtered && <Button variant="soft" onClick={resetFilters}>重置筛选</Button>} />}
 
-    {!lockedCampus && <CampusPickerSheet
+    <CampusPickerSheet
       stacked
       open={campusOpen}
       onOpenChange={setCampusOpen}
@@ -347,7 +336,12 @@ export function ClassPickerPage({
       onSelect={next => { setCampus(next); setCampusOpen(false); }}
       preview={preview}
       finalFocus={campusButton}
-    />}
+    />
+    <BottomSheet stacked open={courseOpen} onOpenChange={setCourseOpen} title="选择课程" finalFocus={courseButton}>
+      <SheetSelectionList label="课程" options={courseOptions} value={course}
+        onChange={next => { setCourse(next); setCourseOpen(false); }}
+        onReselect={() => setCourseOpen(false)} />
+    </BottomSheet>
 
     <FilterPage
       stacked
@@ -453,7 +447,7 @@ export function ClassPickerPage({
         {/* 班级以课程为主，课程的六维一并收进来，不用先跑去课程页筛一遍再回来。
             这几维是园所自定义的字段，选项可多可少，所以每一维各自可收起：
             默认只露标题，点开才是标签；已经选过的维度一进来就摊开。 */}
-        {!lockedCourse && <FilterSection title="课程维度">
+        <FilterSection title="课程维度">
           <div className="sheet-filter-card-body">
             {COURSE_FILTER_GROUPS.map(group => {
               const picked = draftCourseFilter[group.key] ?? [];
@@ -472,7 +466,7 @@ export function ClassPickerPage({
               />;
             })}
           </div>
-        </FilterSection>}
+        </FilterSection>
       </div>
     </FilterPage>
 

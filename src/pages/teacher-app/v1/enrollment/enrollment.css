@@ -576,10 +576,11 @@ button.ce-student-add-square:active {
 }
 
 /* 项目类型弹窗里的类型网格（3 列）：每格图标 + 类型名，当前类型高亮，储值卡与其它项目互斥时禁用。 */
+/* 类型格子沿用工作台「常用功能」入口：上面 48px 彩色图标色块、下面文字，无卡片描边/灰底；选中项给品牌浅底。 */
 .ce-kind-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
   padding: 8px 0;
 }
 
@@ -587,22 +588,38 @@ button.ce-student-add-square:active {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 80px;
-  padding: 10px 6px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--color-fill-neutral-subtle);
-  color: var(--color-text);
-  font-size: var(--typography-font-size-caption-lg);
-  font-weight: var(--typography-font-weight-semibold);
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 76px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+  font-weight: var(--typography-font-weight-regular);
 }
 
+/* 类型色块（图标未提供前的占位）：48px 圆角方块，固定配色不随主题变化。 */
+.ce-kind-swatch {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+.ce-kind-swatch[data-kind='课程'] { background: var(--color-enrollment-kind-course); }
+.ce-kind-swatch[data-kind='班级'] { background: var(--color-enrollment-kind-class); }
+.ce-kind-swatch[data-kind='套餐'] { background: var(--color-enrollment-kind-package); }
+.ce-kind-swatch[data-kind='物品'] { background: var(--color-enrollment-kind-item); }
+.ce-kind-swatch[data-kind='储值卡'] { background: var(--color-enrollment-kind-card); }
+.ce-kind-swatch[data-kind='收费模板'] { background: var(--color-enrollment-kind-template); }
+
 .ce-kind-tile[aria-pressed='true'] {
-  border-color: var(--color-border-brand-subtle);
   background: var(--color-fill-brand-subtle);
   color: var(--color-text-brand);
+  font-weight: var(--typography-font-weight-medium);
 }
 
 .ce-kind-tile:active:not(:disabled) {

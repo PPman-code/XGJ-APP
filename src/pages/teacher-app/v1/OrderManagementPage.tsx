@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Icon } from '../../../components/ui/Icon';
@@ -60,21 +60,24 @@ function OrderCard({ order, onAction }: { order: DemoOrder; onAction: (action: O
     <div className="order-card-footer">
       <span>制单人：{maker}</span>
       <div className="order-card-actions">
+        {/* 次要按钮统一用首页「修改点名」那套线框样式（variant="secondary"：surface 底 + 常规文字色 + 灰描边）。 */}
         {order.status === 'unpaid' && <PopoverMenu label="订单操作"
-          trigger={<Button variant="soft" size="sm" iconOnly icon="more" aria-label={`${order.student}的更多订单操作`} />}
+          trigger={<Button variant="secondary" size="sm" iconOnly icon="more" aria-label={`${order.student}的更多订单操作`} />}
           actions={[{ key: 'details', label: '查看订单', icon: 'bill-line', onSelect: () => onAction('details') }]} />}
-        {order.status === 'paid' && <Button variant="soft" size="sm" onClick={() => onAction('contract')}>{order.hasContract ? '查看合同' : '生成合同'}</Button>}
+        {order.status === 'paid' && <Button variant="secondary" size="sm" onClick={() => onAction('contract')}>{order.hasContract ? '查看合同' : '生成合同'}</Button>}
         {canCollect(order) && <Button size="sm" onClick={() => onAction('payment')}>去收款</Button>}
       </div>
     </div>
   </article>;
 }
 
-export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: {
+export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira, onOpenStudentCharge }: {
   preview?: boolean;
   backLabel: string;
   onBack: () => void;
   onOpenAira: () => void;
+  /** 顶部导航右侧「学员收费」：接入现有的报名收费流程。 */
+  onOpenStudentCharge: () => void;
 }) {
   const { showToast } = useToast();
   const id = useId();
@@ -155,7 +158,7 @@ export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: 
       </Button>
     </>}
     actions={<button type="button" className="app-page-icon-button" aria-label="学员收费"
-      onClick={() => showToast({ message: '学员收费暂未接入' })}>
+      onClick={onOpenStudentCharge}>
       <Icon name="charge-hub-student" />
     </button>}
     footer={<BusinessDataAira onOpen={onOpenAira} />}>
@@ -170,7 +173,7 @@ export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: 
           const keyword = query.toUpperCase();
           const results = visibleOrders.filter(order => [order.student, order.studentNumber, order.phone].some(value => value.includes(keyword)));
           return <>
-            {query && (results.length > 0 ? <div className="order-list">{renderOrderCards(results, true)}</div> : <div className="app-search-empty" role="status"><EmptyStateIllustration />暂无匹配的订单</div>)}
+            {query && (results.length > 0 ? <div className="order-list">{renderOrderCards(results, true)}</div> : <EmptyState className="app-search-empty" message="暂无匹配的订单" />)}
             {detail?.fromSearch && orderDetail}
           </>;
         }}
@@ -187,11 +190,8 @@ export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: 
     </div>
     {statusTabs.map(value => <section key={value} id={`${id}-panel-${value}`} role="tabpanel" aria-labelledby={`${id}-tab-${value}`} hidden={value !== tab}>
       {value === tab && <div className="order-list">
-        {visibleOrders.length > 0 ? renderOrderCards(visibleOrders) : <div className="order-empty">
-          <EmptyStateIllustration />
-          <p>暂无符合条件的订单</p>
-          <Button variant="soft" onClick={resetList}>重置筛选</Button>
-        </div>}
+        {visibleOrders.length > 0 ? renderOrderCards(visibleOrders) : <EmptyState className="order-empty" message="暂无符合条件的订单"
+          action={<Button variant="secondary" onClick={resetList}>重置筛选</Button>} />}
       </div>}
     </section>)}
 

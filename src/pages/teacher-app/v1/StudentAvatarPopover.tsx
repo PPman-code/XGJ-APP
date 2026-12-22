@@ -21,12 +21,21 @@ export interface StudentAvatarPopoverStudent {
   note?: string;
 }
 
+export interface StudentAvatarPopoverInactiveInfo {
+  status: '已停课' | '已流失';
+  pausedAt?: string;
+  note?: string;
+  churnReason?: string;
+}
+
 export function StudentAvatarPopover({
   student,
   open,
   onOpenChange,
   trigger,
   locked = false,
+  inactive = false,
+  inactiveInfo,
   onRemove,
   onSaveNote,
   onTempTransfer,
@@ -38,6 +47,8 @@ export function StudentAvatarPopover({
   onOpenChange: (open: boolean) => void;
   trigger: ReactElement;
   locked?: boolean;
+  inactive?: boolean;
+  inactiveInfo?: StudentAvatarPopoverInactiveInfo;
   onRemove: () => void;
   onSaveNote?: (note: string) => void;
   onTempTransfer?: () => void;
@@ -49,23 +60,27 @@ export function StudentAvatarPopover({
   const avatarSrc = student.photo ? `${import.meta.env.BASE_URL}${student.photo.slice(1)}` : undefined;
 
   const isTrial = hasLessonTrial(student.tag);
-  const actions: [label: string, icon: IconName, onSelect: () => void, danger?: boolean][] = [
-    ['拨打电话', 'phone', () => showToast({ message: student.phone ? '当前为模拟号码，暂不拨打' : '暂无手机号' })],
-  ];
-  if (onSaveNote) {
-    actions.push([student.note ? '编辑备注' : '添加备注', 'message', () => setNoteDraft(student.note ?? '')]);
-  }
-  if (!locked) {
-    actions.push(
-      ['临时调课', 'swap', () => onTempTransfer ? onTempTransfer() : showToast({ message: '临时调课暂未接入' })],
-    );
-    if (canSetLessonTrial(student.tag)) {
-      actions.push(['这节课设为试听', 'headphone-fill', () => onSetTrial ? onSetTrial(true) : showToast({ message: '设为试听暂未接入' })]);
+  const actions: [label: string, icon: IconName, onSelect: () => void, danger?: boolean][] = inactive
+    ? []
+    : [
+      ['拨打电话', 'phone', () => showToast({ message: student.phone ? '当前为模拟号码，暂不拨打' : '暂无手机号' })],
+    ];
+  if (!inactive) {
+    if (onSaveNote) {
+      actions.push([student.note ? '编辑备注' : '添加备注', 'message', () => setNoteDraft(student.note ?? '')]);
     }
-    if (isTrial && onSetTrial) {
-      actions.push(['取消试听', 'headphone-fill', () => onSetTrial(false)]);
+    if (!locked) {
+      actions.push(
+        ['临时调课', 'swap', () => onTempTransfer ? onTempTransfer() : showToast({ message: '临时调课暂未接入' })],
+      );
+      if (canSetLessonTrial(student.tag)) {
+        actions.push(['这节课设为试听', 'headphone-fill', () => onSetTrial ? onSetTrial(true) : showToast({ message: '设为试听暂未接入' })]);
+      }
+      if (isTrial && onSetTrial) {
+        actions.push(['取消试听', 'headphone-fill', () => onSetTrial(false)]);
+      }
+      actions.push(['移出', 'minus-circle-fill', onRemove, true]);
     }
-    actions.push(['移出', 'minus-circle-fill', onRemove, true]);
   }
 
   return <>
@@ -101,18 +116,33 @@ export function StudentAvatarPopover({
               ))}
             </div>
           )}
-          <dl className="rollcall-student-metrics">
-            <div><dt>学员类别</dt><dd>{student.category ?? '—'}</dd></div>
-            <div><dt>缺勤统计</dt><dd>{student.absenceCount}次</dd></div>
-          </dl>
+          {inactiveInfo ? (
+            <dl className="rollcall-student-inactive-meta">
+              {inactiveInfo.status === '已停课' ? (
+                <>
+                  <div><dt>停课时间：</dt><dd>{inactiveInfo.pausedAt ?? '—'}</dd></div>
+                  <div><dt>备注：</dt><dd>{inactiveInfo.note ?? '—'}</dd></div>
+                </>
+              ) : (
+                <div><dt>流失原因：</dt><dd>{inactiveInfo.churnReason ?? '—'}</dd></div>
+              )}
+            </dl>
+          ) : (
+            <dl className="rollcall-student-metrics">
+              <div><dt>学员类别</dt><dd>{student.category ?? '—'}</dd></div>
+              <div><dt>缺勤统计</dt><dd>{student.absenceCount}次</dd></div>
+            </dl>
+          )}
         </header>
-        <div className="rollcall-student-actions">
-          {actions.map(([label, icon, onSelect, danger]) => (
-            <button key={label} type="button" data-danger={danger} onClick={() => { onOpenChange(false); onSelect(); }}>
-              <Icon name={icon} size="md" data-active={icon === 'headphone-fill' && isTrial || undefined} />{label}
-            </button>
-          ))}
-        </div>
+        {actions.length > 0 && (
+          <div className="rollcall-student-actions">
+            {actions.map(([label, icon, onSelect, danger]) => (
+              <button key={label} type="button" data-danger={danger} onClick={() => { onOpenChange(false); onSelect(); }}>
+                <Icon name={icon} size="md" data-active={icon === 'headphone-fill' && isTrial || undefined} />{label}
+              </button>
+            ))}
+          </div>
+        )}
       </>}
     />
     {noteDraft !== null && onSaveNote && (

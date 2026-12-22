@@ -1,4 +1,6 @@
 export const localGlyphs = {
+  'aira-folder': { path: 'teacher-app/aira-folder.svg', size: 24, mode: 'mask' },
+  'aira-folder-open': { path: 'teacher-app/aira-folder-open.svg', size: 24, mode: 'mask' },
   'live-link': { path: 'teacher-app/live-link.svg', size: 18, mode: 'mask' },
   'schedule-palette': { path: 'teacher-app/schedule-palette.svg', size: 20, mode: 'mask' },
   'schedule-cancel': { path: 'teacher-app/schedule-cancel.svg', size: 24, mode: 'mask' },
@@ -25,6 +27,8 @@ export const localGlyphs = {
   'app-tab-home': { path: 'teacher-app/tab-home.svg', size: 24, width: 18.4286, height: 19.7146, mode: 'mask' },
   'app-tab-mine': { path: 'teacher-app/tab-mine.svg', size: 24, mode: 'mask' },
   'app-tab-aira': { path: 'teacher-app/tab-aira-motion.svg', size: 44, mode: 'original' },
+  // 全屏 AIRA 顶栏左侧的侧栏入口（用户 2026-12-21 提供的 menu-2-fill）。
+  'menu-2-fill': { path: 'teacher-app/menu-2-fill.svg', size: 24, mode: 'mask' },
   'aira-chat-mark': { path: 'teacher-app/aira-chat-mark.svg', size: 20, width: 20.0001, mode: 'original' },
   'aira-chat-wordmark': { path: 'teacher-app/aira-chat-wordmark.svg', size: 50, height: 11.579, mode: 'mask' },
   'aira-chat-send': { path: 'teacher-app/aira-chat-send.svg', size: 16, mode: 'mask' },
@@ -56,6 +60,10 @@ export const localGlyphs = {
   // 拍照点名图标：外面入口（学员列表标题旁按钮）用面性 fill，菜单里面用线性 line。
   'photo-checkin-fill': { path: 'teacher-app/camera-ai-fill.svg', size: 24, mode: 'mask' },
   'file-image-fill': { path: 'teacher-app/file-image-fill.svg', size: 24, mode: 'mask' },
+  'message-alert-plus': { path: 'teacher-app/message-alert-plus.svg', size: 24, mode: 'mask' },
+  'aira-new-chat': { path: 'teacher-app/aira-new-chat.svg', size: 22, mode: 'mask' },
+  'aira-sidebar-menu': { path: 'teacher-app/aira-sidebar-menu.svg', size: 24, mode: 'mask' },
+  'aira-chat-loading': { path: 'teacher-app/aira-chat-loading.svg', size: 24, mode: 'mask' },
   'photo-checkin-line': { path: 'teacher-app/camera-ai-line.svg', size: 24, mode: 'mask' },
   'teacher-settings': { path: 'teacher-app/settings.svg', size: 24, mode: 'original' },
   // 「我的」页五个菜单入口的用户提供彩色原稿，保留各自填色。

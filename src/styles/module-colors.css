@@ -6,6 +6,12 @@
   --color-app-ambient-cyan-base: #9DDDFF;
   --color-app-ambient-top-blue-violet: #4A4AFF;
   --color-app-ambient-top-pink: #FB9CC5;
+  --color-enrollment-kind-card: #9E78FF;
+  --color-enrollment-kind-class: #FF8F1F;
+  --color-enrollment-kind-course: #1890FF;
+  --color-enrollment-kind-item: #72D864;
+  --color-enrollment-kind-package: #24BDDD;
+  --color-enrollment-kind-template: #8E96A6;
   --color-my-canvas: #F6F6F6;
   --color-my-caption: #3F3F3FCC;
   --color-my-card-border-end: #407DFF05;
@@ -32,6 +38,12 @@
   --color-app-ambient-cyan-base: #9DDDFF;
   --color-app-ambient-top-blue-violet: #4A4AFF;
   --color-app-ambient-top-pink: #FB9CC5;
+  --color-enrollment-kind-card: #9E78FF;
+  --color-enrollment-kind-class: #FF8F1F;
+  --color-enrollment-kind-course: #1890FF;
+  --color-enrollment-kind-item: #72D864;
+  --color-enrollment-kind-package: #24BDDD;
+  --color-enrollment-kind-template: #8E96A6;
   --color-my-canvas: #16181C;
   --color-my-caption: #D6DBE4B3;
   --color-my-card-border-end: #407DFF05;

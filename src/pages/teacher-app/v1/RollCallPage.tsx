@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { demoStudentProfileFields } from '../../../mocks/student-profile-fields';
-import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Calendar } from '../../../components/ui/Calendar';
@@ -374,11 +374,8 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
     </div>
 
     <div id="roll-call-panel" role="tabpanel" className="roll-call-list-wrap">
-      {visibleCourses.length === 0 ? <div className="roll-call-empty">
-        <EmptyStateIllustration className="roll-call-empty-image" />
-        <p>当前条件下暂无课程</p>
-        {hasActiveFilter && <Button variant="soft" size="sm" onClick={resetAllFilters}>重置筛选</Button>}
-      </div> : <>
+      {visibleCourses.length === 0 ? <EmptyState className="roll-call-empty" message="当前条件下暂无课程"
+        action={hasActiveFilter && <Button variant="soft" size="sm" onClick={resetAllFilters}>重置筛选</Button>} /> : <>
         <ul className="roll-call-list" aria-label="上课点名课程列表">
           {visibleCourses.map(course => <li key={course.id} className="roll-call-card" data-phase={course.phase} data-attendance={course.attendance}>
             <div className="roll-call-course-meta">
@@ -424,20 +421,24 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
                   <div className="roll-call-card-attendance">
                     <span className="roll-call-attendance-count">出勤：<strong>{course.attended}/{course.total}</strong></span>
                   </div>
-                  <div className="roll-call-card-actions" onClick={e => e.stopPropagation()}>
-                    {/* 二维码与「修改点名」用中性描边按钮（白底灰框），「点名」保持主色实色按钮；
-                        点名 / 修改点名共用宽度样式，状态切换时按钮不跳宽。 */}
-                    <Button variant="secondary" size="sm" iconOnly icon="qrcode" className="roll-call-qr-btn"
-                      aria-label={`${course.title} 点名二维码`}
-                      onClick={() => showToast({ message: '点名二维码暂未接入' })} />
-                    <Button variant={course.attendance === 'recorded' ? 'secondary' : 'primary'} size="sm" className="roll-call-action-btn"
-                      onClick={() => {
-                        if (onOpenCourseRollCall) onOpenCourseRollCall(course, date);
-                        else setActiveRollCall({ course, draft: courseDrafts[courseKey(course.id)] });
-                      }}>
-                      {course.attendance === 'recorded' ? '修改点名' : '点名'}
-                    </Button>
-                  </div>
+                  {course.attendance === 'recorded' ? (
+                    <Icon name="right" size="sm" className="roll-call-card-chevron" />
+                  ) : (
+                    <div className="roll-call-card-actions" onClick={e => e.stopPropagation()}>
+                      {/* 二维码与「修改点名」用中性描边按钮（白底灰框），「点名」保持主色实色按钮；
+                          点名 / 修改点名共用宽度样式，状态切换时按钮不跳宽。 */}
+                      <Button variant="secondary" size="sm" iconOnly icon="qrcode" className="roll-call-qr-btn"
+                        aria-label={`${course.title} 点名二维码`}
+                        onClick={() => showToast({ message: '点名二维码暂未接入' })} />
+                      <Button variant="primary" size="sm" className="roll-call-action-btn"
+                        onClick={() => {
+                          if (onOpenCourseRollCall) onOpenCourseRollCall(course, date);
+                          else setActiveRollCall({ course, draft: courseDrafts[courseKey(course.id)] });
+                        }}>
+                        点名
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

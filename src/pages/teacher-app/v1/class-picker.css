@@ -79,15 +79,10 @@
   color: var(--color-text-brand);
 }
 
+/* 结构走公共 EmptyState，这里只留间距与文案色差。 */
 .class-picker-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
   padding: 48px 16px;
   color: var(--color-text-subtle);
-  font-size: var(--typography-font-size-secondary);
-  text-align: center;
 }
 
 /* 筛选里的「任课老师」开的是「选择老师」整屏页，压在筛选页上面。

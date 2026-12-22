@@ -68,22 +68,19 @@ test('v2 today courses keep the four design states regardless of the device time
   await expect(workbenchTags.nth(1)).toHaveAttribute('data-tone', 'brand');
   await expect(workbenchTags.nth(3)).toHaveAttribute('data-tone', 'brand');
   await expect(courses.locator('.workbench-course-detail .workbench-attendance-count')).toHaveText(['出勤：6/6', '出勤：0/40', '出勤：5/8', '出勤：0/9']);
-  // 操作按钮和点名课表保持一致：未上课（含超时未点名）是品牌实色「点名」，已上课（已点名）是中性描边「修改点名」；
-  // 两者同宽同高（72px 定宽），状态切换时按钮不跳宽。
   const workbenchRollCallButtons = courses.getByRole('button', { name: '点名', exact: true });
   const workbenchEditButtons = courses.getByRole('button', { name: '修改点名', exact: true });
   await expect(workbenchRollCallButtons).toHaveCount(2);
-  await expect(workbenchEditButtons).toHaveCount(2);
+  await expect(workbenchEditButtons).toHaveCount(0);
+  await expect(courses.locator('.workbench-course-detail-arrow')).toHaveCount(2);
   await expect(workbenchRollCallButtons.first()).toHaveClass(/button--primary/);
   await expect(workbenchRollCallButtons.first()).toHaveCSS('background-color', 'rgb(117, 104, 255)');
-  await expect(workbenchEditButtons.first()).toHaveClass(/button--secondary/);
-  await expect(workbenchEditButtons.first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   const workbenchActionSizes = await courses.locator('.workbench-course-action').evaluateAll(els => els.map(el => {
     const rect = el.getBoundingClientRect();
     return `${Math.round(rect.width)}x${Math.round(rect.height)}`;
   }));
   expect(new Set(workbenchActionSizes)).toEqual(new Set(['72x30']));
-  await expect(courses.locator('.workbench-course-action')).toHaveText(['修改点名', '点名', '修改点名', '点名']);
+  await expect(courses.locator('.workbench-course-action')).toHaveText(['点名', '点名']);
   const before = (await courses.textContent())!;
   await page.clock.setFixedTime(new Date('2026-11-24T21:00:00+08:00'));
   await page.reload();
@@ -143,21 +140,82 @@ test('floating app navigation preserves safe area and switches pages without cov
   await expand.click();
   expect((await chat.boundingBox())!.height).toBeGreaterThan(compactHeight);
   const fullNav = chat.getByRole('navigation', { name: 'AIRA 顶部导航' });
-  const back = fullNav.getByRole('button', { name: '返回', exact: true });
-  const switchToSheet = fullNav.getByRole('button', { name: '弹窗', exact: true });
-  await expect(switchToSheet.locator('svg use')).toHaveAttribute('href', /#SSX-shrink$/);
-  await expect(back).toBeFocused();
+  const sidebarButton = fullNav.getByRole('button', { name: '打开侧边栏', exact: true });
+  const closeChat = fullNav.getByRole('button', { name: '关闭对话', exact: true });
+  await expect(closeChat.locator('svg use')).toHaveAttribute('href', /#SSX-close$/);
+  await expect(sidebarButton).toBeFocused();
   await expect(fullNav.getByRole('img', { name: 'AIRA', exact: true })).toBeVisible();
   await expect(chat).toHaveCSS('border-top-left-radius', '0px');
   expect((await chat.boundingBox())!.y).toBeCloseTo(0, 0);
   await input.fill('全屏中的草稿');
-  await switchToSheet.click();
-  await expect(fullNav).toBeHidden();
-  await expect(expand).toBeFocused();
-  expect((await chat.boundingBox())!.height).toBeCloseTo(compactHeight, 0);
-  await expect(input).toHaveValue('全屏中的草稿');
-  await expand.click();
-  await back.click();
+  // 全屏左侧是侧栏入口：打开后可见侧栏（右上角搜索、底部新对话行 + 右侧头像、置顶和聊天分类模拟数据），关闭回到顶栏按钮。
+  await sidebarButton.click();
+  const sidebar = page.getByRole('dialog', { name: 'AIRA 侧边栏', exact: true });
+  await expect(sidebar).toBeVisible();
+  await sidebar.evaluate(async drawer => {
+    await Promise.allSettled(drawer.getAnimations().map(animation => animation.finished));
+  });
+  // 侧栏顶满整屏：顶部盖住状态栏（整屏宽度重画状态栏），内容让开底部 home 指示条。
+  const sidebarBox = (await sidebar.boundingBox())!;
+  expect(sidebarBox.y).toBe(0);
+  expect(sidebarBox.height).toBeCloseTo(844, 0);
+  await expect(page.locator('.aira-sidebar-status .ios-status-bar-time')).toHaveText('9:41');
+  // 布局：搜索靠侧栏右边，新对话固定在底部，头像在新对话右边。
+  const brandBox = (await sidebar.getByRole('img', { name: 'AIRA', exact: true }).boundingBox())!;
+  const searchBox = (await sidebar.getByRole('button', { name: '搜索对话', exact: true }).boundingBox())!;
+  const newChatBox = (await sidebar.getByRole('button', { name: '新对话', exact: true }).boundingBox())!;
+  const avatarBox = (await sidebar.locator('.aira-sidebar-avatar-wrap').boundingBox())!;
+  expect(searchBox.x).toBeGreaterThanOrEqual(brandBox.x + brandBox.width);
+  expect(sidebarBox.x + sidebarBox.width - searchBox.x - searchBox.width).toBeLessThan(24);
+  expect(sidebarBox.height - newChatBox.y - newChatBox.height).toBeLessThan(64);
+  expect(avatarBox.y + avatarBox.height / 2).toBeCloseTo(newChatBox.y + newChatBox.height / 2, 0);
+  expect(avatarBox.x).toBeGreaterThanOrEqual(newChatBox.x + newChatBox.width);
+  expect(avatarBox.x + avatarBox.width).toBeLessThanOrEqual(sidebarBox.x + sidebarBox.width);
+  await expect(sidebar.locator('.aira-sidebar-avatar-wrap')).toHaveAttribute('aria-label', /李老师/);
+  await expect(sidebar.getByRole('button', { name: '关闭侧边栏', exact: true })).toHaveCount(0);
+  const history = sidebar.getByRole('navigation', { name: '历史对话', exact: true });
+  const pinnedGroup = history.getByRole('region', { name: '置顶', exact: true });
+  await expect(pinnedGroup.getByRole('heading', { name: '置顶', exact: true })).toBeVisible();
+  await expect(pinnedGroup.locator('.aira-sidebar-chat')).toHaveCount(2);
+  await expect(pinnedGroup).toContainText('统计本周还没点名的课程');
+  const todayGroup = history.getByRole('region', { name: '聊天', exact: true }).locator('.aira-sidebar-folder-chats').first();
+  await expect(todayGroup).toContainText('帮我看看明天的课表');
+  // 置顶条目使用 16px 正文。
+  const firstChat = pinnedGroup.locator('.aira-sidebar-chat').first();
+  await expect(firstChat).toHaveCSS('font-size', '16px');
+  await expect(firstChat.locator('svg')).toHaveCount(0);
+  // 默认只展示 6 条，下面「查看全部...」同字号、占位文字色；点开后展示全部 9 条、按钮收起。
+  await expect(sidebar.locator('.aira-sidebar-chat')).toHaveCount(6);
+  const showAll = history.getByRole('button', { name: '查看全部...', exact: true });
+  await expect(showAll).toBeVisible();
+  await expect(showAll).toHaveCSS('font-size', '16px');
+  await expect(showAll).toHaveCSS('line-height', '24px');
+  const placeholderColor = await page.locator('.aira-sidebar-more').evaluate(el => {
+    // 取占位文字色 token 的解析值（--color-text-placeholder）
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--color-text-placeholder)';
+    el.parentElement!.appendChild(probe);
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  });
+  await expect(showAll).toHaveCSS('color', placeholderColor);
+  const moreBox = (await showAll.boundingBox())!;
+  const lastVisibleBox = (await sidebar.locator('.aira-sidebar-chat').last().boundingBox())!;
+  expect(moreBox.y).toBeGreaterThanOrEqual(lastVisibleBox.y + lastVisibleBox.height);
+  await showAll.click();
+  await expect(sidebar.locator('.aira-sidebar-chat')).toHaveCount(9);
+  await expect(sidebar.getByRole('button', { name: '查看全部...', exact: true })).toHaveCount(0);
+  // 置顶分组排在聊天分类上面。
+  const pinnedBox = (await pinnedGroup.boundingBox())!;
+  const todayBox = (await todayGroup.boundingBox())!;
+  expect(pinnedBox.y + pinnedBox.height).toBeLessThanOrEqual(todayBox.y + 1);
+  const historyBox = (await history.boundingBox())!;
+  expect(historyBox.y + historyBox.height).toBeLessThanOrEqual(844 - 34);
+  await page.keyboard.press('Escape');
+  await expect(sidebar).toBeHidden();
+  await expect(sidebarButton).toBeFocused();
+  await closeChat.click();
   await expect(chat).toBeHidden();
   await expect(nav.getByRole('button', { name: '我的', exact: true })).toHaveAttribute('aria-current', 'page');
   await aira.click();
@@ -331,6 +389,16 @@ test('floating app navigation preserves safe area and switches pages without cov
   await expect(reply.locator('time')).toHaveText(/^\d{2}:\d{2}$/);
   const like = reply.getByRole('button', { name: '赞', exact: true });
   const dislike = reply.getByRole('button', { name: '踩', exact: true });
+  // 这几个按钮的 40px 底框和图标错位（底框左移 15px、图标移回来），按压时只改图标颜色，不铺底色也不再缩放。
+  const copyButton = reply.getByRole('button', { name: '复制回复' });
+  const copyBox = (await copyButton.boundingBox())!;
+  await page.mouse.move(copyBox.x + copyBox.width / 2, copyBox.y + copyBox.height / 2);
+  await page.mouse.down();
+  await expect(copyButton).toHaveCSS('box-shadow', 'none');
+  await expect(copyButton).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(copyButton).not.toHaveCSS('color', 'rgb(78, 89, 105)');
+  await expect(copyButton.locator('svg')).toHaveCSS('scale', 'none');
+  await page.mouse.up();
   const feedbackToast = page.getByText('谢谢你的反馈，我们会继续努力', { exact: true });
   await like.click();
   await expect(like).toHaveAttribute('aria-pressed', 'true');
@@ -2315,6 +2383,44 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await expect(features.getByRole('button', { name: '点名', exact: true })).toHaveCount(0);
 });
 
+test('schedule empty day puts the add link under the empty message', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('region', { name: '教学', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
+
+  // 展开月历后选一个没排课的日期（11-22）。
+  await page.getByRole('button', { name: '展开月历', exact: true }).click();
+  const monthGrid = page.getByRole('grid', { name: '本月日期', exact: true });
+  await monthGrid.getByRole('button', { name: '22', exact: true }).click();
+
+  const daySchedule = page.getByRole('region', { name: '当天课程安排', exact: true });
+  await expect(daySchedule.getByRole('heading')).toHaveText('2026-11-22 周日（共0节课）');
+  const empty = daySchedule.locator('.schedule-empty');
+  await expect(empty.locator('.empty-state-message')).toHaveText('当天暂无课程');
+  // 「+ 新增排课」紧跟在提示下面：浅色链接字，加号图标与文字同色。
+  const addLink = empty.getByRole('button', { name: '新增排课', exact: true });
+  await expect(addLink).toBeVisible();
+  await expect(addLink).toHaveCSS('color', 'rgb(87, 107, 149)');
+  await expect(addLink.locator('svg use')).toHaveAttribute('href', /#SSX-plus$/);
+  const messageBox = await empty.locator('.empty-state-message').boundingBox();
+  const addBox = await addLink.boundingBox();
+  expect(messageBox && addBox).toBeTruthy();
+  expect(addBox!.y).toBeGreaterThanOrEqual(messageBox!.y + messageBox!.height);
+  await expect(daySchedule.locator('.schedule-day-add-row')).toHaveCount(0);
+  await expect(daySchedule.getByRole('button', { name: '新增排课…', exact: true })).toHaveCount(0);
+  // 空态下日期行右侧那个「+」按钮也收起，新增入口只留提示下方这一条。
+  await expect(daySchedule.getByRole('button', { name: '添加排课', exact: true })).toHaveCount(0);
+
+  // 点空态入口直接进新增排课页。
+  await addLink.click();
+  await expect(page.getByRole('main', { name: '新增排课', exact: true })).toBeVisible();
+});
+
 test('day schedule and detail mark online lessons with a text tag left of the status tag', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/pages/teacher-app/v1?theme=light');
@@ -3940,7 +4046,7 @@ test('temp transfer opens the class schedule picker and asks for a second confir
   // 时间区间复用业务组件「选择日期区间」的快捷时段。
   await page.getByRole('button', { name: '时间区间筛选', exact: true }).click();
   const rangeSheet = page.getByRole('dialog', { name: '选择日期区间', exact: true });
-  await expect(rangeSheet.getByRole('button', { name: '今天', exact: true })).toBeVisible();
+  await expect(rangeSheet.getByRole('button', { name: '记录', exact: true })).toBeVisible();
   await expect(rangeSheet.getByRole('button', { name: '本月', exact: true })).toBeVisible();
   await rangeSheet.getByRole('button', { name: '最近7天', exact: true }).click();
   await rangeSheet.getByRole('button', { name: '确认', exact: true }).click();
@@ -3950,13 +4056,27 @@ test('temp transfer opens the class schedule picker and asks for a second confir
   await page.getByRole('dialog', { name: '选择日期区间', exact: true }).getByRole('button', { name: '本月', exact: true }).click();
   await page.getByRole('dialog', { name: '选择日期区间', exact: true }).getByRole('button', { name: '确认', exact: true }).click();
 
-  // 班级选择走排课表单同款整屏选班级页，限定到当前课程所在校区和对应课程且不可换。
+  // 班级选择走排课表单同款整屏选班级页；校区、课程切换放在这一页，带入当前班级的校区与课程且可切换。
   await page.getByRole('button', { name: /班级选择/ }).click();
-  await expect(page.locator('.temp-transfer-class-picker-layer .app-page-title')).toHaveText('选择可调入的班级');
-  await expect(page.locator('.class-picker-row').first().locator('.class-picker-row-detail')).toBeVisible();
-  await page.getByRole('button', { name: '城西校区 · 创意手工', exact: true }).click();
-  await expect(page.getByText('已限定当前课程所在校区及对应课程，不可更换', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '关闭', exact: true }).click();
+  const classPicker = page.locator('.temp-transfer-class-picker-layer');
+  await expect(classPicker.locator('.app-page-title')).toHaveText('选择可调入的班级');
+  await expect(classPicker.locator('.class-picker-row').first().locator('.class-picker-row-detail')).toBeVisible();
+  await expect(classPicker.locator('.class-picker-row')).toHaveCount(2);
+  await expect(classPicker.getByRole('button', { name: '城西校区', exact: true })).toBeVisible();
+  await expect(classPicker.getByRole('button', { name: '创意手工', exact: true })).toBeVisible();
+  // 切校区到城东：创意手工在城东没有班，列表空态给重置入口。
+  await classPicker.getByRole('button', { name: '城西校区', exact: true }).click();
+  await page.getByRole('dialog', { name: '选择校区', exact: true }).getByRole('radio', { name: '城东校区', exact: true }).click();
+  await expect(classPicker.getByRole('button', { name: '城东校区', exact: true })).toBeVisible();
+  await expect(classPicker.locator('.class-picker-row')).toHaveCount(0);
+  await expect(classPicker.locator('.class-picker-empty')).toContainText('没有符合筛选条件的班级');
+  // 切课程到全部课程：城东校区下所有课程的班级都列出来。
+  await classPicker.getByRole('button', { name: '创意手工', exact: true }).click();
+  await page.getByRole('dialog', { name: '选择课程', exact: true }).getByRole('radio', { name: '全部课程', exact: true }).click();
+  await expect(classPicker.getByRole('button', { name: '全部课程', exact: true })).toBeVisible();
+  await expect(classPicker.locator('.class-picker-row').first()).toBeVisible();
+  // 关闭选班级页，当前班级不变。
+  await classPicker.getByRole('button', { name: '关闭', exact: true }).click();
   await expect(page.getByRole('button', { name: /班级选择/ })).toContainText('创意手工 · A 班');
 
   // 导航筛选：上课状态在上，任课老师复用业务组件的多选（可多选，「全部」清空）。

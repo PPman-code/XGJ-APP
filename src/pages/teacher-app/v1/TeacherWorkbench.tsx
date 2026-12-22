@@ -4,7 +4,7 @@ import { Icon } from '../../../components/ui/Icon';
 import { Popover } from '../../../components/ui/Popover';
 import { Tag } from '../../../components/ui/Tag';
 import { type AttendanceStatus } from './CourseAttendanceStatus';
-import { courseDurationMinutes } from './course-time';
+import { courseDurationMinutes, workbenchPreviewTime } from './course-time';
 import { type WorkbenchCourse } from './workbench-courses';
 import './home-page.css';
 import './teacher-workbench.css';
@@ -28,8 +28,8 @@ const courseStatuses = { finished: '已上课', ongoing: '上课中', upcoming: 
 const attendanceLabels: Record<AttendanceStatus, string> = { recorded: '已上课', overdue: '未上课', pending: '未上课' };
 const attendanceTones: Record<AttendanceStatus, 'neutral' | 'brand'> = { recorded: 'neutral', overdue: 'brand', pending: 'brand' };
 
-export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, onOpenMyRollCall, onOpenPendingRollCall, onOpenCourseDetail, onOpenCourseRollCall, courses = fallbackCourses, onOpenOrders, onOpenFollowUp, onOpenApproval, onOpenReport, reportRef, showReport }: {
-  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenMyRollCall: () => void; onOpenPendingRollCall?: () => void; onOpenCourseDetail?: (course: WorkbenchCourse) => void; onOpenCourseRollCall: (course: WorkbenchCourse) => void; courses?: readonly WorkbenchCourse[]; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
+export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, onOpenTodayCourses, onOpenMyRollCall, onOpenPendingRollCall, onOpenCourseDetail, onOpenCourseRollCall, courses = fallbackCourses, onOpenOrders, onOpenFollowUp, onOpenApproval, onOpenReport, reportRef, showReport }: {
+  onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenTodayCourses: () => void; onOpenMyRollCall: () => void; onOpenPendingRollCall?: () => void; onOpenCourseDetail?: (course: WorkbenchCourse) => void; onOpenCourseRollCall: (course: WorkbenchCourse) => void; courses?: readonly WorkbenchCourse[]; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
 }) {
   const now = new Date();
 
@@ -74,7 +74,7 @@ export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, on
       </div>
     </section>
 
-    <WorkbenchTodayCard onOpenEntry={onOpenEntry} onOpenMyRollCall={onOpenMyRollCall} onOpenCourseDetail={onOpenCourseDetail} onOpenCourseRollCall={onOpenCourseRollCall} courses={courses} />
+    <WorkbenchTodayCard onOpenSchedule={onOpenTodayCourses} onOpenEntry={onOpenEntry} onOpenMyRollCall={onOpenMyRollCall} onOpenCourseDetail={onOpenCourseDetail} onOpenCourseRollCall={onOpenCourseRollCall} courses={courses} />
   </div>;
 }
 
@@ -152,7 +152,7 @@ export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedu
         const detailCourse: WorkbenchCourse = course;
         return <li className="workbench-course" data-phase={phase} data-attendance={attendance} key={time}>
           <div className="workbench-course-meta">
-            <span className="app-course-dot" aria-hidden="true" />
+            <span className="app-course-dot" data-past={start < workbenchPreviewTime} aria-hidden="true" />
             <div className="workbench-course-time"><strong>{time}</strong><Tag size="sm" tone="neutral">{courseDurationMinutes(start, end)}分钟</Tag><span className="sr-only">{status}</span></div>
           </div>
           <div className="workbench-course-body">
@@ -184,14 +184,17 @@ export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedu
                 <div className="workbench-course-attendance">
                   <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/{total}</strong></span>
                 </div>
-                {/* 按钮和点名课表卡片一致：未上课是品牌实色「点名」，已上课（已点名）是中性描边「修改点名」。 */}
-                <Button variant={attendance === 'recorded' ? 'secondary' : 'primary'} size="sm" className="workbench-course-action touch-target" onClick={event => {
-                  event.stopPropagation();
-                  if (onOpenCourseRollCall) onOpenCourseRollCall(detailCourse);
-                  else onOpenEntry();
-                }}>
-                  {attendance === 'recorded' ? '修改点名' : '点名'}
-                </Button>
+                {attendance === 'recorded' ? (
+                  onOpenCourseDetail && <Icon name="right" size="sm" className="workbench-course-detail-arrow" />
+                ) : (
+                  <Button variant="primary" size="sm" className="workbench-course-action touch-target" onClick={event => {
+                    event.stopPropagation();
+                    if (onOpenCourseRollCall) onOpenCourseRollCall(detailCourse);
+                    else onOpenEntry();
+                  }}>
+                    点名
+                  </Button>
+                )}
               </div>
             </div>
           </div>

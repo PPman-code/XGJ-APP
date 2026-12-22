@@ -40,11 +40,16 @@ html:has(.app-page--preview) .sheet.aira-chat {
 }
 
 .sheet.aira-chat--expanded {
+  background-image: none;
   height: calc(100dvh - var(--drawer-keyboard-inset, 0px));
   max-height: 100%;
   max-width: none;
   border-radius: var(--radius-none);
   box-shadow: none;
+}
+
+.aira-chat--expanded .v3-aira-hero-mascot::before {
+  display: none;
 }
 
 .aira-chat-header {
@@ -295,16 +300,16 @@ html:has(.app-page--preview) .sheet.aira-chat {
   color: var(--color-text);
 }
 
-.aira-chat-message-meta .button:active {
+/* 这几个按钮为了收窄图标间距被整体左移了 15px、图标再右移回来，40px 的按钮底框
+   本身就和图标不在一个位置，按压时再铺整块底色/出现缩放会看着「偏了」。
+   按压反馈只留在图标颜色上：去掉 ghost 按钮的 inset 遮罩和按压缩放。 */
+.aira-chat-message-meta .button:active:not(:disabled) {
   background: transparent;
+  box-shadow: none;
   color: var(--color-app-aira-send);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .aira-chat-message-meta .button[aria-pressed]:active > svg {
-    scale: 1.12;
-  }
-
   .aira-chat-message-meta .button[aria-pressed="true"] > svg {
     animation: aira-chat-rating-pop 300ms ease-out;
   }
@@ -604,4 +609,311 @@ html:has(.app-page--preview) .sheet.aira-chat {
 
 .aira-chat--glass .aira-chat-composer .ssx-input-native::placeholder {
   color: var(--color-text-subtlest);
+}
+
+/* 全屏 AIRA 左侧栏（骨架）：新版对话、搜索、历史会话、底部用户区。 */
+.sheet.side-drawer.aira-sidebar-drawer {
+  width: min(82%, 340px);
+  background: var(--color-background-page);
+}
+
+/* 教师端其它侧抽屉让开顶部状态栏；AIRA 侧栏顶满全屏（含状态栏和底部 home 区），
+   状态栏由侧栏内部自己画（预览壳），真机由 .aira-sidebar 的 safe-area 内边距让位。 */
+html:has(.app-page) :is(.side-drawer-viewport, .side-drawer-backdrop):has(.aira-sidebar-drawer) {
+  inset-block-start: 0;
+}
+
+.aira-sidebar-drawer .sheet-content {
+  height: 100%;
+  overflow: hidden;
+}
+
+.aira-sidebar {
+  --aira-sidebar-top: env(safe-area-inset-top);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  padding-block: var(--aira-sidebar-top) var(--product-bottom-safe-area, env(safe-area-inset-bottom));
+}
+
+html:has(.app-page--preview) .aira-sidebar {
+  --aira-sidebar-top: var(--app-preview-status-height, 44px);
+}
+
+.aira-sidebar-status {
+  position: fixed;
+  z-index: calc(var(--z-index-modal) + 10);
+  inset: 0 0 auto;
+  /* 整条状态栏铺侧栏同款底色，右侧信号/电量不再压在底下的 AIRA 紫色背景上。 */
+  background: var(--color-background-page);
+  color: var(--color-text);
+  pointer-events: none;
+}
+
+.aira-sidebar-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 8px 12px 12px;
+}
+
+.aira-sidebar-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0 2px 4px;
+}
+
+.aira-sidebar-head .aira-chat-brand {
+  margin-right: 4px;
+}
+
+.aira-sidebar-head .aira-chat-mark {
+  width: 20px;
+  height: 20px;
+}
+
+.aira-sidebar-head .aira-chat-wordmark {
+  width: 50px;
+  height: 11.579px;
+}
+
+.aira-sidebar-search {
+  margin-inline-start: auto;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  color: var(--color-icon);
+}
+
+/* 新对话行：左侧整行「+ 新对话」，右侧账号头像（与 ChatGPT App 侧栏同一布局）。 */
+.aira-sidebar-new-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1) 0;
+}
+
+.aira-sidebar .aira-sidebar-new-chat {
+  --button-tone: var(--color-app-aira-send);
+  min-height: var(--component-input-box-height);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-full);
+}
+
+.aira-sidebar-new-chat > svg {
+  width: var(--component-icon-size-lg);
+  height: var(--component-icon-size-lg);
+}
+
+.aira-sidebar-avatar-wrap {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--component-input-box-height);
+  height: var(--component-input-box-height);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--color-background-surface);
+}
+
+.aira-sidebar-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  font-size: var(--typography-font-size-caption);
+}
+
+.aira-sidebar-history {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 8px;
+}
+
+.aira-sidebar-history h3 {
+  margin: 0;
+  padding: 8px 12px 6px;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  font-weight: var(--typography-font-weight-regular);
+  line-height: var(--typography-line-height-caption);
+}
+
+.aira-sidebar-history ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aira-sidebar-chat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.aira-sidebar-chat-select {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.aira-sidebar-chat-select > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aira-sidebar-chat-more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-icon-subtle);
+  cursor: pointer;
+}
+
+.aira-sidebar-chat > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aira-sidebar-chat[data-current='true'] {
+  background: var(--color-fill-neutral-subtle);
+}
+
+.aira-sidebar-chat:active {
+  background: var(--color-fill-neutral);
+}
+
+/* 历史条目超过 6 条时，列表下方「查看全部...」：字号同条目，颜色用占位文字色。 */
+.aira-sidebar-more {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-placeholder);
+  font: inherit;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.aira-sidebar-more:active {
+  color: var(--color-text-subtle);
+}
+
+.aira-sidebar-empty {
+  padding: 24px 12px;
+  line-height: var(--typography-line-height-body);
+}
+
+.aira-sidebar-folder-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.aira-sidebar .aira-sidebar-folder-toggle {
+  /* SVG 左边约有 1px 留白，补偿后图形与分组标题对齐。 */
+  padding-inline-start: calc(var(--space-3) - 2px);
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+}
+
+.aira-sidebar-folder-count {
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+}
+
+ul.aira-sidebar-group {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.aira-sidebar .aira-sidebar-folder-chats {
+  padding-inline-start: calc(var(--component-icon-size-base) + var(--space-2) - 1px);
+}
+
+.aira-sidebar .aira-sidebar-folder-new-chat {
+  color: var(--color-text-placeholder);
+}
+
+.aira-sidebar-folder-new-chat > svg {
+  width: var(--component-icon-size-base);
+  height: var(--component-icon-size-base);
+}
+
+.aira-sidebar-chat:has(.aira-sidebar-chat-loading, .aira-sidebar-chat-complete) {
+  --aira-chat-status-size: var(--component-icon-size-sm);
+  padding-inline-end: calc((var(--component-button-height-md) - var(--aira-chat-status-size)) / 2);
+}
+
+.aira-sidebar-chat:has(.aira-sidebar-chat-complete) {
+  --aira-chat-status-size: var(--space-2);
+}
+
+.aira-sidebar-chat-loading {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--color-text-placeholder);
+  animation: button-spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aira-sidebar-chat-loading {
+    animation: none;
+  }
+}
+
+.aira-sidebar-chat-complete {
+  flex: none;
+  margin-inline-start: auto;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-app-aira-send);
 }

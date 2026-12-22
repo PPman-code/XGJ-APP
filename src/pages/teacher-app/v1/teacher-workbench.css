@@ -209,7 +209,7 @@
 .workbench-status-tag { flex: none; }
 .workbench-course-name, .workbench-course-description { margin: 0; line-height: var(--typography-line-height-caption); overflow-wrap: anywhere; }
 .workbench-course-name { font-size: var(--typography-font-size-secondary); font-weight: var(--typography-font-weight-medium); color: var(--color-text); }
-.workbench-course-description { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 2px; font-size: var(--typography-font-size-caption); line-height: 18px; color: var(--color-text-subtle); }
+.workbench-course-description { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 2px; font-size: var(--typography-font-size-secondary); line-height: 20px; color: var(--color-text-subtle); }
 .workbench-course-footer {
   display: flex;
   align-items: center;
@@ -219,8 +219,8 @@
   border-top: 1px solid transparent;
   border-image: linear-gradient(to right, var(--color-border-subtle), transparent) 1;
 }
-.workbench-course-attendance { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
-.workbench-attendance-count { flex: none; font-size: var(--typography-font-size-badge); line-height: 16px; color: var(--color-text-subtlest); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.workbench-course-attendance { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 30px; flex-wrap: wrap; }
+.workbench-attendance-count { flex: none; font-size: var(--typography-font-size-secondary); line-height: 20px; color: var(--color-text-subtlest); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .workbench-attendance-count strong {
   color: var(--color-text-subtle);
   font-weight: var(--typography-font-weight-medium);
@@ -432,13 +432,9 @@
 }
 
 .workbench-v2-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
   gap: 8px;
   padding: 48px 16px 56px;
-  text-align: center;
 }
 
 .workbench-v2-empty p {
@@ -559,4 +555,16 @@
   font-size: var(--typography-font-size-secondary);
   line-height: var(--typography-line-height-caption);
   color: var(--color-text-subtlest);
+}
+
+.workbench-course-detail-arrow {
+  color: var(--color-text-subtlest);
+}
+
+.workbench-course .app-course-dot[data-past='true'] {
+  background: var(--color-border-bold);
+}
+
+.workbench-course .app-course-dot[data-past='false'] {
+  background: var(--color-icon-brand);
 }

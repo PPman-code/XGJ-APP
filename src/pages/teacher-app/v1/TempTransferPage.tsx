@@ -4,7 +4,7 @@ import { Cell } from '../../../components/ui/Cell';
 import { Checkbox } from '../../../components/ui/Checkbox';
 import { DateRangePickerSheet } from '../../../components/ui/DateRangePickerSheet';
 import { Dialog } from '../../../components/ui/Dialog';
-import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { FilterSheet } from '../../../components/ui/FilterPage';
 import { FilterSectionChips } from '../../../components/ui/FilterSection';
 import { Icon } from '../../../components/ui/Icon';
@@ -149,10 +149,7 @@ export function TempTransferPage({
         <span className="student-picker-count temp-transfer-count">{visible.length} 节课</span>
       </div>
       {visible.length === 0
-        ? <div className="temp-transfer-empty" role="status">
-          <EmptyStateIllustration />
-          <span>当前条件下没有可调入的排课</span>
-        </div>
+        ? <EmptyState className="temp-transfer-empty" message="当前条件下没有可调入的排课" />
         : <RadioGroup label={`${className}的排课`} value={selectedId ?? ''} onChange={setSelectedId} className="temp-transfer-list">
           {visible.map(lesson => <Radio
             key={lesson.id}
@@ -230,7 +227,7 @@ export function TempTransferPage({
 
     {picker === 'class' && <div className="temp-transfer-class-picker-layer">
       <ClassPickerPage title="选择可调入的班级" preview={preview} classes={classOptions} value={className}
-        lockedCampus={currentCampus} lockedCourse={course}
+        initialCampus={currentCampus} initialCourse={course}
         onSelect={value => { setClassName(value); setSelectedId(null); setPicker(null); }}
         onBack={() => setPicker(null)} />
     </div>}
