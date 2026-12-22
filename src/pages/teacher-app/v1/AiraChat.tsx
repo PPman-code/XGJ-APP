@@ -3,21 +3,24 @@ import { createPortal } from 'react-dom';
 import { Avatar } from '../../../components/ui/Avatar';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
+import { Dialog } from '../../../components/ui/Dialog';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Icon } from '../../../components/ui/Icon';
 import { Input } from '../../../components/ui/Input';
 import { PopoverMenu } from '../../../components/ui/PopoverMenu';
 import { SideDrawer } from '../../../components/ui/SideDrawer';
+import { ThemeScopeProvider } from '../../../components/ui/ThemeScopeProvider';
 import { useToast } from '../../../components/ui/useToast';
 import { copyText } from '../../../lib/clipboard';
-import { AiraWelcome } from './AiraWelcome';
+import { defaultBrandName, previewBrands } from '../../../theme-preview';
+import { AiraRecommendations, AiraWelcome } from './AiraWelcome';
 import { AppPreviewStatus } from './AppPage';
-import { airaPromptGroups as promptGroups } from './aira-prompt-groups';
+import { airaRecommendationGroups } from './aira-recommendations';
 import './aira-chat.css';
 
 type ReplyRating = 'like' | 'dislike';
 type AiraMessage =
-  | { role: 'user'; text: string }
+  | { role: 'user'; text: string; attachments: string[] }
   | { role: 'assistant'; text: string; time: Date; rating: ReplyRating | null };
 
 const replyTimeFormat = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -34,9 +37,83 @@ const sidebarChats: { id: string; title: string; pinned?: boolean; completed?: b
   { id: 'today-charge-check', title: '上周的收费对账帮我核一下' },
   { id: 'today-parent-notice', title: '明天早上的课提醒家长别迟到' },
 ];
+const imChats: { id: string; title: string }[] = [
+  { id: 'im-parent-reply', title: '整理待回复的家长消息' },
+  { id: 'im-class-notice', title: '起草本周上课提醒' },
+  { id: 'im-leave-confirm', title: '回复三年级张子涵的请假消息' },
+  { id: 'im-homework-tip', title: '发送今日书法作业点评通知' },
+  { id: 'im-trial-invite', title: '跟进意向家长周末试听预约' },
+  { id: 'im-makeup-schedule', title: '通知李乐言补课时间调整' },
+  { id: 'im-renewal-remind', title: '起草少儿美术班续费沟通话术' },
+  { id: 'im-photo-share', title: '整理本节课课堂照片发送文案' },
+  { id: 'im-teacher-sync', title: '同步助教老师下周排班变更' },
+  { id: 'im-rain-notice', title: '发布雨天接送安全温馨提示' },
+  { id: 'im-holiday-plan', title: '起草节假日调休停课通知' },
+  { id: 'im-checkin-remind', title: '提醒未签到家长确认到校情况' },
+  { id: 'im-new-student', title: '生成新学员入班欢迎消息' },
+  { id: 'im-feedback-collect', title: '收集家长对公开课的满意度' },
+  { id: 'im-supply-list', title: '通知学员下次课携带绘画工具' },
+  { id: 'im-exam-notice', title: '发送考级报名截止时间提醒' },
+  { id: 'im-class-swap', title: '沟通两位学员临时换班事宜' },
+  { id: 'im-birthday-wish', title: '起草本周过生日学员祝福语' },
+  { id: 'im-group-rules', title: '整理班级群公告与沟通规范' },
+  { id: 'im-weekly-summary', title: '汇总本周班级学习反馈发给家长' },
+];
 const HISTORY_PREVIEW_COUNT = 6;
 
-function observeComposerFooter(form: HTMLFormElement | null) {
+const airaSkills = [
+  { id: 'parent-talk', category: 'user' as const, icon: 'aira-composer-skill' as const, name: '家长沟通话术', description: '根据学员近期课堂表现，生成得体且有温度的家长沟通话术。' },
+  { id: 'class-weekly', category: 'user' as const, icon: 'aira-composer-skill' as const, name: '班级周报生成', description: '自动汇总本周考勤、课堂点评与作业完成情况，生成班级周报。' },
+  { id: 'custom-app', category: 'system' as const, icon: 'aira-composer-skill' as const, emoji: '🧩', name: '自定义应用创建', description: '把日常管理需求做成可操作的应用，按流程一步步执行。' },
+  { id: 'security-audit', category: 'system' as const, icon: 'aira-composer-skill' as const, emoji: '🛡️', name: '安全行为检查', description: '查看谁导出了什么数据、发生过哪些业务操作记录。' },
+  { id: 'growth-archive', category: 'system' as const, icon: 'aira-composer-skill' as const, emoji: '🌱', name: '学员成长档案', description: '把课堂作品、老师点评、照片、视频和成长轨迹整理成册。' },
+  { id: 'learning-report', category: 'system' as const, icon: 'aira-composer-skill' as const, emoji: '📝', name: '学员学情报告', description: '把成绩、作业、课堂表现和答题情况整理成学情报告。' },
+  { id: 'visual-report', category: 'system' as const, icon: 'aira-composer-skill' as const, emoji: '📊', name: '可视化分析报告', description: '把一段时间的业务数据整理成图表与分析报告。' },
+] as const;
+
+const airaSkillGroups = [
+  { key: 'user' as const, title: '用户技能', items: airaSkills.filter(skill => skill.category === 'user') },
+  { key: 'system' as const, title: '系统技能', items: airaSkills.filter(skill => skill.category === 'system') },
+];
+
+const airaAssistants = [
+  { id: 'workbench', avatar: 'aira-composer-assistant.png', name: 'AIRA工作台', description: 'AIRA工作台助理，通用业务助手' },
+  { id: 'scheduler', avatar: 'aira-assistant-scheduler.png', name: '教务排课官', description: '专注教学排程的数字员工：查课表课次、排课调课补课、点名提醒、学员班级调转等。' },
+  { id: 'renewal', avatar: 'aira-composer-assistant.png', name: '续费管家', description: '专注续费业务的数字员工：盯欠费、低课时、未回访名单，配跟进话术，可按周跟进续费转化。' },
+] as const;
+
+const pageMentionPrompts: Record<string, string> = {
+  课表: '帮我排课',
+  点名: '查看今日未点名班级',
+  收费: '查询今日实收明细',
+  收款: '核对今日收款记录',
+  订单: '查看待处理订单',
+  经营数据: '分析今日经营数据',
+};
+
+function serializeComposer(root: HTMLElement): string {
+  let result = '';
+  for (const child of Array.from(root.childNodes)) {
+    if (child.nodeType === Node.TEXT_NODE) {
+      result += child.textContent ?? '';
+    } else if (child instanceof HTMLElement) {
+      if (child.classList.contains('aira-composer-skill-chip')) {
+        result += child.dataset.mentionName ? `@${child.dataset.mentionName}` : `「${child.dataset.skillName ?? ''}」`;
+      } else if (child.tagName === 'BR') {
+        result += '\n';
+      } else {
+        const inner = serializeComposer(child);
+        if ((child.tagName === 'DIV' || child.tagName === 'P') && result && !result.endsWith('\n')) {
+          result += '\n';
+        }
+        result += inner;
+      }
+    }
+  }
+  return result;
+}
+
+function observeComposerFooter(form: HTMLElement | null) {
   const footer = form?.closest<HTMLElement>('.sheet-footer');
   const sheet = footer?.closest<HTMLElement>('.aira-chat');
   if (!footer || !sheet) return;
@@ -51,47 +128,60 @@ function observeComposerFooter(form: HTMLFormElement | null) {
   };
 }
 
-function AiraVoiceButton() {
-  const [holding, setHolding] = useState(false);
-  const toast = useToast();
-  const endHold = () => setHolding(false);
-
-  return <Button variant="ghost" shape="round" className="aira-chat-hold"
-    aria-label="按住说话" data-holding={holding || undefined}
-    onPointerDown={event => { if (event.isPrimary && event.button === 0) setHolding(true); }}
-    onPointerUp={endHold} onPointerLeave={endHold} onPointerCancel={endHold}
-    onLostPointerCapture={endHold} onBlur={endHold}
-    onKeyDown={event => { if (event.key === ' ') setHolding(true); }}
-    onKeyUp={event => { if (event.key === ' ') endHold(); }}
-    onContextMenu={event => event.preventDefault()}
-    onClick={() => toast.showToast({ message: '语音输入暂未接入' })}>
-    {holding ? <>
-      <span className="aira-chat-wave" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
-      <span>松开结束</span>
-      <span className="aira-chat-wave" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
-    </> : '按住说话'}
-  </Button>;
-}
-
-export function AiraChat({ open, onOpenChange, preview, glassStyle = false, profileName = '李老师', profilePhoto, schoolName = '' }: {
+export function AiraChat({ open, onOpenChange, preview, glassStyle = false, initialPageMention = null, profileName = '李老师', profilePhoto, schoolName = '' }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   preview: boolean;
   glassStyle?: boolean;
+  /** 从业务页面悬浮球进入时默认带入的 `@页面名称`。 */
+  initialPageMention?: string | null;
   /** 全屏侧边栏底部用户区：与「我的」共用同一份资料。 */
   profileName?: string;
   profilePhoto?: string;
   schoolName?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [popupPermission, setPopupPermission] = useState(true);
+  const canUseChat = expanded || popupPermission;
+  useEffect(() => {
+    if (!preview || window.parent === window) return;
+    function onPermissionMessage(event: MessageEvent) {
+      if (event.origin === window.location.origin && event.source === window.parent &&
+          event.data?.type === 'ssx-aira-popup-permission' && typeof event.data.enabled === 'boolean') {
+        setPopupPermission(event.data.enabled);
+      }
+    }
+    window.addEventListener('message', onPermissionMessage);
+    return () => window.removeEventListener('message', onPermissionMessage);
+  }, [preview]);
+
+  useEffect(() => {
+    if (!preview || window.parent === window) return;
+    window.parent.postMessage({ type: 'ssx-aira-popup-context', active: open && !expanded }, window.location.origin);
+    return () => {
+      if (open && !expanded) {
+        window.parent.postMessage({ type: 'ssx-aira-popup-context', active: false }, window.location.origin);
+      }
+    };
+  }, [preview, open, expanded]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [composerPanel, setComposerPanel] = useState<'skills' | 'assistants' | null>(null);
+  const [selectedAssistantId, setSelectedAssistantId] = useState<string>(airaAssistants[0].id);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [airaBrandName, setAiraBrandName] = useState<string>(defaultBrandName);
   const [openFolders, setOpenFolders] = useState({ workbench: true, im: false });
   const [chatFolder, setChatFolder] = useState<'workbench' | 'im'>('workbench');
   const [selectedChatId, setSelectedChatId] = useState<string>('today-renewal');
+  const [chatTitles, setChatTitles] = useState<Record<string, string>>({});
+  const [renamingChat, setRenamingChat] = useState<{ id: string; title: string } | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [promptGroup, setPromptGroup] = useState(0);
   const [draft, setDraft] = useState('');
-  const [voiceMode, setVoiceMode] = useState(false);
+  const composerRef = useRef<HTMLDivElement>(null);
+  const savedRangeRef = useRef<Range | null>(null);
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const attachmentInput = useRef<HTMLInputElement>(null);
   const [, setReplyJustCompleted] = useState(false);
   const [pendingReply, setPendingReply] = useState<string | null>(null);
   const [messages, setMessages] = useState<AiraMessage[]>([]);
@@ -104,7 +194,7 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
   const inputId = useId();
   const greetingId = useId();
   const toast = useToast();
-  const canSend = !voiceMode && draft.trim().length > 0;
+  const canSend = draft.trim().length > 0;
   const responding = pendingReply !== null;
   const messageCount = messages.length;
   const attachLatestMessage = useCallback((node: HTMLLIElement | null) => {
@@ -152,18 +242,132 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
   function close() {
     setSidebarOpen(false);
     setExpanded(false);
-    setVoiceMode(false);
     setPendingReply(null);
     onOpenChange(false);
   }
+
+  function syncComposer() {
+    const editor = composerRef.current;
+    if (!editor) return;
+    if (editor.innerHTML === '<br>') editor.innerHTML = '';
+    setDraft(serializeComposer(editor));
+  }
+
+  function saveComposerSelection() {
+    const editor = composerRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection || selection.rangeCount === 0) return;
+    const range = selection.getRangeAt(0);
+    if (editor.contains(range.commonAncestorContainer)) {
+      savedRangeRef.current = range.cloneRange();
+    }
+  }
+
+  function clearComposer() {
+    if (composerRef.current) composerRef.current.innerHTML = '';
+    savedRangeRef.current = null;
+    setDraft('');
+  }
+
+  function setComposerPlainText(text: string) {
+    const editor = composerRef.current;
+    if (editor) {
+      editor.textContent = text;
+      editor.focus();
+      const selection = window.getSelection();
+      if (selection) {
+        const range = document.createRange();
+        range.selectNodeContents(editor);
+        range.collapse(false);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        savedRangeRef.current = range.cloneRange();
+      }
+    }
+    setDraft(text);
+  }
+
+  const insertComposerChip = useCallback((chip: HTMLElement, trailingText = ' ', focusEditor = true) => {
+    const editor = composerRef.current;
+    if (!editor) return;
+    if (focusEditor) editor.focus({ preventScroll: true });
+
+    let range = savedRangeRef.current;
+    if (!range || !editor.contains(range.commonAncestorContainer)) {
+      range = document.createRange();
+      range.selectNodeContents(editor);
+      range.collapse(false);
+    }
+    range.deleteContents();
+    range.insertNode(chip);
+
+    const spacer = document.createTextNode(trailingText);
+    chip.after(spacer);
+    const nextRange = document.createRange();
+    nextRange.setStart(spacer, spacer.length);
+    nextRange.collapse(true);
+    if (focusEditor) {
+      const selection = window.getSelection();
+      if (selection) {
+        selection.removeAllRanges();
+        selection.addRange(nextRange);
+      }
+    }
+    savedRangeRef.current = nextRange.cloneRange();
+    if (editor.innerHTML === '<br>') editor.innerHTML = '';
+    setDraft(serializeComposer(editor));
+  }, []);
+
+  function insertSkillChip(skill: (typeof airaSkills)[number]) {
+    const chip = document.createElement('span');
+    chip.className = 'aira-composer-skill-chip';
+    chip.contentEditable = 'false';
+    chip.dataset.skillId = skill.id;
+    chip.dataset.skillName = skill.name;
+
+    if ('emoji' in skill && skill.emoji) {
+      const iconSpan = document.createElement('span');
+      iconSpan.className = 'aira-composer-skill-emoji';
+      iconSpan.setAttribute('aria-hidden', 'true');
+      iconSpan.textContent = skill.emoji;
+      chip.appendChild(iconSpan);
+    } else {
+      const iconSpan = document.createElement('span');
+      iconSpan.className = 'aira-composer-skill-svg';
+      iconSpan.setAttribute('aria-hidden', 'true');
+      chip.appendChild(iconSpan);
+    }
+
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = skill.name;
+    chip.appendChild(nameSpan);
+
+    insertComposerChip(chip);
+  }
+
+  useEffect(() => {
+    if (!open || !initialPageMention || !canUseChat) return;
+    const frame = requestAnimationFrame(() => {
+      const editor = composerRef.current;
+      if (!editor || editor.childNodes.length > 0) return;
+      const chip = document.createElement('span');
+      chip.className = 'aira-composer-skill-chip';
+      chip.contentEditable = 'false';
+      chip.dataset.mentionName = initialPageMention;
+      chip.textContent = `@${initialPageMention}`;
+      const defaultPrompt = pageMentionPrompts[initialPageMention] ?? '';
+      insertComposerChip(chip, defaultPrompt ? ` ${defaultPrompt}` : ' ', false);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [canUseChat, initialPageMention, insertComposerChip, open]);
 
   // 侧边栏「新对话」：清空当前会话，保留在 AIRA 里。
   function startNewChat() {
     setReplyJustCompleted(false);
     setMessages([]);
-    setDraft('');
+    setAttachments([]);
+    clearComposer();
     setPendingReply(null);
-    setVoiceMode(false);
     setSidebarOpen(false);
   }
 
@@ -172,17 +376,18 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
     const message = draft.trim();
     if (!message) {
       toast.showToast({ message: '请输入消息' });
-      document.getElementById(inputId)?.focus();
+      composerRef.current?.focus();
       return;
     }
-    submitMessage(message);
-    setDraft('');
-    document.getElementById(inputId)?.focus();
+    submitMessage(message, attachments.map(file => file.name));
+    setAttachments([]);
+    clearComposer();
+    composerRef.current?.focus();
   }
 
-  function submitMessage(message: string) {
+  function submitMessage(message: string, attachments: string[] = []) {
     setReplyJustCompleted(false);
-    setMessages(current => [...current, { role: 'user', text: message }]);
+    setMessages(current => [...current, { role: 'user', text: message, attachments }]);
     setPendingReply(/^(你好|您好)[！!。？?]*$/.test(message)
       ? '你好啊，有什么可以帮助你？'
       : '我可以帮你查看课表、整理待办，也可以带你去给学员点名。你想先看哪一项？');
@@ -194,7 +399,7 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
   }
 
   function refreshPrompts() {
-    setPromptGroup(current => (current + 1) % promptGroups.length);
+    setPromptGroup(current => (current + 1) % airaRecommendationGroups.length);
   }
 
   function rateReply(index: number, rating: ReplyRating) {
@@ -226,8 +431,40 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
   const visiblePinned = historyExpanded ? pinnedChats : pinnedChats.slice(0, HISTORY_PREVIEW_COUNT);
   const todayLimit = historyExpanded ? todayRows.length : Math.max(0, HISTORY_PREVIEW_COUNT - visiblePinned.length);
   const visibleToday = todayRows.slice(0, todayLimit);
+  const buildChatActions = (chat: { id: string; title: string; pinned?: boolean }) => {
+    const displayTitle = chatTitles[chat.id] ?? chat.title;
+    return [
+      {
+        key: 'pin',
+        label: chat.pinned ? '取消置顶' : '置顶',
+        icon: 'pushpin' as const,
+        onSelect: () => toast.showToast({ message: `已模拟${chat.pinned ? '取消置顶' : '置顶'}「${displayTitle}」` }),
+      },
+      {
+        key: 'archive',
+        label: '归档',
+        icon: 'archive' as const,
+        onSelect: () => toast.showToast({ message: `已模拟归档「${displayTitle}」` }),
+      },
+      {
+        key: 'rename',
+        label: '重命名',
+        icon: 'pen' as const,
+        onSelect: () => {
+          setRenamingChat({ id: chat.id, title: displayTitle });
+          setRenameDraft(displayTitle);
+        },
+      },
+    ];
+  };
+
+  const activeChat: { id: string; title: string; pinned?: boolean } = currentChatTitle !== undefined
+    ? { id: chatFolder === 'im' ? 'current-im' : 'current', title: currentChatTitle || '新对话' }
+    : ([...sidebarChats, ...imChats].find(chat => chat.id === selectedChatId) ?? { id: selectedChatId, title: '当前对话' });
+
   const renderChat = (chat: { id: string; title: string; current?: boolean; pinned?: boolean; completed?: boolean }, inProgress = false) => {
     const isSelected = Boolean(chat.current || (currentChatTitle === undefined && chat.id === selectedChatId));
+    const displayTitle = chatTitles[chat.id] ?? chat.title;
     return (
     <li key={chat.id}>
       <div className="aira-sidebar-chat" data-current={isSelected || undefined}>
@@ -236,10 +473,12 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
           if (chat.current) setReplyJustCompleted(false);
           setSidebarOpen(false);
         }}>
-          <span>{chat.title}</span>
+          <span>{displayTitle}</span>
         </button>
         {isSelected ? (
           <PopoverMenu
+            appearance="light"
+            arrow={false}
             placement="bottom-end"
             label="对话操作"
             trigger={
@@ -247,26 +486,7 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
                 <Icon name="more-vertical" size="sm" />
               </button>
             }
-            actions={[
-              {
-                key: 'pin',
-                label: chat.pinned ? '取消置顶' : '置顶',
-                icon: 'pushpin',
-                onSelect: () => toast.showToast({ message: `已模拟${chat.pinned ? '取消置顶' : '置顶'}「${chat.title}」` }),
-              },
-              {
-                key: 'archive',
-                label: '归档',
-                icon: 'archive',
-                onSelect: () => toast.showToast({ message: `已模拟归档「${chat.title}」` }),
-              },
-              {
-                key: 'rename',
-                label: '重命名',
-                icon: 'pen',
-                onSelect: () => toast.showToast({ message: '重命名功能暂未接入' }),
-              },
-            ]}
+            actions={buildChatActions(chat)}
           />
         ) : inProgress ? (
           <Icon name="aira-chat-loading" size="sm" label="对话进行中" className="aira-sidebar-chat-loading" />
@@ -278,7 +498,7 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
     );
   };
 
-  return <>
+  return <ThemeScopeProvider scope="aira" brandName={airaBrandName}>
   <BottomSheet open={open} onOpenChange={next => { if (!next) close(); }}
     onCloseRequest={expanded ? close : undefined}
     title="AIRA" mode={expanded ? 'editor' : 'selection'}
@@ -292,6 +512,14 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
         </div>
         {brand}
         <div className="app-page-nav-side app-page-nav-actions">
+          <PopoverMenu
+            appearance="light"
+            arrow={false}
+            placement="bottom-end"
+            label="对话操作"
+            trigger={<Button variant="ghost" className="app-page-icon-button" iconOnly icon="more" aria-label="对话更多操作" />}
+            actions={buildChatActions(activeChat)}
+          />
           <Button variant="ghost" className="app-page-icon-button" iconOnly icon="close" aria-label="关闭对话" onClick={close} />
         </div>
       </nav>
@@ -300,36 +528,203 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
         <span aria-hidden="true" />
       </Button>
       {brand}
-      <Button ref={modeButton} variant="ghost" className="aira-chat-expand" iconOnly icon="expand"
-        aria-label="展开对话" onClick={expandChat} />
+      {canUseChat && <Button ref={modeButton} variant="ghost" className="aira-chat-expand" iconOnly icon="expand"
+        aria-label="展开对话" onClick={expandChat} />}
     </div>}
-    footer={<form ref={observeComposerFooter} className={voiceMode ? 'aira-chat-composer aira-chat-composer--voice' : 'aira-chat-composer'} onSubmit={event => { event.preventDefault(); sendDraft(); }}>
-      {voiceMode
-        ? <AiraVoiceButton />
-        : <Input id={inputId} label="消息" layout="external" multiline hideLabel value={draft} onValueChange={setDraft}
-            placeholder={glassStyle ? '发消息或按住说话...' : '有什么事问 AIRA 吧'} autoComplete="off" enterKeyHint="enter"
-            onKeyDown={event => {
-              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                sendDraft();
+    footer={canUseChat ? <div className="aira-composer-stack">
+      {composerPanel && (
+        <section className="aira-skill-panel" aria-label={composerPanel === 'skills' ? '技能列表' : '助手列表'}>
+          <header className="aira-skill-panel-header">
+            <h3 className="aira-skill-panel-title">{composerPanel === 'skills' ? '技能' : '助手'}</h3>
+            <Button
+              variant="ghost"
+              shape="round"
+              iconOnly
+              icon="close"
+              className="aira-skill-panel-close"
+              aria-label={composerPanel === 'skills' ? '关闭技能列表' : '关闭助手列表'}
+              onClick={() => setComposerPanel(null)}
+            />
+          </header>
+          <ul className="aira-skill-list">
+            {composerPanel === 'skills'
+              ? airaSkillGroups.flatMap(group => [
+                <li key={`group-${group.key}`} className="aira-skill-group-title" role="presentation">{group.title}</li>,
+                ...group.items.map(skill => (
+                  <li key={skill.id}>
+                    <div className="aira-skill-item aira-skill-item--split">
+                      <button
+                        type="button"
+                        className="aira-skill-main"
+                        onClick={() => {
+                          setComposerPanel(null);
+                          insertSkillChip(skill);
+                        }}
+                      >
+                        <span className={`aira-skill-icon${'emoji' in skill ? ' aira-skill-icon--emoji' : ''}`} aria-hidden="true">
+                          {'emoji' in skill ? skill.emoji : <Icon name={skill.icon} size="md" />}
+                        </span>
+                        <span className="aira-skill-copy">
+                          <strong className="aira-skill-name">{skill.name}</strong>
+                          <span className="aira-skill-desc aira-skill-desc--single">{skill.description}</span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="aira-skill-example"
+                        onClick={() => {
+                          setComposerPanel(null);
+                          setComposerPlainText(`使用「${skill.name}」帮我${skill.description.replace(/。$/, '')}`);
+                        }}
+                      >
+                        查看示例
+                      </button>
+                    </div>
+                  </li>
+                )),
+              ])
+              : airaAssistants.map(assistant => {
+                const selected = selectedAssistantId === assistant.id;
+                return (
+                  <li key={assistant.id}>
+                    <button
+                      type="button"
+                      className="aira-skill-item"
+                      data-selected={selected || undefined}
+                      onClick={() => {
+                        setSelectedAssistantId(assistant.id);
+                        setComposerPanel(null);
+                        toast.showToast({ message: `已切换为「${assistant.name}」` });
+                      }}
+                    >
+                      <span className="aira-skill-avatar" aria-hidden="true">
+                        <img src={`${import.meta.env.BASE_URL}icons/teacher-app/${assistant.avatar}`} alt="" width={28} height={28} />
+                      </span>
+                      <span className="aira-skill-copy">
+                        <strong className="aira-skill-name">{assistant.name}</strong>
+                        <span className="aira-skill-desc aira-skill-desc--single">{assistant.description}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+          </ul>
+        </section>
+      )}
+      <form ref={observeComposerFooter} className="aira-chat-composer aira-chat-composer--two-row" onSubmit={event => { event.preventDefault(); sendDraft(); }}>
+      {attachments.length > 0 && <ul className="aira-chat-attachments" aria-label="待发送附件">
+        {attachments.map((file, index) => (
+          <li key={index}>
+            <span>{file.name}</span>
+            <Button variant="ghost" size="sm" iconOnly icon="close" aria-label={`移除附件 ${file.name}`}
+              onClick={() => setAttachments(files => files.filter((_, i) => i !== index))} />
+          </li>
+        ))}
+      </ul>}
+      <div className="aira-composer-input-row">
+        <div
+          ref={composerRef}
+          id={inputId}
+          className="aira-composer-editor"
+          contentEditable={!responding}
+          suppressContentEditableWarning
+          role="textbox"
+          aria-multiline="true"
+          aria-label="消息"
+          data-placeholder="发消息给 AIRA…"
+          onInput={syncComposer}
+          onKeyUp={saveComposerSelection}
+          onMouseUp={saveComposerSelection}
+          onBlur={saveComposerSelection}
+          onPaste={event => {
+            event.preventDefault();
+            const text = event.clipboardData.getData('text/plain');
+            if (!text) return;
+            const selection = window.getSelection();
+            if (!selection || selection.rangeCount === 0) return;
+            const range = selection.getRangeAt(0);
+            range.deleteContents();
+            const textNode = document.createTextNode(text);
+            range.insertNode(textNode);
+            range.setStart(textNode, textNode.length);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            savedRangeRef.current = range.cloneRange();
+            syncComposer();
+          }}
+          onKeyDown={event => {
+            if (event.key === 'Backspace' && !event.nativeEvent.isComposing) {
+              const editor = composerRef.current;
+              const selection = window.getSelection();
+              if (editor && selection && selection.rangeCount > 0 && selection.isCollapsed) {
+                const { startContainer, startOffset } = selection.getRangeAt(0);
+                let chipToRemove: HTMLElement | null = null;
+                if (startContainer.nodeType === Node.TEXT_NODE) {
+                  const prev = startContainer.previousSibling;
+                  if (prev instanceof HTMLElement && prev.classList.contains('aira-composer-skill-chip')) {
+                    if (startOffset === 0) {
+                      chipToRemove = prev;
+                    } else if (startOffset === 1 && startContainer.textContent === ' ') {
+                      chipToRemove = prev;
+                      startContainer.parentNode?.removeChild(startContainer);
+                    }
+                  }
+                } else if (startContainer instanceof HTMLElement && startOffset > 0) {
+                  const prev = startContainer.childNodes[startOffset - 1];
+                  if (prev instanceof HTMLElement && prev.classList.contains('aira-composer-skill-chip')) {
+                    chipToRemove = prev;
+                  }
+                }
+                if (chipToRemove) {
+                  event.preventDefault();
+                  chipToRemove.remove();
+                  saveComposerSelection();
+                  syncComposer();
+                  return;
+                }
               }
-            }} />}
+            }
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              sendDraft();
+            }
+          }}
+        />
+      </div>
+      <div className="aira-chat-composer-actions">
+        <div className="aira-chat-composer-tools">
+          <input type="file" ref={attachmentInput} multiple hidden onChange={event => {
+            const files = Array.from(event.currentTarget.files ?? []);
+            setAttachments(previous => [...previous, ...files]);
+            event.currentTarget.value = '';
+          }} />
+          <Button variant="ghost" shape="round" className="aira-chat-tool-btn" iconOnly icon="aira-composer-add" aria-label="添加附件"
+            disabled={responding} onClick={() => attachmentInput.current?.click()} />
+          <Button variant="ghost" shape="round" className="aira-chat-tool-btn" iconOnly icon="aira-composer-skill" aria-label="技能" aria-expanded={composerPanel === 'skills'}
+            disabled={responding} onClick={() => setComposerPanel(prev => (prev === 'skills' ? null : 'skills'))} />
+          <button type="button" className="aira-chat-tool-avatar" aria-label="切换助手" aria-expanded={composerPanel === 'assistants'}
+            disabled={responding} onClick={() => setComposerPanel(prev => (prev === 'assistants' ? null : 'assistants'))}>
+            <img src={`${import.meta.env.BASE_URL}icons/teacher-app/${(airaAssistants.find(a => a.id === selectedAssistantId) ?? airaAssistants[0]).avatar}`} alt="" width={24} height={24} />
+          </button>
+        </div>
       {responding
         ? <Button ref={stopButton} shape="round" className="aira-chat-send aira-chat-stop" aria-label="停止生成" onClick={() => {
             setPendingReply(null);
             document.getElementById(inputId)?.focus();
           }}><span aria-hidden="true" /></Button>
-        : canSend
-          ? <Button type="submit" size="sm" shape="round" className="aira-chat-send" iconOnly icon="aira-chat-send" aria-label="发送" />
-        : <Button variant="secondary" shape="round" className="aira-chat-toggle" iconOnly icon={voiceMode ? 'aira-keyboard' : 'aira-chat-mic'}
-            aria-label={voiceMode ? '切换到键盘输入' : '切换到按住说话'} onClick={() => setVoiceMode(current => !current)} />}
-    </form>}>
+        : <Button type="submit" size="sm" shape="round" className="aira-chat-send" iconOnly icon="aira-composer-send" aria-label="发送" disabled={!canSend} />}
+      </div>
+    </form>
+    </div> : <div ref={observeComposerFooter} className="aira-chat-composer aira-chat-composer--two-row aira-popup-permission-notice" role="status">
+      <strong>暂无使用权限</strong>
+      <p>你的账号还没有 AIRA 工作台的使用权限，请联系机构管理员为你配置「AIRA 工作台」权限。</p>
+    </div>}>
     {glassStyle ? <AiraWelcome
-      prompts={promptGroups[promptGroup]}
+      recommendations={airaRecommendationGroups[promptGroup]}
       groupNumber={promptGroup + 1}
-      groupCount={promptGroups.length}
-      useSendIcon
-      disabled={responding}
+      groupCount={airaRecommendationGroups.length}
+      disabled={responding || !canUseChat}
       onRefresh={refreshPrompts}
       onSend={sendPrompt}
     /> : messages.length === 0 && <section className="aira-chat-suggestions" aria-labelledby={greetingId}>
@@ -338,13 +733,7 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
         <Button variant="text" size="sm" icon="refresh" onClick={refreshPrompts}>换一批</Button>
         <p>今天你想处理什么？告诉 AIRA，让工作变得更轻松。</p>
       </div>
-      <ul className="aira-chat-prompts">
-        {promptGroups[promptGroup].map(prompt => <li key={prompt}>
-          <Button variant="ghost" onClick={() => sendPrompt(prompt)}>
-            <span>{prompt}</span>
-          </Button>
-        </li>)}
-      </ul>
+      <AiraRecommendations recommendations={airaRecommendationGroups[promptGroup]} disabled={responding || !canUseChat} onSend={sendPrompt} />
     </section>}
     <div role="log" aria-label="对话消息" tabIndex={-1} ref={log}>
       <ul className="aira-chat-messages">
@@ -353,6 +742,11 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
           aria-label={message.role === 'assistant' ? 'AIRA 回复' : '我的消息'}
           ref={!responding && index === messageCount - 1 ? attachLatestMessage : undefined}>
           <p className="aira-chat-bubble">{message.text}</p>
+          {message.role === 'user' && message.attachments.length > 0 && (
+            <ul className="aira-chat-attachments" aria-label="消息附件">
+              {message.attachments.map((name, index) => <li key={index}>{name}</li>)}
+            </ul>
+          )}
           {message.role === 'assistant' && <div className="aira-chat-message-meta">
             <time dateTime={message.time.toISOString()}>{replyTimeFormat.format(message.time)}</time>
             <Button variant="ghost" size="sm" iconOnly icon="aira-message-copy" aria-label="复制回复" onClick={async () => {
@@ -389,6 +783,24 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
             onClick={() => toast.showToast({ message: '搜索对话暂未接入' })} />
         </div>
         <nav className="aira-sidebar-history" aria-label="历史对话">
+          <div className="aira-sidebar-shortcuts" role="group" aria-label="快捷入口">
+            <button
+              type="button"
+              className="aira-sidebar-shortcut"
+              onClick={() => toast.showToast({ message: '定时任务暂未接入' })}
+            >
+              <Icon name="alarm-01" size="md" />
+              <span>定时任务</span>
+            </button>
+            <button
+              type="button"
+              className="aira-sidebar-shortcut"
+              onClick={() => toast.showToast({ message: '对话分析暂未接入' })}
+            >
+              <Icon name="aira-chat-analysis" size="md" />
+              <span>对话分析</span>
+            </button>
+          </div>
           {visiblePinned.length > 0 && <section className="aira-sidebar-group" aria-label="置顶">
             <h3>置顶</h3>
             <ul>{visiblePinned.map(chat => renderChat(chat))}</ul>
@@ -397,7 +809,7 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
             <h3>聊天</h3>
             {([
               { id: 'workbench', label: 'AIRA 工作台', count: todayRows.length },
-              { id: 'im', label: 'AIRA-IM 助理', count: 2 + (chatFolder === 'im' && currentChatTitle !== undefined ? 1 : 0) },
+              { id: 'im', label: 'AIRA-IM 助理', count: imChats.length + (chatFolder === 'im' && currentChatTitle !== undefined ? 1 : 0) },
             ] as const).map(({ id, label, count }) => (
               <div key={id}>
                 <div className="aira-sidebar-folder-row">
@@ -435,8 +847,7 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
                   <ul className="aira-sidebar-group aira-sidebar-folder-chats">
                     {chatFolder === 'im' && currentChatTitle !== undefined &&
                       renderChat({ id: 'current-im', title: currentChatTitle || '新对话', current: true }, responding)}
-                    {renderChat({ id: 'im-parent-reply', title: '整理待回复的家长消息' })}
-                    {renderChat({ id: 'im-class-notice', title: '起草本周上课提醒' })}
+                    {imChats.map(chat => renderChat(chat))}
                   </ul>
                 ))}
               </div>
@@ -448,12 +859,97 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, prof
             setChatFolder('workbench');
             startNewChat();
           }}>新对话</Button>
-          <span className="aira-sidebar-avatar-wrap" role="img" aria-label={schoolName ? `${profileName} · ${schoolName}` : profileName}>
-            <Avatar name={profileName} identity={profileName} src={profilePhoto} className="aira-sidebar-avatar" />
-          </span>
+          <PopoverMenu
+            appearance="light"
+            arrow={false}
+            placement="top-end"
+            label={`${profileName}账户菜单`}
+            trigger={
+              <button
+                type="button"
+                className="aira-sidebar-avatar-wrap"
+                aria-label={schoolName ? `${profileName} · ${schoolName}` : profileName}
+              >
+                <Avatar name={profileName} identity={profileName} src={profilePhoto} className="aira-sidebar-avatar" />
+              </button>
+            }
+            header={
+              <div className="aira-sidebar-account-header">
+                <Avatar name={profileName} identity={profileName} src={profilePhoto} className="aira-sidebar-avatar" />
+                <span className="aira-sidebar-account-name">{profileName}</span>
+              </div>
+            }
+            actions={[
+              { key: 'footprints', icon: 'clock-01', label: 'AIRA 足迹', onSelect: () => toast.showToast({ message: 'AIRA 足迹暂未接入' }) },
+              { key: 'about', icon: 'info-square-01-contained', label: '认识 AIRA', onSelect: () => toast.showToast({ message: '认识 AIRA 暂未接入' }) },
+              { key: 'archive', icon: 'inbox-01', label: '查看归档聊天', onSelect: () => toast.showToast({ message: '查看归档聊天暂未接入' }) },
+              { key: 'settings', icon: 'gear', label: '设置', onSelect: () => setSettingsOpen(true) },
+              { key: 'logout', icon: 'logout-02', label: '退出登录', danger: true, onSelect: () => toast.showToast({ message: '退出登录暂未接入' }) },
+            ]}
+          />
         </div>
       </div>
     </div>
   </SideDrawer>
-  </>;
+  <Dialog
+    open={renamingChat !== null}
+    stacked
+    onOpenChange={open => { if (!open) setRenamingChat(null); }}
+    title="重命名对话"
+    actions={[
+      { label: '取消' },
+      {
+        label: '保存',
+        closeOnSelect: false,
+        onSelect: () => {
+          const trimmed = renameDraft.trim();
+          if (!trimmed) {
+            toast.showToast({ message: '请输入对话名称' });
+            return;
+          }
+          if (renamingChat) {
+            setChatTitles(previous => ({ ...previous, [renamingChat.id]: trimmed }));
+          }
+          setRenamingChat(null);
+          toast.showToast({ message: '已重命名' });
+        },
+      },
+    ]}
+  >
+    <Input label="对话名称" layout="external" hideLabel value={renameDraft} onValueChange={setRenameDraft} />
+  </Dialog>
+  <BottomSheet
+    open={settingsOpen}
+    stacked
+    stackLevel={2}
+    onOpenChange={setSettingsOpen}
+    title="AIRA 主题设置"
+  >
+    <div className="aira-settings-sheet">
+      <p className="aira-settings-desc">独立控制 AIRA 内页面、按钮与弹层的主题色，不随系统全局主题变化。</p>
+      <ul className="aira-settings-brands" role="radiogroup" aria-label="AIRA 主题色">
+        {previewBrands.map(brand => {
+          const selected = airaBrandName === brand.light.name;
+          const swatch = brand.light.swatches.find(item => item.step === '600') ?? brand.light.swatches[0];
+          return (
+            <li key={brand.light.name}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                className="aira-settings-brand-option"
+                data-selected={selected || undefined}
+                onClick={() => setAiraBrandName(brand.light.name)}
+              >
+                <span className="aira-settings-brand-dot" style={{ background: swatch ? `var(${swatch.cssVariable})` : undefined }} aria-hidden="true" />
+                <span className="aira-settings-brand-label">{brand.light.label}</span>
+                {selected && <Icon name="check" size="sm" className="aira-settings-brand-check" />}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </BottomSheet>
+  </ThemeScopeProvider>;
 }

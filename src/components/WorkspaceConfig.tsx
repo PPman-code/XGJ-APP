@@ -51,6 +51,15 @@ interface Props {
 export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, workbenchVersion = defaultWorkbenchVersion, onShowWorkbenchReportChange, onWorkbenchVersionChange, showAvailability = true, onShowAvailabilityChange, showCampusLocation = true, onShowCampusLocationChange, dynamicCharge = false, onDynamicChargeChange, manualAllocation = true, onManualAllocationChange, dailyCharge = false, onDailyChargeChange, showStudentTags = true, onShowStudentTagsChange, rollCallDemoFill = false, onRollCallDemoFillChange, rollcallVersion = defaultRollcallVersion, onRollcallVersionChange, workStatsCounts = workStatsMetrics.map(metric => metric.completed), onWorkStatsCountsChange, scheduleConflict = false, onScheduleConflictChange }: Props) {
   const [teacherAppContext, setTeacherAppContext] = useState<TeacherAppContext>(() => (readLoginSession().schoolId ? 'workbench' : 'login'));
   const [teacherAppTitle, setTeacherAppTitle] = useState<string>(() => (readLoginSession().schoolId ? '首页' : '登录'));
+  const [airaPopupActive, setAiraPopupActive] = useState(false);
+  const [airaPermission, setAiraPermission] = useState(true);
+  useEffect(() => {
+    if (!airaPopupActive) return;
+    document.querySelector<HTMLIFrameElement>('.device-frame iframe')?.contentWindow?.postMessage(
+      { type: 'ssx-aira-popup-permission', enabled: airaPermission },
+      window.location.origin,
+    );
+  }, [airaPopupActive, airaPermission]);
   const [rollCallActive, setRollCallActive] = useState(false);
   const [workStatsActive, setWorkStatsActive] = useState(false);
   const [scheduleFormActive, setScheduleFormActive] = useState(false);
@@ -59,6 +68,12 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'ssx-aira-popup-context') {
+        if (event.source === document.querySelector<HTMLIFrameElement>('.device-frame iframe')?.contentWindow) {
+          setAiraPopupActive(event.data.active === true);
+        }
+        return;
+      }
       if (event.data?.type === 'ssx-rollcall-context') {
         setRollCallActive(Boolean(event.data.active));
         return;
@@ -123,6 +138,14 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
         : <span>{(pageId === 'business-components' && businessPicker ? businessPickerLabels[businessPicker] : pageName) || '组件预览'}</span>}
       </div>
     </div>
+    {pageId === 'teacher-app' && airaPopupActive && (
+      <div className="config-toggles">
+        <div className="config-toggle-row">
+          <span>权限：{airaPermission ? '开' : '关'}</span>
+          <Toggle label="AIRA 弹窗权限" checked={airaPermission} onChange={setAiraPermission} />
+        </div>
+      </div>
+    )}
     {showWorkStatsConfig && (
       <div className="config-toggles work-stats-config">
         <h3>指标进度</h3>

@@ -1,5 +1,10 @@
 # 变更记录
 
+### AIRA 模块专属配色审查（D）
+
+- 记录 AIRA 强调色与 App 主色的独立关系，以及公共组件和弹层的覆盖范围。补齐 Button 实底、浅底与品牌文字的模块映射。用户气泡换色仍列为待迁移项。见 [AIRA 模块专属配色](aira-colors.md)。
+
+
 ## 2026-12-18 · D 更正 17px / 18px 字号 Token 用途描述
 
 - `typography.fontSize.titleSm` / `typography.lineHeight.titleSm`（17 / 24）描述由「次级标题」更正为「导航及页面标题」，对应 App 顶部导航 `.app-page-title`、iOS 导航栏标题等实际取值。

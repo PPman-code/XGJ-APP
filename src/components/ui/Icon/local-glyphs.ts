@@ -1,4 +1,9 @@
 export const localGlyphs = {
+  'logout-02': { path: 'teacher-app/logout-02.svg', size: 24, mode: 'mask' },
+  'gear': { path: 'teacher-app/gear.svg', size: 24, mode: 'mask' },
+  'inbox-01': { path: 'teacher-app/inbox-01.svg', size: 24, mode: 'mask' },
+  'info-square-01-contained': { path: 'teacher-app/info-square-01-contained.svg', size: 24, mode: 'mask' },
+  'clock-01': { path: 'teacher-app/clock-01.svg', size: 24, mode: 'mask' },
   'aira-folder': { path: 'teacher-app/aira-folder.svg', size: 24, mode: 'mask' },
   'aira-folder-open': { path: 'teacher-app/aira-folder-open.svg', size: 24, mode: 'mask' },
   'live-link': { path: 'teacher-app/live-link.svg', size: 18, mode: 'mask' },
@@ -75,4 +80,9 @@ export const localGlyphs = {
   'school-chevron': { path: 'teacher-app/school-chevron.svg', size: 16, mode: 'mask' },
   'organization-chart': { path: 'teacher-app/organization-chart.svg', size: 24, mode: 'mask' },
   'ai-ocr-spark': { path: 'teacher-app/ai-ocr-spark.svg', size: 17, mode: 'original' },
+  'aira-chat-analysis': { path: 'teacher-app/aira-chat-analysis.svg', size: 24, mode: 'mask' },
+  'alarm-01': { path: 'teacher-app/alarm-01.svg', size: 24, mode: 'mask' },
+  'aira-composer-add': { path: 'teacher-app/aira-composer-add.svg', size: 14, mode: 'mask' },
+  'aira-composer-skill': { path: 'teacher-app/aira-composer-skill.svg', size: 14, mode: 'mask' },
+  'aira-composer-send': { path: 'teacher-app/aira-composer-send.svg', size: 12, mode: 'mask' },
 } as const;

@@ -1,15 +1,33 @@
 import { useId } from 'react';
 import { Button } from '../../../components/ui/Button';
-import { Icon } from '../../../components/ui/Icon';
+import type { Recommendation } from './aira-recommendations';
 
 const mascotUrl = `${import.meta.env.BASE_URL}pages/teacher-app/v1/home/guanzai.png`;
 
-export function AiraWelcome({ prompts, groupNumber, groupCount, useSendIcon = false, disabled = false, description = '你的智校教学与教务 AI 伙伴', onRefresh, onSend }: {
-  prompts: readonly string[];
+export function AiraRecommendations({ recommendations, disabled, onSend }: {
+  recommendations: readonly Recommendation[];
+  disabled?: boolean;
+  onSend: (prompt: string) => void;
+}) {
+  return <div className="aira-recommendation-list" aria-label="推荐问法">
+    {recommendations.map(({ icon, title, description }) => (
+      <button key={title} type="button" className="aira-recommendation" disabled={disabled} onClick={() => onSend(title)}>
+        <span className="aira-recommendation-icon" aria-hidden="true">{icon}</span>
+        <span className="aira-recommendation-copy">
+          <strong>{title}</strong>
+          <span>{description}</span>
+        </span>
+      </button>
+    ))}
+  </div>;
+}
+
+export function AiraWelcome({ prompts = [], recommendations, groupNumber, groupCount, disabled = false, description = '你的智校教学与教务 AI 伙伴', onRefresh, onSend }: {
+  prompts?: readonly string[];
+  recommendations?: readonly Recommendation[];
   groupNumber: number;
   groupCount: number;
   description?: string;
-  useSendIcon?: boolean;
   disabled?: boolean;
   onRefresh: () => void;
   onSend: (prompt: string) => void;
@@ -36,6 +54,7 @@ export function AiraWelcome({ prompts, groupNumber, groupCount, useSendIcon = fa
             onClick={onRefresh}>换一批</Button>
           <span className="sr-only" role="status">推荐问法，第 {groupNumber} 批，共 {groupCount} 批</span>
         </div>
+        {recommendations ? <AiraRecommendations recommendations={recommendations} disabled={disabled} onSend={onSend} /> : <>
         {featuredPrompt && (
           <button
             type="button"
@@ -45,9 +64,9 @@ export function AiraWelcome({ prompts, groupNumber, groupCount, useSendIcon = fa
           >
             <span>{featuredPrompt}</span>
             <span className="v3-aira-featured-arrow" aria-hidden="true">
-              {useSendIcon ? <Icon name="aira-chat-send" size="sm" /> : <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                 <path d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>}
+              </svg>
             </span>
           </button>
         )}
@@ -67,6 +86,7 @@ export function AiraWelcome({ prompts, groupNumber, groupCount, useSendIcon = fa
             </button>
           ))}
         </div>
+        </>}
       </div>
     </section>
   );

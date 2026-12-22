@@ -1,5 +1,6 @@
 import { Drawer } from '@base-ui/react/drawer';
 import { useDrawerOpen } from './useDrawerOpen';
+import { useThemeScope } from './theme-scope';
 import type { RefObject } from 'react';
 
 export type ActionSheetAction = {
@@ -20,12 +21,13 @@ interface Props {
 }
 
 export function ActionSheet({ open, onOpenChange, title, description, actions, finalFocus, cancelText = '取消', stacked = false }: Props) {
+  const themeScope = useThemeScope();
   const drawerOpen = useDrawerOpen(open);
   return <Drawer.Root open={drawerOpen} onOpenChange={onOpenChange} swipeDirection="down">
     <Drawer.Portal>
       <Drawer.Backdrop className={`sheet-backdrop${stacked ? ' sheet-backdrop--stacked' : ''}`} />
       <Drawer.Viewport className={`sheet-viewport${stacked ? ' sheet-viewport--stacked' : ''}`}>
-        <Drawer.Popup className="sheet action-sheet" finalFocus={finalFocus}>
+        <Drawer.Popup data-theme-scope={themeScope?.scope} style={themeScope?.style} className="sheet action-sheet" finalFocus={finalFocus}>
           <Drawer.Title className="sr-only">{title}</Drawer.Title>
           <div className="action-sheet-options">
             {description && <Drawer.Description className="action-sheet-description">{description}</Drawer.Description>}

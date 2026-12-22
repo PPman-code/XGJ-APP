@@ -1,7 +1,8 @@
 import { Menu } from '@base-ui/react/menu';
-import type { CSSProperties, ReactElement } from 'react';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 import type { PopoverPlacement } from './Popover';
+import { useThemeScope } from './theme-scope';
 
 export interface PopoverMenuAction {
   key: string;
@@ -18,8 +19,10 @@ export interface PopoverMenuAction {
 interface Props {
   label: string;
   trigger: ReactElement;
+  header?: ReactNode;
   actions: readonly PopoverMenuAction[];
   appearance?: 'light' | 'dark';
+  arrow?: boolean;
   placement?: PopoverPlacement;
   anchor?: Menu.Positioner.Props['anchor'];
   open?: boolean;
@@ -28,7 +31,8 @@ interface Props {
 
 const assets = `${import.meta.env.BASE_URL}components/popover-menu`;
 
-export function PopoverMenu({ label, trigger, actions, appearance = 'dark', placement = 'bottom-end', anchor, open, onOpenChange }: Props) {
+export function PopoverMenu({ label, trigger, header, actions, appearance = 'dark', arrow = true, placement = 'bottom-end', anchor, open, onOpenChange }: Props) {
+  const themeScope = useThemeScope();
   const [side, alignment] = placement.split('-');
   const align = alignment === 'start' || alignment === 'end' ? alignment : 'center';
   // Use an explicit variant class for older mobile WebViews.
@@ -37,12 +41,13 @@ export function PopoverMenu({ label, trigger, actions, appearance = 'dark', plac
     <Menu.Trigger render={trigger} openOnHover={false} />
     <Menu.Portal>
       <Menu.Positioner className="popover-menu-positioner" anchor={anchor} side={side === 'top' ? 'top' : 'bottom'} align={align}
-        sideOffset={hasSwatch ? 0 : 9} alignOffset={!hasSwatch && anchor && align === 'end' ? -8 : 0}
+        sideOffset={hasSwatch ? 0 : arrow ? 9 : 4} alignOffset={!hasSwatch && anchor && align === 'end' ? -8 : 0}
         collisionPadding={anchor ? { top: 12, bottom: 12, left: 8, right: 8 } : 12}
         arrowPadding={anchor ? 8 : 12}>
-        <Menu.Popup className={`popover-menu popover-menu--${appearance}${hasSwatch ? ' popover-menu--swatch' : ''}`} aria-label={label} finalFocus>
-          {!hasSwatch && <Menu.Arrow className="popover-menu-arrow" />}
+        <Menu.Popup data-theme-scope={themeScope?.scope} style={themeScope?.style} className={`popover-menu popover-menu--${appearance}${hasSwatch ? ' popover-menu--swatch' : ''}`} aria-label={label} finalFocus>
+          {arrow && !hasSwatch && <Menu.Arrow className="popover-menu-arrow" />}
           <div className="popover-menu-list">
+            {header}
             {actions.map(action => <Menu.Item key={action.key} className="popover-menu-item" label={action.label} role={action.checked === undefined ? undefined : 'menuitemradio'} aria-checked={action.checked} data-danger={action.danger || undefined} disabled={action.disabled} onClick={action.onSelect} closeOnClick>
               {action.icon && <span className="popover-menu-icon"><Icon name={action.icon} /></span>}
               {action.swatch && <span className="popover-menu-swatch" aria-hidden="true" style={{

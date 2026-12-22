@@ -76,7 +76,25 @@ html:has(.app-page--preview) .sheet.aira-chat {
 }
 
 .aira-chat-header--page .app-page-nav {
-  --app-nav-icon-background: transparent;
+  --app-nav-icon-background: color-mix(in srgb, var(--color-background-surface) 50%, transparent);
+  padding-inline: 16px;
+}
+
+.aira-chat-header--page .app-page-nav-side {
+  gap: var(--space-2);
+}
+
+.aira-chat-header--page .app-page-nav-side > .app-page-icon-button {
+  margin-inline: 0;
+  border: 1px solid var(--color-background-surface);
+}
+
+[data-color-mode='dark'] .aira-chat-header--page .app-page-nav {
+  --app-nav-icon-background: color-mix(in srgb, var(--color-background-surface) 65%, transparent);
+}
+
+[data-color-mode='dark'] .aira-chat-header--page .app-page-nav-side > .app-page-icon-button {
+  border-color: var(--color-border-subtle);
 }
 
 .aira-chat-brand {
@@ -236,27 +254,9 @@ html:has(.app-page--preview) .sheet.aira-chat {
   gap: 4px;
   width: 100%;
   padding: 8px 12px;
-  color: var(--color-text-subtle);
+  color: var(--color-text);
   font-size: var(--typography-font-size-secondary);
   line-height: var(--typography-line-height-body);
-}
-
-@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  @supports (background-clip: text) {
-    .aira-chat-think-text {
-      background-image: linear-gradient(110deg,
-        var(--color-text-subtle) 32%, var(--color-app-aira-send) 50%, var(--color-text-subtle) 68%);
-      background-size: 240% 100%;
-      background-clip: text;
-      color: transparent;
-      animation: aira-chat-think-shine 1.6s linear infinite;
-    }
-  }
-}
-
-@keyframes aira-chat-think-shine {
-  from { background-position: right center; }
-  to { background-position: left center; }
 }
 
 .aira-chat-message-meta {
@@ -613,8 +613,13 @@ html:has(.app-page--preview) .sheet.aira-chat {
 
 /* 全屏 AIRA 左侧栏（骨架）：新版对话、搜索、历史会话、底部用户区。 */
 .sheet.side-drawer.aira-sidebar-drawer {
+  --aira-sidebar-bg: #F8F8F8;
   width: min(82%, 340px);
-  background: var(--color-background-page);
+  background: var(--aira-sidebar-bg);
+}
+
+[data-color-mode='dark'] .sheet.side-drawer.aira-sidebar-drawer {
+  --aira-sidebar-bg: var(--color-background-page);
 }
 
 /* 教师端其它侧抽屉让开顶部状态栏；AIRA 侧栏顶满全屏（含状态栏和底部 home 区），
@@ -646,7 +651,7 @@ html:has(.app-page--preview) .aira-sidebar {
   z-index: calc(var(--z-index-modal) + 10);
   inset: 0 0 auto;
   /* 整条状态栏铺侧栏同款底色，右侧信号/电量不再压在底下的 AIRA 紫色背景上。 */
-  background: var(--color-background-page);
+  background: var(--aira-sidebar-bg, #F8F8F8);
   color: var(--color-text);
   pointer-events: none;
 }
@@ -683,10 +688,20 @@ html:has(.app-page--preview) .aira-sidebar {
 
 .aira-sidebar-search {
   margin-inline-start: auto;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  height: 40px;
+  padding: 0;
   border-radius: var(--radius-full);
+  border: 1px solid var(--color-background-surface);
+  background: color-mix(in srgb, var(--color-background-surface) 50%, transparent);
   color: var(--color-icon);
+}
+
+[data-color-mode='dark'] .aira-sidebar-search {
+  border-color: var(--color-border-subtle);
+  background: color-mix(in srgb, var(--color-background-surface) 65%, transparent);
 }
 
 /* 新对话行：左侧整行「+ 新对话」，右侧账号头像（与 ChatGPT App 侧栏同一布局）。 */
@@ -709,6 +724,23 @@ html:has(.app-page--preview) .aira-sidebar {
 .aira-sidebar-new-chat > svg {
   width: var(--component-icon-size-lg);
   height: var(--component-icon-size-lg);
+}
+
+.aira-sidebar-account-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 12px 20px;
+  border-bottom: 0.5px solid var(--menu-divider);
+}
+
+.aira-sidebar-account-name {
+  font-size: var(--typography-font-size-body);
+  font-weight: var(--typography-font-weight-medium);
+  color: var(--menu-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .aira-sidebar-avatar-wrap {
@@ -753,6 +785,41 @@ html:has(.app-page--preview) .aira-sidebar {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.aira-sidebar-shortcuts {
+  display: grid;
+  gap: 2px;
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.aira-sidebar-shortcut {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.aira-sidebar-shortcut > svg {
+  flex: none;
+  color: var(--color-icon-subtle);
+}
+
+.aira-sidebar-shortcut:active {
+  background: var(--color-fill-neutral-subtle);
 }
 
 .aira-sidebar-chat {
@@ -815,7 +882,11 @@ html:has(.app-page--preview) .aira-sidebar {
 }
 
 .aira-sidebar-chat[data-current='true'] {
-  background: var(--color-fill-neutral-subtle);
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+}
+
+[data-color-mode='dark'] .aira-sidebar-chat[data-current='true'] {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
 }
 
 .aira-sidebar-chat:active {
@@ -887,6 +958,10 @@ ul.aira-sidebar-group {
   height: var(--component-icon-size-base);
 }
 
+.aira-sidebar-chat:has(.aira-sidebar-chat-more) {
+  padding-inline-end: calc((var(--component-button-height-md) - 24px) / 2);
+}
+
 .aira-sidebar-chat:has(.aira-sidebar-chat-loading, .aira-sidebar-chat-complete) {
   --aira-chat-status-size: var(--component-icon-size-sm);
   padding-inline-end: calc((var(--component-button-height-md) - var(--aira-chat-status-size)) / 2);
@@ -916,4 +991,656 @@ ul.aira-sidebar-group {
   height: var(--space-2);
   border-radius: var(--radius-full);
   background: var(--color-app-aira-send);
+}
+
+.aira-settings-sheet {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+.aira-settings-desc {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+}
+
+.aira-settings-brands {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aira-settings-brand-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-background-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--typography-font-size-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.aira-settings-brand-option[data-selected='true'] {
+  border-color: var(--color-border-brand-bold);
+  background: var(--color-fill-brand-subtle);
+}
+
+.aira-settings-brand-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+}
+
+.aira-settings-brand-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.aira-settings-brand-check {
+  flex: none;
+  color: var(--color-icon-brand);
+}
+
+.aira-composer-stack {
+  display: grid;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.aira-composer-stack > * {
+  pointer-events: auto;
+}
+
+.aira-skill-panel {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  border-radius: 18px;
+  border: 1px solid var(--color-background-surface);
+  background: color-mix(in srgb, var(--color-background-surface) 50%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  animation: aira-skill-panel-in 180ms var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes aira-skill-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aira-skill-panel {
+    animation: none;
+  }
+}
+
+[data-color-mode='dark'] .aira-skill-panel {
+  border-color: var(--color-border-subtle);
+  background: color-mix(in srgb, var(--color-background-surface) 65%, transparent);
+}
+
+.aira-skill-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+}
+
+.aira-skill-panel-title {
+  margin: 0;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.aira-skill-panel-close {
+  width: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-background-surface);
+  background: color-mix(in srgb, var(--color-background-surface) 50%, transparent);
+  color: var(--color-icon);
+}
+
+[data-color-mode='dark'] .aira-skill-panel-close {
+  border-color: var(--color-border-subtle);
+  background: color-mix(in srgb, var(--color-background-surface) 65%, transparent);
+}
+
+.aira-skill-panel-close > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.aira-skill-list {
+  display: grid;
+  gap: var(--space-1);
+  max-height: min(260px, 40dvh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aira-skill-group-title {
+  padding: var(--space-1) var(--space-2) 0;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  line-height: 18px;
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.aira-skill-group-title:not(:first-child) {
+  margin-top: var(--space-1);
+}
+
+.aira-skill-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.aira-skill-item:active {
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+}
+
+.aira-skill-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--color-icon-brand);
+}
+
+.aira-skill-icon > svg {
+  width: 22px;
+  height: 22px;
+}
+
+.aira-skill-icon--emoji,
+.aira-composer-skill-emoji {
+  font-family: 'TossFace', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
+  line-height: 1;
+}
+
+.aira-skill-icon--emoji {
+  font-size: 18px;
+}
+
+.aira-composer-skill-emoji {
+  font-size: 18px;
+}
+
+.aira-skill-copy {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.aira-skill-item--split {
+  align-items: center;
+}
+
+.aira-skill-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.aira-skill-desc--single {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aira-skill-example {
+  flex: none;
+  padding: var(--space-1) 0 var(--space-1) var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-link);
+  font: inherit;
+  font-size: var(--typography-font-size-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.aira-skill-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-fill-brand-subtle);
+}
+
+.aira-skill-avatar > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.aira-composer-input-row {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 0;
+}
+
+.aira-composer-editor {
+  flex: 1;
+  min-width: 0;
+  min-height: 24px;
+  max-height: clamp(24px, calc(var(--aira-available-height) - 150px), 128px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  outline: none;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  font-weight: var(--typography-font-weight-regular);
+  line-height: var(--typography-line-height-body);
+  caret-color: var(--color-border-brand-bold);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.aira-composer-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--color-app-aira-placeholder);
+  pointer-events: none;
+}
+
+.aira-chat--glass .aira-composer-editor:empty::before {
+  color: var(--color-text-subtlest);
+}
+
+.aira-composer-skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin-inline: 2px;
+  vertical-align: bottom;
+  color: var(--color-text-brand);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.aira-composer-skill-svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: url('/icons/teacher-app/aira-composer-skill.svg') center / contain no-repeat;
+  -webkit-mask: url('/icons/teacher-app/aira-composer-skill.svg') center / contain no-repeat;
+}
+
+.aira-composer-skill-chip > svg {
+  flex: none;
+  color: var(--color-icon-brand);
+}
+
+.aira-composer-skill-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aira-skill-item[data-selected='true'] {
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+}
+
+[data-color-mode='dark'] .aira-composer-input-row {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 0;
+}
+
+.aira-composer-editor {
+  flex: 1;
+  min-width: 0;
+  min-height: 24px;
+  max-height: clamp(24px, calc(var(--aira-available-height) - 150px), 128px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  outline: none;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  font-weight: var(--typography-font-weight-regular);
+  line-height: var(--typography-line-height-body);
+  caret-color: var(--color-border-brand-bold);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.aira-composer-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--color-app-aira-placeholder);
+  pointer-events: none;
+}
+
+.aira-chat--glass .aira-composer-editor:empty::before {
+  color: var(--color-text-subtlest);
+}
+
+.aira-composer-skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin-inline: 2px;
+  vertical-align: bottom;
+  color: var(--color-text-brand);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.aira-composer-skill-svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: url('/icons/teacher-app/aira-composer-skill.svg') center / contain no-repeat;
+  -webkit-mask: url('/icons/teacher-app/aira-composer-skill.svg') center / contain no-repeat;
+}
+
+.aira-composer-skill-chip > svg {
+  flex: none;
+  color: var(--color-icon-brand);
+}
+
+.aira-composer-skill-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aira-skill-item[data-selected='true'] {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.aira-skill-name {
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.aira-skill-desc {
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+}
+
+.aira-sidebar-shortcut > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.aira-recommendation-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.aira-recommendation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--layout-touch-target);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-background-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.aira-recommendation:nth-child(n + 2) {
+  background: transparent;
+}
+
+.aira-recommendation:active:not(:disabled) {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+}
+
+.aira-recommendation:disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+@font-face {
+  font-family: 'TossFace';
+  src: url('/fonts/TossFaceFontMac.ttf') format('truetype');
+  font-display: swap;
+}
+
+.aira-recommendation-icon {
+  flex: 0 0 var(--space-8);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  font-family: 'TossFace', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.aira-recommendation-copy {
+  display: grid;
+  min-width: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+}
+
+.aira-recommendation-copy strong {
+  color: var(--color-text);
+  font-size: var(--typography-font-size-regular);
+  line-height: var(--typography-line-height-regular);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.aira-chat .aira-chat-composer.aira-popup-permission-notice {
+  display: grid;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.aira-popup-permission-notice strong {
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.aira-popup-permission-notice p {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-secondary);
+}
+
+.sheet.aira-chat .aira-chat-composer--two-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: 18px;
+  border: 1px solid var(--color-background-surface);
+  background: color-mix(in srgb, var(--color-background-surface) 50%, transparent);
+  box-shadow: none;
+}
+
+[data-color-mode='dark'] .sheet.aira-chat .aira-chat-composer--two-row {
+  border-color: var(--color-border-subtle);
+  background: color-mix(in srgb, var(--color-background-surface) 55%, transparent);
+}
+
+.aira-chat-composer--two-row .ssx-input--multiline .ssx-input-body {
+  min-height: 24px;
+  padding: 0;
+}
+
+.aira-chat-composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.aira-chat-composer-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.aira-chat-composer-tools .aira-chat-tool-btn {
+  width: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-background-surface);
+  background: color-mix(in srgb, var(--color-background-surface) 50%, transparent);
+  color: var(--color-text-subtle);
+}
+
+[data-color-mode='dark'] .aira-chat-composer-tools .aira-chat-tool-btn {
+  border-color: var(--color-border-subtle);
+  background: color-mix(in srgb, var(--color-background-surface) 65%, transparent);
+}
+
+.aira-chat-composer-tools .aira-chat-tool-btn > svg {
+  width: var(--component-icon-size-lg);
+  height: var(--component-icon-size-lg);
+}
+
+.aira-chat-composer-tools .aira-chat-tool-avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-fill-brand-subtle);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.aira-chat-composer-tools .aira-chat-tool-avatar > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.aira-chat-composer-actions .aira-chat-send {
+  width: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+.aira-chat-composer-actions .aira-chat-send::before {
+  width: 40px;
+  height: 40px;
+}
+
+.aira-chat-composer-actions .aira-chat-send > svg {
+  width: var(--component-icon-size-md);
+  height: var(--component-icon-size-md);
+}
+
+.aira-chat .aira-chat-composer-actions .aira-chat-send:disabled::before {
+  background: color-mix(in srgb, var(--color-text-placeholder) 45%, transparent);
+}
+
+.aira-chat .aira-chat-composer-actions .aira-chat-send:disabled {
+  color: var(--color-text-on-solid);
+  background: transparent;
+}
+
+.aira-chat .aira-chat-composer-actions .aira-chat-stop::before {
+  background: var(--color-text);
+}
+
+.aira-chat .aira-chat-composer-actions .aira-chat-stop {
+  color: var(--color-background-surface);
+}
+
+.aira-chat-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.aira-chat-attachments li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-fill-neutral-subtle);
+  color: var(--color-text);
+  font-size: var(--typography-font-size-caption);
+  overflow-wrap: anywhere;
 }

@@ -162,6 +162,15 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
     return error?.field === field ? { status: 'error' as const, description: error.message } : {};
   }
 
+  function verifyAccountLogin() {
+    const school = demoAccountSchools.find(item => item.account === account.trim().toLowerCase());
+    if (!school || password !== demoPassword) {
+      return setError({ field: 'password', message: '工作账号或密码不正确，请核对后重试。' });
+    }
+    const conflict = onAccountVerified(school);
+    if (conflict) setError({ field: 'binding-conflict', message: conflict });
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (usesPhone) {
@@ -173,12 +182,8 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
     }
     if (!account.trim()) return setError({ field: 'account', message: '请输入学校分配的工作账号。' });
     if (!password) return setError({ field: 'password', message: '请输入密码。' });
-    const school = demoAccountSchools.find(item => item.account === account.trim().toLowerCase());
-    if (!school || password !== demoPassword) {
-      return setError({ field: 'password', message: '工作账号或密码不正确，请核对后重试。' });
-    }
-    const conflict = onAccountVerified(school);
-    if (conflict) setError({ field: 'binding-conflict', message: conflict });
+    if (step === 'account' && !agreementChecked) return setPrivacyOpen(true);
+    verifyAccountLogin();
   }
 
   const bindingConflict = error?.field === 'binding-conflict' || error?.field === 'school';
@@ -192,6 +197,15 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
       {bindingConflict && <Button variant="ghost" block onClick={() => changeStep('phone')}>返回手机号登录</Button>}
     </SchoolSelection>;
   }
+
+  const agreementControl = (
+    <div className="teacher-login-agreement">
+      <Checkbox label="阅读并同意" className="teacher-login-agreement-check" checked={agreementChecked} onChange={onAgreementChange} disabled={sendingCode} />
+      {['服务协议', '隐私政策'].map(label => <Button key={label} variant="text" onClick={onOpenAgreement}>
+        《{label}》
+      </Button>)}
+    </div>
+  );
 
   const [title, description] = copy[step];
   return <section className={step === 'phone' ? 'teacher-login teacher-login-home' : 'teacher-login'} aria-labelledby="teacher-login-title">
@@ -233,15 +247,11 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
               onValueChange={value => { setPassword(value); setError(undefined); }} {...fieldError('password')} />
           </>}
           {bindingConflict && <p className="teacher-login-error" role="alert">{error.message}</p>}
+          {step === 'account' && agreementControl}
           <Button className="teacher-login-submit" type="submit" block loading={sendingCode} loadingText="发送中">{submitLabel}</Button>
         </form>}
         {step === 'phone' && <>
-          <div className="teacher-login-agreement">
-            <Checkbox label="阅读并同意" className="teacher-login-agreement-check" checked={agreementChecked} onChange={onAgreementChange} disabled={sendingCode} />
-            {['服务协议', '隐私政策'].map(label => <Button key={label} variant="text" onClick={onOpenAgreement}>
-              《{label}》
-            </Button>)}
-          </div>
+          {agreementControl}
           <div className="teacher-login-divider">其他登录方式</div>
           <div className="teacher-login-alternatives">
             <Button ref={wechatButtonRef} className="teacher-login-switch" variant="ghost" block disabled={sendingCode} onClick={() => setWechatOpen(true)}>
@@ -253,20 +263,6 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
               <span>账号登录</span>
             </Button>
           </div>
-          <BottomSheet open={privacyOpen} onOpenChange={open => { if (!sendingCode) setPrivacyOpen(open); }}
-            title={privacyTitle}
-            footer={<div className="sheet-actions">
-              <Button variant="soft" disabled={sendingCode} onClick={() => setPrivacyOpen(false)}>不同意</Button>
-              <Button loading={sendingCode} loadingText="发送中" onClick={() => {
-                onAgreementChange(true);
-                startPhoneVerification();
-              }}>同意并登录</Button>
-            </div>}>
-            <div className="teacher-login-privacy-copy">
-              我已阅读并同意<Button variant="text" onClick={onOpenAgreement}>服务协议</Button>、
-              <Button variant="text" onClick={onOpenAgreement}>隐私权政策</Button>
-            </div>
-          </BottomSheet>
           <Dialog open={wechatOpen} onOpenChange={setWechatOpen} finalFocus={wechatButtonRef} title="微信登录" actions={[
             { label: '取消' },
             { label: '验证手机号', onSelect: () => onRequestCode(onboardingPhone) },
@@ -274,6 +270,25 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
             <p>模拟微信授权。使用演示微信绑定的手机号 {maskPhone(onboardingPhone)} 验证后继续登录。</p>
           </Dialog>
         </>}
+        {(step === 'phone' || step === 'account') && <BottomSheet open={privacyOpen} onOpenChange={open => { if (!sendingCode) setPrivacyOpen(open); }}
+          title={privacyTitle}
+          footer={<div className="sheet-actions">
+            <Button variant="soft" disabled={sendingCode} onClick={() => setPrivacyOpen(false)}>不同意</Button>
+            <Button loading={sendingCode} loadingText="发送中" onClick={() => {
+              onAgreementChange(true);
+              if (step === 'phone') {
+                startPhoneVerification();
+              } else {
+                setPrivacyOpen(false);
+                verifyAccountLogin();
+              }
+            }}>同意并登录</Button>
+          </div>}>
+          <div className="teacher-login-privacy-copy">
+            我已阅读并同意<Button variant="text" onClick={onOpenAgreement}>服务协议</Button>、
+            <Button variant="text" onClick={onOpenAgreement}>隐私权政策</Button>
+          </div>
+        </BottomSheet>}
         {step === 'bind-phone' && <Button variant="text" block onClick={onBackToSchoolSelection ?? (() => changeStep('signed-in'))}>暂不绑定</Button>}
         {step === 'bind-account' && <Button variant="text" block onClick={onBackToSchoolSelection ?? (() => changeStep('phone'))}>
           {onBackToSchoolSelection ? '返回选择学校' : bindingConflict ? '返回手机号登录' : '更换手机号'}

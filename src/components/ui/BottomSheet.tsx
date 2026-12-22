@@ -3,6 +3,7 @@ import { useDrawerOpen } from './useDrawerOpen';
 import type { ComponentProps, CSSProperties, ReactNode, RefObject } from 'react';
 import { Icon } from './Icon';
 import { Button } from './Button';
+import { useThemeScope } from './theme-scope';
 
 interface Props {
   mode?: 'selection' | 'editor';
@@ -40,6 +41,7 @@ interface Props {
   swipeable?: boolean;
 }
 export function BottomSheet({ open, onOpenChange, onOpenChangeComplete, title, titleAddon, headerEnd, description, descriptionPlacement = 'below-header', children, subHeader, footer, header, className = '', finalFocus, initialFocus, mode = 'selection', onCloseRequest, onBack, stacked = false, stackLevel = 1, swipeable = true }: Props) {
+  const themeScope = useThemeScope();
   const drawerOpen = useDrawerOpen(open);
   const descriptionElement = description ? <Drawer.Description data-base-ui-swipe-ignore="" className="sheet-description">{description}</Drawer.Description> : null;
   const descriptionUnderTitle = header == null && descriptionPlacement === 'under-title' && descriptionElement !== null;
@@ -62,7 +64,7 @@ export function BottomSheet({ open, onOpenChange, onOpenChangeComplete, title, t
         <Drawer.VirtualKeyboardProvider>
           <Drawer.Viewport style={stackStyle} className={`sheet-viewport${stacked ? ' sheet-viewport--stacked' : ''}`}>
             {/* 带这个属性的区域不参与拖拽：禁了手势的弹层整块都别跟着手指动。 */}
-            <Drawer.Popup data-base-ui-swipe-ignore={mode === 'editor' || !swipeable ? '' : undefined} className={`sheet sheet--${mode} ${footer != null ? 'sheet--with-footer' : ''} ${className}`} initialFocus={initialFocus} finalFocus={finalFocus}>
+            <Drawer.Popup data-theme-scope={themeScope?.scope} style={themeScope?.style} data-base-ui-swipe-ignore={mode === 'editor' || !swipeable ? '' : undefined} className={`sheet sheet--${mode} ${footer != null ? 'sheet--with-footer' : ''} ${className}`} initialFocus={initialFocus} finalFocus={finalFocus}>
               {header != null ? <>
                 <Drawer.Title className="sr-only">{title}</Drawer.Title>
                 {header}

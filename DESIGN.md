@@ -21,6 +21,7 @@ PC 规范按 2026-10-12 快照继承，不自动跟随 PC 更新；没有在本�
 | 任务 | 必读 |
 | --- | --- |
 | 教师端 App / App 顶部导航 / Home 安全区 | docs/requirements/teacher-app.md、page-patterns.md 的 App 容器与底部安全区；组件稿未确认前仅维护候选外壳，不套用微信导航 |
+| AIRA 模块配色 / 主题切换 / 弹层主色 | [AIRA 模块专属配色](design-system/aira-colors.md)、[Token 来源与同步](design-system/token-sync.md) |
 | 教师端 App 登录模块（临时设计例外） | [教师登录原型](docs/requirements/teacher-app.md#教师登录原型) 与当前设计稿；视觉和操作反馈按本模块设计验收，可局部自定义 |
 | 产品页面文案 | content-guidelines.md。演示数据与测试说明放在工作区配置或交付说明中 |
 | 新页面 | governance.md、page-patterns.md（含 56/48/40 顶部层级与单栏吸顶规则）、component-registry.md |

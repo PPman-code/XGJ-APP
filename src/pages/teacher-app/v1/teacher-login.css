@@ -282,6 +282,9 @@ body:has(.app-page:not(.app-page--preview) .teacher-login-select-school) {
   align-items: center;
   column-gap: 2px;
 }
+.teacher-login-form .teacher-login-agreement {
+  margin-top: -4px;
+}
 .teacher-login-agreement .teacher-login-agreement-check, .teacher-login-agreement .button {
   width: auto;
   min-height: 40px;
@@ -314,8 +317,7 @@ body:has(.app-page:not(.app-page--preview) .teacher-login-select-school) {
 }
 .teacher-login-agreement .button, .teacher-login-privacy-copy .button {
   color: var(--color-text-link);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration: none;
 }
 .teacher-login-divider {
   display: grid;

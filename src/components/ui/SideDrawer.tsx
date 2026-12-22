@@ -1,6 +1,7 @@
 import { Drawer } from '@base-ui/react/drawer';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { Icon } from './Icon';
+import { useThemeScope } from './theme-scope';
 import './SideDrawer.css';
 
 /** Product-viewport drawer; shares modal boundaries, focus and keyboard handling with BottomSheet. */
@@ -14,13 +15,14 @@ export function SideDrawer({ open, onOpenChange, title, children, footer, initia
   /** 叠在第几层，默认 1（规则同 BottomSheet：每多叠一层上移 2 级）。 */
   stackLevel?: number;
 }) {
+  const themeScope = useThemeScope();
   const stackStyle = stacked && stackLevel > 1
     ? ({ '--sheet-stack-offset': String((stackLevel - 1) * 2) } as CSSProperties)
     : undefined;
   return <Drawer.Root open={open} onOpenChange={onOpenChange} swipeDirection={side}>
     <Drawer.Portal><Drawer.Backdrop style={stackStyle} className={`sheet-backdrop side-drawer-backdrop${stacked ? ' sheet-backdrop--stacked' : ''}`} /><Drawer.VirtualKeyboardProvider>
       <Drawer.Viewport style={stackStyle} className={`sheet-viewport side-drawer-viewport${stacked ? ' sheet-viewport--stacked' : ''}`} data-side={side}>
-        <Drawer.Popup className={`sheet side-drawer ${className}`.trim()} data-side={side} initialFocus={initialFocus} finalFocus={finalFocus}>
+        <Drawer.Popup data-theme-scope={themeScope?.scope} style={themeScope?.style} className={`sheet side-drawer ${className}`.trim()} data-side={side} initialFocus={initialFocus} finalFocus={finalFocus}>
           {hideHeader ? <Drawer.Title className="sr-only">{title}</Drawer.Title> :
             <div className="side-drawer-heading"><Drawer.Title>{title}</Drawer.Title><Drawer.Close className="icon-button" aria-label={closeLabel}><Icon name="close" /></Drawer.Close></div>}
           <Drawer.Content className="sheet-content">{children}</Drawer.Content>

@@ -66,6 +66,11 @@ export function TeacherAppPage() {
   const [tabsStuck, setTabsStuck] = useState(false);
   const [tabScrollLeft, setTabScrollLeft] = useState(0);
   const [airaOpen, setAiraOpen] = useState(false);
+  const [airaContextPage, setAiraContextPage] = useState<string | null>(null);
+  function openAiraFromPage(pageName?: string) {
+    setAiraContextPage(pageName ?? null);
+    setAiraOpen(true);
+  }
   const [settingsSource, setSettingsSource] = useState<'mine' | 'drawer' | 'workbench' | null>(null);
   const settingsOpen = settingsSource !== null;
   const [profileSource, setProfileSource] = useState<'mine' | 'drawer' | null>(null);
@@ -703,7 +708,7 @@ export function TeacherAppPage() {
       return <SystemMessagesPage preview={preview} onBack={() => setMessagesOpen(false)} />;
     }
     if (signedIn && rollCallOpen) {
-      return <RollCallPage preview={preview} backLabel={sectionBackLabel} initialTeachers={rollCallInitialTeachers} onBack={() => setRollCallOpen(false)} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('roll-call') : setAiraOpen(true)} />;
+      return <RollCallPage preview={preview} backLabel={sectionBackLabel} initialTeachers={rollCallInitialTeachers} onBack={() => setRollCallOpen(false)} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('roll-call') : openAiraFromPage('点名')} />;
     }
     if (signedIn && scheduleOpen) {
       return <SchedulePage preview={preview} backLabel={sectionBackLabel} initialScope={scheduleInitialScope}
@@ -712,7 +717,7 @@ export function TeacherAppPage() {
         initialRollCallMineOnly={scheduleRollCallMineOnly}
         mockScheduleConflict={params.get('scheduleConflict') === '1'}
         data={scheduleData} setData={setScheduleData} nextScheduleId={nextScheduleId}
-        onBack={() => { setScheduleOpen(false); setScheduleInitialRollCallCourseId(undefined); }} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('schedule') : setAiraOpen(true)} />;
+        onBack={() => { setScheduleOpen(false); setScheduleInitialRollCallCourseId(undefined); }} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('schedule') : openAiraFromPage('课表')} />;
     }
     if (signedIn && shortcutsEditorOpen) {
       return <WorkbenchShortcutsEditorPage preview={preview} shortcutIds={shortcutIds} onChangeShortcuts={setShortcutIds} onBack={() => setShortcutsEditorOpen(false)} />;
@@ -730,15 +735,15 @@ export function TeacherAppPage() {
       return <EnrollmentChargePage appShell={{ title: '扫码收费', backLabel: '返回收费', onBack: () => setQuickChargeOpen(false), preview }} />;
     }
     if (signedIn && collectionOnlyOpen) {
-      return <CollectionOnlyPage preview={preview} onBack={() => setCollectionOnlyOpen(false)} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('charge') : setAiraOpen(true)} />;
+      return <CollectionOnlyPage preview={preview} onBack={() => setCollectionOnlyOpen(false)} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('charge') : openAiraFromPage('收款')} />;
     }
     if (signedIn && ordersOpen) {
       return <OrderManagementPage preview={preview} backLabel={chargeOpen ? '返回收费' : sectionBackLabel}
-        onBack={() => setOrdersOpen(false)} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('orders') : setAiraOpen(true)}
+        onBack={() => setOrdersOpen(false)} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('orders') : openAiraFromPage('订单')}
         onOpenStudentCharge={() => { setOrdersOpen(false); setStudentChargeFromOrders(true); setStudentChargeOpen(true); }} />;
     }
     if (signedIn && chargeOpen) {
-      return <ChargeHubPage preview={preview} backLabel={sectionBackLabel} onBack={() => setChargeOpen(false)} onOpenStudentCharge={() => { setStudentChargeFromOrders(false); setStudentChargeOpen(true); }} onOpenQuickCharge={() => setQuickChargeOpen(true)} onOpenCollectionOnly={() => setCollectionOnlyOpen(true)} onOpenOrders={() => setOrdersOpen(true)} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('charge') : setAiraOpen(true)} />;
+      return <ChargeHubPage preview={preview} backLabel={sectionBackLabel} onBack={() => setChargeOpen(false)} onOpenStudentCharge={() => { setStudentChargeFromOrders(false); setStudentChargeOpen(true); }} onOpenQuickCharge={() => setQuickChargeOpen(true)} onOpenCollectionOnly={() => setCollectionOnlyOpen(true)} onOpenOrders={() => setOrdersOpen(true)} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('charge') : openAiraFromPage('收费')} />;
     }
 
     const isV3Shell = signedIn && usesTabbedWorkbench && !showSettings && !showBusinessData && !showFeatures;
@@ -831,8 +836,8 @@ export function TeacherAppPage() {
                 onShortcut={isV3Home ? openV3Shortcut : undefined}
                 onReportShortcut={isV3Data ? () => toast.showToast({ message: '功能未接入' }) : undefined}
               />)
-          : showBusinessData ? <BusinessDataAira onOpen={() => setAiraOpen(true)} />
-          : signedIn && !showSettings ? <WorkbenchNavigation version={workbenchVersion} view={workbenchView} onChange={setWorkbenchView} onAira={() => setAiraOpen(true)} /> : undefined}>
+          : showBusinessData ? <BusinessDataAira onOpen={() => openAiraFromPage('经营数据')} />
+          : signedIn && !showSettings ? <WorkbenchNavigation version={workbenchVersion} view={workbenchView} onChange={setWorkbenchView} onAira={() => openAiraFromPage()} /> : undefined}>
         {step === 'signed-in' ? showBusinessData
           ? <BusinessData id={businessDataId} tab={businessTab} />
           : isV3Data
@@ -931,7 +936,10 @@ export function TeacherAppPage() {
 
   return <>
     {renderPage()}
-    {signedIn && <AiraChat key={session.schoolId} open={airaOpen} onOpenChange={setAiraOpen} preview={preview} glassStyle={workbenchVersion === 'v4'}
+    {signedIn && <AiraChat key={session.schoolId} open={airaOpen} onOpenChange={nextOpen => {
+      setAiraOpen(nextOpen);
+      if (!nextOpen) setAiraContextPage(null);
+    }} preview={preview} glassStyle={workbenchVersion === 'v4'} initialPageMention={airaContextPage}
       profileName={profileName} profilePhoto={profilePhoto} schoolName={currentSchool?.name ?? ''} />}
   </>;
 }
