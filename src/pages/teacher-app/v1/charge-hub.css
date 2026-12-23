@@ -15,17 +15,13 @@
 }
 
 .charge-hub-hero-card {
-  --color-charge-home-cyan: oklch(from var(--color-app-glow-cyan) .86 max(c, .13) h);
-  --color-charge-gradient-start: color-mix(in srgb, var(--color-fill-brand-bold), var(--color-charge-home-cyan) 20%);
-
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   padding: 16px 12px;
   border-radius: 16px;
-  background: var(--color-fill-brand-bold);
-  background-image: linear-gradient(120deg, var(--color-charge-gradient-start), var(--color-fill-brand-bold));
-  color: var(--color-text-inverse);
+  background: var(--color-charge-card-fill);
+  color: var(--color-charge-card-foreground);
 }
 
 .charge-hero-tile {
@@ -65,7 +61,6 @@
 }
 
 .charge-hero-tile strong {
-  color: color-mix(in srgb, var(--color-text-inverse) 94%, transparent);
   font-size: var(--typography-font-size-secondary);
   line-height: var(--typography-line-height-caption);
   font-weight: var(--typography-font-weight-regular);

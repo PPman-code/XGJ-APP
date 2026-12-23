@@ -13,11 +13,13 @@ const GROUP_LABEL: Record<string, string> = {
   appAira: 'AIRA',
   appTab: 'App 导航',
   workbench: '工作台',
+  charge: '收费',
+  studentManagement: '学员管理',
   appAmbient: 'App 氛围',
 };
 
 const groupOf = (name: string) => name.split('.')[0];
-const groupOrder: readonly string[] = ['appAira', 'appTab', 'my', 'workbench', 'appAmbient'];
+const groupOrder: readonly string[] = ['appAira', 'appTab', 'my', 'workbench', 'charge', 'studentManagement', 'appAmbient'];
 
 function luminance(hex: string) {
   const raw = hex.replace('#', '').slice(0, 6);

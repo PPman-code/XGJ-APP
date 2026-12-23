@@ -95,6 +95,7 @@ export function TeacherWorkbenchV2({
   onOpenWorkbench,
   onOpenCharge,
   onOpenSchedule,
+  onOpenStudents,
   onOpenMyRollCall,
   onOpenTodayCourses,
   onOpenPendingRollCall,
@@ -120,6 +121,7 @@ export function TeacherWorkbenchV2({
   tabScrollLeft?: number;
   onTabScrollLeftChange?: (left: number) => void;
   onOpenWorkbench: () => void;
+  onOpenStudents: () => void;
   onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenTodayCourses: () => void; onOpenMyRollCall: () => void; onOpenPendingRollCall?: () => void; onOpenCourseDetail?: (course: WorkbenchCourse) => void; onOpenCourseRollCall: (course: WorkbenchCourse) => void; courses?: readonly WorkbenchCourse[]; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
 }) {
   const now = new Date();
@@ -159,6 +161,7 @@ export function TeacherWorkbenchV2({
         {shortcutItems.map(item => <button key={item.id} type="button" className="home-entry" onClick={
           item.destination === 'charge' ? onOpenCharge
             : item.destination === 'schedule' ? onOpenSchedule
+            : item.destination === 'students' ? onOpenStudents
             : item.destination === 'followUp' ? onOpenFollowUp
             : item.destination === 'orders' ? (onOpenOrders ?? onOpenEntry)
             : onOpenEntry

@@ -1,12 +1,13 @@
 .enrollment-charge .product-scroll { display: flex; flex-direction: column; }
-.product-page.app-page.enrollment-charge { padding-bottom: 0; background: var(--color-fill-brand-bold); }
-.app-page.enrollment-charge > .app-page-top { background: transparent; color: var(--color-text-inverse); }
-.app-page.enrollment-charge > .app-page-top[data-scrolled='true'] { background: color-mix(in srgb, var(--color-fill-brand-bold) 94%, transparent); }
-.app-page.enrollment-charge > .app-page-top .ios-status-bar { color: var(--color-text-inverse); }
+.product-page.app-page.enrollment-charge { padding-bottom: 0; background: var(--color-charge-card-fill); }
+.app-page.enrollment-charge > .app-page-top { background: transparent; color: var(--color-charge-card-foreground); }
+.app-page.enrollment-charge > .app-page-top[data-scrolled='true'] { background: color-mix(in srgb, var(--color-charge-card-fill) 94%, transparent); }
+.app-page.enrollment-charge > .app-page-top .ios-status-bar { color: var(--color-charge-card-foreground); }
 .app-page.enrollment-charge > .app-page-top .preview-system-status img { filter: invert(1); }
 .app-page.enrollment-charge > .app-page-top .app-page-icon-button { --app-nav-icon-background: transparent; }
 .app-page.enrollment-charge .quick-charge-panel {
   padding-bottom: calc(14px + var(--product-bottom-safe-area, env(safe-area-inset-bottom)));
+  background: transparent;
 }
 .enrollment-charge-tabs { position: sticky; top: 0; z-index: var(--z-index-sticky); flex: none; background: var(--color-background-surface); border-bottom: 1px solid var(--color-border-subtle); }
 .quick-charge-panel { flex: 1; padding: 10px 12px 14px; background: var(--color-fill-brand-bold); }
@@ -25,6 +26,7 @@
 .quick-charge-code { margin: 0; max-width: 100%; }
 .quick-charge-code img { display: block; max-width: 100%; height: auto; border: 1px solid var(--color-border-subtle); border-radius: 14px; }
 .quick-charge-amount-actions { display: flex; gap: var(--space-4); }
+.quick-charge-amount-actions .quick-charge-amount-link { color: var(--color-text-link); }
 .quick-charge-amount-input.ssx-input--external .ssx-input-body {
   height: 72px;
   padding: 8px 0 4px;

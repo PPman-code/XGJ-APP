@@ -85,7 +85,7 @@
     "workbench.iconViolet": {
       "light": "#7568FF",
       "dark": "#7568FF",
-      "description": "首页与工作台入口紫色图标底，课表使用"
+      "description": "首页常用功能紫色图标底，当前版学员入口使用"
     },
     "workbench.iconPink": {
       "light": "#FF3466",
@@ -95,39 +95,119 @@
     "workbench.entryBlue": {
       "light": "#3FB2FF",
       "dark": "#3FB2FF",
-      "description": "首页与工作台入口蓝色图标底，学员使用"
+      "description": "首页常用功能蓝色图标底，当前版课表入口使用"
     },
     "workbench.entryOrange": {
       "light": "#FF924E",
       "dark": "#FF924E",
       "description": "首页与工作台入口橙色图标底，商城使用"
     },
-    "enrollmentKind.course": {
+    "workbench.blockCharge": {
+      "light": "#FF924E",
+      "dark": "#FF924E",
+      "description": "工作台收费卡片主色，与当前版首页收费图标同色"
+    },
+    "workbench.blockChargeSurface": {
+      "light": "#F7E7CF",
+      "dark": "#F7E7CF",
+      "description": "工作台收费大色块二级入口底色"
+    },
+    "workbench.blockChargeText": {
+      "light": "#9A6814",
+      "dark": "#9A6814",
+      "description": "工作台收费大色块二级入口文字"
+    },
+    "workbench.blockSchedule": {
+      "light": "#3FB2FF",
+      "dark": "#3FB2FF",
+      "description": "工作台课表卡片主色，与当前版首页课表图标同色"
+    },
+    "workbench.blockScheduleSurface": {
+      "light": "#DFF2FF",
+      "dark": "#DFF2FF",
+      "description": "工作台课表大色块二级入口底色"
+    },
+    "workbench.blockScheduleText": {
+      "light": "#245D85",
+      "dark": "#245D85",
+      "description": "工作台课表大色块二级入口文字"
+    },
+    "workbench.blockStudents": {
+      "light": "#7568FF",
+      "dark": "#7568FF",
+      "description": "工作台学员管理大色块主色（紫色）"
+    },
+    "workbench.blockStudentsSurface": {
+      "light": "#E8E4FF",
+      "dark": "#E8E4FF",
+      "description": "工作台学员管理大色块二级入口底色"
+    },
+    "workbench.blockStudentsText": {
+      "light": "#5340B5",
+      "dark": "#5340B5",
+      "description": "工作台学员管理大色块二级入口文字"
+    },
+    "workbench.blockHomework": {
+      "light": "#FF3466",
+      "dark": "#FF3466",
+      "description": "工作台作业卡片主色，与当前版首页商城图标同色"
+    },
+    "workbench.blockHomeworkSurface": {
+      "light": "#FFE4EC",
+      "dark": "#FFE4EC",
+      "description": "工作台作业大色块二级入口底色"
+    },
+    "workbench.blockHomeworkText": {
+      "light": "#9D244D",
+      "dark": "#9D244D",
+      "description": "工作台作业大色块二级入口文字"
+    },
+    "studentManagement.detailHero": {
+      "light": "#4F41C7",
+      "dark": "#594ACE",
+      "description": "学员详情页头部、状态栏和导航背景"
+    },
+    "studentManagement.listHero": {
+      "light": "#5B4CD7",
+      "dark": "#6354DE",
+      "description": "学员管理列表顶部紫色背景"
+    },
+    "charge.cardFill": {
+      "light": "#FF924E",
+      "dark": "#FF924E",
+      "description": "收费页主卡片底色，与首页收费入口同色"
+    },
+    "charge.cardForeground": {
+      "light": "#FFFFFF",
+      "dark": "#FFFFFF",
+      "description": "收费页主卡片上的白色文字和图标"
+    },
+    "charge.kindCourse": {
       "light": "#1890FF",
       "dark": "#1890FF",
       "description": "收费项目类型固定色块 · 课程（不随主题变化）"
     },
-    "enrollmentKind.class": {
+    "charge.kindClass": {
       "light": "#FF8F1F",
       "dark": "#FF8F1F",
       "description": "收费项目类型固定色块 · 班级（不随主题变化）"
     },
-    "enrollmentKind.package": {
+    "charge.kindPackage": {
       "light": "#24BDDD",
       "dark": "#24BDDD",
       "description": "收费项目类型固定色块 · 套餐（不随主题变化）"
     },
-    "enrollmentKind.item": {
+    "charge.kindItem": {
       "light": "#72D864",
       "dark": "#72D864",
       "description": "收费项目类型固定色块 · 物品（不随主题变化）"
     },
-    "enrollmentKind.card": {
+    "charge.kindCard": {
       "light": "#9E78FF",
       "dark": "#9E78FF",
       "description": "收费项目类型固定色块 · 储值卡（不随主题变化）"
     },
-    "enrollmentKind.template": {
+    "charge.kindTemplate": {
       "light": "#8E96A6",
       "dark": "#8E96A6",
       "description": "收费项目类型固定色块 · 收费模板（图标未定，先用中性灰固定色块）"

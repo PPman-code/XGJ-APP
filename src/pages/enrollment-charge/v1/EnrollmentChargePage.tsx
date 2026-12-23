@@ -100,13 +100,13 @@ export function EnrollmentChargePage({ appShell }: { appShell?: ChargeAppShell }
             <img src={qrSource} alt="快速收费演示二维码" width="222" height="222" />
           </figure>
           <div className="quick-charge-amount-actions">
-            <Button ref={amountTrigger} variant="text" onClick={() => { setDraft(amount === null ? '' : amount.toFixed(2)); setAmountOpen(true); }}>{amount === null ? '设置金额' : '修改金额'}</Button>
+            <Button ref={amountTrigger} variant="text" className="quick-charge-amount-link" onClick={() => { setDraft(amount === null ? '' : amount.toFixed(2)); setAmountOpen(true); }}>{amount === null ? '设置金额' : '修改金额'}</Button>
             {amount !== null && <Button variant="text" onClick={() => { setAmount(null); amountTrigger.current?.focus(); }}>清除金额</Button>}
           </div>
           <p>支付后自动关联交费学员</p>
         </div>
         <div className="quick-charge-footer">
-          <Button ref={posterTrigger} block onClick={openPoster}>生成海报</Button>
+          <Button ref={posterTrigger} variant="secondary" block onClick={openPoster}>生成海报</Button>
         </div>
       </div>
     </section>;

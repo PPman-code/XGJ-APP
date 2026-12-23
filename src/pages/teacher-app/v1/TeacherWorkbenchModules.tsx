@@ -7,7 +7,76 @@ import { workbenchBusinessMetrics } from './business-overview-demo';
 import { workbenchModuleGroups } from './workbench-shortcuts';
 import './teacher-workbench-modules.css';
 
-export type WorkbenchModuleDestination = 'schedule' | 'followUp' | 'charge' | 'orders';
+export type WorkbenchModuleDestination =
+  | 'schedule'
+  | 'rollCall'
+  | 'followUp'
+  | 'charge'
+  | 'studentCharge'
+  | 'quickCharge'
+  | 'orders'
+  | 'students'
+  | 'classes'
+  | 'createClass';
+
+const workbenchColorBlocks = [
+  {
+    key: 'charge',
+    name: '收费',
+    areaLabel: '收费',
+    tone: 'charge',
+    icon: 'workbench-charge',
+    destination: 'charge',
+    shortcuts: [
+      { label: '报名收费', destination: 'studentCharge' },
+      { label: '二维码收费', destination: 'quickCharge' },
+    ],
+  },
+  {
+    key: 'schedule',
+    name: '课表',
+    areaLabel: '教学',
+    tone: 'schedule',
+    icon: 'workbench-schedule',
+    destination: 'schedule',
+    shortcuts: [
+      { label: '排课', destination: 'schedule' },
+      { label: '点名', destination: 'rollCall' },
+    ],
+  },
+  {
+    key: 'students',
+    name: '学员管理',
+    areaLabel: '学员',
+    tone: 'students',
+    icon: 'workbench-students',
+    destination: 'students',
+    shortcuts: [
+      { label: '班级管理', destination: 'classes' },
+      { label: '新增班级', destination: 'createClass' },
+    ],
+  },
+  {
+    key: 'homework',
+    name: '作业',
+    areaLabel: '作业',
+    tone: 'homework',
+    icon: 'workbench-homework',
+    destination: undefined,
+    shortcuts: [
+      { label: '查作业', destination: undefined },
+      { label: '登记作业', destination: undefined },
+    ],
+  },
+] as const satisfies readonly {
+  key: string;
+  name: string;
+  areaLabel: string;
+  tone: 'charge' | 'schedule' | 'students' | 'homework';
+  icon: 'workbench-charge' | 'workbench-schedule' | 'workbench-students' | 'workbench-homework';
+  destination?: WorkbenchModuleDestination;
+  shortcuts: readonly { label: string; destination?: WorkbenchModuleDestination }[];
+}[];
 
 export function WorkbenchModuleSearch({ preview, openModule }: {
   preview: boolean;
@@ -51,16 +120,16 @@ export function TeacherWorkbenchModules({ openModule, openReport, reportRef }: {
         </div>)}
       </dl>
     </section>
-    {workbenchModuleGroups.map((group, groupIndex) => <section className="home-card workbench-module-group" aria-labelledby={`workbench-module-group-${groupIndex}`} key={group.label}>
-      <div className="home-card-heading"><h2 id={`workbench-module-group-${groupIndex}`}>{group.label}</h2></div>
-      <ul className="home-grid">
-        {group.entries.map(entry => <li key={entry.label}>
-          <button type="button" className="home-entry workbench-module-entry" onClick={() => openModule(entry.destination)}>
-            <span className="workbench-module-placeholder" data-tone={entry.tone} aria-hidden="true" />
-            <span>{entry.label}</span>
-          </button>
-        </li>)}
-      </ul>
-    </section>)}
+    <div className="workbench-color-blocks">
+      {workbenchColorBlocks.map(block => <section className="workbench-color-block" data-tone={block.tone} aria-label={block.areaLabel} key={block.key}>
+        <button type="button" className="workbench-color-main" aria-label={block.name} onClick={() => openModule(block.destination)}>
+          <span className="workbench-color-icon" aria-hidden="true"><Icon name={block.icon} size="lg" /></span>
+          <strong>{block.name}</strong>
+        </button>
+        <div className="workbench-color-shortcuts">
+          {block.shortcuts.map(shortcut => <button key={shortcut.label} type="button" onClick={() => openModule(shortcut.destination)}>{shortcut.label}</button>)}
+        </div>
+      </section>)}
+    </div>
   </div>;
 }

@@ -1,4 +1,7 @@
 export const localGlyphs = {
+  'student-wechat': { path: 'teacher-app/student-wechat.svg', size: 24, mode: 'mask' },
+  'student-charge-cart': { path: 'teacher-app/student-charge-cart.svg', size: 24, mode: 'mask' },
+  'attention-arrears': { path: 'teacher-app/attention-arrears.svg', size: 24, mode: 'mask' },
   'logout-02': { path: 'teacher-app/logout-02.svg', size: 24, mode: 'mask' },
   'gear': { path: 'teacher-app/gear.svg', size: 24, mode: 'mask' },
   'inbox-01': { path: 'teacher-app/inbox-01.svg', size: 24, mode: 'mask' },
@@ -20,6 +23,10 @@ export const localGlyphs = {
   'tab-features-selected': { path: 'teacher-app/tab-features-selected.svg', size: 24, mode: 'mask' },
   'tab-mine': { path: 'teacher-app/tab-mine-default.svg', size: 24, mode: 'mask' },
   'tab-mine-selected': { path: 'teacher-app/tab-mine-selected.svg', size: 24, mode: 'mask' },
+  'workbench-charge': { path: 'teacher-app/workbench-charge.svg', size: 24, mode: 'mask' },
+  'workbench-schedule': { path: 'teacher-app/workbench-schedule.svg', size: 24, mode: 'mask' },
+  'workbench-students': { path: 'teacher-app/workbench-students.svg', size: 24, mode: 'mask' },
+  'workbench-homework': { path: 'teacher-app/workbench-homework.svg', size: 24, mode: 'mask' },
   'charge-hub-student': { path: 'teacher-app/charge-hub-student.svg', size: 32, mode: 'mask' },
   'charge-hub-quick': { path: 'teacher-app/charge-hub-quick.svg', size: 32, mode: 'mask' },
   'charge-hub-collection': { path: 'teacher-app/charge-hub-collection.svg', size: 32, mode: 'mask' },

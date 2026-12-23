@@ -146,10 +146,12 @@ export function EnrollmentFlowPage({
   preview,
   onBack,
   onOpenOrders,
+  initialStudent,
 }: {
   preview?: boolean;
   onBack: () => void;
   onOpenOrders?: () => void;
+  initialStudent?: EnrollmentStudent;
 }) {
   const { showToast, closeToast } = useToast();
 
@@ -166,9 +168,10 @@ export function EnrollmentFlowPage({
   const view = showStudentPicker || showNewStudentOverlay ? 'edit' : activeView;
   const { exiting, exit, complete } = useSlidePageExit();
   const { exiting: subOverlayExiting, exit: exitSubOverlay, complete: completeSubOverlay } = useSlidePageExit();
-  const [campus, setCampus] = useState<EnrollmentCampusId>('east');
-  const [students, setStudents] = useState<EnrollmentStudent[]>(() => createSeedStudents('east'));
-  const [student, setStudent] = useState<EnrollmentStudent | null>(null);
+  const [campus, setCampus] = useState<EnrollmentCampusId>(initialStudent?.campus ?? 'east');
+  const [students, setStudents] = useState<EnrollmentStudent[]>(() => createSeedStudents(initialStudent?.campus ?? 'east')
+    .map(item => item.id === initialStudent?.id ? initialStudent : item));
+  const [student, setStudent] = useState<EnrollmentStudent | null>(initialStudent ?? null);
   const [items, setItems] = useState<EnrollmentCartItem[]>([]);
   const itemsCardRef = useRef<HTMLElement>(null);
   const itemsHeaderAnchor = useRef<HTMLSpanElement>(null);

@@ -30,6 +30,8 @@ import { parseWorkStatsCounts } from './work-stats-config';
 import { RollCallPage, type RollCallStatusTab } from './RollCallPage';
 import { SchedulePage, type ScheduleData, type ScheduleScope } from './SchedulePage';
 import { SlidePageStack } from './SlidePageStack';
+import { ManagementPage, type ManagementEntry } from './ManagementPage';
+import { createManagementData, type ManagementStudent } from './management-data';
 import { type WorkbenchCourse } from './workbench-courses';
 import { getTodayWorkbenchCourses } from './workbench-today-courses';
 import { SchoolSelection } from './SchoolSelection';
@@ -85,6 +87,9 @@ export function TeacherAppPage() {
   const followUpOpen = params.get('appPage') === 'customers';
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [chargeOpen, setChargeOpen] = useState(false);
+  const [managementEntry, setManagementEntry] = useState<ManagementEntry | null>(null);
+  const [managementData, setManagementData] = useState(createManagementData);
+  const [chargeStudent, setChargeStudent] = useState<ManagementStudent | null>(null);
   const [studentChargeOpen, setStudentChargeOpen] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [messagesOpen, setMessagesOpen] = useState(false);
@@ -299,6 +304,10 @@ export function TeacherAppPage() {
     function syncSession(event: StorageEvent) {
       if (event.key !== loginSessionKey && event.key !== null) return;
       const stored = readLoginSession();
+      setManagementEntry(null);
+      setManagementData(createManagementData());
+      setChargeStudent(null);
+      setStudentChargeOpen(false);
       setSchoolPickerSource(null);
       setProfileSource(null);
       setRecruitmentSource(null);
@@ -325,6 +334,10 @@ export function TeacherAppPage() {
   function saveSession(next: LoginSession, { keepProfileOpen = false } = {}) {
     if (next.schoolId !== session.schoolId) {
       setScheduleData({});
+      setManagementEntry(null);
+      setManagementData(createManagementData());
+      setChargeStudent(null);
+      setStudentChargeOpen(false);
       if (!keepProfileOpen) setProfileSource(null);
       setProfileName('李老师');
       setProfilePhoto(appProfileDefaultAvatar);
@@ -555,8 +568,14 @@ export function TeacherAppPage() {
   function openWorkbenchModule(destination?: WorkbenchModuleDestination) {
     switch (destination) {
       case 'schedule': openSchedule('mine'); break;
+      case 'students':
+      case 'classes':
+      case 'createClass': setManagementEntry(destination); break;
+      case 'rollCall': openMyRollCall(); break;
       case 'followUp': setFollowUpOpen(true); break;
       case 'charge': setChargeOpen(true); break;
+      case 'studentCharge': setStudentChargeOpen(true); break;
+      case 'quickCharge': setQuickChargeOpen(true); break;
       case 'orders': setOrdersOpen(true); break;
       default: showUnavailable();
     }
@@ -742,13 +761,27 @@ export function TeacherAppPage() {
       <WorkbenchShortcutsEditorPage preview={preview} shortcutIds={shortcutIds} onChangeShortcuts={setShortcutIds} onBack={() => setShortcutsEditorOpen(false)} />
     ) : null;
 
+    const managementPage = signedIn && managementEntry ? (
+      <ManagementPage entry={managementEntry} preview={preview} data={managementData} setData={setManagementData} scheduleData={scheduleData} backLabel={sectionBackLabel}
+        onBack={() => setManagementEntry(null)}
+        onOpenCharge={student => {
+          setChargeStudent(student);
+          setStudentChargeOpen(true);
+        }} />
+    ) : null;
+
+    function closeStudentCharge() {
+      setChargeStudent(null);
+      setStudentChargeOpen(false);
+    }
+
     const studentChargePage = signedIn && studentChargeOpen ? (
-      <EnrollmentFlowPage preview={preview} onBack={() => setStudentChargeOpen(false)}
-        onOpenOrders={() => { setStudentChargeOpen(false); setOrdersOpen(true); }} />
+      <EnrollmentFlowPage preview={preview} initialStudent={chargeStudent ?? undefined} onBack={closeStudentCharge}
+        onOpenOrders={() => { closeStudentCharge(); setOrdersOpen(true); }} />
     ) : null;
 
     const quickChargePage = signedIn && quickChargeOpen ? (
-      <EnrollmentChargePage appShell={{ title: '扫码收费', backLabel: '返回收费', onBack: () => setQuickChargeOpen(false), preview }} />
+      <EnrollmentChargePage appShell={{ title: '扫码收费', backLabel: chargeOpen ? '返回收费' : sectionBackLabel, onBack: () => setQuickChargeOpen(false), preview }} />
     ) : null;
 
     const collectionOnlyPage = signedIn && collectionOnlyOpen ? (
@@ -756,7 +789,7 @@ export function TeacherAppPage() {
     ) : null;
 
     const ordersPage = signedIn && ordersOpen ? (
-      <OrderManagementPage preview={preview} backLabel={chargeOpen ? '返回收费' : sectionBackLabel}
+      <OrderManagementPage preview={preview} backLabel={chargeOpen ? '返回收费' : managementEntry ? '返回上一页' : sectionBackLabel}
         onBack={() => setOrdersOpen(false)} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('orders') : openAiraFromPage('订单')}
         onOpenStudentCharge={() => setStudentChargeOpen(true)} />
     ) : null;
@@ -930,7 +963,7 @@ export function TeacherAppPage() {
           ? (workbenchVersion === 'v1'
             ? <TeacherWorkbench onOpenTodayCourses={() => openSchedule('rollcall', 'all', true)} onOpenCourseRollCall={openCourseRollCall} courses={todayCourses} onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => openSchedule('mine')} onOpenMyRollCall={openMyRollCall} onOpenPendingRollCall={() => openSchedule('rollcall', 'unrecorded')} onOpenCourseDetail={openCourseDetail} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />
             : !usesTabbedWorkbench
-            ? <TeacherWorkbenchV2 onOpenTodayCourses={() => openSchedule('rollcall', 'all', true)} onOpenCourseRollCall={openCourseRollCall} courses={todayCourses} compactHome={workbenchVersion === 'v4'} shortcutIds={shortcutIds} onOpenOrders={() => setOrdersOpen(true)} todoTab={todoTab} onTodoTabChange={setTodoTab} tabsStuck={tabsStuck} onTabsStuckChange={setTabsStuck} tabScrollLeft={tabScrollLeft} onTabScrollLeftChange={setTabScrollLeft} onOpenWorkbench={() => setWorkbenchView('features')} onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => openSchedule('mine')} onOpenMyRollCall={openMyRollCall} onOpenPendingRollCall={() => openSchedule('rollcall', 'unrecorded')} onOpenCourseDetail={openCourseDetail} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />
+            ? <TeacherWorkbenchV2 onOpenTodayCourses={() => openSchedule('rollcall', 'all', true)} onOpenCourseRollCall={openCourseRollCall} courses={todayCourses} compactHome={workbenchVersion === 'v4'} shortcutIds={shortcutIds} onOpenStudents={() => openWorkbenchModule('students')} onOpenOrders={() => setOrdersOpen(true)} todoTab={todoTab} onTodoTabChange={setTodoTab} tabsStuck={tabsStuck} onTabsStuckChange={setTabsStuck} tabScrollLeft={tabScrollLeft} onTabScrollLeftChange={setTabScrollLeft} onOpenWorkbench={() => setWorkbenchView('features')} onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => openSchedule('mine')} onOpenMyRollCall={openMyRollCall} onOpenPendingRollCall={() => openSchedule('rollcall', 'unrecorded')} onOpenCourseDetail={openCourseDetail} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />
             : <TeacherWorkbenchV3 onOpenCourseRollCall={openCourseRollCall} courses={todayCourses} todoTab={todoTab} onTodoTabChange={setTodoTab} tabsStuck={tabsStuck} onTabsStuckChange={setTabsStuck} tabScrollLeft={tabScrollLeft} onTabScrollLeftChange={setTabScrollLeft} onOpenWorkbench={() => setWorkbenchView('features')} onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => openSchedule('mine')} onOpenMyRollCall={openMyRollCall} onOpenPendingRollCall={() => openSchedule('rollcall', 'unrecorded')} onOpenCourseDetail={openCourseDetail} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => setV3Tab('data')} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />)
         : <>
           <h1 className="sr-only" ref={headingRef} tabIndex={-1}>我的</h1>
@@ -1018,6 +1051,7 @@ export function TeacherAppPage() {
       payrollListPage,
       payrollDetailPage,
       chargePage,
+      managementPage,
       ordersPage,
       studentChargePage,
       quickChargePage,

@@ -224,10 +224,10 @@ test('settings uses profile-style rows for password, cache, about and logout', a
   }).toBeLessThanOrEqual(1);
   const colorOptions = colorMenu.getByRole('menuitemradio');
   await expect(colorOptions).toHaveText([
-    '焕新紫-默认', '极致蓝', '海蔚蓝', '碧涛青', '黄昏金', '仙野绿', '新生绿',
-    '品红', '活力橙', '晚秋红', '青春紫', '暗夜紫', '浪漫红', '柠檬黄',
+    '焕新紫-默认', '极致蓝', '海蔚蓝', '碧涛青', '黄昏金', '仙野绿',
+    '品红', '活力橙', '晚秋红', '青春紫', '暗夜紫', '浪漫红',
   ]);
-  await expect(colorOptions.locator('.popover-menu-swatch')).toHaveCount(14);
+  await expect(colorOptions.locator('.popover-menu-swatch')).toHaveCount(12);
   const firstOption = colorOptions.first();
   const check = (await firstOption.locator('.popover-menu-check').boundingBox())!;
   const swatch = (await firstOption.locator('.popover-menu-swatch').boundingBox())!;
@@ -241,7 +241,7 @@ test('settings uses profile-style rows for password, cache, about and logout', a
   await expect(colorMenu).toHaveClass(/popover-menu--swatch/);
   const menuWidth = (await colorMenu.boundingBox())!.width;
   await expect(defaultColor).toHaveCSS('white-space', 'nowrap');
-  // 列表高 382px = 7.5 项 × 51px，第 8 项「品红」露一半，提示还能上下滚动。
+  // 列表高 382px = 7.5 项 × 51px，第 8 项「活力橙」露一半，提示还能上下滚动。
   await expect.poll(async () => {
     const list = await colorMenu.locator('.popover-menu-list').boundingBox();
     const eighth = await colorOptions.nth(7).boundingBox();

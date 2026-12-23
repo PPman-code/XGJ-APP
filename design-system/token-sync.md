@@ -7,7 +7,7 @@ PC 色板、roles 完整复制；通用颜色、字体、间距、圆角、动�
 
 ## 当前生成链路
 
-- L1 `palette.json` 管理完整色阶和固定单色，生成 `src/styles/palette.css`。
+- L1 `palette.json` 管理完整色阶和固定单色，生成 `src/styles/palette.css`。柠檬黄和新生绿保留用于色板及业务配色，主题色切换由 `src/theme-preview.ts` 排除这两组。
 - L2 `roles.json` 管理角色的浅深色族映射，生成 `src/styles/roles.css`。黑白透明度目前由这一层从单色派生。
 - L3 `tokens.json` 管理通用用途和浅深取档，`tokens-specialized.json` 管理组件及效果色，两份文件共同生成 `src/styles/tokens.css`。品牌文字、状态填充、链接文字等可在 L3 通用表格中逐项查询。Button 组件 Token 可别名引用通用语义；头像可直接引用 L1 色阶。
 - `module-colors.json` 直接声明浅深值，生成 `src/styles/module-colors.css`，在独立的「模块配色」中展示。

@@ -11,8 +11,10 @@ const complete = (family: PaletteFamily) =>
   Array.from({ length: 10 }, (_, index) => String((index + 1) * 100))
     .every(step => family.swatches.some(swatch => swatch.step === step));
 
+const excludedBrandFamilies = new Set(['yellow', 'lime']);
+
 export const previewBrands = paletteCatalog.flatMap(light => {
-  if (/^dark[A-Z]/.test(light.name) || !complete(light)) return [];
+  if (excludedBrandFamilies.has(light.name) || /^dark[A-Z]/.test(light.name) || !complete(light)) return [];
   const dark = byName.get(`dark${light.name[0].toUpperCase()}${light.name.slice(1)}`);
   return dark && complete(dark) ? [{ light, dark }] : [];
 });

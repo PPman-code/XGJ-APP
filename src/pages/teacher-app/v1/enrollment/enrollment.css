@@ -609,12 +609,12 @@ button.ce-student-add-square:active {
   height: 48px;
   border-radius: 14px;
 }
-.ce-kind-swatch[data-kind='课程'] { background: var(--color-enrollment-kind-course); }
-.ce-kind-swatch[data-kind='班级'] { background: var(--color-enrollment-kind-class); }
-.ce-kind-swatch[data-kind='套餐'] { background: var(--color-enrollment-kind-package); }
-.ce-kind-swatch[data-kind='物品'] { background: var(--color-enrollment-kind-item); }
-.ce-kind-swatch[data-kind='储值卡'] { background: var(--color-enrollment-kind-card); }
-.ce-kind-swatch[data-kind='收费模板'] { background: var(--color-enrollment-kind-template); }
+.ce-kind-swatch[data-kind='课程'] { background: var(--color-charge-kind-course); }
+.ce-kind-swatch[data-kind='班级'] { background: var(--color-charge-kind-class); }
+.ce-kind-swatch[data-kind='套餐'] { background: var(--color-charge-kind-package); }
+.ce-kind-swatch[data-kind='物品'] { background: var(--color-charge-kind-item); }
+.ce-kind-swatch[data-kind='储值卡'] { background: var(--color-charge-kind-card); }
+.ce-kind-swatch[data-kind='收费模板'] { background: var(--color-charge-kind-template); }
 
 .ce-kind-tile[aria-pressed='true'] {
   background: var(--color-fill-brand-subtle);
