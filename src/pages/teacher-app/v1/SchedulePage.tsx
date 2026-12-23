@@ -1474,6 +1474,7 @@ export function SchedulePage({
     }
     const rollCallListPage = <RollCallPage preview={preview} initialDate={rollCall.date} coursesOnDate={rollCall.date ? getRollCallCourses : undefined} markedDates={getRollCallMarkedDates()}
       onBack={() => setRollCall(null)} backLabel="返回课表" onOpenAira={onOpenAira}
+      onOpenScheduleForm={() => openScheduleForm()}
       onOpenCourseRollCall={course => setRollCall({ courseId: course.id })}
       onOpenCourseDetail={course => setDetailCourseId(course.id)} />;
     return <SlidePageStack pages={[rollCallListPage, detailPage, renderRosterPicker(), renderRemovedPicker()]} />;
@@ -2050,6 +2051,7 @@ export function SchedulePage({
           backLabel={backLabel}
           onBack={onBack}
           onOpenAira={onOpenAira}
+          onOpenScheduleForm={() => openScheduleForm()}
           initialDate={selectedDate}
           initialTab={rollCallInitialTab}
           onDateChange={setSelectedDate}

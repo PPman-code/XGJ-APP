@@ -178,7 +178,7 @@ export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedu
               {attendance !== 'recorded' && (
                 <div className="workbench-course-footer">
                   <div className="workbench-course-attendance">
-                    <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/{total}</strong></span>
+                    <span className="workbench-attendance-count"><strong>{total}</strong> 人</span>
                   </div>
                   <Button variant="primary" size="sm" className="workbench-course-action touch-target" onClick={event => {
                     event.stopPropagation();

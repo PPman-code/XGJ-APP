@@ -115,7 +115,7 @@ function formatDateHeading(iso: string, separator = '/') {
 
 const extraStudentNames = ['宋雨', '赵悦', '何沐', '王磊', '徐畅', '张悦', '陈宇', '林夕'] as const;
 
-export function RollCallPage({ preview, initialTeachers = [], initialDate = defaultDate, initialTab = 'all', onDateChange, coursesOnDate, markedDates, backLabel = '返回首页', onBack, onOpenAira, onOpenCourseRollCall, onOpenCourseDetail, title = '上课点名', navTitle, dateBarLayout = 'stepper', scrollKey = 'roll-call', scrollTopRef, className, overlays, mockEmpty = false }: {
+export function RollCallPage({ preview, initialTeachers = [], initialDate = defaultDate, initialTab = 'all', onDateChange, coursesOnDate, markedDates, backLabel = '返回首页', onBack, onOpenAira, onOpenScheduleForm, onOpenCourseRollCall, onOpenCourseDetail, title = '上课点名', navTitle, dateBarLayout = 'stepper', scrollKey = 'roll-call', scrollTopRef, className, overlays, mockEmpty = false }: {
   preview?: boolean;
   initialTeachers?: readonly string[];
   initialDate?: string;
@@ -128,6 +128,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
   backLabel?: string;
   onBack: () => void;
   onOpenAira: () => void;
+  onOpenScheduleForm?: (date: string) => void;
   onOpenCourseRollCall?: (course: RollCallCourse, date: string) => void;
   onOpenCourseDetail?: (course: RollCallCourse, date: string) => void;
   /** 嵌入课表「点名课表」场景时改标题与壳子配置。 */
@@ -350,7 +351,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
     className={className}
     actions={<>
       <button type="button" className="app-page-icon-button" aria-label="快速排课"
-        onClick={() => showToast({ message: '快速排课暂未接入' })}>
+        onClick={() => (onOpenScheduleForm ? onOpenScheduleForm(date) : showToast({ message: '快速排课暂未接入' }))}>
         <Icon name="plus-circle" />
       </button>
       <button ref={filterButtonRef} type="button" className="app-page-icon-button roll-call-filter-btn"
@@ -429,7 +430,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
                 {course.attendance !== 'recorded' && (
                   <div className="roll-call-card-footer">
                     <div className="roll-call-card-attendance">
-                      <span className="roll-call-attendance-count">出勤：<strong>{course.attended}/{course.total}</strong></span>
+                      <span className="roll-call-attendance-count"><strong>{course.total}</strong> 人</span>
                     </div>
                     <div className="roll-call-card-actions" onClick={e => e.stopPropagation()}>
                       {/* 二维码与「修改点名」用中性描边按钮（白底灰框），「点名」保持主色实色按钮；
