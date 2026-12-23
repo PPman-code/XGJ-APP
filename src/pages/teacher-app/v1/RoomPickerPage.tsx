@@ -118,7 +118,7 @@ export function RoomPickerPage({
       title={title}
       preview={preview}
       className="class-picker-page"
-      enterFromRight
+      enterFromBottom
       exiting={exiting}
       onExitComplete={complete}
       backIcon="close"

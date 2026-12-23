@@ -4,7 +4,6 @@ import { Icon } from '../../../components/ui/Icon';
 import { Popover } from '../../../components/ui/Popover';
 import { Tag } from '../../../components/ui/Tag';
 import { type AttendanceStatus } from './CourseAttendanceStatus';
-import { courseDurationMinutes, workbenchPreviewTime } from './course-time';
 import { type WorkbenchCourse } from './workbench-courses';
 import './home-page.css';
 import './teacher-workbench.css';
@@ -23,7 +22,6 @@ const fallbackCourses = [
 
 const reportPreviews = ['运营日报', '校区报表', '招生转化', '课消收入'];
 const workbenchDate = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' });
-const courseStatuses = { finished: '已上课', ongoing: '上课中', upcoming: '待上课' };
 // 状态标签和课表同一套说法：已点名 → 已上课（中性），其余（含超时未点名）→ 未上课（品牌色）。
 const attendanceLabels: Record<AttendanceStatus, string> = { recorded: '已上课', overdue: '未上课', pending: '未上课' };
 const attendanceTones: Record<AttendanceStatus, 'neutral' | 'brand'> = { recorded: 'neutral', overdue: 'brand', pending: 'brand' };
@@ -144,49 +142,44 @@ export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedu
         <Icon name="right" size="base" />
       </Button>
     </div>
-    <ul className="home-lessons workbench-course-list">
+    <ul className="workbench-course-list">
       {courses.map(course => {
         const { time, className, room, phase, attendance, attendanceCount, total } = course;
-        const status = courseStatuses[phase];
         const [start, end] = time.split('–');
         const detailCourse: WorkbenchCourse = course;
         return <li className="workbench-course" data-phase={phase} data-attendance={attendance} key={time}>
-          <div className="workbench-course-meta">
-            <span className="app-course-dot" data-past={start < workbenchPreviewTime} aria-hidden="true" />
-            <div className="workbench-course-time"><strong>{time}</strong><Tag size="sm" tone="neutral">{courseDurationMinutes(start, end)}分钟</Tag><span className="sr-only">{status}</span></div>
-          </div>
-          <div className="workbench-course-body">
-            <span className="workbench-course-connector" aria-hidden="true" />
-            <div
-              className="workbench-course-detail"
-              role={onOpenCourseDetail ? 'button' : undefined}
-              tabIndex={onOpenCourseDetail ? 0 : undefined}
-              onClick={onOpenCourseDetail ? () => onOpenCourseDetail(detailCourse) : undefined}
-              onKeyDown={onOpenCourseDetail ? event => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  onOpenCourseDetail(detailCourse);
-                }
-              } : undefined}
-            >
-              <div>
-                <div className="workbench-course-title-row">
-                  <p className="workbench-course-name">{className}</p>
-                  <Tag size="sm" className="workbench-status-tag" tone={attendanceTones[attendance]}>
-                    {attendanceLabels[attendance]}
-                  </Tag>
-                </div>
-                <p className="workbench-course-description">
-                  <span>{room}</span>
-                </p>
+          <div
+            className="workbench-course-detail"
+            role={onOpenCourseDetail ? 'button' : undefined}
+            tabIndex={onOpenCourseDetail ? 0 : undefined}
+            onClick={onOpenCourseDetail ? () => onOpenCourseDetail(detailCourse) : undefined}
+            onKeyDown={onOpenCourseDetail ? event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onOpenCourseDetail(detailCourse);
+              }
+            } : undefined}
+          >
+            <span className="workbench-course-timing">
+              <time className="workbench-course-start" dateTime={start}>{start}</time>
+              <time className="workbench-course-end" dateTime={end}>{end}</time>
+            </span>
+            <div className="workbench-course-main">
+              <div className="workbench-course-info">
+                <p className="workbench-course-name">{className}</p>
+                <Tag size="sm" className="workbench-status-tag" tone={attendanceTones[attendance]}>
+                  {attendanceLabels[attendance]}
+                </Tag>
+                <p className="workbench-course-description">{room}</p>
+                {attendance === 'recorded' && (
+                  <span className="workbench-recorded-count">{attendanceCount}/{total}</span>
+                )}
               </div>
-              <div className="workbench-course-footer">
-                <div className="workbench-course-attendance">
-                  <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/{total}</strong></span>
-                </div>
-                {attendance === 'recorded' ? (
-                  onOpenCourseDetail && <Icon name="right" size="sm" className="workbench-course-detail-arrow" />
-                ) : (
+              {attendance !== 'recorded' && (
+                <div className="workbench-course-footer">
+                  <div className="workbench-course-attendance">
+                    <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/{total}</strong></span>
+                  </div>
                   <Button variant="primary" size="sm" className="workbench-course-action touch-target" onClick={event => {
                     event.stopPropagation();
                     if (onOpenCourseRollCall) onOpenCourseRollCall(detailCourse);
@@ -194,8 +187,8 @@ export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedu
                   }}>
                     点名
                   </Button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
         </li>;

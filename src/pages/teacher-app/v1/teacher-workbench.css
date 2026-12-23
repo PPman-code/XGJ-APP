@@ -70,7 +70,11 @@
 .teacher-workbench { min-height: 100%; gap: 12px; padding: 0 12px 20px; background: transparent; color: var(--color-text); }
 /* v4 紧凑首页统一四处纵向间距为 16px：快捷入口 → 我的待办标题、我的待办标题 → 待办格子、
    待办格子 → 今日上课标题、今日上课标题 → 首张课程卡（标题上半 / 下半各 12px + 行间 4px 组合成 16px）。 */
-.teacher-workbench--v4 { padding-inline: 0; row-gap: 4px; }
+.product-page.app-page:has(.teacher-workbench--v4) { padding-bottom: 0; }
+.product-page.app-page:has(> .workbench-navigation) > .product-scroll:has(.teacher-workbench--v4) { padding-bottom: 0; }
+.with-preview-chrome .product-scroll > .teacher-workbench--v4,
+.with-preview-chrome .product-scroll > .pull-refresh + .teacher-workbench--v4,
+.teacher-workbench.teacher-workbench--v4 { padding-inline: 0; padding-bottom: 0; row-gap: 4px; }
 :is(.teacher-workbench, .workbench-modules) .home-card {
   border-radius: var(--radius-lg);
   background: var(--color-background-surface);
@@ -151,7 +155,7 @@
 .teacher-workbench .home-todos button { min-width: 0; min-height: 72px; padding: 6px 0; border-radius: var(--radius-md); color: var(--color-text); background: var(--color-fill-neutral-subtle); }
 .teacher-workbench .home-todos button:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }
 .teacher-workbench .home-todos span { color: var(--color-text-subtle); }
-.teacher-workbench .workbench-heading-action { --button-tone-text: var(--color-text-subtlest); gap: 4px; min-height: 40px; padding: 0; font-size: var(--typography-font-size-secondary); line-height: var(--typography-line-height-body); }
+.teacher-workbench .workbench-heading-action { --button-tone-text: var(--color-text-subtlest); gap: 2px; min-height: 40px; padding: 0; margin-inline-end: -4px; font-size: var(--typography-font-size-secondary); line-height: var(--typography-line-height-body); }
 .teacher-workbench .workbench-todo-help { --button-tone-text: var(--color-text-subtlest); min-height: 14px; padding: 0; }
 .teacher-workbench .workbench-todo-help > svg { width: 14px; height: 14px; }
 .popover--dark:has(.workbench-todo-definitions) {
@@ -159,65 +163,129 @@
   border-radius: var(--radius-md);
 }
 .workbench-todo-definitions { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.teacher-workbench .workbench-course-list { margin: 0; padding: 4px 8px 8px; list-style: none; gap: 10px; }
-.workbench-course { min-width: 0; }
-.workbench-course-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 24px; padding: 0 8px; }
-.workbench-course-time { display: flex; flex: 1; align-items: center; flex-wrap: wrap; gap: 6px; }
-.workbench-course-time strong { color: var(--color-text); font-size: var(--typography-font-size-title); line-height: var(--typography-line-height-body); font-family: var(--typography-font-family-numeric); font-weight: var(--typography-font-weight-bold); font-variant-numeric: tabular-nums; }
-.workbench-course-time .ssx-tag { flex: none; }
-.workbench-course-body { display: flex; gap: 8px; padding: 4px 8px 0; }
-.workbench-course-connector { position: relative; display: grid; place-items: center; flex: none; width: 8px; }
-.workbench-course-connector::before { content: ''; width: 1px; height: 100%; background: var(--color-border-subtle); }
-.workbench-course:last-child .workbench-course-connector::before { display: none; }
-.workbench-course-detail { display: flex; flex-direction: column; flex: 1; min-width: 0; align-items: stretch; gap: 6px; padding: 10px 12px; border-radius: 10px; }
+.teacher-workbench .workbench-course-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--color-background-surface);
+}
+.workbench-course {
+  --workbench-course-accent: var(--color-border-brand-bold);
+  min-width: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.workbench-course:last-child {
+  border-bottom: 0;
+}
+.workbench-course[data-attendance='recorded'] {
+  --workbench-course-accent: var(--color-border-bold);
+}
 .workbench-course-detail {
-  background: linear-gradient(90deg, var(--color-fill-neutral-subtle), color-mix(in srgb, var(--color-fill-neutral-subtle) 20%, var(--color-background-surface)));
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  width: 100%;
+  min-height: 76px;
+  padding: 14px 16px;
+  background: var(--color-background-surface);
+  color: var(--color-text);
+}
+.workbench-course-timing {
+  display: grid;
+  justify-items: start;
+  font-family: var(--typography-font-family-numeric);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.workbench-course-start {
+  color: var(--color-text);
+  font-size: var(--typography-font-size-title);
+  line-height: var(--typography-line-height-body);
+  font-weight: var(--typography-font-weight-medium);
+}
+.workbench-course-end {
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  line-height: 16px;
+}
+.workbench-course-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 42px;
+  gap: 2px;
+  border-inline-start: 2px solid var(--workbench-course-accent);
+  padding-inline-start: 12px;
+}
+.workbench-course-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 2px 8px;
+  min-width: 0;
 }
 .workbench-home-agenda {
-  --color-agenda-top: var(--color-background-surface);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  row-gap: 4px;
-  /* Fade across the to-do card and the gap before today's classes. */
-  background: linear-gradient(var(--color-agenda-top), transparent 152px) var(--color-background-page);
-  border-radius: 16px 16px var(--radius-lg) var(--radius-lg);
-}
-[data-color-mode='dark'] .workbench-home-agenda {
-  --color-agenda-top: color-mix(in srgb, var(--color-background-surface) 70%, var(--color-background-page));
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  gap: 4px;
+  padding-bottom: calc(96px + var(--product-bottom-safe-area, env(safe-area-inset-bottom)));
+  background: var(--color-background-surface);
+  border-radius: 16px 16px 0 0;
 }
 .teacher-workbench .workbench-home-agenda > .home-card {
   background: transparent;
 }
-.teacher-workbench .workbench-home-agenda .home-todos button {
-  border: 1px solid color-mix(in srgb, var(--color-border-subtle) 60%, transparent);
-  background: var(--color-background-surface);
-}
 /* 待办格子下面不再额外留 14px，格子 → 今日上课标题 = 0 + 4（agenda row-gap）+ 12（标题上半）= 16px。 */
 .teacher-workbench--v4 .workbench-home-agenda .home-todos { padding-bottom: 0; }
-.teacher-workbench--v4 .workbench-course-detail {
-  background: var(--color-background-surface);
-  box-shadow: inset 0 0 0 0.5px var(--color-border-subtle);
-}
 .workbench-course-detail[role='button'] {
   cursor: pointer;
 }
 .workbench-course-detail[role='button']:active {
-  background: var(--color-fill-neutral-subtle);
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
 }
-.workbench-course-detail > div:first-child { min-width: 0; }
-.workbench-course-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.workbench-status-tag { flex: none; }
-.workbench-course-name, .workbench-course-description { margin: 0; line-height: var(--typography-line-height-caption); overflow-wrap: anywhere; }
-.workbench-course-name { font-size: var(--typography-font-size-secondary); font-weight: var(--typography-font-weight-medium); color: var(--color-text); }
-.workbench-course-description { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 2px; font-size: var(--typography-font-size-secondary); line-height: 20px; color: var(--color-text-subtle); }
+.workbench-status-tag {
+  grid-column: 2;
+  justify-self: end;
+}
+.workbench-course-name {
+  grid-column: 1;
+  margin: 0;
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-secondary);
+  font-weight: var(--typography-font-weight-medium);
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workbench-course-description {
+  grid-column: 1;
+  margin: 0;
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-caption);
+  color: var(--color-text-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workbench-recorded-count {
+  grid-column: 2;
+  justify-self: end;
+  font-family: var(--typography-font-family-numeric);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-subtlest);
+  white-space: nowrap;
+}
 .workbench-course-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-top: 6px;
-  border-top: 1px solid transparent;
-  border-image: linear-gradient(to right, var(--color-border-subtle), transparent) 1;
+  margin-top: 6px;
 }
 .workbench-course-attendance { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 30px; flex-wrap: wrap; }
 .workbench-attendance-count { flex: none; font-size: var(--typography-font-size-secondary); line-height: 20px; color: var(--color-text-subtlest); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -227,7 +295,7 @@
 }
 /* 与点名课表卡片的操作按钮同一个尺寸约定：宽度按「修改点名」四字定死为 72px，点名 / 修改点名切换时不跳宽。 */
 .teacher-workbench .workbench-course-action { flex: none; width: 72px; min-height: 30px; height: 30px; padding: 0; border-radius: var(--radius-compact); font-size: var(--typography-font-size-caption); white-space: nowrap; }
-.workbench-course[data-phase='finished'] .workbench-course-time strong,
+.workbench-course[data-phase='finished'] .workbench-course-start,
 .workbench-course[data-phase='finished'] .workbench-course-name,
 .workbench-course[data-phase='finished'] .workbench-course-description { color: var(--color-text-subtlest); }
 @media (max-width: 374px) {

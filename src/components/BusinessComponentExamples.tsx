@@ -59,8 +59,10 @@ const COMPONENT_STATUS = {
   '选择教室（多选）': 'done',
   选择学员: 'done',
   '选择学员（多选）': 'done',
+  '选择学员（多选 · 圆勾选）': 'done',
   选择老师: 'done',
   '选择老师（多选）': 'done',
+  '选择老师（多选 · 圆勾选）': 'done',
   选择一周: 'done',
   选择日期区间: 'done',
   重复规则: 'done',
@@ -169,7 +171,7 @@ function demoCampusLabel(id: string) {
 }
 
 export function BusinessComponentExamples({ preview, only, initialAvailability = true, initialCampusLocation = true }: { preview: boolean; only?: 'campus' | 'student'; initialAvailability?: boolean; initialCampusLocation?: boolean }) {
-  const [picker, setPicker] = useState<'student' | 'students' | 'teacher' | 'teachers' | null>(null);
+  const [picker, setPicker] = useState<'student' | 'students' | 'studentsCheckbox' | 'teacher' | 'teachers' | 'teachersCheckbox' | null>(null);
   const [showAvailability, setShowAvailability] = useState(initialAvailability);
   const [showCampusLocation, setShowCampusLocation] = useState(initialCampusLocation);
   const [sheet, setSheet] = useState<'campus' | 'course' | 'class' | 'room' | 'roomPage' | 'rooms' | 'week' | 'repeat' | 'time' | 'dateRange' | 'display' | 'absence' | null>(null);
@@ -333,58 +335,6 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
     onConfirm: () => { setFilterValue(filterDraft); setFilterDemo(null); },
   };
 
-  // 班级选择是整屏页，和选人一样把示例页顶掉。
-  if (sheet === 'class') {
-    return (
-      <div style={{ position: 'fixed', inset: 0, zIndex: 'calc(var(--z-index-overlay) - 1)' }}>
-        <ClassPickerPage
-          title="选择班级"
-          classes={demoClasses.map(item => ({
-            ...item,
-            campusLabel: demoCampusLabel(item.campus ?? ''),
-            form: demoClassForms[item.title] ?? '集体班',
-          }))}
-          value={className}
-          onSelect={next => {
-            const picked = demoClasses.find(item => item.title === next);
-            // 班级自带课程与校区：选中后回填课程，校区变了就清空教室。
-            if (picked) {
-              if (picked.campus !== classCampus) setRoomName('');
-              if (picked.course && picked.course !== courseName) setCourseName(picked.course);
-            }
-            setClassName(next);
-            closeSheet();
-          }}
-          onBack={closeSheet}
-          preview={preview}
-        />
-      </div>
-    );
-  }
-
-  // 教室选择（整屏页）：和班级选择一样全屏滑入，支持左上角校区切换与每项展示校区名称。
-  if (sheet === 'roomPage') {
-    return (
-      <div style={{ position: 'fixed', inset: 0, zIndex: 'calc(var(--z-index-overlay) - 1)' }}>
-        <RoomPickerPage
-          title="选择教室"
-          rooms={demoRoomPageOptions.map(room => ({
-            value: room.value,
-            campus: room.campus,
-            campusLabel: demoCampusLabel(room.campus),
-          }))}
-          values={roomPageValues}
-          onSelect={next => {
-            setRoomPageValues(next);
-            closeSheet();
-          }}
-          onBack={closeSheet}
-          preview={preview}
-        />
-      </div>
-    );
-  }
-
   if (casePreview || cropOpen) {
     const closeCrop = () => {
       restoreCropFocus.current = true;
@@ -402,41 +352,82 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
     );
   }
 
-  if (picker) {
-    return (
-      <div style={{ position: 'fixed', inset: 0, zIndex: 'calc(var(--z-index-overlay) - 1)' }}>
-        {picker === 'teacher' || picker === 'teachers' ? <TeacherPickerPage
-          preview={preview}
-          school={demoTeacherSchool}
-          availability={showAvailability ? scheduleAvailability : undefined}
-          showTimeHint={showAvailability && !scheduleAvailability && !time}
-          multiple={picker === 'teachers'}
-          selectedIds={picker === 'teachers' ? teacherIds : teacherId ? [teacherId] : []}
-          onConfirm={(ids, roles) => {
-            if (picker === 'teachers') { setTeacherIds(ids); setTeacherRoles(roles); }
-            else setTeacherId(ids[0]);
-            closePicker();
-          }}
-          onBack={closePicker}
-        /> : <StudentPickerPage
-          preview={preview}
-          multiple={picker === 'students'}
-          students={DEMO_STUDENTS}
-          availability={showAvailability ? demoAvailability : undefined}
-          showAvailability={showAvailability}
-          campuses={HUNAN_CAMPUS_OPTIONS}
-          selectedStudentId={selected.id}
-          selectedStudentIds={selectedMultiple.map(item => item.id)}
-          onSelect={student => { setSelected(student); closePicker(); }}
-          onConfirmMultiple={students => { setSelectedMultiple(students); closePicker(); }}
-          onBack={closePicker}
-        />}
-      </div>
-    );
-  }
+  const classOverlay = sheet === 'class' && (
+    <ClassPickerPage
+      title="选择班级"
+      classes={demoClasses.map(item => ({
+        ...item,
+        campusLabel: demoCampusLabel(item.campus ?? ''),
+        form: demoClassForms[item.title] ?? '集体班',
+      }))}
+      value={className}
+      onSelect={next => {
+        const picked = demoClasses.find(item => item.title === next);
+        if (picked) {
+          if (picked.campus !== classCampus) setRoomName('');
+          if (picked.course && picked.course !== courseName) setCourseName(picked.course);
+        }
+        setClassName(next);
+        closeSheet();
+      }}
+      onBack={closeSheet}
+      preview={preview}
+    />
+  );
 
-  return (
-    <div className="demo-section business-examples">
+  const roomOverlay = sheet === 'roomPage' && (
+    <RoomPickerPage
+      title="选择教室"
+      rooms={demoRoomPageOptions.map(room => ({
+        value: room.value,
+        campus: room.campus,
+        campusLabel: demoCampusLabel(room.campus),
+      }))}
+      values={roomPageValues}
+      onSelect={next => {
+        setRoomPageValues(next);
+        closeSheet();
+      }}
+      onBack={closeSheet}
+      preview={preview}
+    />
+  );
+
+  const peopleOverlay = picker && (
+    picker === 'teacher' || picker === 'teachers' || picker === 'teachersCheckbox' ? <TeacherPickerPage
+      preview={preview}
+      school={demoTeacherSchool}
+      availability={showAvailability ? scheduleAvailability : undefined}
+      showTimeHint={showAvailability && !scheduleAvailability && !time}
+      multiple={picker === 'teachers' || picker === 'teachersCheckbox'}
+      selectionIndicator={picker === 'teachersCheckbox' ? 'checkbox' : 'check'}
+      selectedIds={picker === 'teachers' || picker === 'teachersCheckbox' ? teacherIds : teacherId ? [teacherId] : []}
+      onConfirm={(ids, roles) => {
+        if (picker === 'teachers' || picker === 'teachersCheckbox') { setTeacherIds(ids); setTeacherRoles(roles); }
+        else setTeacherId(ids[0]);
+        closePicker();
+      }}
+      onBack={closePicker}
+    /> : <StudentPickerPage
+      preview={preview}
+      multiple={picker === 'students' || picker === 'studentsCheckbox'}
+      selectionIndicator={picker === 'studentsCheckbox' ? 'checkbox' : 'check'}
+      students={DEMO_STUDENTS}
+      availability={showAvailability ? demoAvailability : undefined}
+      showAvailability={showAvailability}
+      campuses={HUNAN_CAMPUS_OPTIONS}
+      selectedStudentId={selected.id}
+      selectedStudentIds={selectedMultiple.map(item => item.id)}
+      onSelect={student => { setSelected(student); closePicker(); }}
+      onConfirmMultiple={students => { setSelectedMultiple(students); closePicker(); }}
+      onBack={closePicker}
+    />
+  );
+
+  const pickerOverlay = classOverlay || roomOverlay || peopleOverlay;
+
+  return <>
+    <div className="demo-section business-examples" inert={Boolean(pickerOverlay)} aria-hidden={pickerOverlay ? true : undefined}>
       {/* 分类展示：校区 / 课程 / 班级 / 教室一类（教室及往上）；学员与老师选人一类；筛选一类；其余归「其他」。每一类是一张卡片，卡片间隔 12px。 */}
       {only !== 'student' && (
         <CellGroup label="校区 / 课程 / 班级 / 教室">
@@ -458,15 +449,17 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
         <CellGroup label="老师学员选择">
           <Cell leading={<ComponentStatus label="选择学员" />} label="选择学员" value={`${selected.name} · ${demoCampusLabel(selected.campus)}`} arrow onClick={() => setPicker('student')} />
           <Cell leading={<ComponentStatus label="选择学员（多选）" />} label="选择学员（多选）" value={selectedMultiple.length ? `已选 ${selectedMultiple.length} 人` : '请选择'} arrow onClick={() => setPicker('students')} />
+          <Cell leading={<ComponentStatus label="选择学员（多选 · 圆勾选）" />} label="选择学员（多选 · 圆勾选）" description="头像前置圆形勾选样式" value={selectedMultiple.length ? `已选 ${selectedMultiple.length} 人` : '请选择'} arrow onClick={() => setPicker('studentsCheckbox')} />
           {!only && <>
             <Cell leading={<ComponentStatus label="选择老师" />} label="选择老师" value={demoTeachers.find(teacher => teacher.id === teacherId)?.name ?? '请选择'} arrow onClick={() => setPicker('teacher')} />
             <Cell leading={<ComponentStatus label="选择老师（多选）" />} label="选择老师（多选）" value={teacherIds.length ? `已选 ${teacherIds.length} 人${roleSummary}` : '请选择'} arrow onClick={() => setPicker('teachers')} />
+            <Cell leading={<ComponentStatus label="选择老师（多选 · 圆勾选）" />} label="选择老师（多选 · 圆勾选）" description="头像前置圆形勾选样式" value={teacherIds.length ? `已选 ${teacherIds.length} 人${roleSummary}` : '请选择'} arrow onClick={() => setPicker('teachersCheckbox')} />
           </>}
         </CellGroup>
       )}
       {!only && <>
         <CellGroup label="筛选">
-          {/* 两个是同签名组件：条件多就走整屏页（和「选择班级」一样右侧滑入），
+          {/* 两个是同签名组件：条件多就走整屏页（右侧滑入），
               只有一两组就用跟着内容长高的弹层。复杂的那个是混搭——选项多的走下拉、少的就地平铺。 */}
           <Cell leading={<ComponentStatus label="筛选（复杂）" />} label="筛选（复杂）" value={filterSummary} arrow onClick={() => openFilterDemo('page')} />
           <Cell leading={<ComponentStatus label="筛选（简单）" />} label="筛选（简单）" value={filterSummary} arrow onClick={() => openFilterDemo('sheet')} />
@@ -617,5 +610,6 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
         />
       </>}
     </div>
-  );
+    {pickerOverlay && <div style={{ position: 'fixed', inset: 0, zIndex: 'calc(var(--z-index-overlay) - 1)' }}>{pickerOverlay}</div>}
+  </>;
 }

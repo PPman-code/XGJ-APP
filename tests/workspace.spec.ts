@@ -85,13 +85,17 @@ test('component browser groups by category and navigates to a single component',
   const courseField = basics.getByRole('button', { name: /^选择课程/ });
   const classField = basics.getByRole('button', { name: /^选择班级/ });
   const courseDialog = preview.getByRole('dialog', { name: '选择课程', exact: true });
-  // 班级选择是整屏页：点开就把示例页顶掉，选中或关闭才回来。
+  // 整页选择器覆盖原页，原页留在原位并暂停交互。
   const classPage = preview.getByRole('main', { name: '选择班级', exact: true });
   await classField.click();
   await expect(classPage).toBeVisible();
+  const sourcePage = preview.locator('.business-examples');
+  await expect(sourcePage).toBeVisible();
+  await expect(sourcePage).toHaveAttribute('inert', '');
   // 关闭在导航上（main 之外），和选人页一样是左上角的叉。
   await preview.getByRole('navigation', { name: 'App 顶部导航' }).getByRole('button', { name: '关闭', exact: true }).click();
   await expect(classPage).toHaveCount(0);
+  await expect(sourcePage).not.toHaveAttribute('inert', '');
   await expect(classField).toContainText('请选择');
   await courseField.click();
   await expect(courseDialog).toBeVisible();

@@ -1,3 +1,5 @@
+import { SlidePageStack } from './SlidePageStack';
+import { useSlidePageExit } from './useSlidePageExit';
 import { useEffect, useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Calendar } from '../../../components/ui/Calendar';
@@ -290,9 +292,9 @@ export function ScheduleFormPage({ preview, initialDate, today, initialLesson, i
     availability = { slot, dates, schedules };
   }
 
-  // 选班级是整屏页，和选老师一样把这一页顶掉；选中后带着班级回来。
-  if (field === 'group') {
-    return <ClassPickerPage title="选择上课班级" preview={preview}
+  const { exiting, exit, complete } = useSlidePageExit();
+  const classPicker = field === 'group' && (
+    <ClassPickerPage title="选择上课班级" preview={preview}
       classes={classes.map(item => ({
         title: item.title,
         course: item.course,
@@ -307,12 +309,12 @@ export function ScheduleFormPage({ preview, initialDate, today, initialLesson, i
       }))}
       value={group?.title ?? ''}
       onSelect={chooseOption}
-      onBack={() => setField(null)} />;
-  }
+      onBack={() => setField(null)} />
+  );
 
-  if (field === 'instructor' || field === 'assistants') {
-    const pickingAssistants = field === 'assistants';
-    return <TeacherPickerPage school={demoTeacherSchool} preview={preview} multiple={pickingAssistants}
+  const pickingAssistants = field === 'assistants';
+  const teacherPicker = (field === 'instructor' || pickingAssistants) && (
+    <TeacherPickerPage school={demoTeacherSchool} preview={preview} multiple={pickingAssistants}
       availability={availability} showTimeHint={!time} selectedIds={pickingAssistants ? assistants : instructor ? [instructor] : []}
       onBack={() => setField(null)}
       onConfirm={ids => {
@@ -322,8 +324,8 @@ export function ScheduleFormPage({ preview, initialDate, today, initialLesson, i
           setInstructor(ids[0]);
           setAssistants(current => current.filter(id => id !== ids[0]));
         }
-      }} />;
-  }
+      }} />
+  );
 
   let roomAvailability: PersonPickerAvailability | undefined;
   if (field === 'room' && slot) {
@@ -340,8 +342,9 @@ export function ScheduleFormPage({ preview, initialDate, today, initialLesson, i
     trailing: roomAvailability ? <PersonAvailabilityStatus availability={roomAvailability} identity={`${item.campus}::${item.room}`} /> : undefined,
   }));
 
-  return <AppPage title={isEditing ? '修改排课' : '新增排课'} preview={preview} className="schedule-form-page"
-    backLabel="返回" onBack={() => edited ? setLeaveOpen(true) : onBack()}
+  const formPage = <AppPage title={isEditing ? '修改排课' : '新增排课'} preview={preview} className="schedule-form-page"
+    backLabel="返回" exiting={exiting} onExitComplete={complete}
+    onBack={() => edited ? setLeaveOpen(true) : exit(onBack)}
     actions={<Button variant="ghost" className="schedule-form-confirm" onClick={() => save()}>{isEditing ? '保存' : '确定'}</Button>}>
     <div className="schedule-form-content" data-editing={isEditing || undefined}>
       <CellGroup label="课程信息">
@@ -412,7 +415,7 @@ export function ScheduleFormPage({ preview, initialDate, today, initialLesson, i
       onConfirm={value => { setTime(value); setField(null); }} />}
 
     <Dialog open={leaveOpen} onOpenChange={setLeaveOpen} title="放弃排课修改？" actions={[
-      { label: '继续编辑' }, { label: '放弃编辑', danger: true, onSelect: onBack },
+      { label: '继续编辑' }, { label: '放弃编辑', danger: true, onSelect: () => exit(onBack) },
     ]}>退出后，本次填写的排课信息会清空。</Dialog>
 
     {/* 冲突用底部弹层展示：每条冲突一张卡片（排课 / 日程），默认只露前 4 行、可展开看全部，冲突字段行尾标「冲突」；底部只留一个「返回修改」。 */}
@@ -461,4 +464,6 @@ export function ScheduleFormPage({ preview, initialDate, today, initialLesson, i
       </div>
     </BottomSheet>
   </AppPage>;
+
+  return <SlidePageStack pages={[formPage, classPicker, teacherPicker]} />;
 }

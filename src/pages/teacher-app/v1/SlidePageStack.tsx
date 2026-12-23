@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import './slide-page-stack.css';
 
 /**
- * 「新页面」统一的入场方式：从右侧滑入、返回时原路滑回右侧。
+ * 页面叠层保留来源页，进出方向由上层页面的导航配置。
  *
  * 上层页面叠在当前页面上方，底下那一页留在原地不动——这样上层滑出时露出来的
  * 就是原来那一页，不会重新挂载、也不会再播一次进入动画（否则会出现上下两页
@@ -18,6 +18,7 @@ export function SlidePageStack({ pages }: { pages: readonly (ReactNode | null | 
           key={index}
           className="slide-page-stack-layer"
           inert={index < visible.length - 1}
+          aria-hidden={index < visible.length - 1 || undefined}
         >
           {page}
         </div>

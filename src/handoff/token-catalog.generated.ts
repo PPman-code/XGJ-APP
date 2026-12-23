@@ -130,8 +130,8 @@ export const paletteCatalog = [
       { step: '500', cssVariable: '--palette-dark-gray-500', value: '#929293' },
       { step: '600', cssVariable: '--palette-dark-gray-600', value: '#78787A' },
       { step: '700', cssVariable: '--palette-dark-gray-700', value: '#5F5F60' },
-      { step: '800', cssVariable: '--palette-dark-gray-800', value: '#484849' },
-      { step: '900', cssVariable: '--palette-dark-gray-900', value: '#2E2E30' },
+      { step: '800', cssVariable: '--palette-dark-gray-800', value: '#333336' },
+      { step: '900', cssVariable: '--palette-dark-gray-900', value: '#222225' },
     ],
   },
   {
@@ -921,7 +921,7 @@ export const semanticColorCatalog = [
     lightReference: '{role.whiteAlpha.100}',
     darkReference: '{role.neutral.900}',
     lightResolved: '#FFFFFF',
-    darkResolved: '#2E2E30',
+    darkResolved: '#222225',
   },
   {
     name: 'color.border.bold',
@@ -1041,7 +1041,7 @@ export const semanticColorCatalog = [
     lightReference: '{role.neutral.200}',
     darkReference: '{role.neutral.800}',
     lightResolved: '#F2F3F5',
-    darkResolved: '#484849',
+    darkResolved: '#333336',
   },
   {
     name: 'color.border.success.bold',
@@ -1257,7 +1257,7 @@ export const semanticColorCatalog = [
     lightReference: '{role.neutral.100}',
     darkReference: '{role.neutral.800}',
     lightResolved: '#F7F8FA',
-    darkResolved: '#484849',
+    darkResolved: '#333336',
   },
   {
     name: 'color.fill.neutral.translucent',
@@ -1353,7 +1353,7 @@ export const semanticColorCatalog = [
     lightReference: '{role.neutral.400}',
     darkReference: '{role.neutral.800}',
     lightResolved: '#C9CDD4',
-    darkResolved: '#484849',
+    darkResolved: '#333336',
   },
   {
     name: 'color.home.placeholder.orange',
@@ -1761,7 +1761,7 @@ export const semanticColorCatalog = [
     lightReference: '{palette.gray.100}',
     darkReference: '{palette.darkGray.900}',
     lightResolved: '#F7F8FA',
-    darkResolved: '#2E2E30',
+    darkResolved: '#222225',
   },
   {
     name: 'color.schedule.palette.gray.main',

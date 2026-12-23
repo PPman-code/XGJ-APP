@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Icon, type IconName } from '../../../components/ui/Icon';
 import { IosHomeIndicator, IosStatusBar } from '../../../components/ui/IosSystemChrome';
 import { PullToRefresh } from '../../../components/ui/PullToRefresh';
+import { useSlidePageExit } from './useSlidePageExit';
 import './app-page.css';
 import './app-ambient.css';
 
@@ -11,9 +12,11 @@ export function AppPreviewStatus() {
 }
 
 /** Candidate shell. Navigation geometry awaits the App component design. */
-export function AppPage({ enterFromRight = false, exiting = false, onExitComplete, title, navTitle, navLeading, headerExtra, solidNavOnScroll = false, navFadeDistance, showNavTitle = true, preview = false, previewStatus, background = 'surface', backIcon = 'left', backLabel = 'App 返回', onBack, actions, footer, onRefresh, scrollKey, scrollTopRef, className, children }: {
+export function AppPage({ enterFromRight, enterFromBottom, skipEnter = false, exiting = false, onExitComplete, title, navTitle, navLeading, headerExtra, solidNavOnScroll = false, navFadeDistance, showNavTitle = true, preview = false, previewStatus, background = 'surface', backIcon = 'left', backLabel = 'App 返回', onBack, actions, footer, onRefresh, scrollKey, scrollTopRef, className, children }: {
   enterFromRight?: boolean;
-  /** 从右侧进入的页面正在滑出，动画结束后交给 `onExitComplete` 真正卸载。 */
+  enterFromBottom?: boolean;
+  skipEnter?: boolean;
+  /** 自定义退场流程在动画结束后交给 `onExitComplete` 卸载。 */
   exiting?: boolean;
   onExitComplete?: () => void;
   title: string; preview?: boolean; background?: 'surface' | 'brand' | 'transparent';
@@ -30,6 +33,12 @@ export function AppPage({ enterFromRight = false, exiting = false, onExitComplet
   scrollTopRef?: { current: number };
   className?: string;
 }) {
+  const navigationExit = useSlidePageExit();
+  const fromBottom = enterFromBottom ?? (!navLeading && backIcon === 'close');
+  const fromRight = !fromBottom && (enterFromRight ?? (!navLeading && backIcon === 'left'));
+  const isExiting = exiting || navigationExit.exiting;
+  const finishExit = onExitComplete ?? navigationExit.complete;
+  const handleBack = !onExitComplete && (fromRight || fromBottom) ? () => navigationExit.exit(onBack) : onBack;
   const scrollRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -60,15 +69,15 @@ export function AppPage({ enterFromRight = false, exiting = false, onExitComplet
     }
     return () => { meta.setAttribute('content', previous); };
   }, [preview, exiting, background, className, title]);
-  return <div data-enter-from-right={enterFromRight || undefined} data-exiting={exiting || undefined} className={`product-page app-page ${preview ? 'app-page--preview' : ''} ${className ?? ''}`} onAnimationEnd={onExitComplete ? event => {
+  return <div data-enter-from-right={fromRight && !skipEnter || undefined} data-enter-from-bottom={fromBottom && !skipEnter || undefined} data-exit-to-bottom={fromBottom && isExiting || undefined} data-exiting={isExiting || undefined} className={`product-page app-page ${preview ? 'app-page--preview' : ''} ${className ?? ''}`} onAnimationEnd={isExiting ? event => {
     // 只认自己身上那条退场动画，子元素的动画会冒泡上来。
-    if (event.target !== event.currentTarget || event.animationName !== 'app-page-exit-to-right') return;
-    onExitComplete();
+    if (event.target !== event.currentTarget || event.animationName !== (fromBottom ? 'app-page-exit-to-bottom' : 'app-page-exit-to-right')) return;
+    finishExit();
   } : undefined}>
     <header ref={headerRef} className="app-page-top" data-background={background} data-scrolled={solidNavOnScroll && scrolled || undefined}>
       {preview && (previewStatus ?? <AppPreviewStatus />)}
       {(showNavTitle || navLeading || backIcon || actions) && <nav className={`app-page-nav ${navLeading ? 'app-page-nav--leading' : ''}`} aria-label="App 顶部导航">
-        <div className="app-page-nav-side">{navLeading ?? (backIcon && <button type="button" className="app-page-icon-button" aria-label={backLabel} onClick={onBack}><Icon name={backIcon} /></button>)}</div>
+        <div className="app-page-nav-side">{navLeading ?? (backIcon && <button type="button" className="app-page-icon-button" aria-label={backLabel} onClick={handleBack}><Icon name={backIcon} /></button>)}</div>
         {showNavTitle ? (navTitle ?? <strong className="app-page-title">{title}</strong>) : <span aria-hidden="true" />}
         <div className="app-page-nav-side app-page-nav-actions">{actions}</div>
       </nav>}

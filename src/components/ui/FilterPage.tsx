@@ -60,7 +60,7 @@ export function FilterSheet(props: FilterShellProps) {
 }
 
 /**
- * 复杂筛选：整屏页，和「选择班级」同一套承载方式——从右侧滑进来把原来那一屏整个盖住，
+ * 复杂筛选：整屏页，和「选择班级」同一套承载方式——从底部滑进来把原来那一屏整个盖住，
  * 关掉再滑回去。条件再多也铺得开，不用挤在一个弹层里上下翻。
  *
  * 关闭有两种入口：点左上角「×」走 `onOpenChange(false)`，点「确定」由调用方改 `open`；
@@ -72,7 +72,7 @@ export function FilterPage(props: FilterShellProps) {
   const { exiting, exit, complete } = useSlidePageExit();
   // 打开就挂载（渲染期对齐，不进 effect）。
   if (open && !mounted) setMounted(true);
-  // 关掉时先滑回右侧，动画结束再卸载；卸载后把焦点还给打开它的那个按钮。
+  // 关掉时先滑回底部，动画结束再卸载；卸载后把焦点还给打开它的那个按钮。
   useEffect(() => {
     if (open || !mounted) return;
     exit(() => {
@@ -88,7 +88,6 @@ export function FilterPage(props: FilterShellProps) {
       title={title}
       preview={preview}
       className="filter-sheet filter-page"
-      enterFromRight
       exiting={exiting}
       onExitComplete={complete}
       backIcon="close"

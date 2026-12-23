@@ -37,12 +37,13 @@ function roleLabel(role: string | undefined) {
   return role || '暂不设置角色';
 }
 
-export function TeacherPickerPage({ school, availability, showTimeHint, selectedIds, multiple = false, withRoles = true, secondaryLabel = '取消', onSecondary, preview, onConfirm, onBack }: {
+export function TeacherPickerPage({ school, availability, showTimeHint, selectedIds, multiple = false, selectionIndicator = 'check', withRoles = true, secondaryLabel = '取消', onSecondary, preview, onConfirm, onBack }: {
   school: TeacherOrganization;
   availability?: PersonPickerAvailability;
   showTimeHint?: boolean;
   selectedIds: string[];
   multiple?: boolean;
+  selectionIndicator?: 'check' | 'checkbox';
   /** 多选时是否给每位老师定个角色（主讲/助教…）。查老师忙闲这类场景不需要，关掉。 */
   withRoles?: boolean;
   secondaryLabel?: string;
@@ -58,6 +59,7 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
   const { row, targetId, targetTick, pendingArrival, locate, getReturnFocus, playArrival } = usePersonPickerLocation(selectedButton);
   const confirmButton = useRef<HTMLButtonElement>(null);
   const [path, setPath] = useState<TeacherOrganization[] | null>(null);
+  const [returningToParent, setReturningToParent] = useState(false);
   const allTeachers = getOrganizationTeachers(school);
   const selectedTeachers = allTeachers.filter(teacher => draft.includes(teacher.id))
     .sort((a, b) => Number(Boolean(b.avatar)) - Number(Boolean(a.avatar)));
@@ -141,7 +143,10 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
   function handleBack() {
     // 还在组织架构里就只回上一级，不退出整页。
     if (path) {
-      goUpOrganization();
+      exit(() => {
+        setReturningToParent(true);
+        goUpOrganization();
+      });
       return;
     }
     exit(onBack);
@@ -200,16 +205,20 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
         buttonRef={!searchResults && teacher.id === targetId ? row : undefined}
         selected={draft.includes(teacher.id)}
         multiple={multiple}
+        selectionIndicator={selectionIndicator}
         onSelect={() => onPick(teacher)}
       />)}
     </CellGroup>;
   }
 
   return <AppPage
+    key={path?.map(node => node.id).join('/') ?? 'root'}
+    skipEnter={returningToParent}
     title="选择老师"
     navTitle={<PersonPickerTitle title={path?.length === 1 ? '选择校区' : current?.label ?? '选择老师'} availability={availability} showTimeHint={showTimeHint} />}
     className="student-picker-page"
-    enterFromRight
+    enterFromRight={Boolean(path)}
+    enterFromBottom={!path}
     exiting={exiting}
     onExitComplete={complete}
     preview={preview}
@@ -301,14 +310,14 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
               {index > 0 && <span className="teacher-picker-breadcrumb-sep" aria-hidden="true">›</span>}
               {last
                 ? <span className="teacher-picker-breadcrumb-current" aria-current="page">{node.label}</span>
-                : <button type="button" className="teacher-picker-breadcrumb-link" onClick={() => setPath(path.slice(0, index + 1))}>{node.label}</button>}
+                : <button type="button" className="teacher-picker-breadcrumb-link" onClick={() => exit(() => { setReturningToParent(true); setPath(path.slice(0, index + 1)); })}>{node.label}</button>}
             </li>;
           })}
         </ol>
       </nav>}
 
       {!path && <CellGroup variant="block">
-        <Cell label="组织架构" leading={organizationIcon} arrow onClick={() => setPath([school])} />
+        <Cell label="组织架构" leading={organizationIcon} arrow onClick={() => { setReturningToParent(false); setPath([school]); }} />
       </CellGroup>}
 
       {path && !!current?.children?.length && <CellGroup variant="block" label={path.length === 1 ? '校区' : '部门'}>
@@ -319,7 +328,7 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
           // 数的是这个架构下的所有人，含各级下级架构。
           value={`${getOrganizationTeacherCount(child)} 人`}
           arrow
-          onClick={() => setPath([...path, child])}
+          onClick={() => { setReturningToParent(false); setPath([...path, child]); }}
         />)}
       </CellGroup>}
 

@@ -1180,18 +1180,19 @@ export function SchedulePage({
       }} onSave={saveSchedule} />;
   }
 
-  if (teacherPickerOpen && scope === 'teacher') {
+  const teacherPicker = teacherPickerOpen && scope === 'teacher' && (
     // 老师课表选老师：复用老师多选页，只是不在这里分「主讲 / 助教」。
-    return <TeacherPickerPage school={demoTeacherSchool} preview={preview === true} multiple withRoles={false}
+    <TeacherPickerPage school={demoTeacherSchool} preview={preview === true} multiple withRoles={false}
       selectedIds={selectedTeachers.map(teacherIdOf)}
       onBack={() => setTeacherPickerOpen(false)}
       onConfirm={ids => {
         setSelectedTeachers(ids.map(id => organizationTeachers.find(teacher => teacher.id === id)?.name ?? id));
         setTeacherPickerOpen(false);
-      }} />;
-  }
+      }} />
+  );
 
-  if (roomPickerOpen && scope === 'room') {
+  function renderRoomPicker() {
+    if (!roomPickerOpen || scope !== 'room') return null;
     const roomOptions = new Map<string, RoomChoiceOption>();
     for (const { campus, room } of [...scheduleRooms, ...courses]) {
       if (!campus || !room) continue;
@@ -1471,24 +1472,16 @@ export function SchedulePage({
       />;
       return detailCourse ? renderDetailStack(rollCallPage) : rollCallPage;
     }
-    // 从点名页点课卡片进排课详情（整页）；详情里再进选人 / 已调出学员时让位给下面那些整页。
-    if (rosterEditor && rosterEditor.mode !== 'all') {
-      // 落到下面的选人页分支。
-    } else if (removedEditor) {
-      // 落到下面的已调出学员分支。
-    } else {
-      const rollCallListPage = <RollCallPage preview={preview} initialDate={rollCall.date} coursesOnDate={rollCall.date ? getRollCallCourses : undefined} markedDates={getRollCallMarkedDates()}
-        onBack={() => setRollCall(null)} backLabel="返回课表" onOpenAira={onOpenAira}
-        onOpenCourseRollCall={course => setRollCall({ courseId: course.id })}
-        onOpenCourseDetail={course => setDetailCourseId(course.id)} />;
-      return detailCourse ? <SlidePageStack pages={[rollCallListPage, detailPage]} /> : rollCallListPage;
-    }
+    const rollCallListPage = <RollCallPage preview={preview} initialDate={rollCall.date} coursesOnDate={rollCall.date ? getRollCallCourses : undefined} markedDates={getRollCallMarkedDates()}
+      onBack={() => setRollCall(null)} backLabel="返回课表" onOpenAira={onOpenAira}
+      onOpenCourseRollCall={course => setRollCall({ courseId: course.id })}
+      onOpenCourseDetail={course => setDetailCourseId(course.id)} />;
+    return <SlidePageStack pages={[rollCallListPage, detailPage, renderRosterPicker(), renderRemovedPicker()]} />;
   }
 
-  if (rosterEditor && rosterEditor.mode !== 'all') return renderRosterPicker();
-
   // ── 已调出学员：和「添加学员」同一个整页，不再在弹层上再叠一层冲突弹窗 ──
-  if (removedEditor) {
+  function renderRemovedPicker() {
+    if (!removedEditor) return null;
     const course = removedEditor;
     const removedNames = courseStudentsMap[course.id]?.removed ?? [];
     const removedAt = courseStudentsMap[course.id]?.removedAt ?? {};
@@ -1547,7 +1540,7 @@ export function SchedulePage({
   }
 
   // ── 排课详情整页：盖在课表 / 点名课表上；选人页和已调出学员整页排在前面，先进先出。 ──
-  if (detailCourse) return renderDetailStack();
+  if (detailCourse) return renderDetailStack(renderRosterPicker() ?? renderRemovedPicker());
 
   // ── 查老师忙闲子页面 ──
   if (busyOpen) {
@@ -2072,7 +2065,7 @@ export function SchedulePage({
     );
   }
 
-  return (
+  const calendarPage = (
     <AppPage
       title={selectedScopeLabel}
       preview={preview}
@@ -2437,7 +2430,11 @@ export function SchedulePage({
                         <span className="schedule-course-info">
                           <strong className="schedule-course-name">{course.title}</strong>
                           <span className="schedule-course-desc">
-                            {isResourceScope ? course.instructor : `${course.instructor} · ${course.room}`}
+                            {isResourceScope
+                              ? course.instructor
+                              : scope === 'mine'
+                                ? `${course.campus} · ${course.room}`
+                                : `${course.instructor} · ${course.campus} · ${course.room}`}
                           </span>
                         </span>
                         {/* 右侧标签组：「线上课」文字标签紧挨在上课状态左边。 */}
@@ -2985,4 +2982,5 @@ export function SchedulePage({
       </BottomSheet>
     </AppPage>
   );
+  return <SlidePageStack pages={[calendarPage, teacherPicker, renderRoomPicker(), renderRosterPicker(), renderRemovedPicker()]} />;
 }

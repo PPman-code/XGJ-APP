@@ -16,7 +16,6 @@ import { useToast } from '../../../components/ui/useToast';
 import { AppPage } from './AppPage';
 import { BusinessDataAira } from './BusinessData';
 import { type AttendanceStatus } from './CourseAttendanceStatus';
-import { courseDurationMinutes } from './course-time';
 import { createSeedStudents, ENROLLMENT_CAMPUSES } from './enrollment/enrollment-model';
 import { ScheduleDetailPage } from './ScheduleDetailPage';
 import { ScheduleRollCallPage, type RollCallDraft, type RollCallLesson, type RollCallStudent } from './ScheduleRollCallPage';
@@ -391,52 +390,47 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
         action={hasActiveFilter && <Button variant="soft" size="sm" onClick={resetAllFilters}>重置筛选</Button>} /> : <>
         <ul className="roll-call-list" aria-label="上课点名课程列表">
           {visibleCourses.map(course => <li key={course.id} className="roll-call-card" data-phase={course.phase} data-attendance={course.attendance}>
-            <div className="roll-call-course-meta">
-              <span className="app-course-dot" aria-hidden="true" />
-              <div className="roll-call-course-time">
-                <strong>{course.start}–{course.end}</strong>
-                <Tag size="sm" tone="neutral">{courseDurationMinutes(course.start, course.end)}分钟</Tag>
-              </div>
-            </div>
-            <div className="roll-call-course-body">
-              <span className="roll-call-course-connector" aria-hidden="true" />
-              <div
-                className="roll-call-course-detail"
-                role="button"
-                tabIndex={0}
-                onClick={() => {
+            <div
+              className="roll-call-course-detail"
+              role="button"
+              tabIndex={0}
+              onClick={() => {
+                if (onOpenCourseDetail) onOpenCourseDetail(course, date);
+                else setDetailCourseId(course.id);
+              }}
+              onKeyDown={event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
                   if (onOpenCourseDetail) onOpenCourseDetail(course, date);
                   else setDetailCourseId(course.id);
-                }}
-                onKeyDown={event => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    if (onOpenCourseDetail) onOpenCourseDetail(course, date);
-                    else setDetailCourseId(course.id);
-                  }
-                }}
-              >
+                }
+              }}
+            >
+              <span className="roll-call-course-timing">
+                <time className="roll-call-course-start" dateTime={course.start}>{course.start}</time>
+                <time className="roll-call-course-end" dateTime={course.end}>{course.end}</time>
+              </span>
+              <div className="roll-call-course-main">
                 <div className="roll-call-course-info">
-                  <div className="roll-call-course-title-row">
-                    <p className="roll-call-course-name">{course.title}</p>
-                    <Tag size="sm" className="roll-call-status-tag" tone={lessonStatus(course.attendance).tone}>
-                      {lessonStatus(course.attendance).label}
-                    </Tag>
-                  </div>
+                  <p className="roll-call-course-name">{course.title}</p>
+                  <Tag size="sm" className="roll-call-status-tag" tone={lessonStatus(course.attendance).tone}>
+                    {lessonStatus(course.attendance).label}
+                  </Tag>
                   <p className="roll-call-course-desc">
-                    {course.campus} · {course.room} · {course.instructor}
+                    {course.campus} · {course.room}
                   </p>
+                  {course.attendance === 'recorded' && (
+                    <span className="roll-call-recorded-count">{course.attended}/{course.total}</span>
+                  )}
                   <p className="roll-call-course-desc">
-                    班主任：{course.head || '-'} · 助教：{formatAssistants(course.assistants)}
+                    {[course.instructor, course.head, course.assistants.length > 0 ? formatAssistants(course.assistants) : ''].filter(Boolean).join(' · ') || '-'}
                   </p>
                 </div>
-                <div className="roll-call-card-footer">
-                  <div className="roll-call-card-attendance">
-                    <span className="roll-call-attendance-count">出勤：<strong>{course.attended}/{course.total}</strong></span>
-                  </div>
-                  {course.attendance === 'recorded' ? (
-                    <Icon name="right" size="sm" className="roll-call-card-chevron" />
-                  ) : (
+                {course.attendance !== 'recorded' && (
+                  <div className="roll-call-card-footer">
+                    <div className="roll-call-card-attendance">
+                      <span className="roll-call-attendance-count">出勤：<strong>{course.attended}/{course.total}</strong></span>
+                    </div>
                     <div className="roll-call-card-actions" onClick={e => e.stopPropagation()}>
                       {/* 二维码与「修改点名」用中性描边按钮（白底灰框），「点名」保持主色实色按钮；
                           点名 / 修改点名共用宽度样式，状态切换时按钮不跳宽。 */}
@@ -451,8 +445,8 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
                         点名
                       </Button>
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </div>
           </li>)}

@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const EXIT_FALLBACK_MS = 420;
 
 /**
- * 全屏页（老师 / 学员选择这类从右侧进入的页面）的退场。
+ * 全屏页退场。进出方向由页面容器配置。
  *
- * 关掉页面时不要直接卸载——先让它滑回右边，动画结束再真正关。
+ * 关掉页面时不要直接卸载——先让它沿进入方向退出，动画结束再真正关。
  * `exit(callback)` 记下要执行的动作，`complete()` 交给页面的 `animationend` 触发。
  * 关掉系统动效偏好时直接执行，不做等待；动画事件万一没来也有兜底计时器。
  *

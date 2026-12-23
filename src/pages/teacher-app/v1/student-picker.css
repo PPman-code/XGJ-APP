@@ -162,6 +162,21 @@
   flex-shrink: 0;
 }
 
+.person-picker-leading-check {
+  margin-block: 0;
+}
+
+.person-picker-leading-check[data-checked]::before {
+  background: var(--color-fill-brand-bold);
+  border-color: var(--color-fill-brand-bold);
+}
+
+.person-picker-leading-check .ssx-checkbox-check {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
+
 .student-picker-check {
   flex-shrink: 0;
   color: var(--color-text-brand);

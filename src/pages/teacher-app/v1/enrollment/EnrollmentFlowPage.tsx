@@ -1,3 +1,5 @@
+import { SlidePageStack } from '../SlidePageStack';
+import { useSlidePageExit } from '../useSlidePageExit';
 import { Stepper } from '../../../../components/ui/Stepper';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
@@ -151,7 +153,9 @@ export function EnrollmentFlowPage({
 }) {
   const { showToast, closeToast } = useToast();
 
-  const [view, setView] = useState<EnrollmentView>('edit');
+  const [activeView, setView] = useState<EnrollmentView>('edit');
+  const view = activeView === 'students' ? 'edit' : activeView;
+  const { exiting, exit, complete } = useSlidePageExit();
   const [campus, setCampus] = useState<EnrollmentCampusId>('east');
   const [students, setStudents] = useState<EnrollmentStudent[]>(() => createSeedStudents('east'));
   const [student, setStudent] = useState<EnrollmentStudent | null>(null);
@@ -799,6 +803,10 @@ export function EnrollmentFlowPage({
   }
 
   function handlePageBack() {
+    if (activeView === 'students') {
+      setView('edit');
+      return;
+    }
     if (view === 'edit') {
       onBack();
       return;
@@ -807,7 +815,7 @@ export function EnrollmentFlowPage({
       setWaitExitConfirmOpen(true);
       return;
     }
-    if (view === 'students' || view === 'picker' || view === 'settle') {
+    if (view === 'picker' || view === 'settle') {
       if (view === 'settle') setWalletMode(false);
       setView('edit');
       return;
@@ -1372,8 +1380,7 @@ export function EnrollmentFlowPage({
     return undefined;
   }
 
-  if (view === 'students') {
-    return (
+  const studentPicker = activeView === 'students' && (
       <>
         <StudentPickerPage
           preview={preview}
@@ -1413,19 +1420,21 @@ export function EnrollmentFlowPage({
           <p className="ce-dialog-text">当前学员为试听状态，选中后可继续办理收费演示。</p>
         </Dialog>
       </>
-    );
-  }
+  );
 
-  return (
+  const flowPage = (
     <AppPage
+      key={view}
       title={pageTitleMap[view]}
+      exiting={exiting}
+      onExitComplete={complete}
       className="ce-flow-page"
       // 新增学员页与核对识别结果页顶部导航透明，露出页面底色。
       background={view === 'newStudent' || view === 'ocrReview' ? 'transparent' : 'surface'}
       preview={preview}
       backIcon="left"
       backLabel="返回"
-      onBack={handlePageBack}
+      onBack={() => view === 'waiting' ? handlePageBack() : exit(handlePageBack)}
       headerExtra={progressHeader}
       navTitle={
         view === 'picker' ? (
@@ -2917,7 +2926,7 @@ export function EnrollmentFlowPage({
             label: '返回收费',
             onSelect: () => {
               setWaitExitConfirmOpen(false);
-              onBack();
+              exit(onBack);
             },
           },
         ]}
@@ -2926,4 +2935,5 @@ export function EnrollmentFlowPage({
       </Dialog>
     </AppPage>
   );
+  return <SlidePageStack pages={[flowPage, studentPicker]} />;
 }

@@ -5,7 +5,7 @@ import { PersonAvailabilityStatus, type PersonPickerAvailability } from './Perso
 import './student-picker.css';
 
 export function PersonPickerRow({
-  name, identity, photo, label = name, badge, subtitle, trailing, availability, selected, multiple = false, onSelect, buttonRef,
+  name, identity, photo, label = name, badge, subtitle, trailing, availability, selected, multiple = false, selectionIndicator = 'check', onSelect, buttonRef,
 }: {
   name: string;
   identity: string;
@@ -17,19 +17,26 @@ export function PersonPickerRow({
   availability?: PersonPickerAvailability;
   selected: boolean;
   multiple?: boolean;
+  selectionIndicator?: 'check' | 'checkbox';
   onSelect: () => void;
   buttonRef?: Ref<HTMLButtonElement>;
 }) {
   const className = 'student-picker-row field-divider';
+  const showLeadingCheckbox = multiple && selectionIndicator === 'checkbox';
   const content = <>
+    {showLeadingCheckbox && (
+      <span className="ssx-checkbox-mark person-picker-leading-check" data-checked={selected || undefined} aria-hidden="true">
+        {selected && <Icon name="selection-check" size="md" className="ssx-checkbox-check" />}
+      </span>
+    )}
     <Avatar className="student-picker-avatar" name={name} identity={identity} src={photo} />
     <span className="student-picker-main">
       <span className="student-picker-top"><strong>{label}</strong>{badge}</span>
       {subtitle != null && <small>{subtitle}</small>}
     </span>
     {availability && <PersonAvailabilityStatus availability={availability} identity={identity} />}
-    {trailing ?? (selected ? <Icon name="check" size="md" className="student-picker-check" />
-      : availability && <span className="person-picker-check-space" aria-hidden="true" />)}
+    {trailing ?? (!showLeadingCheckbox && (selected ? <Icon name="check" size="md" className="student-picker-check" />
+      : availability && <span className="person-picker-check-space" aria-hidden="true" />))}
   </>;
 
   if (trailing) return <div className={className}>{content}</div>;

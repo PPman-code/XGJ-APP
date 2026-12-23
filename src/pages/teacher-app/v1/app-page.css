@@ -118,14 +118,30 @@ body:has(.app-page:not(.app-page--preview) .product-scroll > :is(.teacher-workbe
   to { translate: 100% 0; }
 }
 
+@keyframes app-page-enter-from-bottom {
+  from { translate: 0 100%; }
+  to { translate: 0 0; }
+}
+
+@keyframes app-page-exit-to-bottom {
+  from { translate: 0 0; }
+  to { translate: 0 100%; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html:has(.app-page--preview[data-enter-from-right]),
   html:has(.app-page--preview[data-exiting]) { overflow-x: clip; }
   .app-page[data-enter-from-right] {
     animation: app-page-enter-from-right var(--motion-duration-slow) var(--motion-easing-standard);
   }
+  .app-page[data-enter-from-bottom] {
+    animation: app-page-enter-from-bottom var(--motion-duration-slow) var(--motion-easing-standard);
+  }
   .app-page[data-exiting] {
     animation: app-page-exit-to-right var(--motion-duration-slow) var(--motion-easing-standard) forwards;
     pointer-events: none;
+  }
+  .app-page[data-exit-to-bottom] {
+    animation-name: app-page-exit-to-bottom;
   }
 }
