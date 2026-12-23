@@ -295,6 +295,11 @@ html:has(.mobile-page)::-webkit-scrollbar { display: none; }
 .sheet-selection-option .sheet-selection-mark { display: flex; align-items: center; justify-content: center; flex: 0 0 20px; height: 20px; }
 .sheet-selection-option[aria-pressed="true"] { color: var(--color-text-brand); }
 .sheet-selection-option[aria-pressed="false"] .sheet-selection-mark { visibility: hidden; }
+.sheet-selection-option--circle { align-items: flex-start; justify-content: flex-start; gap: 12px; }
+.sheet-selection-option--circle[aria-pressed="true"] { color: var(--color-text); }
+.sheet-selection-circle { margin-block: 2px; }
+.sheet-selection-circle[data-checked]::before { background: var(--color-fill-brand-bold); border-color: var(--color-fill-brand-bold); }
+.sheet-selection-circle .ssx-checkbox-check { position: relative; width: 16px; height: 16px; }
 .sheet-choice-section + .sheet-choice-section { margin-top: 16px; }
 .sheet-choice-section h3 { margin: 0 0 12px; font-size: var(--typography-font-size-regular); line-height: var(--typography-line-height-regular); font-weight: var(--typography-font-weight-medium); }
 :is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .sheet-filter-chips) .sheet-choice-option { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 0; min-height: 40px; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--typography-font-size-body); line-height: var(--typography-line-height-body); font-weight: var(--typography-font-weight-regular); text-align: center; background: var(--color-fill-neutral); color: var(--color-text-subtle); overflow-wrap: anywhere; }

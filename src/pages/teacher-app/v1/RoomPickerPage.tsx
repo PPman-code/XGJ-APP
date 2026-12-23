@@ -38,20 +38,22 @@ function RoomPickerRow({ item, selected, onSelect }: {
   return (
     <button
       type="button"
-      className="class-picker-row"
+      className="class-picker-row class-picker-row--selectable"
       aria-pressed={selected}
       aria-labelledby={titleId}
       aria-describedby={metaId}
       onClick={onSelect}
     >
-      <span className="class-picker-row-head">
-        <span className="class-picker-row-title" id={titleId}>{roomTitle(item)}</span>
-        <span className="class-picker-row-check" aria-hidden="true">
-          {selected && <Icon name="check" size="md" />}
-        </span>
+      <span className="ssx-checkbox-mark class-picker-row-circle" data-checked={selected || undefined} aria-hidden="true">
+        {selected && <Icon name="selection-check" size="md" className="ssx-checkbox-check" />}
       </span>
-      <span className="class-picker-row-detail" id={metaId}>
-        <ClassDetailLines campus={campusText(item)} />
+      <span className="class-picker-row-body">
+        <span className="class-picker-row-head">
+          <span className="class-picker-row-title" id={titleId}>{roomTitle(item)}</span>
+        </span>
+        <span className="class-picker-row-detail" id={metaId}>
+          <ClassDetailLines campus={campusText(item)} />
+        </span>
       </span>
     </button>
   );

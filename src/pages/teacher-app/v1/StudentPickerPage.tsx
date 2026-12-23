@@ -42,7 +42,6 @@ export function StudentPickerRow({
   campusName = campusLabel(student.campus),
   selected,
   multiple = false,
-  selectionIndicator = 'check',
   highlight = '',
   subtitle,
   trailing,
@@ -54,7 +53,6 @@ export function StudentPickerRow({
   campusName?: string;
   selected: boolean;
   multiple?: boolean;
-  selectionIndicator?: 'check' | 'checkbox';
   highlight?: string;
   subtitle?: ReactNode;
   trailing?: ReactNode;
@@ -73,7 +71,6 @@ export function StudentPickerRow({
     availability={availability}
     selected={selected}
     multiple={multiple}
-    selectionIndicator={selectionIndicator}
     buttonRef={buttonRef}
     onSelect={() => onSelect(student)}
   />;
@@ -90,7 +87,6 @@ export function StudentPickerPage({
   selectedStudentId,
   selectedStudentIds,
   multiple = false,
-  selectionIndicator = 'check',
   showSearch = true,
   showFilters = true,
   showCampusFilter = true,
@@ -119,7 +115,6 @@ export function StudentPickerPage({
   selectedStudentId?: string | null;
   selectedStudentIds?: readonly string[];
   multiple?: boolean;
-  selectionIndicator?: 'check' | 'checkbox';
   /** 顶部搜索：名单固定时（例如「已调出学员」）不用摆。 */
   showSearch?: boolean;
   /** 搜索下面那条筛选栏（校区 / 状态）。传 false 就整条不出现。 */
@@ -366,7 +361,6 @@ export function StudentPickerPage({
                     subtitle={rowSubtitle?.(u)}
                     selected={isSelected(u)}
                     multiple={multiple}
-                    selectionIndicator={selectionIndicator}
                     highlight={query}
                     onSelect={(picked) => {
                       record(picked.name);
@@ -437,7 +431,6 @@ export function StudentPickerPage({
               subtitle={rowSubtitle?.(u)}
               selected={isSelected(u)}
               multiple={multiple}
-              selectionIndicator={selectionIndicator}
               buttonRef={u.id === targetId ? row : undefined}
               onSelect={handlePick}
             />

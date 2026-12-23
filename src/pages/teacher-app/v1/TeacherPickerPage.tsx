@@ -37,13 +37,12 @@ function roleLabel(role: string | undefined) {
   return role || '暂不设置角色';
 }
 
-export function TeacherPickerPage({ school, availability, showTimeHint, selectedIds, multiple = false, selectionIndicator = 'check', withRoles = true, secondaryLabel = '取消', onSecondary, preview, onConfirm, onBack }: {
+export function TeacherPickerPage({ school, availability, showTimeHint, selectedIds, multiple = false, withRoles = true, secondaryLabel = '取消', onSecondary, preview, onConfirm, onBack }: {
   school: TeacherOrganization;
   availability?: PersonPickerAvailability;
   showTimeHint?: boolean;
   selectedIds: string[];
   multiple?: boolean;
-  selectionIndicator?: 'check' | 'checkbox';
   /** 多选时是否给每位老师定个角色（主讲/助教…）。查老师忙闲这类场景不需要，关掉。 */
   withRoles?: boolean;
   secondaryLabel?: string;
@@ -205,7 +204,6 @@ export function TeacherPickerPage({ school, availability, showTimeHint, selected
         buttonRef={!searchResults && teacher.id === targetId ? row : undefined}
         selected={draft.includes(teacher.id)}
         multiple={multiple}
-        selectionIndicator={selectionIndicator}
         onSelect={() => onPick(teacher)}
       />)}
     </CellGroup>;

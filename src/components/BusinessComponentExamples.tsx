@@ -59,10 +59,8 @@ const COMPONENT_STATUS = {
   '选择教室（多选）': 'done',
   选择学员: 'done',
   '选择学员（多选）': 'done',
-  '选择学员（多选 · 圆勾选）': 'done',
   选择老师: 'done',
   '选择老师（多选）': 'done',
-  '选择老师（多选 · 圆勾选）': 'done',
   选择一周: 'done',
   选择日期区间: 'done',
   重复规则: 'done',
@@ -171,7 +169,7 @@ function demoCampusLabel(id: string) {
 }
 
 export function BusinessComponentExamples({ preview, only, initialAvailability = true, initialCampusLocation = true }: { preview: boolean; only?: 'campus' | 'student'; initialAvailability?: boolean; initialCampusLocation?: boolean }) {
-  const [picker, setPicker] = useState<'student' | 'students' | 'studentsCheckbox' | 'teacher' | 'teachers' | 'teachersCheckbox' | null>(null);
+  const [picker, setPicker] = useState<'student' | 'students' | 'teacher' | 'teachers' | null>(null);
   const [showAvailability, setShowAvailability] = useState(initialAvailability);
   const [showCampusLocation, setShowCampusLocation] = useState(initialCampusLocation);
   const [sheet, setSheet] = useState<'campus' | 'course' | 'class' | 'room' | 'roomPage' | 'rooms' | 'week' | 'repeat' | 'time' | 'dateRange' | 'display' | 'absence' | null>(null);
@@ -394,24 +392,22 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   );
 
   const peopleOverlay = picker && (
-    picker === 'teacher' || picker === 'teachers' || picker === 'teachersCheckbox' ? <TeacherPickerPage
+    picker === 'teacher' || picker === 'teachers' ? <TeacherPickerPage
       preview={preview}
       school={demoTeacherSchool}
       availability={showAvailability ? scheduleAvailability : undefined}
       showTimeHint={showAvailability && !scheduleAvailability && !time}
-      multiple={picker === 'teachers' || picker === 'teachersCheckbox'}
-      selectionIndicator={picker === 'teachersCheckbox' ? 'checkbox' : 'check'}
-      selectedIds={picker === 'teachers' || picker === 'teachersCheckbox' ? teacherIds : teacherId ? [teacherId] : []}
+      multiple={picker === 'teachers'}
+      selectedIds={picker === 'teachers' ? teacherIds : teacherId ? [teacherId] : []}
       onConfirm={(ids, roles) => {
-        if (picker === 'teachers' || picker === 'teachersCheckbox') { setTeacherIds(ids); setTeacherRoles(roles); }
+        if (picker === 'teachers') { setTeacherIds(ids); setTeacherRoles(roles); }
         else setTeacherId(ids[0]);
         closePicker();
       }}
       onBack={closePicker}
     /> : <StudentPickerPage
       preview={preview}
-      multiple={picker === 'students' || picker === 'studentsCheckbox'}
-      selectionIndicator={picker === 'studentsCheckbox' ? 'checkbox' : 'check'}
+      multiple={picker === 'students'}
       students={DEMO_STUDENTS}
       availability={showAvailability ? demoAvailability : undefined}
       showAvailability={showAvailability}
@@ -449,11 +445,9 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
         <CellGroup label="老师学员选择">
           <Cell leading={<ComponentStatus label="选择学员" />} label="选择学员" value={`${selected.name} · ${demoCampusLabel(selected.campus)}`} arrow onClick={() => setPicker('student')} />
           <Cell leading={<ComponentStatus label="选择学员（多选）" />} label="选择学员（多选）" value={selectedMultiple.length ? `已选 ${selectedMultiple.length} 人` : '请选择'} arrow onClick={() => setPicker('students')} />
-          <Cell leading={<ComponentStatus label="选择学员（多选 · 圆勾选）" />} label="选择学员（多选 · 圆勾选）" description="头像前置圆形勾选样式" value={selectedMultiple.length ? `已选 ${selectedMultiple.length} 人` : '请选择'} arrow onClick={() => setPicker('studentsCheckbox')} />
           {!only && <>
             <Cell leading={<ComponentStatus label="选择老师" />} label="选择老师" value={demoTeachers.find(teacher => teacher.id === teacherId)?.name ?? '请选择'} arrow onClick={() => setPicker('teacher')} />
             <Cell leading={<ComponentStatus label="选择老师（多选）" />} label="选择老师（多选）" value={teacherIds.length ? `已选 ${teacherIds.length} 人${roleSummary}` : '请选择'} arrow onClick={() => setPicker('teachers')} />
-            <Cell leading={<ComponentStatus label="选择老师（多选 · 圆勾选）" />} label="选择老师（多选 · 圆勾选）" description="头像前置圆形勾选样式" value={teacherIds.length ? `已选 ${teacherIds.length} 人${roleSummary}` : '请选择'} arrow onClick={() => setPicker('teachersCheckbox')} />
           </>}
         </CellGroup>
       )}

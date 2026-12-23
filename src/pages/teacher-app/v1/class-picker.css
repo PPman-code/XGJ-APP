@@ -27,6 +27,35 @@
   border-top: 1px solid var(--color-border-subtle);
 }
 
+.class-picker-row--selectable {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.class-picker-row-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.class-picker-row-circle {
+  margin-block: 2px;
+}
+
+.class-picker-row-circle[data-checked]::before {
+  background: var(--color-fill-brand-bold);
+  border-color: var(--color-fill-brand-bold);
+}
+
+.class-picker-row-circle .ssx-checkbox-check {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
+
 /* 选中只靠右侧的勾表达，不给整行底色——这一列是列表不是卡片。 */
 .class-picker-row[aria-checked='true'] .class-picker-row-title {
   color: var(--color-text-brand);
