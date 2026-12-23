@@ -73,36 +73,18 @@
   width: min(258px, calc(100% - 60px));
   padding: 4px;
   gap: 2px;
-  border: 1px solid color-mix(in srgb, var(--color-background-surface) 78%, transparent);
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, var(--color-background-surface) 46%, transparent) 0%,
-    color-mix(in srgb, var(--color-background-surface) 24%, transparent) 52%,
-    color-mix(in srgb, var(--color-background-surface) 38%, transparent) 100%
-  );
-  backdrop-filter: blur(14px) saturate(2.1) contrast(1.04);
-  -webkit-backdrop-filter: blur(14px) saturate(2.1) contrast(1.04);
+  border: 0.5px solid color-mix(in srgb, var(--color-border-subtle) 75%, transparent);
+  background: color-mix(in srgb, var(--color-background-surface) 76%, transparent);
+  backdrop-filter: blur(18px) saturate(1.8);
+  -webkit-backdrop-filter: blur(18px) saturate(1.8);
   box-shadow:
-    0 10px 30px color-mix(in srgb, var(--color-shadow) 75%, transparent),
-    0 2px 6px color-mix(in srgb, var(--color-shadow) 55%, transparent),
-    inset 0 1.5px 1px color-mix(in srgb, var(--color-background-surface) 95%, transparent),
-    inset 0 -1.5px 2px color-mix(in srgb, var(--color-background-surface) 55%, transparent),
-    inset 1px 0 1px color-mix(in srgb, var(--color-background-surface) 60%, transparent),
-    inset -1px 0 1px color-mix(in srgb, var(--color-background-surface) 45%, transparent);
+    0 8px 24px color-mix(in srgb, var(--color-shadow) 65%, transparent),
+    0 2px 6px color-mix(in srgb, var(--color-shadow) 45%, transparent);
 }
 [data-color-mode='dark'] .workbench-navigation.is-v2 > .product-tabbar {
-  border-color: color-mix(in srgb, var(--color-border-inverse) 28%, transparent);
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, var(--color-background-surface) 52%, transparent) 0%,
-    color-mix(in srgb, var(--color-background-surface) 32%, transparent) 52%,
-    color-mix(in srgb, var(--color-background-surface) 44%, transparent) 100%
-  );
-  box-shadow:
-    0 10px 30px color-mix(in srgb, var(--color-shadow) 95%, transparent),
-    inset 0 1.5px 1px color-mix(in srgb, var(--color-border-inverse) 32%, transparent),
-    inset 0 -1.5px 2px color-mix(in srgb, var(--color-border-inverse) 14%, transparent),
-    inset 1px 0 1px color-mix(in srgb, var(--color-border-inverse) 16%, transparent);
+  border-color: color-mix(in srgb, var(--color-border-inverse) 16%, transparent);
+  background: color-mix(in srgb, var(--color-background-surface) 76%, transparent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-shadow) 85%, transparent);
 }
 .workbench-aira-fab {
   flex: none;
