@@ -4,6 +4,7 @@ import { ImageCropPage } from './ImageCropPage';
 import { RollCallAbsenceSheet } from '../pages/teacher-app/v1/RollCallAbsenceSheet';
 import { CampusPickerSheet } from '../pages/teacher-app/v1/CampusPickerSheet';
 import { ClassPickerPage, type ClassChoiceOption, type ClassForm } from '../pages/teacher-app/v1/ClassPickerPage';
+import { RoomPickerPage } from '../pages/teacher-app/v1/RoomPickerPage';
 import { ScheduleChoiceSheet } from '../pages/teacher-app/v1/ScheduleChoiceSheet';
 import { courseOption } from '../pages/teacher-app/v1/course-choice-model';
 import { ScheduleRepeatSheet } from '../pages/teacher-app/v1/ScheduleRepeatSheet';
@@ -54,6 +55,7 @@ const COMPONENT_STATUS = {
   选择课程: 'done',
   选择班级: 'done',
   选择教室: 'done',
+  '选择教室（页面）': 'done',
   '选择教室（多选）': 'done',
   选择学员: 'done',
   '选择学员（多选）': 'done',
@@ -90,6 +92,20 @@ const demoRooms = [
   { value: '综合教室A', campus: 'north' },
   { value: '综合教室B', campus: 'north' },
 ] as const;
+const demoRoomPageOptions = [
+  ...demoRooms,
+  { value: '书法教室', campus: 'east' },
+  { value: '创客实验室', campus: 'east' },
+  { value: '舞蹈教室', campus: 'south' },
+  { value: '合唱教室', campus: 'south' },
+  { value: '音乐排练室', campus: 'south' },
+  { value: '陶艺教室', campus: 'west' },
+  { value: '绘本教室', campus: 'west' },
+  { value: '科学活动室', campus: 'west' },
+  { value: '多媒体教室', campus: 'north' },
+  { value: '体能训练室', campus: 'north' },
+  { value: '编程教室', campus: 'north' },
+];
 // 班级模拟数据：覆盖每个课程与各个校区，并带上班级类型、结业状态、任课老师和在读人数，
 // 用来演示筛选和列表里那一屏字段。容量为 0 表示这个班没设上限。
 const demoClasses: readonly ClassChoiceOption[] = [
@@ -156,7 +172,7 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   const [picker, setPicker] = useState<'student' | 'students' | 'teacher' | 'teachers' | null>(null);
   const [showAvailability, setShowAvailability] = useState(initialAvailability);
   const [showCampusLocation, setShowCampusLocation] = useState(initialCampusLocation);
-  const [sheet, setSheet] = useState<'campus' | 'course' | 'class' | 'room' | 'rooms' | 'week' | 'repeat' | 'time' | 'dateRange' | 'display' | 'absence' | null>(null);
+  const [sheet, setSheet] = useState<'campus' | 'course' | 'class' | 'room' | 'roomPage' | 'rooms' | 'week' | 'repeat' | 'time' | 'dateRange' | 'display' | 'absence' | null>(null);
   const [absenceReasons, setAbsenceReasons] = useState<Record<string, string>>({});
   // 筛选两个形态的演示：同一份条件，一个整屏、一个底部弹层。
   const [filterDemo, setFilterDemo] = useState<'page' | 'sheet' | null>(null);
@@ -200,6 +216,7 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   const [courseName, setCourseName] = useState<string>('');
   const [className, setClassName] = useState<string>('');
   const [roomName, setRoomName] = useState<string>('');
+  const [roomPageValues, setRoomPageValues] = useState<string[]>([]);
   const [roomNames, setRoomNames] = useState<string[]>(['美术1教室', '钢琴室']);
   const classCampus = demoClasses.find(item => item.title === className)?.campus;
   const [teacherIds, setTeacherIds] = useState<string[]>([]);
@@ -345,6 +362,29 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
     );
   }
 
+  // 教室选择（整屏页）：和班级选择一样全屏滑入，支持左上角校区切换与每项展示校区名称。
+  if (sheet === 'roomPage') {
+    return (
+      <div style={{ position: 'fixed', inset: 0, zIndex: 'calc(var(--z-index-overlay) - 1)' }}>
+        <RoomPickerPage
+          title="选择教室"
+          rooms={demoRoomPageOptions.map(room => ({
+            value: room.value,
+            campus: room.campus,
+            campusLabel: demoCampusLabel(room.campus),
+          }))}
+          values={roomPageValues}
+          onSelect={next => {
+            setRoomPageValues(next);
+            closeSheet();
+          }}
+          onBack={closeSheet}
+          preview={preview}
+        />
+      </div>
+    );
+  }
+
   if (casePreview || cropOpen) {
     const closeCrop = () => {
       restoreCropFocus.current = true;
@@ -408,6 +448,7 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
               if (classCampus) setSheet('room');
               else showToast({ message: '请先选择上课班级' });
             }} />
+            <Cell leading={<ComponentStatus label="选择教室（页面）" />} label="选择教室（页面）" description="可从所有教室中多选" value={roomPageValues.length ? `已选 ${roomPageValues.length} 间` : '请选择'} arrow onClick={() => setSheet('roomPage')} />
             {/* 多选不挑校区：跨校区一起看，底部「已选 N 间」可以点开查看。 */}
             <Cell leading={<ComponentStatus label="选择教室（多选）" />} label="选择教室（多选）" value={roomNames.length ? `已选 ${roomNames.length} 间` : '请选择'} arrow onClick={() => setSheet('rooms')} />
           </>}

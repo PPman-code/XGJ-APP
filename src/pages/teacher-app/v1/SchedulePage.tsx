@@ -30,7 +30,7 @@ import { ScheduleDisplaySheet, TimeRangeList } from './ScheduleDisplaySheet';
 import { ScheduleColorSheet } from './ScheduleColorSheet';
 import { defaultScheduleColorValue, scheduleCardColor, scheduleCardDetails, scheduleStatusTagProps, type ScheduleColorValue, type ScheduleOpeningStatus } from './schedule-color-model';
 import { defaultBusyRanges, defaultWeekRanges, firstRangeConflict, weekSlotRemainingTime, type WeekLayout, type WeekRange } from './schedule-display-model';
-import { ScheduleChoiceSheet } from './ScheduleChoiceSheet';
+import { RoomPickerPage, type RoomChoiceOption } from './RoomPickerPage';
 import { scheduleRooms } from './schedule-rooms';
 import { ScheduleFormPage } from './ScheduleFormPage';
 import { TeacherPickerPage } from './TeacherPickerPage';
@@ -120,14 +120,6 @@ function myRolesIn(course: { instructor: string; head: string; assistants: reado
 }
 
 const teacherPool = ['李老师', '王老师', '周老师', '陈老师'] as const;
-const roomPool = [
-  '城东校区 · 教室 01',
-  '城东校区 · 教室 02',
-  '城东校区 · 教室 03',
-  '城西校区 · 教室 04',
-  '城东校区 · 教室 05',
-] as const;
-
 const teachingModeOptions = [
   { value: '全部', label: '全部' },
   { value: '集体班', label: '集体班' },
@@ -145,16 +137,16 @@ const stateFilterOptions = [
 type FilterFieldKey = 'campus' | 'room' | 'course' | 'className' | 'instructor' | 'student' | 'assistant' | 'head' | 'advisor';
 
 // 下拉行没选时一律说「全部」：这些条件都是「不选就等于不限」，不该写成「请选择」让人以为必填。
-const filterFieldMeta: Record<FilterFieldKey, { label: string; emptyText: string }> = {
-  campus: { label: '上课校区', emptyText: '全部' },
-  room: { label: '教室', emptyText: '全部' },
-  course: { label: '课程', emptyText: '全部' },
-  className: { label: '班级', emptyText: '全部' },
-  instructor: { label: '任课老师', emptyText: '全部' },
-  student: { label: '上课学员', emptyText: '全部' },
-  assistant: { label: '助教', emptyText: '全部' },
-  head: { label: '班主任', emptyText: '全部' },
-  advisor: { label: '学管师', emptyText: '全部' },
+const filterFieldMeta: Record<FilterFieldKey, { label: string; emptyText: string; unit: string }> = {
+  campus: { label: '上课校区', emptyText: '全部', unit: '个' },
+  room: { label: '教室', emptyText: '全部', unit: '间' },
+  course: { label: '课程', emptyText: '全部', unit: '门' },
+  className: { label: '班级', emptyText: '全部', unit: '个' },
+  instructor: { label: '任课老师', emptyText: '全部', unit: '人' },
+  student: { label: '上课学员', emptyText: '全部', unit: '人' },
+  assistant: { label: '助教', emptyText: '全部', unit: '人' },
+  head: { label: '班主任', emptyText: '全部', unit: '人' },
+  advisor: { label: '学管师', emptyText: '全部', unit: '人' },
 };
 
 /**
@@ -550,7 +542,7 @@ export function SchedulePage({
   // 老师 / 教室多选展示对象
   const [selectedTeachers, setSelectedTeachers] = useState<string[]>(['李老师', '王老师']);
   const [selectedRooms, setSelectedRooms] = useState<string[]>(['城东校区 · 教室 01', '城东校区 · 教室 02']);
-  const [resourcePickerOpen, setResourcePickerOpen] = useState(false);
+  const [roomPickerOpen, setRoomPickerOpen] = useState(false);
   // 老师课表选人走全屏老师多选页，教室课表选教室复用业务组件的「选择教室」。
   const [teacherPickerOpen, setTeacherPickerOpen] = useState(false);
   // 选老师、加学员这类子页面会把课表整页顶掉（DOM 卸载），滚动位置跟着丢；
@@ -567,6 +559,8 @@ export function SchedulePage({
   const [filterOpen, setFilterOpen] = useState(false);
   const [pickerField, setPickerField] = useState<FilterFieldKey | null>(null);
   const [pickerDraft, setPickerDraft] = useState<string[]>([]);
+  const [filterSelectionOpen, setFilterSelectionOpen] = useState(false);
+  const filterSelectedButton = useRef<HTMLButtonElement>(null);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
 
   // 周视图时段 & 配色：显示方式、配色设置的草稿都在各自弹层里，这里只存已应用的值。
@@ -1091,7 +1085,7 @@ export function SchedulePage({
 
   function formatFieldSummary(key: FilterFieldKey, values: string[]) {
     if (values.length === 0) return filterFieldMeta[key].emptyText;
-    return values.join('、');
+    return `已选 ${values.length} ${filterFieldMeta[key].unit}`;
   }
 
   // 老师课表里存的是姓名（表格按名字配对课程），老师选择页用的是 id，两头转一下。
@@ -1101,11 +1095,7 @@ export function SchedulePage({
 
   function openResourcePicker() {
     if (scope === 'teacher') setTeacherPickerOpen(true);
-    else setResourcePickerOpen(true);
-  }
-
-  function toggleRoom(room: string) {
-    setSelectedRooms(prev => (prev.includes(room) ? prev.filter(item => item !== room) : [...prev, room]));
+    else setRoomPickerOpen(true);
   }
 
   function toggleResourceItem(item: string) {
@@ -1116,8 +1106,17 @@ export function SchedulePage({
     }
   }
 
+  function optionsForCampuses(field: FilterFieldKey, campuses: readonly string[]) {
+    if (!campuses.length || (field !== 'room' && field !== 'className')) return filterFieldOptions[field];
+
+    return [...new Set(filterSource
+      .filter(course => campuses.includes(course.campus))
+      .map(course => field === 'room' ? `${course.campus} · ${course.room}` : course.title)
+      .filter(Boolean))];
+  }
+
   function renderFilterOptions(field: FilterFieldKey, keyword: string) {
-    const options = filterFieldOptions[field].filter(item => item.includes(keyword));
+    const options = optionsForCampuses(field, draftFilters.campus).filter(item => item.includes(keyword));
     return <>
       <SheetSelectionList multiple label={`${filterFieldMeta[field].label}选项`}
         options={[{ value: '__all__', label: '全部' }, ...options.map(item => ({ value: item, label: item }))]}
@@ -1189,6 +1188,21 @@ export function SchedulePage({
       onConfirm={ids => {
         setSelectedTeachers(ids.map(id => organizationTeachers.find(teacher => teacher.id === id)?.name ?? id));
         setTeacherPickerOpen(false);
+      }} />;
+  }
+
+  if (roomPickerOpen && scope === 'room') {
+    const roomOptions = new Map<string, RoomChoiceOption>();
+    for (const { campus, room } of [...scheduleRooms, ...courses]) {
+      if (!campus || !room) continue;
+      const value = `${campus} · ${room}`;
+      roomOptions.set(value, { value, label: room, campus });
+    }
+    return <RoomPickerPage preview={preview === true} rooms={[...roomOptions.values()]} values={selectedRooms}
+      onBack={() => setRoomPickerOpen(false)}
+      onSelect={values => {
+        setSelectedRooms(values);
+        setRoomPickerOpen(false);
       }} />;
   }
 
@@ -1874,13 +1888,7 @@ export function SchedulePage({
             <FilterSectionRows label="老师" flush>
               <FilterSectionRow
                 label="选择老师"
-                summary={
-                  busyDraftTeachers.length === 0
-                    ? undefined
-                    : busyDraftTeachers.length <= 2
-                      ? busyDraftTeachers.join('、')
-                      : `${busyDraftTeachers.slice(0, 2).join('、')} 等 ${busyDraftTeachers.length} 人`
-                }
+                summary={busyDraftTeachers.length ? `已选 ${busyDraftTeachers.length} 人` : undefined}
                 placeholder="请选择老师"
                 singleLine
                 onClick={() => setBusyTeacherPickerOpen(true)}
@@ -2668,18 +2676,6 @@ export function SchedulePage({
       {/* 课表场景选择弹层 */}
       {scopeSheet}
 
-      {/* 选教室复用业务组件：跨校区列出全部教室、可搜索，多选后「完成」收起 */}
-      <ScheduleChoiceSheet
-        kind="room"
-        title="选择教室"
-        open={resourcePickerOpen}
-        onOpenChange={open => { if (!open) setResourcePickerOpen(false); }}
-        options={roomPool}
-        multiple
-        values={selectedRooms}
-        onToggle={toggleRoom}
-      />
-
       {/* 筛选条件：三组下拉 + 两组平铺，用复杂筛选那种整屏页。
           标题跟着课表范围走（我的课表筛选 / 全部课表筛选），一眼知道这轮筛的是哪一份。 */}
       <FilterPage
@@ -2770,12 +2766,28 @@ export function SchedulePage({
         title={pickerField ? `选择${filterFieldMeta[pickerField].label}` : ''}
         footer={
           <SheetActions
+            note={<button ref={filterSelectedButton} type="button" className="sheet-selected-trigger"
+              disabled={!pickerDraft.length} aria-haspopup="dialog" aria-expanded={filterSelectionOpen}
+              onClick={() => setFilterSelectionOpen(true)}>
+              <span>已选 {pickerDraft.length} {pickerField ? filterFieldMeta[pickerField].unit : '项'}</span>
+              <Icon name={filterSelectionOpen ? 'down' : 'up'} size="sm" />
+            </button>}
             secondary={{ label: '取消', onClick: () => setPickerField(null) }}
             primary={{
               label: '确定',
               onClick: () => {
                 if (pickerField) {
-                  setDraftFilters(prev => ({ ...prev, [pickerField]: pickerDraft }));
+                  setDraftFilters(prev => {
+                    if (pickerField !== 'campus') return { ...prev, [pickerField]: pickerDraft };
+                    const roomOptions = optionsForCampuses('room', pickerDraft);
+                    const classOptions = optionsForCampuses('className', pickerDraft);
+                    return {
+                      ...prev,
+                      campus: pickerDraft,
+                      room: prev.room.filter(room => roomOptions.includes(room)),
+                      className: prev.className.filter(className => classOptions.includes(className)),
+                    };
+                  });
                 }
                 setPickerField(null);
               },
@@ -2788,8 +2800,33 @@ export function SchedulePage({
             <AppSearch label={`搜索${filterFieldMeta[pickerField].label}`} preview={preview === true}>
               {keyword => renderFilterOptions(pickerField, keyword)}
             </AppSearch>
+            {(pickerField === 'room' || pickerField === 'className') && (
+              <p className="sheet-list-hint">所属校区：{draftFilters.campus.join('、') || '全部校区'}</p>
+            )}
             {renderFilterOptions(pickerField, '')}
           </>
+        )}
+      </BottomSheet>
+
+      <BottomSheet stacked open={filterSelectionOpen && pickerField !== null && pickerDraft.length > 0}
+        onOpenChange={setFilterSelectionOpen}
+        title={`已选${pickerField ? filterFieldMeta[pickerField].label : ''}`}
+        finalFocus={pickerDraft.length ? filterSelectedButton : undefined}>
+        {pickerDraft.length > 0 && (
+          <div className="sheet-selection-list" role="group" aria-label="已选筛选项">
+            {pickerDraft.map(item => (
+              <div className="sheet-selection-option" key={item}>
+                <span>{item}</span>
+                <button type="button" className="student-picker-remove-btn touch-target" aria-label={`移除 ${item}`}
+                  onClick={() => {
+                    if (pickerDraft.length === 1) setFilterSelectionOpen(false);
+                    setPickerDraft(values => values.filter(value => value !== item));
+                  }}>
+                  <Icon name="close-circle-fill" size="md" />
+                </button>
+              </div>
+            ))}
+          </div>
         )}
       </BottomSheet>
 

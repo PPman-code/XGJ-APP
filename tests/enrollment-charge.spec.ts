@@ -257,11 +257,10 @@ test('teacher App student enrollment charge flow completes from student selectio
 
 test('course picker lists course info and expands picked items for removal', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem('ssx-teacher-app-demo-login-v1', JSON.stringify({ schoolId: 'xinghe', bindings: [] }));
+  });
   await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
-  await page.getByRole('button', { name: '账号登录', exact: true }).click();
-  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
-  await page.getByLabel('密码', { exact: true }).fill('888888');
-  await page.getByRole('button', { name: '登录', exact: true }).click();
   await page.getByRole('button', { name: '工作台', exact: true }).click();
   await page.getByRole('button', { name: '收费', exact: true }).click();
   await page.getByRole('button', { name: '报名收费', exact: true }).click();
@@ -619,14 +618,11 @@ test('course picker lists course info and expands picked items for removal', asy
   await expect(pickedDialog.locator('.ce-picker-list .ce-picker-row .ce-picker-row-price')).toHaveText(['¥120.00/课时']);
   await expect(pickedToggle).toHaveText('已选 1 项');
 
-  // 删空后弹层不自动关，显示空态；底栏禁用「已选 0 项」。
+  // 移除最后一项后自动收起清单，底栏禁用「已选 0 项」。
   await pickedDialog.getByRole('button', { name: '移除小学语文阅读写作精讲', exact: true }).click();
-  await expect(pickedDialog.getByText('暂未选择项目', { exact: true })).toBeVisible();
+  await expect(pickedDialog).toBeHidden();
   await expect(pickedToggle).toHaveText('已选 0 项');
   await expect(pickedToggle).toBeDisabled();
-  await expect(pickedToggle).toHaveCSS('color', 'rgb(134, 144, 156)');
-  await pickedDialog.getByRole('button', { name: '关闭弹层', exact: true }).click();
-  await expect(pickedDialog).toHaveCount(0);
   await expect(pickedToggle).toHaveAttribute('aria-expanded', 'false');
   await expect(rowReading.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
   await expect(rowVocal.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');

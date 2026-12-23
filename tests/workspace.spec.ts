@@ -66,7 +66,7 @@ test('component browser groups by category and navigates to a single component',
   const people = preview.getByRole('group', { name: '老师学员选择' });
   const filters = preview.getByRole('group', { name: '筛选' });
   const others = preview.getByRole('group', { name: '其他' });
-  expect(await cellLabels(basics)).toEqual(['选择校区', '选择课程', '选择班级', '选择教室* 必填', '选择教室（多选）']);
+  expect(await cellLabels(basics)).toEqual(['选择校区', '选择课程', '选择班级', '选择教室* 必填', '选择教室（页面）', '选择教室（多选）']);
   expect(await cellLabels(people)).toEqual(['选择学员', '选择学员（多选）', '选择老师', '选择老师（多选）']);
   expect(await cellLabels(filters)).toEqual(['筛选（复杂）', '筛选（简单）']);
   expect(await cellLabels(others)).toEqual(['选择一周', '选择日期区间', '重复规则', '缺勤原因', '上课时段', '课表显示方式', '图片预览', '裁切图片']);

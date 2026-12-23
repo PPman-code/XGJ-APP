@@ -640,8 +640,9 @@ export function EnrollmentFlowPage({
     setPickedIds((prev) => [...prev.filter((x) => x !== id), id]);
   }
 
-  /** 在已选清单弹层里移除一项；删空后弹层保留并显示空态，与学员多选一致。 */
+  /** 在已选清单弹层里移除一项；删空后关闭弹层。 */
   function removePicked(id: string) {
+    if (pickedIds.length === 1 && pickedIds[0] === id) setPickedSheetOpen(false);
     setPickedIds((prev) => prev.filter((x) => x !== id));
   }
 
@@ -2639,14 +2640,14 @@ export function EnrollmentFlowPage({
         onSelectKind={selectPickerKind}
       />
 
-      {/* 已选清单弹层：参考业务组件「选择学员（多选）」的「已选学员」弹层，逐项可移除，删空显示空态。 */}
+      {/* 已选清单弹层：参考业务组件「选择学员（多选）」的「已选学员」弹层，逐项可移除，删空收起。 */}
       <BottomSheet
-        open={view === 'picker' && pickedSheetOpen}
+        open={view === 'picker' && pickedSheetOpen && pickedEntries.length > 0}
         onOpenChange={setPickedSheetOpen}
         title={`已选项目（${pickedEntries.length} 项）`}
         finalFocus={pickedSheetButton}
       >
-        {pickedEntries.length ? (
+        {pickedEntries.length > 0 && (
           <div className="ce-picked-sheet-list ce-picker-list" aria-label="已选项目列表">
             {pickedEntries.map((entry) => {
               const price = pickerEntryPrice(entry);
@@ -2674,8 +2675,6 @@ export function EnrollmentFlowPage({
               );
             })}
           </div>
-        ) : (
-          <p className="ce-picked-sheet-empty">暂未选择项目</p>
         )}
       </BottomSheet>
 

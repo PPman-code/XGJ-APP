@@ -2080,6 +2080,28 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   const campusOptions = campusSheet.getByRole('group', { name: '上课校区选项' }).first().getByRole('button');
   await expect(campusOptions).toHaveText(['全部', '城东校区', '城西校区']);
   await campusSheet.getByRole('button', { name: '取消', exact: true }).click();
+  const roomField = placeRows.getByRole('button', { name: /^教室/ });
+  const roomSheet = page.getByRole('dialog', { name: '选择教室', exact: true });
+  await roomField.click();
+  await expect(roomSheet.getByText('所属校区：全部校区')).toBeVisible();
+  await expect(roomSheet.getByRole('button', { name: /^城西校区/ }).first()).toBeVisible();
+  await roomSheet.getByRole('button', { name: '取消', exact: true }).click();
+
+  await placeRows.getByRole('button', { name: /^上课校区/ }).click();
+  await campusSheet.getByRole('button', { name: '城东校区', exact: true }).click();
+  await campusSheet.getByRole('button', { name: '确定', exact: true }).click();
+  await roomField.click();
+  await expect(roomSheet.getByText('所属校区：城东校区')).toBeVisible();
+  await expect(roomSheet.getByRole('button', { name: /^城西校区/ })).toHaveCount(0);
+  await roomSheet.getByRole('button', { name: '取消', exact: true }).click();
+  await filterSheet.getByRole('button', { name: /^班级/ }).click();
+  const classSheet = page.getByRole('dialog', { name: '选择班级', exact: true });
+  await expect(classSheet.getByText('所属校区：城东校区')).toBeVisible();
+  await classSheet.getByRole('button', { name: '取消', exact: true }).click();
+
+  await placeRows.getByRole('button', { name: /^上课校区/ }).click();
+  await campusSheet.getByRole('button', { name: '全部', exact: true }).click();
+  await campusSheet.getByRole('button', { name: '确定', exact: true }).click();
   // 任课老师 / 助教 / 班主任只列我的课里出现过的人：我的课里主讲是李老师，
   // 另外周老师的那节阅读写作我当助教、也算我的课，所以她也在这份名单里；从没和我搭过班的老师不会出现。
   await peopleRows.getByRole('button', { name: /^任课老师/ }).click();
