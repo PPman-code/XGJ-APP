@@ -7,8 +7,8 @@ import { defaultShortcutIds, resolveShortcutItems } from './workbench-shortcuts'
 import { WorkbenchCourseList } from './workbench-course-list';
 import { overdueCount, overdueCourseGroups, workbenchCourses, workbenchDate, type WorkbenchCourse } from './workbench-courses';
 
-const chargeFeature = ['收费', 'pink', 'home-enrollment'] as const;
-const scheduleFeature = ['课表', 'violet', 'home-timetable'] as const;
+const chargeFeature = ['收费', 'charge', 'home-enrollment'] as const;
+const scheduleFeature = ['课表', 'schedule', 'home-timetable'] as const;
 const workbenchFeatures = [chargeFeature, scheduleFeature, ['订单', 'orange', 'home-orders']] as const;
 
 const reportPreviews = ['运营日报', '校区报表', '招生转化', '课消收入'];

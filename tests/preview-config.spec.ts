@@ -18,8 +18,8 @@ test('teacher App lists complete home version names and loads the shared empty i
   await expect(version).toHaveValue('v4');
   const shortcutsRegion = frame.locator('.teacher-workbench').getByRole('region', { name: '常用功能', exact: true });
   const homeShortcuts = shortcutsRegion.locator('.home-entry');
-  await expect(homeShortcuts).toHaveText(['课表', '收费', '学员', '商城']);
-  await expect(shortcutsRegion.getByRole('button', { name: '学员', exact: true }).locator('[data-tone]')).toHaveAttribute('data-tone', 'blue');
+  await expect(homeShortcuts).toHaveText(['收费', '课表', '学员', '商城']);
+  await expect(shortcutsRegion.getByRole('button', { name: '学员', exact: true }).locator('[data-tone]')).toHaveAttribute('data-tone', 'violet');
   const report = frame.getByRole('region', { name: '经营数据专区', exact: true });
   const reportToggle = page.getByRole('switch', { name: '显示经营数据专区' });
   await expect(shortcutsRegion).not.toHaveClass(/home-card/);
@@ -107,7 +107,7 @@ test('teacher App lists complete home version names and loads the shared empty i
   await page.keyboard.press('Escape');
   await expect(frame.getByRole('tab', { name: '数据', exact: true })).toHaveAttribute('aria-selected', 'true');
   await version.selectOption('v2');
-  await expect(homeShortcuts).toHaveText(['课表', '收费', '学员', '商城']);
+  await expect(homeShortcuts).toHaveText(['收费', '课表', '学员', '商城']);
   await expect(shortcutsRegion).toHaveClass('home-card');
   await expect(report).toBeVisible();
   await expect(frame.locator('.workbench-portrait')).toBeVisible();
@@ -149,7 +149,7 @@ test('teacher App lists complete home version names and loads the shared empty i
   await expect.poll(() => illustration.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(802);
 
   await version.selectOption('v4');
-  await expect(homeShortcuts).toHaveText(['课表', '收费', '学员', '商城']);
+  await expect(homeShortcuts).toHaveText(['收费', '课表', '学员', '商城']);
   await expect(standaloneLink).toHaveAttribute('href', /workbenchVersion=v4/);
   const tasks = frame.getByRole('region', { name: '我的待办', exact: true });
   await expect(tasks.getByRole('heading', { name: '我的待办', exact: true })).toBeVisible();
@@ -194,7 +194,7 @@ test('teacher App lists complete home version names and loads the shared empty i
   for (const task of await tasks.locator('.home-todos button').all()) {
     await expect(task).toHaveCSS('background-color', cardSurface);
   }
-  // 操作按钮和点名课表保持一致：未上课是品牌实色「点名」，已上课（已点名）是中性描边「修改点名」（白底卡片色）。
+  // 操作按钮和上课点名保持一致：未上课是品牌实色「点名」，已上课（已点名）是中性描边「修改点名」（白底卡片色）。
   const todayRollCallButtons = today.getByRole('button', { name: '点名', exact: true });
   const todayEditButtons = today.getByRole('button', { name: '修改点名', exact: true });
   await expect(todayRollCallButtons).toHaveCount(2);
@@ -203,8 +203,8 @@ test('teacher App lists complete home version names and loads the shared empty i
   await expect(todayEditButtons.first()).toHaveCSS('background-color', cardSurface);
   await expect(frame.getByRole('tablist', { name: '我的待办' })).toHaveCount(0);
   await tasks.getByRole('button', { name: /待点名/ }).click();
-  await expect(frame.getByRole('main', { name: '点名课表', exact: true })).toBeVisible();
-  // 从首页「待点名」进入，直接落在点名课表的「未点名」页签。
+  await expect(frame.getByRole('main', { name: '上课点名', exact: true })).toBeVisible();
+  // 从首页「待点名」进入，直接落在上课点名的「未点名」页签。
   await expect(frame.getByRole('tab', { name: /^未点名 \d+$/ })).toHaveAttribute('aria-selected', 'true');
   await expect(frame.getByRole('tab', { name: /^全部 \d+$/ })).toHaveAttribute('aria-selected', 'false');
 });
@@ -219,7 +219,7 @@ test('manual roll call allocation defaults on and switches to read-only order de
   await frame.getByRole('button', { name: '登录', exact: true }).click();
   await frame.getByRole('region', { name: '常用功能', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
   await frame.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
-  await frame.getByRole('dialog', { name: '课表场景' }).getByRole('radio', { name: '点名课表', exact: true }).click();
+  await frame.getByRole('dialog', { name: '课表场景' }).getByRole('radio', { name: '上课点名', exact: true }).click();
   await frame.getByRole('list', { name: '上课点名课程列表' }).getByRole('listitem').filter({ hasText: '阅读写作' })
     .getByRole('button', { name: '点名', exact: true }).click();
 

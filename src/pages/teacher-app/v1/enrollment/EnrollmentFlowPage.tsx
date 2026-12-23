@@ -13,7 +13,6 @@ import { Icon } from '../../../../components/ui/Icon';
 import { Input } from '../../../../components/ui/Input';
 import { PopoverMenu } from '../../../../components/ui/PopoverMenu';
 import { Radio, RadioGroup } from '../../../../components/ui/Radio';
-import { Steps } from '../../../../components/ui/Steps';
 import { Tabs } from '../../../../components/ui/Tabs';
 import { Tag } from '../../../../components/ui/Tag';
 import { Toggle } from '../../../../components/ui/Toggle';
@@ -147,16 +146,26 @@ export function EnrollmentFlowPage({
   onBack,
   onOpenOrders,
   initialStudent,
+  initialView = 'edit',
+  initialCampus,
+  onNewStudentSaved,
 }: {
   preview?: boolean;
   onBack: () => void;
   onOpenOrders?: () => void;
   initialStudent?: EnrollmentStudent;
+  /** 直接从哪个视图开始：课表「添加学员」页点新增学员时直接进「新增学员」，不经过报名收费。 */
+  initialView?: 'edit' | 'newStudent';
+  /** 新增学员表单的默认报名校区（课表添加学员时默认这节课的校区）。 */
+  initialCampus?: EnrollmentCampusId;
+  /** 外部接管保存结果（如课表把新学员加进候选并勾选）；传了就不再进入报名收费页。 */
+  onNewStudentSaved?: (student: EnrollmentStudent) => void;
 }) {
   const { showToast, closeToast } = useToast();
+  const standaloneNewStudent = initialView === 'newStudent';
 
-  const [activeView, setView] = useState<EnrollmentView>('edit');
-  const [newStudentReturn, setNewStudentReturn] = useState<'edit' | 'students'>('students');
+  const [activeView, setView] = useState<EnrollmentView>(initialView);
+  const [newStudentReturn, setNewStudentReturn] = useState<'edit' | 'students'>(standaloneNewStudent ? 'edit' : 'students');
   const isNewStudentSubView =
     activeView === 'newStudent' ||
     activeView === 'duplicateStudents' ||
@@ -168,8 +177,9 @@ export function EnrollmentFlowPage({
   const view = showStudentPicker || showNewStudentOverlay ? 'edit' : activeView;
   const { exiting, exit, complete } = useSlidePageExit();
   const { exiting: subOverlayExiting, exit: exitSubOverlay, complete: completeSubOverlay } = useSlidePageExit();
-  const [campus, setCampus] = useState<EnrollmentCampusId>(initialStudent?.campus ?? 'east');
-  const [students, setStudents] = useState<EnrollmentStudent[]>(() => createSeedStudents(initialStudent?.campus ?? 'east')
+  const defaultCampus = initialStudent?.campus ?? initialCampus ?? 'east';
+  const [campus, setCampus] = useState<EnrollmentCampusId>(defaultCampus);
+  const [students, setStudents] = useState<EnrollmentStudent[]>(() => createSeedStudents(defaultCampus)
     .map(item => item.id === initialStudent?.id ? initialStudent : item));
   const [student, setStudent] = useState<EnrollmentStudent | null>(initialStudent ?? null);
   const [items, setItems] = useState<EnrollmentCartItem[]>([]);
@@ -211,7 +221,9 @@ export function EnrollmentFlowPage({
     input?.scrollIntoView({ block: 'nearest' });
     showToast({ message });
   }
-  const [pendingNewDraft, setPendingNewDraft] = useState<NewStudentPendingDraft | null>(null);
+  const [pendingNewDraft, setPendingNewDraft] = useState<NewStudentPendingDraft | null>(
+    () => (standaloneNewStudent ? readNewStudentDraft() : null),
+  );
   const [duplicateMatches, setDuplicateMatches] = useState<EnrollmentStudent[]>([]);
   const [duplicateSignature, setDuplicateSignature] = useState('');
   const [acknowledgedDuplicates, setAcknowledgedDuplicates] = useState<string[]>([]);
@@ -711,6 +723,15 @@ export function EnrollmentFlowPage({
     return () => window.clearTimeout(timer);
   }, [activeView, newStudent, campus, pendingNewDraft]);
 
+  /** 退出新增学员子流程：课表直接进来的整页交还调用方，收费流程里回到上一层（选择学员 / 报名收费）。 */
+  function leaveNewStudentFlow() {
+    if (standaloneNewStudent) {
+      onBack();
+      return;
+    }
+    setView(newStudentReturn);
+  }
+
   function openNewStudentFlow(returnTo: 'edit' | 'students') {
     setNewStudentReturn(returnTo);
     setNewStudent(createEmptyNewStudent());
@@ -835,7 +856,7 @@ export function EnrollmentFlowPage({
       return;
     }
     if (activeView === 'newStudent') {
-      setView(newStudentReturn);
+      leaveNewStudentFlow();
       return;
     }
     if (activeView === 'duplicateStudents') {
@@ -896,18 +917,6 @@ export function EnrollmentFlowPage({
     contract: '电子合同',
     contractSign: '手写签名',
   };
-
-  const progressStep = view === 'settle' ? 2 : view === 'pay' ? 3 : 0;
-
-  // 收费进度步骤条只跟收费流程走；核对识别结果页不再显示步骤条。
-  const progressSteps =
-    progressStep > 0
-      ? { label: '收费进度', active: progressStep, items: ['选择项目', '结算', '收款'] }
-      : null;
-
-  const progressHeader = progressSteps ? (
-    <Steps variant="inline" items={progressSteps.items} current={progressSteps.active} label={progressSteps.label} />
-  ) : undefined;
 
   // 套餐 / 收费模板没有筛选维度；收费模板单独购买（单选），其余类型都可以多选、跨类型混选。
   const isFilterlessKind = pickerKind === '套餐' || pickerKind === '收费模板';
@@ -1046,7 +1055,7 @@ export function EnrollmentFlowPage({
       return (
         <footer className="ce-footer product-footer product-footer--row">
           <div className="ce-footer-summary">
-            <span>保存后选中学员，继续办理收费</span>
+            <span>{standaloneNewStudent ? '保存后自动选中该学员' : '保存后选中学员，继续办理收费'}</span>
           </div>
           <Button
             variant="primary"
@@ -1085,14 +1094,18 @@ export function EnrollmentFlowPage({
                 createdAt,
               };
               setStudents((prev) => [created, ...prev]);
-              setStudent(created);
               clearNewStudentDraft();
               setPendingNewDraft(null);
               setAcknowledgedDuplicates([]);
+              if (standaloneNewStudent) {
+                onNewStudentSaved?.(created);
+                return;
+              }
+              setStudent(created);
               setView('edit');
             }}
           >
-            保存并收费
+            {standaloneNewStudent ? '保存' : '保存并收费'}
           </Button>
         </footer>
       );
@@ -1455,6 +1468,16 @@ export function EnrollmentFlowPage({
           <DuplicateStudentsView
             matches={duplicateMatches}
             onSelectStudent={(matched) => {
+              if (standaloneNewStudent) {
+                // 课表里选中已有学员：交还给调用方勾选，不进入报名收费。
+                setNewStudent(createEmptyNewStudent());
+                clearNewStudentDraft();
+                setPendingNewDraft(null);
+                setAcknowledgedDuplicates([]);
+                setDuplicateMatches([]);
+                onNewStudentSaved?.(matched);
+                return;
+              }
               setStudent(matched);
               setNewStudent(createEmptyNewStudent());
               clearNewStudentDraft();
@@ -1485,7 +1508,7 @@ export function EnrollmentFlowPage({
       preview={preview}
       backIcon="left"
       backLabel="返回"
-      onBack={() => setView(newStudentReturn)}
+      onBack={() => leaveNewStudentFlow()}
       footer={renderFooter('newStudent')}
     >
       {renderNewStudentSubView('newStudent')}
@@ -1510,20 +1533,20 @@ export function EnrollmentFlowPage({
     </AppPage>
   ) : null;
 
-  const flowPage = (
+  // 课表直接进「新增学员」时底下没有报名收费页，不渲染这一层。
+  const flowPage = standaloneNewStudent ? null : (
     <AppPage
       key={view}
       title={pageTitleMap[view]}
       exiting={exiting}
       onExitComplete={complete}
       className="ce-flow-page"
-      // 报名收费页顶部导航透明，露出页面底色。
-      background={view === 'edit' ? 'transparent' : 'surface'}
+      // 报名收费、核对订单、收款页顶部导航透明，露出页面底色。
+      background={view === 'edit' || view === 'settle' || view === 'pay' ? 'transparent' : 'surface'}
       preview={preview}
       backIcon="left"
       backLabel="返回"
       onBack={() => view === 'waiting' ? handlePageBack() : exit(handlePageBack)}
-      headerExtra={progressHeader}
       navTitle={
         view === 'picker' ? (
           <>
@@ -2599,7 +2622,7 @@ export function EnrollmentFlowPage({
         open={activeView === 'newStudent' && pendingNewDraft !== null}
         title="恢复填写记录"
         onOpenChange={(open) => {
-          if (!open) setView(newStudentReturn);
+          if (!open) leaveNewStudentFlow();
         }}
         actions={[
           {

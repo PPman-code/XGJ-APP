@@ -61,7 +61,7 @@ test('v2 today courses keep the four design states regardless of the device time
   const courses = page.getByRole('tabpanel', { name: /今日课程/ });
   await expect(courses.getByRole('button', { name: '课程 4，已点名 2，待点名 2', exact: true })).toBeVisible();
   await expect(courses.locator('.workbench-course-time strong')).toHaveText(['08:30–09:20', '09:40–10:30', '10:45–11:40', '13:00–14:00']);
-  // 今日课程的状态标签和课表（点名课表）同一套说法：已点名 → 已上课（中性灰底），其余（未点名 / 超时未点名）→ 未上课（品牌色）。
+  // 今日课程的状态标签和课表（上课点名）同一套说法：已点名 → 已上课（中性灰底），其余（未点名 / 超时未点名）→ 未上课（品牌色）。
   const workbenchTags = courses.locator('.workbench-course-title-row > .workbench-status-tag');
   await expect(workbenchTags).toHaveText(['已上课', '未上课', '已上课', '未上课']);
   await expect(workbenchTags.first()).toHaveAttribute('data-tone', 'neutral');
@@ -466,7 +466,7 @@ test('temporary students keep their avatar badge when toggling trial across sche
   await page.getByRole('button', { name: '登录', exact: true }).click();
   await page.getByRole('region', { name: '常用功能', exact: true }).getByRole('button', { name: '课表', exact: true }).click();
   await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
-  await page.getByRole('dialog', { name: '课表场景' }).getByRole('radio', { name: '点名课表', exact: true }).click();
+  await page.getByRole('dialog', { name: '课表场景' }).getByRole('radio', { name: '上课点名', exact: true }).click();
   const course = page.getByRole('list', { name: '上课点名课程列表' }).getByRole('listitem').filter({ hasText: '阅读写作' });
   await course.getByRole('button', { name: '点名', exact: true }).click();
   const rows = page.locator('.rollcall-row');
@@ -521,7 +521,7 @@ test('toggling trial status keeps the same roster, date and attendance across sc
 
   const scenePicker = page.getByRole('dialog', { name: '课表场景', exact: true });
   await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
-  await scenePicker.getByRole('radio', { name: '点名课表', exact: true }).click();
+  await scenePicker.getByRole('radio', { name: '上课点名', exact: true }).click();
   await page.getByRole('button', { name: '后一天', exact: true }).click();
   const title = '少儿水彩 · B 班';
   const card = page.getByRole('list', { name: '上课点名课程列表' }).getByRole('listitem').filter({ hasText: title });
@@ -561,11 +561,11 @@ test('toggling trial status keeps the same roster, date and attendance across sc
   await rollCall.getByRole('checkbox', { name: `${name} 出勤`, exact: true }).click();
   await page.getByRole('button', { name: '点名上课（1）', exact: true }).click();
   await page.getByRole('dialog', { name: '确认提交点名', exact: true }).getByRole('button', { name: '确认点名', exact: true }).click();
-  const scene = page.getByRole('main', { name: '点名课表', exact: true });
+  const scene = page.getByRole('main', { name: '上课点名', exact: true });
   await expect(scene.locator('.schedule-period-trigger')).toHaveText('11-26 周四');
   await expect(card.locator('.roll-call-attendance-count')).toContainText('1/6');
 
-  await page.getByRole('button', { name: '切换课表范围：点名课表', exact: true }).click();
+  await page.getByRole('button', { name: '切换课表范围：上课点名', exact: true }).click();
   await scenePicker.getByRole('radio', { name: '全部课表', exact: true }).click();
   await page.getByRole('region', { name: '当天课程安排' }).locator('.schedule-course-detail').filter({ hasText: title }).click();
   const detail = page.locator('.schedule-detail-page');
@@ -601,14 +601,14 @@ test('schedule roll-call scene brings over the attendance date bar and status ta
   await page.getByRole('button', { name: '切换课表范围：我的课表', exact: true }).click();
   const scopePicker = page.getByRole('dialog', { name: '课表场景', exact: true });
   await expect(scopePicker).toBeVisible();
-  for (const label of ['我的课表', '全部课表', '老师课表', '教室课表', '点名课表']) {
+  for (const label of ['我的课表', '全部课表', '老师课表', '教室课表', '上课点名']) {
     await expect(scopePicker.getByRole('radio', { name: label, exact: true })).toBeVisible();
   }
-  await scopePicker.getByRole('radio', { name: '点名课表', exact: true }).click();
+  await scopePicker.getByRole('radio', { name: '上课点名', exact: true }).click();
 
-  const scene = page.getByRole('main', { name: '点名课表', exact: true });
+  const scene = page.getByRole('main', { name: '上课点名', exact: true });
   await expect(scene).toBeVisible();
-  await expect(page.getByRole('button', { name: '切换课表范围：点名课表', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '切换课表范围：上课点名', exact: true })).toBeVisible();
   const dateBar = scene.locator('.roll-call-date-bar');
   const dateTrigger = dateBar.locator('.schedule-period-trigger');
   const returnToToday = dateBar.getByRole('button', { name: '回到今天', exact: true });
@@ -661,7 +661,7 @@ test('schedule roll-call scene brings over the attendance date bar and status ta
   expect(await qrBtn.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await expect(cards.filter({ has: page.getByRole('button', { name: '点名', exact: true }) })
     .locator('.roll-call-status-tag')).toHaveText(['未上课', '未上课', '未上课']);
-  // 学员数与课表同源：已取消的课不进点名课表。
+  // 学员数与课表同源：已取消的课不进上课点名。
   await expect(cards.filter({ hasText: '语文提升班' })).toHaveCount(0);
   await expect(cards.filter({ hasText: '钢琴启蒙 · B 班' })).toHaveCount(0);
   await expect(list.getByRole('listitem').filter({ hasText: '阅读写作' }).locator('.roll-call-attendance-count'))
@@ -835,7 +835,7 @@ test('schedule roll-call scene brings over the attendance date bar and status ta
   await expect(detailNavScrolled.locator('.person-picker-availability-time')).toHaveText('11月25日 09:40–10:30');
   await detail.getByRole('button', { name: '返回', exact: true }).click();
 
-  // 点名就地打开，返回仍落回点名课表场景。
+  // 点名就地打开，返回仍落回上课点名场景。
   const longTitle = '阅读写作 · 青少年阅读理解与创意写作专项提升强化 B 班';
   await overdue.getByRole('button', { name: '点名', exact: true }).click();
   await expect(page.getByRole('main', { name: longTitle, exact: true })).toBeVisible();
@@ -970,8 +970,8 @@ test('schedule roll-call scene brings over the attendance date bar and status ta
   await page.getByRole('button', { name: '返回课表', exact: true }).click();
   await expect(scene).toBeVisible();
 
-  // 场景弹层在点名课表内也能切回其它课表。
-  await page.getByRole('button', { name: '切换课表范围：点名课表', exact: true }).click();
+  // 场景弹层在上课点名内也能切回其它课表。
+  await page.getByRole('button', { name: '切换课表范围：上课点名', exact: true }).click();
   await scopePicker.getByRole('radio', { name: '我的课表', exact: true }).click();
   await expect(page.getByRole('main', { name: '我的课表', exact: true })).toBeVisible();
 });
@@ -2514,9 +2514,10 @@ test('v4 workbench groups modules below the overview and returns from its tools'
   const homeShortcuts = page.getByRole('region', { name: '常用功能', exact: true });
   const homeEntry = homeShortcuts.locator('.home-entry').first();
   await expect(homeEntry).toBeVisible();
+  await expect(homeShortcuts.locator('.home-entry')).toHaveText(['收费', '课表', '学员', '商城']);
   const shortcutColors = [
-    ['课表', '课表', 'rgb(63, 178, 255)'],
-    ['收费', '收费', 'rgb(255, 146, 78)'],
+    ['收费', '收费', 'rgb(250, 166, 39)'],
+    ['课表', '课表', 'rgb(87, 197, 122)'],
     ['学员', '学员管理', 'rgb(117, 104, 255)'],
     ['商城', '商城', 'rgb(255, 52, 102)'],
   ] as const;
@@ -2534,8 +2535,8 @@ test('v4 workbench groups modules below the overview and returns from its tools'
   expect(tilesBounds?.x).toBe(overviewBounds?.x);
   expect(tilesBounds?.width).toBe(overviewBounds?.width);
   const blockColors = [
-    ['收费', 'rgb(255, 146, 78)'],
-    ['课表', 'rgb(63, 178, 255)'],
+    ['收费', 'rgb(250, 166, 39)'],
+    ['课表', 'rgb(87, 197, 122)'],
     ['学员管理', 'rgb(117, 104, 255)'],
     ['作业', 'rgb(255, 52, 102)'],
   ] as const;
@@ -2567,7 +2568,7 @@ test('v4 workbench groups modules below the overview and returns from its tools'
 
   await modules.getByRole('button', { name: '收费', exact: true }).click();
   const chargeCard = page.getByRole('region', { name: '主要收费方式', exact: true });
-  await expect(chargeCard).toHaveCSS('background-color', 'rgb(255, 146, 78)');
+  await expect(chargeCard).toHaveCSS('background-color', 'rgb(250, 166, 39)');
   await expect(chargeCard).toHaveCSS('background-image', 'none');
   await page.getByRole('button', { name: '返回工作台', exact: true }).click();
 
@@ -2580,7 +2581,7 @@ test('v4 workbench groups modules below the overview and returns from its tools'
   await modules.getByRole('button', { name: '二维码收费', exact: true }).click();
   const quickCharge = page.getByRole('main', { name: '扫码收费', exact: true });
   await expect(quickCharge).toBeVisible();
-  await expect(quickCharge.locator('..')).toHaveCSS('background-color', 'rgb(255, 146, 78)');
+  await expect(quickCharge.locator('..')).toHaveCSS('background-color', 'rgb(250, 166, 39)');
   await page.getByRole('button', { name: '返回工作台', exact: true }).click();
 
   await modules.getByRole('button', { name: '点名', exact: true }).click();

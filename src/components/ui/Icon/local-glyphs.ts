@@ -93,4 +93,6 @@ export const localGlyphs = {
   'aira-composer-add': { path: 'teacher-app/aira-composer-add.svg', size: 14, mode: 'mask' },
   'aira-composer-skill': { path: 'teacher-app/aira-composer-skill.svg', size: 14, mode: 'mask' },
   'aira-composer-send': { path: 'teacher-app/aira-composer-send.svg', size: 12, mode: 'mask' },
+  // 排课详情「添加学员」页右上角扫码添加学员（用户 2026-12-23 提供的 qr-scan-line）。
+  'qr-scan-line': { path: 'teacher-app/qr-scan-line.svg', size: 24, mode: 'mask' },
 } as const;

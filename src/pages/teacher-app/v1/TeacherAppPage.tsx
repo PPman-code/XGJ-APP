@@ -122,6 +122,7 @@ export function TeacherAppPage() {
   const [scheduleInitialScope, setScheduleInitialScope] = useState<ScheduleScope>('mine');
   const [scheduleInitialDetailCourseId, setScheduleInitialDetailCourseId] = useState<string>();
   const [scheduleInitialRollCallCourseId, setScheduleInitialRollCallCourseId] = useState<string>();
+  const [scheduleInitialFormOpen, setScheduleInitialFormOpen] = useState(false);
   const [scheduleRollCallMineOnly, setScheduleRollCallMineOnly] = useState(false);
   const [scheduleInitialRollCallTab, setScheduleInitialRollCallTab] = useState<RollCallStatusTab>('all');
   // 首页「今日上课 / 今日课程」与「我的课表」同源：课表数据变了，首页标题、时间、出勤一起跟着变。
@@ -529,7 +530,14 @@ export function TeacherAppPage() {
     setScheduleRollCallMineOnly(mineOnly);
     setScheduleInitialDetailCourseId(undefined);
     setScheduleInitialRollCallCourseId(undefined);
+    setScheduleInitialFormOpen(false);
     setScheduleOpen(true);
+  }
+
+  /** 工作台课表模块的「排课」快捷：直接打开「新增排课」表单页（底下压着课表层，返回回课表）。 */
+  function openNewSchedule() {
+    openSchedule('mine');
+    setScheduleInitialFormOpen(true);
   }
 
   /** 首页某节课的课程卡片：直接落到课表里这一节课的排课详情页（含完整点名与更多操作）。 */
@@ -538,6 +546,7 @@ export function TeacherAppPage() {
     setScheduleInitialScope('mine');
     setScheduleRollCallMineOnly(false);
     setScheduleInitialRollCallCourseId(undefined);
+    setScheduleInitialFormOpen(false);
     setScheduleInitialDetailCourseId(course.id);
     setScheduleOpen(true);
   }
@@ -548,6 +557,7 @@ export function TeacherAppPage() {
     setScheduleInitialScope('mine');
     setScheduleRollCallMineOnly(false);
     setScheduleInitialDetailCourseId(undefined);
+    setScheduleInitialFormOpen(false);
     setScheduleInitialRollCallCourseId(course.id);
     setScheduleOpen(true);
   }
@@ -568,10 +578,13 @@ export function TeacherAppPage() {
   function openWorkbenchModule(destination?: WorkbenchModuleDestination) {
     switch (destination) {
       case 'schedule': openSchedule('mine'); break;
+      // 课表模块里的「排课」快捷直接进新增排课页。
+      case 'newSchedule': openNewSchedule(); break;
       case 'students':
       case 'classes':
       case 'createClass': setManagementEntry(destination); break;
-      case 'rollCall': openMyRollCall(); break;
+      // 点名复用课表里的「上课点名」场景（同一页，可切范围、返回课表），不另开独立上课点名页。
+      case 'rollCall': openSchedule('rollcall'); break;
       case 'followUp': setFollowUpOpen(true); break;
       case 'charge': setChargeOpen(true); break;
       case 'studentCharge': setStudentChargeOpen(true); break;
@@ -752,9 +765,10 @@ export function TeacherAppPage() {
         initialRollCallCourseId={scheduleInitialRollCallCourseId}
         initialRollCallTab={scheduleInitialRollCallTab}
         initialRollCallMineOnly={scheduleRollCallMineOnly}
+        initialScheduleFormOpen={scheduleInitialFormOpen}
         mockScheduleConflict={params.get('scheduleConflict') === '1'}
         data={scheduleData} setData={setScheduleData} nextScheduleId={nextScheduleId}
-        onBack={() => { setScheduleOpen(false); setScheduleInitialDetailCourseId(undefined); setScheduleInitialRollCallCourseId(undefined); }} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('schedule') : openAiraFromPage('课表')} />
+        onBack={() => { setScheduleOpen(false); setScheduleInitialFormOpen(false); setScheduleInitialDetailCourseId(undefined); setScheduleInitialRollCallCourseId(undefined); }} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('schedule') : openAiraFromPage('课表')} />
     ) : null;
 
     const shortcutsEditorPage = signedIn && shortcutsEditorOpen ? (

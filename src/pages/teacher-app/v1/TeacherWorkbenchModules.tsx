@@ -9,6 +9,8 @@ import './teacher-workbench-modules.css';
 
 export type WorkbenchModuleDestination =
   | 'schedule'
+  /** 课表模块里的「排课」快捷：直接进「新增排课」表单页，不先落到课表。 */
+  | 'newSchedule'
   | 'rollCall'
   | 'followUp'
   | 'charge'
@@ -40,7 +42,7 @@ const workbenchColorBlocks = [
     icon: 'workbench-schedule',
     destination: 'schedule',
     shortcuts: [
-      { label: '排课', destination: 'schedule' },
+      { label: '排课', destination: 'newSchedule' },
       { label: '点名', destination: 'rollCall' },
     ],
   },

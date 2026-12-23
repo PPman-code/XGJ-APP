@@ -1,7 +1,7 @@
 import type { IconName } from '../../../components/ui/Icon';
 import type { WorkbenchModuleDestination } from './TeacherWorkbenchModules';
 
-export type ShortcutTone = 'violet' | 'pink' | 'blue' | 'orange';
+export type ShortcutTone = 'violet' | 'pink' | 'blue' | 'orange' | 'charge' | 'schedule';
 
 export interface WorkbenchModuleItem {
   id: string;
@@ -17,7 +17,7 @@ export interface WorkbenchModuleGroup {
   entries: readonly WorkbenchModuleItem[];
 }
 
-export const defaultShortcutIds: readonly string[] = ['schedule', 'charge', 'students', 'mall'];
+export const defaultShortcutIds: readonly string[] = ['charge', 'schedule', 'students', 'mall'];
 
 const tones: readonly ShortcutTone[] = ['orange', 'pink', 'blue'];
 
@@ -25,7 +25,7 @@ export const workbenchModuleGroups: readonly WorkbenchModuleGroup[] = [
   {
     label: '教学',
     entries: [
-      { id: 'schedule', label: '课表', tone: 'blue', icon: 'home-timetable', destination: 'schedule' },
+      { id: 'schedule', label: '课表', tone: 'schedule', icon: 'home-timetable', destination: 'schedule' },
       { id: 'review', label: '上课点评', tone: tones[1] },
       { id: 'classes', label: '班级管理', tone: tones[2] },
       { id: 'roster', label: '班级花名册', tone: tones[0] },
@@ -45,7 +45,7 @@ export const workbenchModuleGroups: readonly WorkbenchModuleGroup[] = [
   {
     label: '收费',
     entries: [
-      { id: 'charge', label: '收费', tone: 'orange', icon: 'home-enrollment', destination: 'charge' },
+      { id: 'charge', label: '收费', tone: 'charge', icon: 'home-enrollment', destination: 'charge' },
       { id: 'orders', label: '订单', tone: tones[2], destination: 'orders' },
       { id: 'refund', label: '退费', tone: tones[0] },
       { id: 'mall', label: '商城', tone: 'pink', icon: 'home-mall' },

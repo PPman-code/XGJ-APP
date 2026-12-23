@@ -9,7 +9,7 @@ import './home-page.css';
 import './teacher-workbench.css';
 
 const features = [
-  ['收费', 'pink', 'home-enrollment'], ['课表', 'violet', 'home-timetable'],
+  ['收费', 'charge', 'home-enrollment'], ['课表', 'schedule', 'home-timetable'],
   ['订单', 'orange', 'home-orders'],
 ] as const;
 // 兜底样本：正常由 TeacherAppPage 传入「我的课表」当天的课程。

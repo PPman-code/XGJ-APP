@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Avatar } from '../../../components/ui/Avatar';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
+import { Cell } from '../../../components/ui/Cell';
 import { DateRangePickerSheet } from '../../../components/ui/DateRangePickerSheet';
 import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { Icon, type IconName } from '../../../components/ui/Icon';
 import { ListEnd } from '../../../components/ui/ListEnd';
 import { PopoverMenu } from '../../../components/ui/PopoverMenu';
 import { Search } from '../../../components/ui/Search';
-import { SheetActions, SheetSelectionList } from '../../../components/ui/SheetContent';
+import { SheetActions, SheetChoiceGroup, SheetSelectionList } from '../../../components/ui/SheetContent';
 import { Tabs } from '../../../components/ui/Tabs';
 import { Tag, type TagTone } from '../../../components/ui/Tag';
 import { useToast } from '../../../components/ui/useToast';
@@ -542,41 +543,31 @@ export function StudentListView({
 
     <BottomSheet open={filterOpen} onOpenChange={setFilterOpen} title="筛选学员" finalFocus={filterButtonRef}>
       <div className="student-filter-drawer">
-        <section>
-          <h3>姓名排序</h3>
-          <div className="student-filter-options">
-            {([['asc', '按姓名升序'], ['desc', '按姓名降序']] as const).map(([value, label]) => <button key={value} type="button"
-              aria-pressed={sort === value} onClick={() => { setSort(value); setFilterOpen(false); }}>
-              <span>{label}</span>{sort === value && <Icon name="check" size="sm" />}
-            </button>)}
-          </div>
-        </section>
-        <section>
-          <h3>学员状态</h3>
-          <div className="student-filter-options">
-            {([['all', '全部学员'], ...studentStatuses.map(status => [status, `${status}学员`] as const)] as const).map(([value, label]) => <button key={value} type="button"
-              aria-pressed={statusFilter === value} onClick={() => { setStatusFilter(value); setFilterOpen(false); }}>
-              <span>{label}</span>{statusFilter === value && <Icon name="check" size="sm" />}
-            </button>)}
-          </div>
-        </section>
+        <SheetChoiceGroup label="姓名排序"
+          options={([['asc', '按姓名升序'], ['desc', '按姓名降序']] as const).map(([value, label]) => ({ value, label }))}
+          value={[sort]} onToggle={value => { setSort(value as typeof sort); setFilterOpen(false); }} />
+        <SheetChoiceGroup label="学员状态"
+          options={([['all', '全部学员'], ...studentStatuses.map(status => [status, `${status}学员`] as const)] as const).map(([value, label]) => ({ value, label }))}
+          value={[statusFilter]} onToggle={value => { setStatusFilter(value as typeof statusFilter); setFilterOpen(false); }} />
       </div>
     </BottomSheet>
 
     <BottomSheet open={displayOpen} onOpenChange={setDisplayOpen} title="学员列表显示设置" finalFocus={settingsButtonRef}
       footer={<SheetActions secondary={{ label: '恢复默认', onClick: () => onDisplayFieldsChange([...defaultStudentDisplayFields]) }} primary={{ label: '完成', onClick: () => setDisplayOpen(false) }} />}>
       <div className="student-display-drawer">
-        <div className="student-display-fixed"><span>固定显示</span><strong>姓名、性别、校区</strong></div>
-        <div className="student-display-summary"><span>其他显示项</span><strong>已选 {displayFields.length}/3</strong></div>
-        <div className="student-display-options">
-          {STUDENT_DISPLAY_FIELD_OPTIONS.map(option => {
-            const selected = displayFields.includes(option.key);
-            const disabled = !selected && displayFields.length >= 3;
-            return <button key={option.key} type="button" aria-pressed={selected} disabled={disabled} onClick={() => toggleDisplayField(option.key)}>
-              <span><strong>{option.label}</strong><small>{option.description}</small></span>
-              <i aria-hidden="true"><Icon name={selected ? 'check' : 'plus'} size="sm" /></i>
-            </button>;
-          })}
+        {/* 固定显示不可选：只借 Cell 的版式（左标签 + 右值），没有点击行为，下方保留分隔线。 */}
+        <Cell label="固定显示" value="姓名、性别、校区" flush />
+        <div className="student-display-section">
+          <div className="student-display-summary"><span>其他显示项</span><strong>已选 {displayFields.length}/3</strong></div>
+          <div className="student-display-options">
+            {STUDENT_DISPLAY_FIELD_OPTIONS.map(option => {
+              const selected = displayFields.includes(option.key);
+              const disabled = !selected && displayFields.length >= 3;
+              return <button key={option.key} type="button" aria-pressed={selected} disabled={disabled} onClick={() => toggleDisplayField(option.key)}>
+                <span><strong>{option.label}</strong><small>{option.description}</small></span>
+              </button>;
+            })}
+          </div>
         </div>
       </div>
     </BottomSheet>
@@ -840,7 +831,7 @@ export function StudentProfileView({ preview, student, data, backLabel, onBack, 
           <div className="student-profile-copy">
             <div className="student-profile-name-row">
               <strong>{student.name}</strong>
-              <Icon name={student.gender === '女' ? 'woman' : 'man'} size="sm" />
+              <Icon name={student.gender === '女' ? 'woman' : 'man'} size="sm" className={`management-gender management-gender--${student.gender === '女' ? 'female' : 'male'}`} />
               <span>{student.code}</span>
               <Tag size="sm" tone={statusTones[student.status] ?? 'neutral'}>{student.status}</Tag>
             </div>

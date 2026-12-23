@@ -263,7 +263,7 @@ test('unavailable App entries share the same toast without leaving the workbench
   await enterAccount(page, 'teacher@example.com');
   await page.getByRole('button', { name: '登录', exact: true }).click();
   const tasks = page.getByRole('region', { name: '我的待办' });
-  // 「待点名」已接入课表「点名课表」场景，计数跟随「我的课表」今天未点名的课节（2 节）；剩「待点评」仍是未接入的待办入口。
+  // 「待点名」已接入课表「上课点名」场景，计数跟随「我的课表」今天未点名的课节（2 节）；剩「待点评」仍是未接入的待办入口。
   const attendance = tasks.getByRole('button', { name: /2\s*待点名/ });
   const review = tasks.getByRole('button', { name: /3\s*待点评/ });
   await attendance.scrollIntoViewIfNeeded();
@@ -277,7 +277,7 @@ test('unavailable App entries share the same toast without leaving the workbench
   await page.screenshot({ path: '/private/tmp/ssx-attendance-unavailable.png' });
   await expect(toast).toBeHidden();
   await attendance.click();
-  await expect(page.getByRole('main', { name: '点名课表', exact: true })).toBeVisible();
+  await expect(page.getByRole('main', { name: '上课点名', exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: /^未点名 \d+$/ })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: '返回首页', exact: true }).click();
   await expect(tasks).toBeVisible();

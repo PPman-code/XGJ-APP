@@ -151,6 +151,9 @@
 :is(.workbench-feature-icon, .workbench-module-placeholder)[data-tone='pink'] { background: var(--color-workbench-icon-pink); }
 :is(.workbench-feature-icon, .workbench-module-placeholder)[data-tone='blue'] { background: var(--color-workbench-entry-blue); }
 :is(.workbench-feature-icon, .workbench-module-placeholder)[data-tone='orange'] { background: var(--color-workbench-entry-orange); }
+/* 首页常用功能的收费、课表图标与工作台模块卡同色。 */
+:is(.workbench-feature-icon, .workbench-module-placeholder)[data-tone='charge'] { background: var(--color-workbench-block-charge); }
+:is(.workbench-feature-icon, .workbench-module-placeholder)[data-tone='schedule'] { background: var(--color-workbench-block-schedule); }
 .teacher-workbench .home-todos { gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 4px 12px 14px; }
 .teacher-workbench .home-todos button { min-width: 0; min-height: 72px; padding: 6px 0; border-radius: var(--radius-md); color: var(--color-text); background: var(--color-fill-neutral-subtle); }
 .teacher-workbench .home-todos button:active { box-shadow: inset 0 0 0 999px var(--color-overlay-pressed); }

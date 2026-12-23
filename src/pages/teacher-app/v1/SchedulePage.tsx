@@ -23,6 +23,7 @@ import { ScheduleRollCallPage, type RollCallDraft, type RollCallLesson } from '.
 import { SlidePageStack } from './SlidePageStack';
 import { canSetLessonTrial, hasLessonTrial, type StudentLessonMark, type StudentLessonTag } from './student-statuses';
 import { StudentPickerPage } from './StudentPickerPage';
+import { EnrollmentFlowPage } from './enrollment/EnrollmentFlowPage';
 import { ENROLLMENT_CAMPUSES, createSeedStudents, type EnrollmentStudent } from './enrollment/enrollment-model';
 import { courseDurationMinutes, timeOverlaps, type CourseTimeSlot } from './course-time';
 import { WeekPickerSheet } from './WeekPickerSheet';
@@ -94,7 +95,8 @@ const scopeOptions: { value: ScheduleScope; label: string }[] = [
   { value: 'all', label: '全部课表' },
   { value: 'teacher', label: '老师课表' },
   { value: 'room', label: '教室课表' },
-  { value: 'rollcall', label: '点名课表' },
+  // 统一叫「上课点名」：工作台「点名」入口也直接落到这个场景，不再另开一套页面。
+  { value: 'rollcall', label: '上课点名' },
 ];
 
 /** 当前登录的老师。课表里「我的课」和「我在这节课里是什么角色」都按她判断。 */
@@ -480,6 +482,7 @@ export function SchedulePage({
   initialRollCallCourseId,
   initialRollCallTab = 'all',
   initialRollCallMineOnly = false,
+  initialScheduleFormOpen = false,
   mockScheduleConflict = false,
   data,
   setData,
@@ -498,6 +501,8 @@ export function SchedulePage({
   /** 进入「点名课表」时的状态页签：首页「待点名」进来默认「未点名」，从课表里切范围仍默认「全部」。 */
   initialRollCallTab?: RollCallStatusTab;
   initialRollCallMineOnly?: boolean;
+  /** 工作台「排课」快捷进来：直接压开「新增排课」表单页（底下还是课表，返回回课表）。 */
+  initialScheduleFormOpen?: boolean;
   /** 预览配置「默认弹出排课冲突」：排课表单进入时默认弹出冲突弹窗。 */
   mockScheduleConflict?: boolean;
   data: ScheduleData;
@@ -518,7 +523,7 @@ export function SchedulePage({
       selectedDate: typeof next === 'function' ? next(current.selectedDate ?? todayIso) : next,
     }));
   }, [setData]);
-  const [scheduleFormOpen, setScheduleFormOpen] = useState(false);
+  const [scheduleFormOpen, setScheduleFormOpen] = useState(initialScheduleFormOpen);
   // 周课表格子里的加号带出来的预填：那天、那个时段的剩余时间；从别处进新增排课时为 null。
   const [scheduleFormPrefill, setScheduleFormPrefill] = useState<{ date: string; time: [string, string] } | null>(null);
   function openScheduleForm(prefill?: { date: string; time: [string, string] }) {
@@ -599,6 +604,10 @@ export function SchedulePage({
   const [pendingAddStudents, setPendingAddStudents] = useState<{ course: ScheduleCourse; names: string[] } | null>(null);
   const [rosterEditor, setRosterEditor] = useState<{ course: ScheduleCourse; mode: RosterMode } | null>(null);
   const [rosterDraft, setRosterDraft] = useState<string[]>([]);
+  // 添加学员页右上角「新增学员」：复用报名收费里的新增学员整页；保存后回到选人页并自动勾上新学员。
+  const [rosterNewStudentOpen, setRosterNewStudentOpen] = useState(false);
+  const [rosterNewStudents, setRosterNewStudents] = useState<EnrollmentStudent[]>([]);
+  const [rosterAutoSelectId, setRosterAutoSelectId] = useState<string | null>(null);
   // 已调出学员也走整页选人：弹层里再叠一层冲突弹窗，看着像套娃，看不清谁在上面。
   const [removedEditor, setRemovedEditor] = useState<ScheduleCourse | null>(null);
   const [pendingUndoRemoval, setPendingUndoRemoval] = useState<{ course: ScheduleCourse; names: string[] } | null>(null);
@@ -648,6 +657,8 @@ export function SchedulePage({
 
   function openRoster(course: ScheduleCourse, mode: RosterMode) {
     setRosterDraft(getCourseStudents(course));
+    setRosterNewStudentOpen(false);
+    setRosterAutoSelectId(null);
     setRosterEditor({ course, mode });
   }
 
@@ -1319,17 +1330,20 @@ export function SchedulePage({
     const { course, mode } = rosterEditor;
     const courseCampusId = ENROLLMENT_CAMPUSES.find(c => c.label === course.campus)?.id ?? 'east';
     const currentNames = getCourseStudents(course);
+    const addedNewNames = new Set(rosterNewStudents.map(s => s.name));
     const pickerStudents = mode === 'remove'
       ? toPickerStudents(currentNames, course.campus)
       : [
-          ...seedStudents.filter(s => !currentNames.includes(s.name)),
+          // 刚在「新增学员」里新建的学员排最前，保存回来第一眼就能看到。
+          ...rosterNewStudents.filter(s => !currentNames.includes(s.name)),
+          ...seedStudents.filter(s => !currentNames.includes(s.name) && !addedNewNames.has(s.name)),
           ...toPickerStudents(
-            studentSamplePool.filter(name => !currentNames.includes(name) && !seedStudentsByName.has(name)),
+            studentSamplePool.filter(name => !currentNames.includes(name) && !seedStudentsByName.has(name) && !addedNewNames.has(name)),
             course.campus,
           ),
           // 候选不止课表里那十来个：演示数据里还有一批同班同学，不加进来「加学员」只有三行可选。
           ...toPickerStudents(
-            extraStudentPool.filter(name => !currentNames.includes(name) && !seedStudentsByName.has(name)),
+            extraStudentPool.filter(name => !currentNames.includes(name) && !seedStudentsByName.has(name) && !addedNewNames.has(name)),
             course.campus,
           ),
         ];
@@ -1348,6 +1362,10 @@ export function SchedulePage({
           checkConflicts={mode === 'add'}
           // 加人时点确定先不收起：就在这一页上面问「怎么加」，问完才回详情。
           confirmInPlace={mode === 'add'}
+          // 添加学员页右上角：「扫码添加学员」图标 + 「新增学员」；新增学员走报名收费里那套新增学员整页。
+          onScanAddStudent={mode === 'add' ? () => showToast({ message: '扫码添加学员暂未接入' }) : undefined}
+          onAddStudent={mode === 'add' ? () => setRosterNewStudentOpen(true) : undefined}
+          autoSelectStudentId={mode === 'add' ? rosterAutoSelectId ?? undefined : undefined}
           onBack={() => setRosterEditor(null)}
           onConfirmMultiple={(picked) => {
             const pickedNames = picked.map(s => s.name);
@@ -1402,6 +1420,29 @@ export function SchedulePage({
           />
         )}
       </>
+    );
+  }
+
+  // 添加学员页右上角「新增学员」：复用报名收费里的新增学员整页（表单 / AI识别 / 查重），压在选人页上面。
+  function renderRosterNewStudentFlow() {
+    if (!rosterNewStudentOpen || !rosterEditor || rosterEditor.mode !== 'add') return null;
+    const courseCampusId = ENROLLMENT_CAMPUSES.find(c => c.label === rosterEditor.course.campus)?.id ?? 'east';
+    return (
+      <EnrollmentFlowPage
+        key="roster-new-student"
+        preview={preview}
+        initialView="newStudent"
+        initialCampus={courseCampusId}
+        onBack={() => setRosterNewStudentOpen(false)}
+        onNewStudentSaved={student => {
+          // 收费流程里的新学员编号每次进入都会从同一个数开始，这里换成本页候选唯一的编号（按姓名）。
+          const pickerStudent: EnrollmentStudent = { ...student, id: `schedule-new-${student.name}` };
+          setRosterNewStudents(prev => (prev.some(s => s.id === pickerStudent.id) ? prev : [pickerStudent, ...prev]));
+          setRosterAutoSelectId(pickerStudent.id);
+          setRosterNewStudentOpen(false);
+          showToast({ message: `已新增学员「${student.name}」` });
+        }}
+      />
     );
   }
 
@@ -3006,6 +3047,7 @@ export function SchedulePage({
     teacherPicker,
     renderRoomPicker(),
     renderRosterPicker(),
+    renderRosterNewStudentFlow(),
     renderRemovedPicker(),
   ]} />;
 }

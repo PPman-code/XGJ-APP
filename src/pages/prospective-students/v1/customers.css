@@ -39,8 +39,9 @@
 .prospect-person { min-width: 0; flex: 1; }
 .prospect-person-title { display: flex; gap: 4px; align-items: center; min-width: 0; min-height: 22px; line-height: var(--typography-line-height-secondary); }
 .prospect-person-title strong { font-size: var(--typography-font-size-body); font-weight: var(--typography-font-weight-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.prospect-gender { display: flex; color: var(--color-text-brand); flex-shrink: 0; }
-.prospect-gender--female { color: color-mix(in srgb, var(--color-text-danger) 65%, var(--color-background-surface)); }
+/* 性别图标全项目统一：男蓝女红，不随主题变化（见 module-colors.json 的 gender.male / gender.female）。 */
+.prospect-gender { display: flex; flex-shrink: 0; color: var(--color-gender-male); }
+.prospect-gender--female { color: var(--color-gender-female); }
 .prospect-status { flex-shrink: 0; padding: 1px 4px; border-radius: 3px; line-height: 16px; background: var(--color-fill-neutral); color: var(--color-text-subtle); font-size: var(--typography-font-size-micro); }
 .prospect-status--success { background: var(--color-fill-success-subtle); color: var(--color-text-success); }
 .prospect-status--trial { background: var(--color-fill-brand-subtle); color: var(--color-text-brand); }

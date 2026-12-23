@@ -105,6 +105,8 @@ export function StudentPickerPage({
   onConfirmMultiple,
   onBack,
   onAddStudent,
+  onScanAddStudent,
+  autoSelectStudentId,
 }: {
   preview?: boolean;
   title?: string;
@@ -144,6 +146,10 @@ export function StudentPickerPage({
   onConfirmMultiple?: (students: EnrollmentStudent[]) => void;
   onBack: () => void;
   onAddStudent?: () => void;
+  /** 扫码添加学员：渲染在「新增学员」左侧的扫码图标按钮。 */
+  onScanAddStudent?: () => void;
+  /** 新增学员保存后自动勾上（课表添加学员页里新建的学员回到列表时默认选中）。 */
+  autoSelectStudentId?: string;
 }) {
   const [campusFilter, setCampusFilter] = useState(defaultCampus);
   const [statusFilter, setStatusFilter] = useState('all');
@@ -151,6 +157,12 @@ export function StudentPickerPage({
   const [statusOpen, setStatusOpen] = useState(false);
   const [selectedSheetOpen, setSelectedSheetOpen] = useState(false);
   const [draftIds, setDraftIds] = useState<string[]>(() => [...(selectedStudentIds ?? [])]);
+  // 刚从「新增学员」保存回来的那位：保留已勾的人，再把它加进已选（渲染期调整，不用 effect）。
+  const [lastAutoSelectId, setLastAutoSelectId] = useState<string | null>(null);
+  if (multiple && autoSelectStudentId && autoSelectStudentId !== lastAutoSelectId) {
+    setLastAutoSelectId(autoSelectStudentId);
+    if (!draftIds.includes(autoSelectStudentId)) setDraftIds(prev => [...prev, autoSelectStudentId]);
+  }
   // 默认不勾：确认就直接加入。勾上才在确认时先查一遍这些人的时段冲突。
   const [checkConflictOnConfirm, setCheckConflictOnConfirm] = useState(defaultCheckConflicts);
   const [conflictSheetOpen, setConflictSheetOpen] = useState(false);
@@ -299,10 +311,19 @@ export function StudentPickerPage({
       onBack={() => exit(onBack)}
       scrollKey="student-picker"
       actions={
-        onAddStudent ? (
-          <button type="button" className="app-page-icon-button" aria-label="新增学员" onClick={onAddStudent}>
-            <Icon name="plus-circle" />
-          </button>
+        onAddStudent || onScanAddStudent ? (
+          <>
+            {onScanAddStudent && (
+              <button type="button" className="app-page-icon-button" aria-label="扫码添加学员" onClick={onScanAddStudent}>
+                <Icon name="qr-scan-line" />
+              </button>
+            )}
+            {onAddStudent && (
+              <button type="button" className="app-page-icon-button" aria-label="新增学员" onClick={onAddStudent}>
+                <Icon name="plus-circle" />
+              </button>
+            )}
+          </>
         ) : undefined
       }
       footer={

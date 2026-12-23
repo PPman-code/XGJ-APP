@@ -192,13 +192,14 @@
   white-space: nowrap;
 }
 
+/* 性别图标全项目统一：男蓝女红，不随主题变化（见 module-colors.json 的 gender.male / gender.female）。 */
 .management-gender {
   display: inline-flex;
-  color: var(--color-icon-brand);
+  color: var(--color-gender-male);
 }
 
 .management-gender--female {
-  color: var(--color-icon-danger);
+  color: var(--color-gender-female);
 }
 
 .management-student-meta,
@@ -2343,92 +2344,90 @@
 
 .student-filter-drawer {
   display: grid;
-  gap: 18px;
-  padding: 12px 16px 16px;
+  gap: 16px;
+  /* 左右留白交给 .sheet-content 的 16px，这里不再叠一层，保证选项贴齐常规弹层 16px 边距；
+     上 4px 叠在 .sheet-content 的 12px 上，组标题离弹层标题 16px，和其它筛选弹层一致。 */
+  padding: 4px 0 16px;
 }
 
-.student-filter-drawer h3 {
-  margin: 0 0 8px;
-  color: var(--color-text-subtle);
-  font-size: var(--typography-font-size-caption);
-  font-weight: var(--typography-font-weight-regular);
-  line-height: 18px;
+/* 组间距交给 gap（16px，与参考筛选的组间一致），掐掉共享的 16px 上边距，避免叠成 32。 */
+.student-filter-drawer > .sheet-choice-section + .sheet-choice-section {
+  margin-top: 0;
 }
 
-.student-filter-options {
-  display: grid;
-  gap: 8px;
-}
-
-.student-filter-options button {
-  display: flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 12px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--color-background-surface);
+.student-filter-drawer .sheet-choice-section h3 {
+  margin: 0 0 12px;
   color: var(--color-text);
-  font-size: var(--typography-font-size-secondary);
-  text-align: left;
+  font-size: var(--typography-font-size-body);
+  font-weight: var(--typography-font-weight-regular);
+  line-height: var(--typography-line-height-body);
 }
 
-.student-filter-options button[aria-pressed='true'] {
-  border-color: var(--color-border-brand-subtle);
-  background: var(--color-fill-brand-subtle);
-  color: var(--color-text-brand);
-  font-weight: var(--typography-font-weight-medium);
+/* 姓名排序只有两项，沿用默认 2 列；学员状态 5 项跟参考筛选一样 3 列平铺。 */
+.student-filter-drawer .sheet-choice-section:last-child .sheet-choice-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.student-filter-options button:active {
-  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
-}
-
+/* 跟「筛选学员」弹层同一套边距：左右只由 .sheet-content 的 16px 提供，选项贴齐 16px 边距；
+   顶部的「固定显示」是 Cell 行，行内已有上下留白，这里不再叠一层。 */
 .student-display-drawer {
   display: grid;
-  gap: 12px;
-  padding: 12px 16px 16px;
+  gap: 16px;
+  padding: 0 0 16px;
 }
 
-.student-display-fixed,
+/* Cell 自带的分隔线左右各缩 16px；这里去掉缩进，让下划线跟下方选项格左右对齐。 */
+.student-display-drawer > .base-cell.field-divider::after {
+  left: 0;
+  right: 0;
+}
+
+/* 组标题 + 选项的间距跟「筛选学员」弹层一致：标题到选项 12px。 */
+.student-display-section {
+  display: grid;
+  gap: 12px;
+}
+
+/* 组标题跟「筛选学员」弹层的组标题同一套：16/24 常规字重、常规文字色。 */
 .student-display-summary {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px;
-  border-radius: var(--radius-md);
-  background: var(--color-fill-neutral-subtle);
-  color: var(--color-text-subtle);
-  font-size: var(--typography-font-size-caption);
 }
 
-.student-display-fixed strong,
-.student-display-summary strong {
+.student-display-summary span {
   color: var(--color-text);
-  font-size: var(--typography-font-size-secondary);
-  font-weight: var(--typography-font-weight-medium);
+  font-size: var(--typography-font-size-body);
+  font-weight: var(--typography-font-weight-regular);
+  line-height: var(--typography-line-height-body);
 }
 
+.student-display-summary strong {
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  font-weight: var(--typography-font-weight-regular);
+  line-height: 18px;
+}
+
+/* 显示项跟「筛选学员」的平铺选项同一套：一行两个、浅灰底、选中品牌浅底+品牌字，
+   这里每格多一行注释说明。 */
 .student-display-options {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .student-display-options button {
   display: flex;
-  min-height: 56px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  min-height: 64px;
+  align-items: flex-start;
   padding: 10px 12px;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--color-background-surface);
-  color: var(--color-text);
-  text-align: left;
+  background: var(--color-fill-neutral);
+  color: var(--color-text-subtle);
+  text-align: start;
 }
 
 .student-display-options button > span {
@@ -2439,9 +2438,9 @@
 }
 
 .student-display-options button strong {
-  font-size: var(--typography-font-size-secondary);
-  font-weight: var(--typography-font-weight-medium);
-  line-height: 22px;
+  font-size: var(--typography-font-size-body);
+  font-weight: var(--typography-font-weight-regular);
+  line-height: var(--typography-line-height-body);
 }
 
 .student-display-options button small {
@@ -2450,27 +2449,10 @@
   line-height: 18px;
 }
 
-.student-display-options button > i {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  flex: none;
-  place-items: center;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  color: var(--color-text-subtlest);
-  font-style: normal;
-}
-
 .student-display-options button[aria-pressed='true'] {
   border-color: var(--color-border-brand-subtle);
   background: var(--color-fill-brand-subtle);
-}
-
-.student-display-options button[aria-pressed='true'] > i {
-  border-color: var(--color-fill-brand-bold);
-  background: var(--color-fill-brand-bold);
-  color: var(--color-text-inverse);
+  color: var(--color-text-brand);
 }
 
 .student-display-options button:disabled {
