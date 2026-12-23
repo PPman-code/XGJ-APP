@@ -115,8 +115,9 @@ function formatDateHeading(iso: string, separator = '/') {
 
 const extraStudentNames = ['宋雨', '赵悦', '何沐', '王磊', '徐畅', '张悦', '陈宇', '林夕'] as const;
 
-export function RollCallPage({ preview, initialTeachers = [], initialDate = defaultDate, initialTab = 'all', onDateChange, coursesOnDate, markedDates, backLabel = '返回首页', onBack, onOpenAira, onOpenScheduleForm, onOpenCourseRollCall, onOpenCourseDetail, title = '上课点名', navTitle, dateBarLayout = 'stepper', scrollKey = 'roll-call', scrollTopRef, className, overlays, mockEmpty = false }: {
+export function RollCallPage({ preview, skipEnter = false, initialTeachers = [], initialDate = defaultDate, initialTab = 'all', onDateChange, coursesOnDate, markedDates, backLabel = '返回首页', onBack, onOpenAira, onOpenScheduleForm, onOpenCourseRollCall, onOpenCourseDetail, title = '上课点名', navTitle, dateBarLayout = 'stepper', scrollKey = 'roll-call', scrollTopRef, className, overlays, mockEmpty = false }: {
   preview?: boolean;
+  skipEnter?: boolean;
   initialTeachers?: readonly string[];
   initialDate?: string;
   /** 状态筛选的初始页签，默认「全部」。 */
@@ -344,7 +345,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
   </Button>;
 
   // 点名课表列表页：下面详情 / 点名页都叠在它上面，返回时它一直在原地不动。
-  const listPage = <AppPage title={title} preview={preview} backIcon="left" backLabel={backLabel} onBack={onBack}
+  const listPage = <AppPage title={title} preview={preview} skipEnter={skipEnter} backIcon="left" backLabel={backLabel} onBack={onBack}
     navTitle={navTitle}
     scrollKey={scrollKey}
     scrollTopRef={scrollTopRef}

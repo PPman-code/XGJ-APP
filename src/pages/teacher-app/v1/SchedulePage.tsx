@@ -476,6 +476,7 @@ export function SchedulePage({
   onBack,
   onOpenAira,
   initialScope = 'mine',
+  initialDetailCourseId,
   initialRollCallCourseId,
   initialRollCallTab = 'all',
   initialRollCallMineOnly = false,
@@ -490,6 +491,8 @@ export function SchedulePage({
   onOpenAira: () => void;
   /** 从首页「待点名」进来时直接落在点名课表。 */
   initialScope?: ScheduleScope;
+  /** 从首页「今日上课」点击课程卡片进来时，直接落到这一节课的排课详情页。 */
+  initialDetailCourseId?: string;
   /** 从首页「今日上课」点名/修改点名进来时，直接落到这一节课的上课点名页。 */
   initialRollCallCourseId?: string;
   /** 进入「点名课表」时的状态页签：首页「待点名」进来默认「未点名」，从课表里切范围仍默认「全部」。 */
@@ -526,6 +529,7 @@ export function SchedulePage({
   // 顶部范围切换（我的课表 / 全部课表 / 老师课表 / 教室课表 / 点名课表）
   const [rollCallMineOnly, setRollCallMineOnly] = useState(initialRollCallMineOnly);
   const [scope, setScope] = useState<ScheduleScope>(initialScope);
+  const [skipScopeEnter, setSkipScopeEnter] = useState(false);
   // 点名课表的状态页签只在首次进入（首页「待点名」）用传入值；课表内切范围回点名课表时回到「全部」。
   const [rollCallInitialTab, setRollCallInitialTab] = useState<RollCallStatusTab>(initialRollCallTab);
   const [scopeOpen, setScopeOpen] = useState(false);
@@ -583,7 +587,8 @@ export function SchedulePage({
   const [swipeAnim, setSwipeAnim] = useState<{ delta: -1 | 0 | 1 } | null>(null);
 
   // 排课详情 & 上课学员增减
-  const [detailCourseId, setDetailCourseId] = useState<string | null>(null);
+  const [detailCourseId, setDetailCourseId] = useState<string | null>(initialDetailCourseId ?? null);
+  const enteredFromHomeDetail = useRef(Boolean(initialDetailCourseId));
   const detailCourse = courses.find(course => course.id === detailCourseId) ?? null;
   // 头像气泡里的「临时调课」把这一页顶掉，选完一节课再回来。
   const [tempTransfer, setTempTransfer] = useState<{ studentName: string; courseId: string } | null>(null);
@@ -783,6 +788,7 @@ export function SchedulePage({
   const selectedScopeLabel = scopeOptions.find(opt => opt.value === scope)?.label ?? '我的课表';
 
   function selectScope(next: ScheduleScope) {
+    setSkipScopeEnter(true);
     setScope(next);
     setRollCallMineOnly(false);
     if (next === 'rollcall') setRollCallInitialTab('all');
@@ -1001,6 +1007,10 @@ export function SchedulePage({
     setCourses(current => current.filter(item => item.id !== course.id));
     setDetailCourseId(null);
     showToast({ message: '已删除排课' });
+    if (enteredFromHomeDetail.current) {
+      enteredFromHomeDetail.current = false;
+      onBack();
+    }
   }
 
   const dayCourses = useMemo(
@@ -1137,7 +1147,7 @@ export function SchedulePage({
       onToggle={name => setRosterDraft(prev => prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name])} />;
   }
 
-  if (tempTransfer) {
+  const tempTransferLayer = tempTransfer ? (() => {
     const source = courses.find(item => item.id === tempTransfer.courseId);
     const studentName = tempTransfer.studentName;
     if (!source) { setTempTransfer(null); return null; }
@@ -1158,10 +1168,10 @@ export function SchedulePage({
         setTempTransfer(null);
         showToast({ message: `已将 ${studentName} 临时调到 ${lesson.className} ${formatLessonDate(lesson.date, todayIso)} ${lesson.start}${checkConflict ? '（已检查上课冲突）' : ''}` });
       }} />;
-  }
+  })() : null;
 
-  if (scheduleFormOpen || editingCourse) {
-    return <ScheduleFormPage preview={preview === true}
+  const scheduleFormLayer = (scheduleFormOpen || editingCourse) ? (
+    <ScheduleFormPage preview={preview === true}
       initialDate={editingCourse ? editingCourse.date : scheduleFormPrefill?.date ?? selectedDate} today={todayIso}
       mockConflict={mockScheduleConflict}
       initialLesson={editingCourse ?? undefined}
@@ -1177,8 +1187,8 @@ export function SchedulePage({
           setRollCallReturn(null);
           if (target) setRollCall({ date: target.date, ...rollCallReturn });
         }
-      }} onSave={saveSchedule} />;
-  }
+      }} onSave={saveSchedule} />
+  ) : null;
 
   const teacherPicker = teacherPickerOpen && scope === 'teacher' && (
     // 老师课表选老师：复用老师多选页，只是不在这里分「主讲 / 助教」。
@@ -1258,7 +1268,14 @@ export function SchedulePage({
           note: detailCourse.studentNotes?.[name],
         };
       })}
-      onClose={() => setDetailCourseId(null)}
+      onClose={() => {
+        if (enteredFromHomeDetail.current) {
+          enteredFromHomeDetail.current = false;
+          onBack();
+        } else {
+          setDetailCourseId(null);
+        }
+      }}
       onRollCall={() => {
         // 从排课详情进点名，返回时还得回到这一节的排课详情，别顺手把详情状态清掉。
         setRollCall({ date: detailCourse.date, courseId: detailCourse.id });
@@ -1295,12 +1312,6 @@ export function SchedulePage({
       onSetTrial={(name, trial) => setStudentTrial(detailCourse, name, trial)}
     />
   ) : null;
-
-  // 从排课详情再打开的整页（点名、选人、临时调课…）统一叠在详情上面：详情留在底下不动，
-  // 上层滑出后回到详情，详情不再重新挂载、也不会再播一次进入动画。
-  const renderDetailStack = (overlay?: ReactNode) => !detailPage ? null : (
-    <SlidePageStack pages={[detailPage, overlay]} />
-  );
 
 
   function renderRosterPicker() {
@@ -1394,11 +1405,13 @@ export function SchedulePage({
     );
   }
 
+  let rollCallListLayer: ReactNode = null;
+  let rollCallCourseLayer: ReactNode = null;
   if (rollCall) {
     const course = rollCall.courseId ? courses.find(c => c.id === rollCall.courseId) : null;
     if (course) {
       // 点名页名单与排课详情同源：连头像照片和「临加 / 试听」标记一起带过去。
-      const rollCallPage = <ScheduleRollCallPage preview={preview}
+      rollCallCourseLayer = <ScheduleRollCallPage preview={preview}
         isEditing={course.phase === 'finished'}
         initialDraft={rollCall.draft ?? {
           present: getRecordedAttendance(course),
@@ -1470,14 +1483,13 @@ export function SchedulePage({
             : item));
         }}
       />;
-      return detailCourse ? renderDetailStack(rollCallPage) : rollCallPage;
+    } else {
+      rollCallListLayer = <RollCallPage preview={preview} initialDate={rollCall.date} coursesOnDate={rollCall.date ? getRollCallCourses : undefined} markedDates={getRollCallMarkedDates()}
+        onBack={() => setRollCall(null)} backLabel="返回课表" onOpenAira={onOpenAira}
+        onOpenScheduleForm={() => openScheduleForm()}
+        onOpenCourseRollCall={course => setRollCall({ courseId: course.id })}
+        onOpenCourseDetail={course => setDetailCourseId(course.id)} />;
     }
-    const rollCallListPage = <RollCallPage preview={preview} initialDate={rollCall.date} coursesOnDate={rollCall.date ? getRollCallCourses : undefined} markedDates={getRollCallMarkedDates()}
-      onBack={() => setRollCall(null)} backLabel="返回课表" onOpenAira={onOpenAira}
-      onOpenScheduleForm={() => openScheduleForm()}
-      onOpenCourseRollCall={course => setRollCall({ courseId: course.id })}
-      onOpenCourseDetail={course => setDetailCourseId(course.id)} />;
-    return <SlidePageStack pages={[rollCallListPage, detailPage, renderRosterPicker(), renderRemovedPicker()]} />;
   }
 
   // ── 已调出学员：和「添加学员」同一个整页，不再在弹层上再叠一层冲突弹窗 ──
@@ -1540,11 +1552,8 @@ export function SchedulePage({
     </>;
   }
 
-  // ── 排课详情整页：盖在课表 / 点名课表上；选人页和已调出学员整页排在前面，先进先出。 ──
-  if (detailCourse) return renderDetailStack(renderRosterPicker() ?? renderRemovedPicker());
-
   // ── 查老师忙闲子页面 ──
-  if (busyOpen) {
+  const busyPage = busyOpen ? (() => {
     const busyMonday = getMonday(busyDate);
     const busyDays = getWeekDays(busyDate).filter(day => busyWeekdays.includes(day.weekday));
     const busySunday = shiftDays(busyMonday, 6);
@@ -1995,7 +2004,7 @@ export function SchedulePage({
         )}
       </AppPage>
     );
-  }
+  })() : null;
 
   // ── 周视图渲染 ──
   const rangeSlots = weekRanges.map(range => ({ ...range, label: `${range.start}–${range.end}` }));
@@ -2041,36 +2050,34 @@ export function SchedulePage({
 
   // ── 点名课表：整页搬入「上课点名」（日期切换 + 状态切换 + 卡片列表 + 点名流程）──
   // 课程、学员数与课表同源（排除已取消的课和日程），详情与点名都复用课表的页面。
-  if (scope === 'rollcall') {
-    return (
-      <>
-        <RollCallPage
-          preview={preview}
-          title={selectedScopeLabel}
-          navTitle={scopeNavTitle}
-          backLabel={backLabel}
-          onBack={onBack}
-          onOpenAira={onOpenAira}
-          onOpenScheduleForm={() => openScheduleForm()}
-          initialDate={selectedDate}
-          initialTab={rollCallInitialTab}
-          onDateChange={setSelectedDate}
-          coursesOnDate={getRollCallCourses}
-          markedDates={getRollCallMarkedDates()}
-          dateBarLayout="schedule"
-          className="schedule-page schedule-page--rollcall"
-          onOpenCourseRollCall={(course, date) => setRollCall({ date, courseId: course.id })}
-          onOpenCourseDetail={course => setDetailCourseId(course.id)}
-          overlays={scopeSheet}
-        />
-      </>
-    );
-  }
+  const rollCallScopePage = scope === 'rollcall' ? (
+    <RollCallPage
+      preview={preview}
+      skipEnter={skipScopeEnter}
+      title={selectedScopeLabel}
+      navTitle={scopeNavTitle}
+      backLabel={backLabel}
+      onBack={onBack}
+      onOpenAira={onOpenAira}
+      onOpenScheduleForm={() => openScheduleForm()}
+      initialDate={selectedDate}
+      initialTab={rollCallInitialTab}
+      onDateChange={setSelectedDate}
+      coursesOnDate={getRollCallCourses}
+      markedDates={getRollCallMarkedDates()}
+      dateBarLayout="schedule"
+      className="schedule-page schedule-page--rollcall"
+      onOpenCourseRollCall={(course, date) => setRollCall({ date, courseId: course.id })}
+      onOpenCourseDetail={course => setDetailCourseId(course.id)}
+      overlays={scopeSheet}
+    />
+  ) : null;
 
-  const calendarPage = (
+  const calendarPage = scope === 'rollcall' ? null : (
     <AppPage
       title={selectedScopeLabel}
       preview={preview}
+      skipEnter={skipScopeEnter}
       backIcon="left"
       backLabel={backLabel}
       onBack={onBack}
@@ -2984,5 +2991,21 @@ export function SchedulePage({
       </BottomSheet>
     </AppPage>
   );
-  return <SlidePageStack pages={[calendarPage, teacherPicker, renderRoomPicker(), renderRosterPicker(), renderRemovedPicker()]} />;
+  const rootScheduleLayer = (initialRollCallCourseId || initialDetailCourseId)
+    ? null
+    : (rollCallScopePage ?? calendarPage);
+
+  return <SlidePageStack pages={[
+    rootScheduleLayer,
+    busyPage,
+    rollCallListLayer,
+    detailPage,
+    rollCallCourseLayer,
+    scheduleFormLayer,
+    tempTransferLayer,
+    teacherPicker,
+    renderRoomPicker(),
+    renderRosterPicker(),
+    renderRemovedPicker(),
+  ]} />;
 }

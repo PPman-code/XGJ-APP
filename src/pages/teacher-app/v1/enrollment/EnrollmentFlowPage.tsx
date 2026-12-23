@@ -1429,8 +1429,8 @@ export function EnrollmentFlowPage({
       exiting={exiting}
       onExitComplete={complete}
       className="ce-flow-page"
-      // 新增学员页与核对识别结果页顶部导航透明，露出页面底色。
-      background={view === 'newStudent' || view === 'ocrReview' ? 'transparent' : 'surface'}
+      // 报名收费、新增学员与核对识别结果页顶部导航透明，露出页面底色。
+      background={view === 'edit' || view === 'newStudent' || view === 'ocrReview' ? 'transparent' : 'surface'}
       preview={preview}
       backIcon="left"
       backLabel="返回"

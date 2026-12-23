@@ -8,4 +8,5 @@
 .slide-page-stack-layer {
   position: absolute;
   inset: 0;
+  isolation: isolate;
 }

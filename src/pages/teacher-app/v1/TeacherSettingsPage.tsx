@@ -79,7 +79,7 @@ export function TeacherSettingsContent({ onLogout, onChangePassword, onOpenAbout
             ?? options.find(option => option.key === fallback);
           // 外观 / 主题色行沿用列表规范箭头：向右，不用下拉箭头。
           return <Cell key={key} label={label} value={current?.label} arrow buttonRef={row} renderButton={button =>
-            <PopoverMenu label={label} trigger={button} anchor={() => dropdownAnchor(row.current)} actions={options.filter(option => option.key !== 'gray').map(option => ({
+            <PopoverMenu label={label} arrow={false} trigger={button} anchor={() => dropdownAnchor(row.current)} actions={options.filter(option => option.key !== 'gray').map(option => ({
               ...option,
               checked: option.key === current?.key,
               onSelect: () => updateTheme(key, option.key),
