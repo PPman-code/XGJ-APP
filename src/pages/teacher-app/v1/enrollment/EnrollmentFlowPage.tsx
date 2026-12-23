@@ -154,8 +154,18 @@ export function EnrollmentFlowPage({
   const { showToast, closeToast } = useToast();
 
   const [activeView, setView] = useState<EnrollmentView>('edit');
-  const view = activeView === 'students' ? 'edit' : activeView;
+  const [newStudentReturn, setNewStudentReturn] = useState<'edit' | 'students'>('students');
+  const isNewStudentSubView =
+    activeView === 'newStudent' ||
+    activeView === 'duplicateStudents' ||
+    activeView === 'ocrUpload' ||
+    activeView === 'ocrReview';
+  const showNewStudentOverlay = isNewStudentSubView;
+  const showNewStudentSubOverlay = activeView === 'duplicateStudents' || activeView === 'ocrReview';
+  const showStudentPicker = activeView === 'students' || (isNewStudentSubView && newStudentReturn === 'students');
+  const view = showStudentPicker || showNewStudentOverlay ? 'edit' : activeView;
   const { exiting, exit, complete } = useSlidePageExit();
+  const { exiting: subOverlayExiting, exit: exitSubOverlay, complete: completeSubOverlay } = useSlidePageExit();
   const [campus, setCampus] = useState<EnrollmentCampusId>('east');
   const [students, setStudents] = useState<EnrollmentStudent[]>(() => createSeedStudents('east'));
   const [student, setStudent] = useState<EnrollmentStudent | null>(null);
@@ -189,7 +199,6 @@ export function EnrollmentFlowPage({
   const [removeConfirmId, setRemoveConfirmId] = useState<string | null>(null);
 
   const [intentStudentConfirm, setIntentStudentConfirm] = useState<EnrollmentStudent | null>(null);
-  const [newStudentReturn, setNewStudentReturn] = useState<'edit' | 'students'>('students');
   const [newStudent, setNewStudent] = useState<NewStudentDraftState>(() => createEmptyNewStudent());
   const studentFormRef = useRef<HTMLDivElement>(null);
 
@@ -688,7 +697,7 @@ export function EnrollmentFlowPage({
   }
 
   useEffect(() => {
-    if (!['newStudent', 'duplicateStudents', 'ocrUpload', 'ocrReview'].includes(view) || pendingNewDraft) return;
+    if (!['newStudent', 'duplicateStudents', 'ocrUpload', 'ocrReview'].includes(activeView) || pendingNewDraft) return;
     const timer = window.setTimeout(() => {
       if (hasNewStudentContent(newStudent)) {
         writeNewStudentDraft({ newStudent, campus, savedAt: Date.now() });
@@ -697,7 +706,7 @@ export function EnrollmentFlowPage({
       }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [view, newStudent, campus, pendingNewDraft]);
+  }, [activeView, newStudent, campus, pendingNewDraft]);
 
   function openNewStudentFlow(returnTo: 'edit' | 'students') {
     setNewStudentReturn(returnTo);
@@ -710,7 +719,7 @@ export function EnrollmentFlowPage({
   }
 
   function handleCheckDuplicate(field: 'name' | 'phone', draftOverride?: NewStudentDraftState) {
-    if (view !== 'newStudent') return;
+    if (activeView !== 'newStudent') return;
     const draft = draftOverride ?? newStudent;
     const value = draft[field].trim();
     if (!value || (field === 'phone' && !/^1\d{10}$/.test(value))) return;
@@ -797,9 +806,11 @@ export function EnrollmentFlowPage({
       }
       return next;
     });
-    setOcrSession(null);
-    setView('newStudent');
-    showToast({ message: '识别结果已填入，可继续修改' });
+    exitSubOverlay(() => {
+      setOcrSession(null);
+      setView('newStudent');
+      showToast({ message: '识别结果已填入，可继续修改' });
+    });
   }
 
   function handlePageBack() {
@@ -807,7 +818,7 @@ export function EnrollmentFlowPage({
       setView('edit');
       return;
     }
-    if (view === 'edit') {
+    if (activeView === 'edit') {
       onBack();
       return;
     }
@@ -820,24 +831,24 @@ export function EnrollmentFlowPage({
       setView('edit');
       return;
     }
-    if (view === 'newStudent') {
+    if (activeView === 'newStudent') {
       setView(newStudentReturn);
       return;
     }
-    if (view === 'duplicateStudents') {
+    if (activeView === 'duplicateStudents') {
       if (duplicateSignature) {
         setAcknowledgedDuplicates((prev) => (prev.includes(duplicateSignature) ? prev : [...prev, duplicateSignature]));
       }
       setView('newStudent');
       return;
     }
-    if (view === 'ocrUpload') {
+    if (activeView === 'ocrUpload') {
       setOcrSession((prev) => (prev ? { ...prev, token: prev.token + 1, busy: false } : null));
       setOcrSession(null);
       setView('newStudent');
       return;
     }
-    if (view === 'ocrReview') {
+    if (activeView === 'ocrReview') {
       setOcrSession(null);
       setView('newStudent');
       return;
@@ -1003,8 +1014,8 @@ export function EnrollmentFlowPage({
   const dueAfterWalletCents = Math.max(0, paymentCents - toCents(walletAmountYuan));
   const isPartialPayment = Boolean(currentOrder && !currentOrder.wallet && paymentCents > 0 && paymentCents < remainCents);
 
-  function renderFooter() {
-    if (view === 'edit') {
+  function renderFooter(targetView: EnrollmentView = view) {
+    if (targetView === 'edit') {
       return (
         <footer className="ce-footer product-footer product-footer--row">
           <div className="ce-footer-summary">
@@ -1028,7 +1039,7 @@ export function EnrollmentFlowPage({
         </footer>
       );
     }
-    if (view === 'newStudent') {
+    if (targetView === 'newStudent') {
       return (
         <footer className="ce-footer product-footer product-footer--row">
           <div className="ce-footer-summary">
@@ -1083,7 +1094,7 @@ export function EnrollmentFlowPage({
         </footer>
       );
     }
-    if (view === 'duplicateStudents') {
+    if (targetView === 'duplicateStudents') {
       return (
         <footer className="ce-footer product-footer">
           <Button
@@ -1095,7 +1106,7 @@ export function EnrollmentFlowPage({
                   prev.includes(duplicateSignature) ? prev : [...prev, duplicateSignature],
                 );
               }
-              setView('newStudent');
+              exitSubOverlay(() => setView('newStudent'));
             }}
           >
             不是重复学员，继续录入
@@ -1103,7 +1114,7 @@ export function EnrollmentFlowPage({
         </footer>
       );
     }
-    if (view === 'ocrReview') {
+    if (targetView === 'ocrReview') {
       const selectedCount = ocrSession?.rows.filter((r) => r.selected).length ?? 0;
       return (
         <footer className="ce-footer product-footer">
@@ -1380,7 +1391,7 @@ export function EnrollmentFlowPage({
     return undefined;
   }
 
-  const studentPicker = activeView === 'students' && (
+  const studentPicker = showStudentPicker && (
       <>
         <StudentPickerPage
           preview={preview}
@@ -1422,6 +1433,80 @@ export function EnrollmentFlowPage({
       </>
   );
 
+  function renderNewStudentSubView(targetView: EnrollmentView) {
+    return (
+      <>
+        {targetView === 'newStudent' && (
+          <NewStudentFormView
+            formRef={studentFormRef}
+            newStudent={newStudent}
+            campus={campus}
+            onChange={setNewStudent}
+            onCheckDuplicate={handleCheckDuplicate}
+            onOpenCampusPicker={() => setCampusSheetOpen(true)}
+            onOpenOcr={() => setOcrEntryOpen(true)}
+          />
+        )}
+
+        {targetView === 'duplicateStudents' && (
+          <DuplicateStudentsView
+            matches={duplicateMatches}
+            onSelectStudent={(matched) => {
+              setStudent(matched);
+              setNewStudent(createEmptyNewStudent());
+              clearNewStudentDraft();
+              setPendingNewDraft(null);
+              setAcknowledgedDuplicates([]);
+              setDuplicateMatches([]);
+              setView('edit');
+            }}
+          />
+        )}
+
+        {targetView === 'ocrReview' && ocrSession && (
+          <OcrReviewView
+            session={ocrSession}
+            onChangeSession={(updater) => setOcrSession((prev) => (prev ? updater(prev) : prev))}
+          />
+        )}
+      </>
+    );
+  }
+
+  const newStudentOverlay = showNewStudentOverlay ? (
+    <AppPage
+      key="newStudent"
+      title={pageTitleMap.newStudent}
+      className="ce-flow-page"
+      background="transparent"
+      preview={preview}
+      backIcon="left"
+      backLabel="返回"
+      onBack={() => setView(newStudentReturn)}
+      footer={renderFooter('newStudent')}
+    >
+      {renderNewStudentSubView('newStudent')}
+    </AppPage>
+  ) : null;
+
+  const newStudentSubOverlay = showNewStudentSubOverlay ? (
+    <AppPage
+      key={activeView}
+      title={pageTitleMap[activeView]}
+      exiting={subOverlayExiting}
+      onExitComplete={completeSubOverlay}
+      className="ce-flow-page"
+      background={activeView === 'ocrReview' ? 'transparent' : 'surface'}
+      preview={preview}
+      backIcon="left"
+      backLabel="返回"
+      onBack={() => exitSubOverlay(handlePageBack)}
+      footer={renderFooter(activeView)}
+    >
+      {renderNewStudentSubView(activeView)}
+    </AppPage>
+  ) : null;
+
   const flowPage = (
     <AppPage
       key={view}
@@ -1429,8 +1514,8 @@ export function EnrollmentFlowPage({
       exiting={exiting}
       onExitComplete={complete}
       className="ce-flow-page"
-      // 报名收费、新增学员与核对识别结果页顶部导航透明，露出页面底色。
-      background={view === 'edit' || view === 'newStudent' || view === 'ocrReview' ? 'transparent' : 'surface'}
+      // 报名收费页顶部导航透明，露出页面底色。
+      background={view === 'edit' ? 'transparent' : 'surface'}
       preview={preview}
       backIcon="left"
       backLabel="返回"
@@ -1731,39 +1816,7 @@ export function EnrollmentFlowPage({
         </>
       )}
 
-      {view === 'newStudent' && (
-        <NewStudentFormView
-          formRef={studentFormRef}
-          newStudent={newStudent}
-          campus={campus}
-          onChange={setNewStudent}
-          onCheckDuplicate={handleCheckDuplicate}
-          onOpenCampusPicker={() => setCampusSheetOpen(true)}
-          onOpenOcr={() => setOcrEntryOpen(true)}
-        />
-      )}
-
-      {view === 'duplicateStudents' && (
-        <DuplicateStudentsView
-          matches={duplicateMatches}
-          onSelectStudent={(matched) => {
-            setStudent(matched);
-            setNewStudent(createEmptyNewStudent());
-            clearNewStudentDraft();
-            setPendingNewDraft(null);
-            setAcknowledgedDuplicates([]);
-            setDuplicateMatches([]);
-            setView('edit');
-          }}
-        />
-      )}
-
-      {view === 'ocrReview' && ocrSession && (
-        <OcrReviewView
-          session={ocrSession}
-          onChangeSession={(updater) => setOcrSession((prev) => (prev ? updater(prev) : prev))}
-        />
-      )}
+      {renderNewStudentSubView(view)}
 
       {view === 'picker' && (
         <>
@@ -2540,7 +2593,7 @@ export function EnrollmentFlowPage({
       </Dialog>
 
       <Dialog
-        open={view === 'newStudent' && pendingNewDraft !== null}
+        open={activeView === 'newStudent' && pendingNewDraft !== null}
         title="恢复填写记录"
         onOpenChange={(open) => {
           if (!open) setView(newStudentReturn);
@@ -2569,7 +2622,7 @@ export function EnrollmentFlowPage({
         <p className="ce-dialog-text">检测到上次未提交的填写内容，是否恢复？</p>
       </Dialog>
 
-      {view === 'newStudent' && !pendingNewDraft && (
+      {activeView === 'newStudent' && !pendingNewDraft && (
         <OcrEntrySheet
           open={ocrEntryOpen}
           onOpenChange={setOcrEntryOpen}
@@ -2935,5 +2988,5 @@ export function EnrollmentFlowPage({
       </Dialog>
     </AppPage>
   );
-  return <SlidePageStack pages={[flowPage, studentPicker]} />;
+  return <SlidePageStack pages={[flowPage, studentPicker, newStudentOverlay, newStudentSubOverlay]} />;
 }

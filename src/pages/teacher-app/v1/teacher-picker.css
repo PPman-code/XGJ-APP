@@ -129,3 +129,10 @@
 .teacher-picker-role[data-empty='true'] {
   color: var(--color-text-subtlest);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .teacher-picker-stack[data-exiting] {
+    animation: app-page-exit-to-bottom var(--motion-duration-slow) var(--motion-easing-standard) forwards;
+    pointer-events: none;
+  }
+}

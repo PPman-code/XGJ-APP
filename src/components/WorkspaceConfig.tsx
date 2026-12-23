@@ -53,6 +53,7 @@ interface Props {
 export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, workbenchVersion = defaultWorkbenchVersion, onShowWorkbenchReportChange, onWorkbenchVersionChange, showAvailability = true, onShowAvailabilityChange, showCampusLocation = true, onShowCampusLocationChange, dynamicCharge = false, onDynamicChargeChange, manualAllocation = true, onManualAllocationChange, dailyCharge = false, onDailyChargeChange, showStudentTags = true, onShowStudentTagsChange, rollCallDemoFill = false, onRollCallDemoFillChange, rollcallVersion = defaultRollcallVersion, onRollcallVersionChange, workStatsCounts = workStatsMetrics.map(metric => metric.completed), onWorkStatsCountsChange, scheduleConflict = false, onScheduleConflictChange, rollCallEmpty = false, onRollCallEmptyChange }: Props) {
   const [teacherAppContext, setTeacherAppContext] = useState<TeacherAppContext>(() => (readLoginSession().schoolId ? 'workbench' : 'login'));
   const [teacherAppTitle, setTeacherAppTitle] = useState<string>(() => (readLoginSession().schoolId ? '首页' : '登录'));
+  const [activePageTitle, setActivePageTitle] = useState<string>('');
   const [airaPopupActive, setAiraPopupActive] = useState(false);
   const [airaPermission, setAiraPermission] = useState(true);
   useEffect(() => {
@@ -102,10 +103,17 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
         setBusinessPicker(next === 'campus' || next === 'room' || next === 'student' || next === 'students' || next === 'teacher' || next === 'teachers' ? next : null);
         return;
       }
+      if (event.data?.type === 'ssx-active-page-title') {
+        if (typeof event.data.title === 'string' && event.data.title) {
+          setActivePageTitle(event.data.title);
+        }
+        return;
+      }
       if (event.data?.type !== 'ssx-teacher-app-context') return;
       const context = event.data.context;
       if (context === 'login' || context === 'workbench' || context === 'other') {
         setTeacherAppContext(context);
+        if (context !== 'other') setActivePageTitle('');
       }
       if (typeof event.data.title === 'string' && event.data.title) {
         setTeacherAppTitle(event.data.title);
@@ -114,13 +122,20 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, []);
-  const isTeacherHome = pageId === 'teacher-app' && teacherAppContext === 'workbench' && !rollCallActive && !rollCallListActive && !ocrUploadActive;
+  const isTeacherHome = pageId === 'teacher-app' && teacherAppContext === 'workbench' && !rollCallActive && !rollCallListActive && !scheduleFormActive && !ocrUploadActive;
   const showReportToggle = isTeacherHome && (workbenchVersion === 'v1' || workbenchVersion === 'v2');
   const showRollCallConfig = pageId === 'teacher-app' && rollCallActive;
   const showRollCallListConfig = pageId === 'teacher-app' && rollCallListActive && !rollCallActive;
   const showWorkStatsConfig = pageId === 'teacher-app' && workStatsActive;
   const showScheduleFormConfig = pageId === 'teacher-app' && scheduleFormActive;
   const showOcrUploadConfig = pageId === 'teacher-app' && ocrUploadActive;
+  const singleVersionLabel =
+    showRollCallListConfig ? '上课点名'
+    : showWorkStatsConfig ? '工作统计'
+    : showScheduleFormConfig ? '排课'
+    : showOcrUploadConfig ? '新增学员'
+    : pageId === 'teacher-app' ? (activePageTitle || teacherAppTitle)
+    : (pageId === 'business-components' && businessPicker ? businessPickerLabels[businessPicker] : pageName) || '组件预览';
   const toneLabels: Record<string, string> = { brand: '正常', warning: '警示', danger: '危险' };
   return <section className="workspace-config" aria-label="页面配置">
     <div className="config-heading">
@@ -140,11 +155,7 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
             {rollcallVersions.map(version => <option key={version} value={version}>点名 {version}</option>)}
           </select>
           <Icon name="down" size="xs" className="config-version-chevron" />
-        </> : showRollCallListConfig ? <span>上课点名 v1</span>
-        : showWorkStatsConfig ? <span>工作统计 v1</span>
-        : showScheduleFormConfig ? <span>排课 v1</span>
-        : showOcrUploadConfig ? <span>新增学员 v1</span>
-        : <span>{(pageId === 'business-components' && businessPicker ? businessPickerLabels[businessPicker] : pageName) || '组件预览'}</span>}
+        </> : <span>{singleVersionLabel}</span>}
       </div>
     </div>
     {pageId === 'teacher-app' && airaPopupActive && (

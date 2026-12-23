@@ -6,6 +6,7 @@ test('teacher App charge navigation returns through the charge hub to the workbe
   await page.getByRole('button', { name: '账号登录', exact: true }).click();
   await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
   await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('checkbox', { name: '阅读并同意' }).check();
   await page.getByRole('button', { name: '登录', exact: true }).click();
 
   await page.getByRole('button', { name: '工作台', exact: true }).click();
@@ -23,7 +24,7 @@ test('teacher App charge navigation returns through the charge hub to the workbe
   await enrollment.getByRole('button', { name: '扫码收费', exact: true }).click();
   const quickCharge = page.getByRole('main', { name: '扫码收费', exact: true });
   await expect(quickCharge).toBeVisible();
-  const homeIndicator = page.locator('.app-home-indicator');
+  const homeIndicator = page.locator('.app-home-indicator').last();
   await expect(homeIndicator).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const panel = quickCharge.locator('.quick-charge-panel');
   await expect(panel).toHaveCSS('padding-bottom', '48px');
@@ -47,6 +48,7 @@ test('teacher App order management uses navigation controls and filters demo ord
   await page.getByRole('button', { name: '账号登录', exact: true }).click();
   await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
   await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('checkbox', { name: '阅读并同意' }).check();
   await page.getByRole('button', { name: '登录', exact: true }).click();
 
   await page.getByRole('button', { name: '工作台', exact: true }).click();
@@ -109,6 +111,7 @@ test('teacher App student enrollment charge flow completes from student selectio
   await page.getByRole('button', { name: '账号登录', exact: true }).click();
   await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
   await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('checkbox', { name: '阅读并同意' }).check();
   await page.getByRole('button', { name: '登录', exact: true }).click();
 
   await page.getByRole('button', { name: '工作台', exact: true }).click();
@@ -122,13 +125,18 @@ test('teacher App student enrollment charge flow completes from student selectio
 
   // 收费学员 / 收费项目整行单元格可点（外层是整行按钮），加号只是 32×32 的视觉方块，
   // 距单元格上 / 下 / 右 都是 12px；加号图标本身 14px 且用最浅一级图标色（#86909C）。
-  const studentRow = page.getByRole('button', { name: '收费学员', exact: true });
-  const studentCell = page.locator('.base-cell').first();
+  const editMain = page.getByRole('main', { name: '报名收费', exact: true });
+  await editMain.evaluate(async (el) => {
+    const appPage = el.closest('.app-page');
+    if (appPage) await Promise.all(appPage.getAnimations().map((animation) => animation.finished));
+  });
+  const studentRow = editMain.getByRole('button', { name: '收费学员', exact: true });
+  const studentCell = editMain.locator('.base-cell').first();
   const studentAddSquare = studentRow.locator('.ce-student-add-square');
   const studentCellBox = (await studentCell.boundingBox())!;
   const studentSquareBox = (await studentAddSquare.boundingBox())!;
   expect(await studentRow.evaluate((el) => el.tagName)).toBe('BUTTON');
-  expect(await studentRow.evaluate((el) => el === el.ownerDocument.querySelector('.base-cell'))).toBe(true);
+  expect(await studentRow.evaluate((el) => el === el.closest('main')?.querySelector('.base-cell'))).toBe(true);
   expect(studentCellBox.width).toBeGreaterThan(300);
   expect(studentSquareBox.width).toBe(32);
   expect(studentSquareBox.height).toBe(32);
@@ -166,8 +174,8 @@ test('teacher App student enrollment charge flow completes from student selectio
   await expect(studentCard).toHaveCSS('padding', '12px 16px');
   await expect(studentCard.locator('.ce-balances')).toHaveCSS('padding-top', '12px');
 
-  const itemRow = page.getByRole('button', { name: '收费项目', exact: true });
-  const itemCell = page.locator('.base-cell').first();
+  const itemRow = editMain.getByRole('button', { name: '收费项目', exact: true });
+  const itemCell = editMain.locator('.base-cell').first();
   const itemAddSquare = itemRow.locator('.ce-student-add-square');
   const itemCellBox = (await itemCell.boundingBox())!;
   const itemSquareBox = (await itemAddSquare.boundingBox())!;
@@ -278,15 +286,19 @@ test('course picker lists course info and expands picked items for removal', asy
   await expect(page.getByRole('tablist')).toHaveCount(0);
 
   // 搜索在右上角导航区。
-  const searchEntry = page.locator('.app-page-nav-actions').getByRole('button', { name: '搜索', exact: true });
+  const topLayer = page.locator('.slide-page-stack-layer').last();
+  await topLayer.locator('.app-page').evaluate(async (appPage) => {
+    await Promise.all(appPage.getAnimations().map((animation) => animation.finished));
+  });
+  const searchEntry = topLayer.locator('.app-page-nav-actions').getByRole('button', { name: '搜索', exact: true });
   await expect(searchEntry).toBeVisible();
-  const navBox = (await page.locator('.app-page-nav').boundingBox())!;
+  const navBox = (await topLayer.locator('.app-page-nav').boundingBox())!;
   const searchBox = (await searchEntry.boundingBox())!;
   expect(searchBox.x).toBeGreaterThan(300);
   expect(searchBox.y).toBeLessThan(navBox.y + navBox.height);
 
   // 筛选放导航右边：在搜索右边并贴右上角，图标按钮 40×40，点了打开「筛选」弹层。
-  const filterEntry = page.locator('.app-page-nav-actions').getByRole('button', { name: '筛选', exact: true });
+  const filterEntry = topLayer.locator('.app-page-nav-actions').getByRole('button', { name: '筛选', exact: true });
   await expect(filterEntry).toBeVisible();
   const filterBox = (await filterEntry.boundingBox())!;
   expect(filterBox.width).toBeCloseTo(40, 0);
@@ -634,6 +646,7 @@ test('picker combines course, class, item and package while stored card and temp
   await page.getByRole('button', { name: '账号登录', exact: true }).click();
   await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
   await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('checkbox', { name: '阅读并同意' }).check();
   await page.getByRole('button', { name: '登录', exact: true }).click();
   await page.getByRole('button', { name: '工作台', exact: true }).click();
   await page.getByRole('button', { name: '收费', exact: true }).click();
@@ -708,6 +721,7 @@ test('picker combines course, class, item and package while stored card and temp
   const batchEditor = page.getByRole('dialog', { name: /编辑收费项目/ });
   await expect(batchEditor).toBeVisible();
   await batchEditor.getByRole('button', { name: '关闭弹层', exact: true }).click();
+  await expect(batchEditor).toHaveCount(0);
   await expect(page.getByRole('main', { name: '报名收费', exact: true })).toBeVisible();
   await expect(page.locator('.ce-items-head')).toContainText('收费项目 · 5');
   await expect(page.locator('.ce-item-card')).toHaveCount(5);
@@ -718,16 +732,19 @@ test('picker combines course, class, item and package while stored card and temp
   expect(itemIconHrefs).toContain('SSX-xuanke1');
   expect(itemIconHrefs).toContain('SSX-xuanwu');
   expect(itemIconHrefs).toHaveLength(5);
-  const chargeType = page.locator('.ce-item-card').first().locator('.ce-charge-type-trigger');
+  const chargeType = page.getByRole('main', { name: '报名收费', exact: true }).locator('.ce-item-card').first().locator('.ce-charge-type-trigger');
+  await chargeType.scrollIntoViewIfNeeded();
+  await chargeType.focus();
   await chargeType.click();
   const chargeTypeMenu = page.getByRole('menu', { name: /收费类型$/ });
+  await expect(chargeTypeMenu).toBeVisible();
   await chargeTypeMenu.getByRole('menuitem', { name: '新报', exact: true }).click();
   await expect(chargeType).toHaveText('新报');
   await expect(chargeType).toBeFocused();
 
   // 向上滚动后项目卡片头吸顶：头部滚过滚动容器顶部后仍停在容器顶部。
   const sticky = await page.evaluate(() => {
-    const scroll = document.querySelector('.product-scroll') as HTMLElement;
+    const scroll = document.querySelector('main[aria-label="报名收费"]') as HTMLElement;
     const head = document.querySelector('.ce-items-head') as HTMLElement;
     const offset = head.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
     scroll.scrollTop = offset + 40;
@@ -879,6 +896,7 @@ test('new student enrollment flow supports AI OCR, duplicate check, draft recove
   await page.getByRole('button', { name: '账号登录', exact: true }).click();
   await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
   await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('checkbox', { name: '阅读并同意' }).check();
   await page.getByRole('button', { name: '登录', exact: true }).click();
 
   await page.getByRole('button', { name: '工作台', exact: true }).click();
@@ -967,4 +985,59 @@ test('new student enrollment flow supports AI OCR, duplicate check, draft recove
   await expect(editMain).toBeVisible();
   await expect(editMain).toContainText('陈子墨');
   await expect(editMain).toContainText('13900008899');
+});
+
+test('SlidePageStack preserves underlying layers across orders -> charge -> student picker -> new student -> ocrReview', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+  await page.getByRole('button', { name: '账号登录', exact: true }).click();
+  await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('888888');
+  await page.getByRole('checkbox', { name: '阅读并同意' }).check();
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
+  await page.getByRole('button', { name: '订单', exact: true }).click();
+  await expect(page.getByRole('main', { name: '订单管理', exact: true })).toBeVisible();
+
+  // 1. 订单管理 -> 右上角「学员收费」：订单管理页保留在叠层中
+  await page.getByRole('button', { name: '学员收费', exact: true }).click();
+  const editMain = page.getByRole('main', { name: '报名收费', exact: true });
+  await expect(editMain).toBeVisible();
+  await expect(page.locator('main[aria-label="订单管理"]')).toHaveCount(1);
+
+  // 2. 报名收费 -> 选择学员 -> 新增学员 -> AI 识别录入 -> 核对识别结果
+  await editMain.getByRole('button', { name: '收费学员', exact: true }).click();
+  const pickerMain = page.getByRole('main', { name: '选择学员', exact: true });
+  await expect(pickerMain).toBeVisible();
+  await page.getByRole('button', { name: '新增学员', exact: true }).click();
+  const newStudentMain = page.getByRole('main', { name: '新增学员', exact: true });
+  await expect(newStudentMain).toBeVisible();
+
+  await newStudentMain.getByRole('button', { name: 'AI识别录入' }).click();
+  const ocrSheet = page.getByRole('dialog', { name: '上传学员资料或身份证', exact: true });
+  await expect(ocrSheet).toBeVisible();
+  await ocrSheet.evaluate(() => {
+    window.postMessage({ type: 'ssx-ocr-add-example' }, window.location.origin);
+  });
+
+  const ocrReviewMain = page.getByRole('main', { name: '核对识别结果', exact: true });
+  await expect(ocrReviewMain).toBeVisible();
+  // 所有下层页面都在 SlidePageStack 中保持挂载
+  await expect(page.locator('main[aria-label="新增学员"]')).toHaveCount(1);
+  await expect(page.locator('main[aria-label="选择学员"]')).toHaveCount(1);
+  await expect(page.locator('main[aria-label="报名收费"]')).toHaveCount(1);
+
+  // 3. 逐层返回：核对识别结果 -> 新增学员 -> 选择学员 -> 报名收费 -> 订单管理
+  await page.locator('.slide-page-stack-layer').last().getByRole('button', { name: '返回', exact: true }).click();
+  await expect(newStudentMain).toBeVisible();
+
+  await page.locator('.slide-page-stack-layer').last().getByRole('button', { name: '返回', exact: true }).click();
+  await expect(pickerMain).toBeVisible();
+
+  await page.locator('.slide-page-stack-layer').last().getByRole('button', { name: '关闭', exact: true }).click();
+  await expect(editMain).toBeVisible();
+
+  await page.locator('.slide-page-stack-layer').last().getByRole('button', { name: '返回', exact: true }).click();
+  await expect(page.getByRole('main', { name: '订单管理', exact: true })).toBeVisible();
 });

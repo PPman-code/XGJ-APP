@@ -86,8 +86,6 @@ export function TeacherAppPage() {
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [chargeOpen, setChargeOpen] = useState(false);
   const [studentChargeOpen, setStudentChargeOpen] = useState(false);
-  // 从订单管理右上「学员收费」进入报名收费：返回时回到订单管理。
-  const [studentChargeFromOrders, setStudentChargeFromOrders] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [messagesOpen, setMessagesOpen] = useState(false);
   const [quickChargeOpen, setQuickChargeOpen] = useState(false);
@@ -215,6 +213,27 @@ export function TeacherAppPage() {
       window.parent.postMessage({ type: 'ssx-teacher-app-context', context: workspaceConfigContext, title: workspaceConfigTitle }, window.location.origin);
     }
   }, [workspaceConfigContext, workspaceConfigTitle]);
+  useEffect(() => {
+    if (window.parent === window) return;
+    const postActiveTitle = () => {
+      const mains = Array.from(document.querySelectorAll<HTMLElement>('.app-page:not([data-exiting]) > .product-scroll[aria-label]'));
+      const visibleMains = mains.filter((el) => !el.closest('[aria-hidden="true"]'));
+      const topMain = visibleMains[visibleMains.length - 1];
+      const title = topMain?.getAttribute('aria-label');
+      if (title && title !== '教师端-app') {
+        window.parent.postMessage({ type: 'ssx-active-page-title', title }, window.location.origin);
+      }
+    };
+    postActiveTitle();
+    const observer = new MutationObserver(postActiveTitle);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['aria-hidden', 'aria-label', 'data-exiting'],
+    });
+    return () => observer.disconnect();
+  }, []);
   const previousScreen = useRef({ step, workbenchView, settingsOpen, businessDataOpen, followUpOpen });
 
   useEffect(() => {
@@ -724,13 +743,8 @@ export function TeacherAppPage() {
     ) : null;
 
     const studentChargePage = signedIn && studentChargeOpen ? (
-      <EnrollmentFlowPage preview={preview} onBack={() => {
-        setStudentChargeOpen(false);
-        if (studentChargeFromOrders) {
-          setStudentChargeFromOrders(false);
-          setOrdersOpen(true);
-        }
-      }} onOpenOrders={() => { setStudentChargeOpen(false); setStudentChargeFromOrders(false); setOrdersOpen(true); }} />
+      <EnrollmentFlowPage preview={preview} onBack={() => setStudentChargeOpen(false)}
+        onOpenOrders={() => { setStudentChargeOpen(false); setOrdersOpen(true); }} />
     ) : null;
 
     const quickChargePage = signedIn && quickChargeOpen ? (
@@ -744,11 +758,11 @@ export function TeacherAppPage() {
     const ordersPage = signedIn && ordersOpen ? (
       <OrderManagementPage preview={preview} backLabel={chargeOpen ? '返回收费' : sectionBackLabel}
         onBack={() => setOrdersOpen(false)} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('orders') : openAiraFromPage('订单')}
-        onOpenStudentCharge={() => { setOrdersOpen(false); setStudentChargeFromOrders(true); setStudentChargeOpen(true); }} />
+        onOpenStudentCharge={() => setStudentChargeOpen(true)} />
     ) : null;
 
     const chargePage = signedIn && chargeOpen ? (
-      <ChargeHubPage preview={preview} backLabel={sectionBackLabel} onBack={() => setChargeOpen(false)} onOpenStudentCharge={() => { setStudentChargeFromOrders(false); setStudentChargeOpen(true); }} onOpenQuickCharge={() => setQuickChargeOpen(true)} onOpenCollectionOnly={() => setCollectionOnlyOpen(true)} onOpenOrders={() => setOrdersOpen(true)} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('charge') : openAiraFromPage('收费')} />
+      <ChargeHubPage preview={preview} backLabel={sectionBackLabel} onBack={() => setChargeOpen(false)} onOpenStudentCharge={() => setStudentChargeOpen(true)} onOpenQuickCharge={() => setQuickChargeOpen(true)} onOpenCollectionOnly={() => setCollectionOnlyOpen(true)} onOpenOrders={() => setOrdersOpen(true)} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('charge') : openAiraFromPage('收费')} />
     ) : null;
 
     const settingsPage = showSettings ? (

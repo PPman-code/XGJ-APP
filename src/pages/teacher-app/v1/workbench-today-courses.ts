@@ -3,13 +3,12 @@ import { type WorkbenchCourse } from './workbench-courses';
 
 /**
  * 首页「今日上课 / 今日课程」取数：和「我的课表」同一份 sampleCourses（含运行期改动），
- * 按课表当前选中日期、只取我参与且未取消的课次，所以标题、时间、出勤、人数与课表一一对应。
+ * 固定取今日（todayIso）我参与且未取消的课次，不随课表或点名课表切换日期而改变。
  */
 export function getTodayWorkbenchCourses(data: ScheduleData = {}): WorkbenchCourse[] {
   const courses = data.courses ?? sampleCourses;
-  const date = data.selectedDate ?? todayIso;
   return courses
-    .filter(course => course.date === date && course.isMine && course.phase !== 'canceled')
+    .filter(course => course.date === todayIso && course.isMine && course.phase !== 'canceled')
     .map((course): WorkbenchCourse => ({
       id: course.id,
       time: `${course.start}–${course.end}`,
