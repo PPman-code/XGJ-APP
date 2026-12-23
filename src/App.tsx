@@ -38,7 +38,7 @@ export function App() {
         }, { replace: true });
         return;
       }
-      if (key !== 'workbenchReport' && key !== 'workbenchVersion' && key !== 'rollcallVersion' && key !== 'manualAllocation' && key !== 'dynamicCharge' && key !== 'scheduleConflict') return;
+      if (key !== 'workbenchReport' && key !== 'workbenchVersion' && key !== 'rollcallVersion' && key !== 'manualAllocation' && key !== 'dynamicCharge' && key !== 'scheduleConflict' && key !== 'rollCallEmpty') return;
       const allowedValues = {
         workbenchVersion: ['', ...workbenchVersions],
         rollcallVersion: ['', ...rollcallVersions],
@@ -46,6 +46,7 @@ export function App() {
         manualAllocation: ['', '0'],
         dynamicCharge: ['', '1'],
         scheduleConflict: ['', '1'],
+        rollCallEmpty: ['', '1'],
       }[key];
       if (typeof value !== 'string' || !allowedValues.includes(value)) return;
       setParams((previous) => {

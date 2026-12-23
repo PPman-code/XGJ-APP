@@ -742,7 +742,7 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, init
           <Button variant="ghost" shape="round" className="aira-chat-tool-btn" iconOnly icon="aira-composer-skill" aria-label="技能" aria-expanded={composerPanel === 'skills'}
             disabled={responding} onClick={() => setComposerPanel(prev => (prev === 'skills' ? null : 'skills'))} />
           <button type="button" className="aira-chat-tool-avatar" aria-label="切换助手" aria-expanded={composerPanel === 'assistants'}
-            disabled={responding} onClick={() => setComposerPanel(prev => (prev === 'assistants' ? null : 'assistants'))}>
+            hidden disabled={responding} onClick={() => setComposerPanel(prev => (prev === 'assistants' ? null : 'assistants'))}>
             <img src={`${import.meta.env.BASE_URL}icons/teacher-app/${(airaAssistants.find(a => a.id === selectedAssistantId) ?? airaAssistants[0]).avatar}`} alt="" width={24} height={24} />
           </button>
         </div>
@@ -840,14 +840,6 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, init
               <Icon name="alarm-01" size="md" />
               <span>定时任务</span>
             </button>
-            <button
-              type="button"
-              className="aira-sidebar-shortcut"
-              onClick={() => toast.showToast({ message: '对话分析暂未接入' })}
-            >
-              <Icon name="aira-chat-analysis" size="md" />
-              <span>对话分析</span>
-            </button>
           </div>
           {visiblePinned.length > 0 && <section className="aira-sidebar-group" aria-label="置顶">
             <h3>置顶</h3>
@@ -932,7 +924,6 @@ export function AiraChat({ open, onOpenChange, preview, glassStyle = false, init
               { key: 'about', icon: 'info-square-01-contained', label: '认识 AIRA', onSelect: () => toast.showToast({ message: '认识 AIRA 暂未接入' }) },
               { key: 'archive', icon: 'inbox-01', label: '查看归档聊天', onSelect: () => toast.showToast({ message: '查看归档聊天暂未接入' }) },
               { key: 'settings', icon: 'gear', label: '设置', onSelect: () => setSettingsOpen(true) },
-              { key: 'logout', icon: 'logout-02', label: '退出登录', danger: true, onSelect: () => toast.showToast({ message: '退出登录暂未接入' }) },
             ]}
           />
         </div>

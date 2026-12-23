@@ -46,9 +46,11 @@ interface Props {
   onWorkStatsCountsChange?: (counts: number[]) => void;
   scheduleConflict?: boolean;
   onScheduleConflictChange?: (enabled: boolean) => void;
+  rollCallEmpty?: boolean;
+  onRollCallEmptyChange?: (enabled: boolean) => void;
 }
 
-export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, workbenchVersion = defaultWorkbenchVersion, onShowWorkbenchReportChange, onWorkbenchVersionChange, showAvailability = true, onShowAvailabilityChange, showCampusLocation = true, onShowCampusLocationChange, dynamicCharge = false, onDynamicChargeChange, manualAllocation = true, onManualAllocationChange, dailyCharge = false, onDailyChargeChange, showStudentTags = true, onShowStudentTagsChange, rollCallDemoFill = false, onRollCallDemoFillChange, rollcallVersion = defaultRollcallVersion, onRollcallVersionChange, workStatsCounts = workStatsMetrics.map(metric => metric.completed), onWorkStatsCountsChange, scheduleConflict = false, onScheduleConflictChange }: Props) {
+export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, workbenchVersion = defaultWorkbenchVersion, onShowWorkbenchReportChange, onWorkbenchVersionChange, showAvailability = true, onShowAvailabilityChange, showCampusLocation = true, onShowCampusLocationChange, dynamicCharge = false, onDynamicChargeChange, manualAllocation = true, onManualAllocationChange, dailyCharge = false, onDailyChargeChange, showStudentTags = true, onShowStudentTagsChange, rollCallDemoFill = false, onRollCallDemoFillChange, rollcallVersion = defaultRollcallVersion, onRollcallVersionChange, workStatsCounts = workStatsMetrics.map(metric => metric.completed), onWorkStatsCountsChange, scheduleConflict = false, onScheduleConflictChange, rollCallEmpty = false, onRollCallEmptyChange }: Props) {
   const [teacherAppContext, setTeacherAppContext] = useState<TeacherAppContext>(() => (readLoginSession().schoolId ? 'workbench' : 'login'));
   const [teacherAppTitle, setTeacherAppTitle] = useState<string>(() => (readLoginSession().schoolId ? '首页' : '登录'));
   const [airaPopupActive, setAiraPopupActive] = useState(false);
@@ -61,6 +63,7 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
     );
   }, [airaPopupActive, airaPermission]);
   const [rollCallActive, setRollCallActive] = useState(false);
+  const [rollCallListActive, setRollCallListActive] = useState(false);
   const [workStatsActive, setWorkStatsActive] = useState(false);
   const [scheduleFormActive, setScheduleFormActive] = useState(false);
   const [ocrUploadActive, setOcrUploadActive] = useState(false);
@@ -76,6 +79,10 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
       }
       if (event.data?.type === 'ssx-rollcall-context') {
         setRollCallActive(Boolean(event.data.active));
+        return;
+      }
+      if (event.data?.type === 'ssx-rollcall-list-context') {
+        setRollCallListActive(Boolean(event.data.active));
         return;
       }
       if (event.data?.type === 'ssx-work-stats-context') {
@@ -107,9 +114,10 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, []);
-  const isTeacherHome = pageId === 'teacher-app' && teacherAppContext === 'workbench' && !rollCallActive && !ocrUploadActive;
+  const isTeacherHome = pageId === 'teacher-app' && teacherAppContext === 'workbench' && !rollCallActive && !rollCallListActive && !ocrUploadActive;
   const showReportToggle = isTeacherHome && (workbenchVersion === 'v1' || workbenchVersion === 'v2');
   const showRollCallConfig = pageId === 'teacher-app' && rollCallActive;
+  const showRollCallListConfig = pageId === 'teacher-app' && rollCallListActive && !rollCallActive;
   const showWorkStatsConfig = pageId === 'teacher-app' && workStatsActive;
   const showScheduleFormConfig = pageId === 'teacher-app' && scheduleFormActive;
   const showOcrUploadConfig = pageId === 'teacher-app' && ocrUploadActive;
@@ -132,7 +140,8 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
             {rollcallVersions.map(version => <option key={version} value={version}>点名 {version}</option>)}
           </select>
           <Icon name="down" size="xs" className="config-version-chevron" />
-        </> : showWorkStatsConfig ? <span>工作统计 v1</span>
+        </> : showRollCallListConfig ? <span>上课点名 v1</span>
+        : showWorkStatsConfig ? <span>工作统计 v1</span>
         : showScheduleFormConfig ? <span>排课 v1</span>
         : showOcrUploadConfig ? <span>新增学员 v1</span>
         : <span>{(pageId === 'business-components' && businessPicker ? businessPickerLabels[businessPicker] : pageName) || '组件预览'}</span>}
@@ -176,6 +185,11 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
         <p className="config-hint">开启后点「确定 / 保存」直接弹出「发现上课冲突」，用 3 条模拟数据展示冲突卡片（排课与日程，班级 / 教室 / 老师等冲突字段）。</p>
       </div>
     )}
+    {showRollCallListConfig && (
+      <div className="config-toggles">
+        <div className="config-toggle-row"><span>显示空状态</span><Toggle label="显示空状态" checked={rollCallEmpty} onChange={onRollCallEmptyChange} /></div>
+      </div>
+    )}
     {showRollCallConfig && (
       <div className="config-toggles">
         <div className="config-toggle-row"><span>动态课消</span><Toggle label="动态课消" checked={dynamicCharge} onChange={onDynamicChargeChange} /></div>
@@ -183,6 +197,7 @@ export function WorkspaceConfig({ pageId, pageName, showWorkbenchReport = true, 
         <div className="config-toggle-row"><span>按天计费</span><Toggle label="按天计费" checked={dailyCharge} onChange={onDailyChargeChange} /></div>
         <div className="config-toggle-row"><span>学员标签</span><Toggle label="学员标签" checked={showStudentTags} onChange={onShowStudentTagsChange} /></div>
         <div className="config-toggle-row"><span>默认填入资料</span><Toggle label="默认填入资料" checked={rollCallDemoFill} onChange={onRollCallDemoFillChange} /></div>
+        <div className="config-toggle-row"><span>显示空状态</span><Toggle label="显示空状态" checked={rollCallEmpty} onChange={onRollCallEmptyChange} /></div>
       </div>
     )}
     {showReportToggle && (

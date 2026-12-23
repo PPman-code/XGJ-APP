@@ -24,6 +24,7 @@ import { Radio, RadioGroup } from '../components/ui/Radio';
 import { CheckboxExamples } from '../components/CheckboxExamples';
 import { RadioExamples } from '../components/RadioExamples';
 import { LoadingExamples } from '../components/LoadingExamples';
+import { EmptyExamples } from '../components/EmptyExamples';
 import { ToastExamples } from '../components/ToastExamples';
 import { BottomSheetExamples } from '../components/BottomSheetExamples';
 import { CalendarExamples } from '../components/CalendarExamples';
@@ -111,6 +112,7 @@ export function MobilePreview() {
           </div>
         </section>;
       case 'cell': return <CellExamples />;
+      case 'empty': return <EmptyExamples />;
       case 'avatar': return <section aria-labelledby="avatar-title" className="demo-section">
         <div className="section-heading"><h2 id="avatar-title">头像示例</h2></div>
         <div className="demo-card avatar-demo">

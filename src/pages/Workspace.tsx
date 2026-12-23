@@ -51,7 +51,7 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
   const currentPageName = currentPage?.name;
   const workStatsCounts = parseWorkStatsCounts(currentParams.get('workStats')) ?? defaultWorkStatsCounts();
   // Live config is sent to the running preview. Only the workspace URL seeds the iframe.
-  const appParams = (isTeacherApp ? ['appNav', 'appBack', 'appAction', 'workbenchReport', 'workbenchVersion', 'rollcallVersion', 'workStats', 'scheduleConflict'] : []).map(key => params.has(key) ? `${key}=${encodeURIComponent(params.get(key)!)}` : '').filter(Boolean);
+  const appParams = (isTeacherApp ? ['appNav', 'appBack', 'appAction', 'workbenchReport', 'workbenchVersion', 'rollcallVersion', 'workStats', 'scheduleConflict', 'rollCallEmpty'] : []).map(key => params.has(key) ? `${key}=${encodeURIComponent(params.get(key)!)}` : '').filter(Boolean);
   const initialAllocationParam = isTeacherApp && params.get('manualAllocation') === '0' ? '&manualAllocation=0' : '';
   const initialDynamicChargeParam = isTeacherApp && params.get('dynamicCharge') === '1' ? '&dynamicCharge=1' : '';
   const directRoute = selectedPage
@@ -63,7 +63,7 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
   const activeDirectRoute = matchesPage && currentPage && previewLocation
     ? `${currentPage.route}?${directParams}`
     : `${directRoute}${businessPreview && !showAvailability ? '&availability=0' : ''}${businessPreview && !showCampusLocation ? '&campusLocation=0' : ''}`;
-  function updatePreviewConfig(key: 'workbenchReport' | 'workbenchVersion' | 'rollcallVersion' | 'manualAllocation' | 'dynamicCharge' | 'workStats' | 'scheduleConflict', value: string) {
+  function updatePreviewConfig(key: 'workbenchReport' | 'workbenchVersion' | 'rollcallVersion' | 'manualAllocation' | 'dynamicCharge' | 'workStats' | 'scheduleConflict' | 'rollCallEmpty', value: string) {
     document.querySelector('iframe')?.contentWindow?.postMessage({ type: 'ssx-preview-config', key, value }, window.location.origin);
   }
   useEffect(() => {
@@ -219,6 +219,8 @@ export function Workspace({ mode, brand, onToggleTheme }: { mode: ColorMode; bra
             }}
             scheduleConflict={currentParams.get('scheduleConflict') === '1'}
             onScheduleConflictChange={enabled => updatePreviewConfig('scheduleConflict', enabled ? '1' : '')}
+            rollCallEmpty={currentParams.get('rollCallEmpty') === '1'}
+            onRollCallEmptyChange={enabled => updatePreviewConfig('rollCallEmpty', enabled ? '1' : '')}
           /></aside>}
         </div>
       </main>

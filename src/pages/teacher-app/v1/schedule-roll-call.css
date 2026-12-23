@@ -130,11 +130,15 @@
 .rollcall-stats {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   height: var(--rollcall-stats-height);
   padding: 0 16px;
   background: var(--color-fill-neutral-subtle);
   box-shadow: inset 0 -1px var(--color-border-subtle);
+}
+.rollcall-stats .rollcall-select-all {
+  align-self: center;
+  height: 20px;
 }
 .rollcall-stats-text {
   display: flex;
@@ -527,6 +531,25 @@
 /* 课消 / 计费后面的编辑图标用浅一级的图标色。 */
 .rollcall-stats-batch-btn .rollcall-charge-icon,
 .rollcall-charge-main .rollcall-charge-icon { color: var(--color-icon-subtlest); }
+.rollcall-empty-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-link);
+  font: inherit;
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-caption);
+  cursor: pointer;
+}
+
+.rollcall-empty-add:active {
+  opacity: .7;
+}
+
 /* 欠课时 / 欠次数的数字统一用危险色。 */
 .rollcall-balance [data-owed] { color: var(--color-text-danger); }
 

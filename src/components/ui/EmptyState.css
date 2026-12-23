@@ -11,6 +11,30 @@
   text-align: center;
 }
 
+.empty-state-copy {
+  display: grid;
+  gap: 4px;
+}
+
 .empty-state-message {
   margin: 0;
+}
+
+.empty-state:has(.empty-state-description) .empty-state-message {
+  color: var(--color-text);
+  font-size: var(--typography-font-size-regular);
+  line-height: var(--typography-line-height-regular);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.empty-state-description {
+  margin: 0;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-secondary);
+  line-height: var(--typography-line-height-caption);
+}
+
+.empty-state-action.button {
+  --button-tone-text: var(--color-text-link);
+  font-weight: var(--typography-font-weight-regular);
 }

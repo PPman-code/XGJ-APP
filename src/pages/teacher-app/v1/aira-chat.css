@@ -597,6 +597,27 @@ html:has(.app-page--preview) .sheet.aira-chat {
   padding-block-start: 12px;
 }
 
+.aira-chat--glass:not(.aira-chat--expanded) .v3-aira-hero {
+  padding-block-start: 0;
+}
+
+.aira-chat--glass:not(.aira-chat--expanded) .v3-aira-hero-mascot {
+  height: 92px;
+}
+
+.aira-chat--glass:not(.aira-chat--expanded) .v3-aira-hero-card {
+  gap: 6px;
+  padding: 12px 14px 14px;
+}
+
+.aira-chat--glass:not(.aira-chat--expanded) .aira-recommendation-list {
+  gap: var(--space-1);
+}
+
+.aira-chat--glass:not(.aira-chat--expanded) .aira-recommendation {
+  padding-block: 6px;
+}
+
 .aira-chat--glass .aira-chat-messages:has(> li) {
   margin-block-start: 12px;
 }
@@ -622,6 +643,10 @@ html:has(.app-page--preview) .sheet.aira-chat {
 .sheet.aira-chat--glass > .sheet-content {
   padding-block-end: calc(var(--aira-footer-height, 64px) + var(--aira-footer-fade-height));
   scroll-padding-block-end: calc(var(--aira-footer-height, 64px) + var(--aira-footer-fade-height));
+}
+
+.sheet.aira-chat--glass:not(.aira-chat--expanded) > .sheet-content:has(> .v3-aira-hero) {
+  padding-block-end: var(--aira-footer-height, 64px);
 }
 
 /* Composer actions and the featured prompt share the same accent. */
@@ -1624,6 +1649,10 @@ ul.aira-sidebar-group {
   background: var(--color-fill-brand-subtle);
   overflow: hidden;
   cursor: pointer;
+}
+
+.aira-chat-composer-tools .aira-chat-tool-avatar[hidden] {
+  display: none;
 }
 
 .aira-chat-composer-tools .aira-chat-tool-avatar > img {

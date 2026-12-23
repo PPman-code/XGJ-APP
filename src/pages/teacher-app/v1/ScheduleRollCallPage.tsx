@@ -185,6 +185,7 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
   const { showToast } = useToast();
   const [params] = useSearchParams();
   const manualAllocation = params.get('manualAllocation') !== '0';
+  const rollCallEmpty = params.get('rollCallEmpty') === '1';
   const [previewDynamicCharge, setPreviewDynamicCharge] = useState<boolean>();
   const dynamicCharge = previewDynamicCharge ?? (params.get('dynamicCharge') === '1');
   // 点名版本：v1 是原来的固定课消勾选（圆形勾）；v2 换成带边框的课消勾选单元格（表头只把圆形勾换成 18px 纯勾）。右侧页面配置里切换。
@@ -206,12 +207,25 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
     metaChapterTitle || activeLesson.content?.trim() || activeLesson.note?.trim()
     || activeLesson.photos?.length || activeLesson.courseware?.trim(),
   );
-  // 名单直接来自排课详情，不在这里补人：两边必须一模一样。
-  const students = useMemo(() => lesson.students.map((student, index) => ({
-    ...student,
-    balance: demoBalances[index % demoBalances.length],
-    dailyExpiry: demoDailyExpiries[index % demoDailyExpiries.length],
-  })), [lesson]);
+  const [prevRollCallEmpty, setPrevRollCallEmpty] = useState(rollCallEmpty);
+  const [emptyBaselineNames, setEmptyBaselineNames] = useState<ReadonlySet<string> | null>(() =>
+    rollCallEmpty ? new Set(lesson.students.map(student => student.name)) : null,
+  );
+  if (rollCallEmpty !== prevRollCallEmpty) {
+    setPrevRollCallEmpty(rollCallEmpty);
+    setEmptyBaselineNames(rollCallEmpty ? new Set(lesson.students.map(student => student.name)) : null);
+  }
+  // 名单直接来自排课详情，不在这里补人：两边必须一模一样；开启空状态时仅隐藏开启前的原有学员，允许后续新加学员正常显示。
+  const students = useMemo(() => {
+    const source = emptyBaselineNames
+      ? lesson.students.filter(student => !emptyBaselineNames.has(student.name))
+      : lesson.students;
+    return source.map((student, index) => ({
+      ...student,
+      balance: demoBalances[index % demoBalances.length],
+      dailyExpiry: demoDailyExpiries[index % demoDailyExpiries.length],
+    }));
+  }, [emptyBaselineNames, lesson]);
   const firstTwoNames = useMemo(() => new Set(students.map(({ name }) => name)
     .sort(studentNameOrder.compare).slice(0, 2)), [students]);
   const studentIndexByName = useMemo(() => new Map(students.map((student, index) => [student.name, index])), [students]);
@@ -599,7 +613,7 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
             </>
           )}
         </header>
-        <div className="rollcall-stats">
+        {students.length > 0 && <div className="rollcall-stats">
           <Checkbox className="rollcall-select rollcall-select-all" variant="circle" hideLabel label="全选"
             checked={allSelected}
             onChange={selectAll} />
@@ -637,7 +651,7 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
               )}
             </span>
           )}
-        </div>
+        </div>}
       </div>
       <ul className="rollcall-list" aria-label="上课学员点名">
         {(() => {
@@ -645,9 +659,18 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
           const visibleStudents = trimmedQuery
             ? sortedStudents.filter(student => student.name.includes(trimmedQuery) || student.phone?.includes(trimmedQuery))
             : sortedStudents;
-          if (trimmedQuery && visibleStudents.length === 0) {
+          if (visibleStudents.length === 0) {
             return (
-              <EmptyState as="li" className="rollcall-search-empty" message="未找到匹配的学员" />
+              <EmptyState
+                as="li"
+                className="rollcall-search-empty"
+                message={trimmedQuery ? '未找到匹配的学员' : '暂无上课学员'}
+                action={!trimmedQuery && (
+                  <button type="button" className="rollcall-empty-add" onClick={openAddStudent}>
+                    <Icon name="plus" size="sm" />添加学员
+                  </button>
+                )}
+              />
             );
           }
           return visibleStudents.map(student => {
@@ -873,9 +896,11 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
           </li>;
         });
         })()}
-        <li className="rollcall-add-row">
-          <Button variant="text" block icon="plus" onClick={openAddStudent}>添加学员</Button>
-        </li>
+        {students.length > 0 && (
+          <li className="rollcall-add-row">
+            <Button variant="text" block icon="plus" onClick={openAddStudent}>添加学员</Button>
+          </li>
+        )}
       </ul>
       {absenceSheetOpen && <RollCallAbsenceSheet
         students={absentStudents.map(({ name, photo }) => ({
@@ -1010,6 +1035,12 @@ export function ScheduleRollCallPage({ lesson, initialDraft, isEditing, preview,
       {renderAddStudentOverlay && <div className="rollcall-add-overlay">
         {renderAddStudentOverlay(names => {
           setPresent(current => ({ ...current, ...Object.fromEntries(names.map(name => [name, true])) }));
+          setEmptyBaselineNames(current => {
+            if (!current) return current;
+            const next = new Set(current);
+            names.forEach(name => next.delete(name));
+            return next;
+          });
         })}
       </div>}
     </div>

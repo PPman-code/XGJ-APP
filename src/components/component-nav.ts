@@ -69,7 +69,7 @@ export const componentNavGroups: readonly ComponentNavGroup[] = [
       { key: 'badge', label: 'Badge 徽标', implemented: true },
       { key: 'cell', label: 'Cell 单元格', implemented: true },
       { key: 'collapse', label: 'Collapse 折叠面板', implemented: true },
-      { key: 'empty', label: 'Empty 空状态', implemented: false },
+      { key: 'empty', label: 'Empty 空状态', implemented: true },
       { key: 'footer', label: 'Footer 页脚', implemented: false },
       { key: 'avatar', label: 'Avatar 头像', implemented: true },
       { key: 'image', label: 'Image 图片', implemented: false },

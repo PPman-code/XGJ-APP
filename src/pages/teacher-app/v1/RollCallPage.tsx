@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { demoStudentProfileFields } from '../../../mocks/student-profile-fields';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
@@ -115,7 +116,7 @@ function formatDateHeading(iso: string, separator = '/') {
 
 const extraStudentNames = ['宋雨', '赵悦', '何沐', '王磊', '徐畅', '张悦', '陈宇', '林夕'] as const;
 
-export function RollCallPage({ preview, initialTeachers = [], initialDate = defaultDate, initialTab = 'all', onDateChange, coursesOnDate, markedDates, backLabel = '返回首页', onBack, onOpenAira, onOpenCourseRollCall, onOpenCourseDetail, title = '上课点名', navTitle, dateBarLayout = 'stepper', scrollKey = 'roll-call', scrollTopRef, className, overlays }: {
+export function RollCallPage({ preview, initialTeachers = [], initialDate = defaultDate, initialTab = 'all', onDateChange, coursesOnDate, markedDates, backLabel = '返回首页', onBack, onOpenAira, onOpenCourseRollCall, onOpenCourseDetail, title = '上课点名', navTitle, dateBarLayout = 'stepper', scrollKey = 'roll-call', scrollTopRef, className, overlays, mockEmpty = false }: {
   preview?: boolean;
   initialTeachers?: readonly string[];
   initialDate?: string;
@@ -139,8 +140,19 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
   className?: string;
   /** 由宿主追加的弹层（如课表场景切换弹层）。 */
   overlays?: ReactNode;
+  /** 预览开关：强制展示空状态。 */
+  mockEmpty?: boolean;
 }) {
+  useEffect(() => {
+    if (!preview || window.parent === window) return;
+    window.parent.postMessage({ type: 'ssx-rollcall-list-context', active: true }, window.location.origin);
+    return () => {
+      window.parent.postMessage({ type: 'ssx-rollcall-list-context', active: false }, window.location.origin);
+    };
+  }, [preview]);
   const { showToast } = useToast();
+  const [searchParams] = useSearchParams();
+  const effectiveMockEmpty = mockEmpty || searchParams.get('rollCallEmpty') === '1';
   const seedStudents = useMemo(() => createSeedStudents(), []);
   const seedStudentsByName = useMemo(() => new Map(seedStudents.map(s => [s.name, s])), [seedStudents]);
   const [date, setLocalDate] = useState(initialDate);
@@ -239,6 +251,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
   }, [courseAddedStudents, courseRemovedStudents, courseStudentNotes, courseTrialStudents, date, seedStudents, seedStudentsByName]);
 
   const dayCourses = useMemo(() => {
+    if (effectiveMockEmpty) return [];
     const base = coursesOnDate?.(date) ?? (date === defaultDate ? sampleCourses : sampleCourses.slice(0, 4).map((item, idx) => (
       idx === 0 ? { ...item, phase: 'finished' as const, attendance: 'recorded' as const, attended: item.total } :
       idx === 1 ? { ...item, phase: 'finished' as const, attendance: 'overdue' as const } : item
@@ -266,7 +279,7 @@ export function RollCallPage({ preview, initialTeachers = [], initialDate = defa
         if (selectedTypes.length > 0 && !selectedTypes.includes(item.courseType)) return false;
         return true;
       });
-  }, [courseAddedStudents, courseDrafts, courseEdits, courseRemovedStudents, coursesOnDate, date, selectedTeachers, selectedTypes]);
+  }, [courseAddedStudents, courseDrafts, courseEdits, courseRemovedStudents, coursesOnDate, date, effectiveMockEmpty, selectedTeachers, selectedTypes]);
 
   const unrecordedCount = dayCourses.filter(item => item.attendance !== 'recorded').length;
   const recordedCount = dayCourses.filter(item => item.attendance === 'recorded').length;

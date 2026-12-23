@@ -689,8 +689,9 @@ export function TeacherAppPage() {
           students={detailStudents}
           onClose={() => setWorkbenchDetailCourse(null)}
           onRollCall={() => {
+            const targetCourse = workbenchDetailCourse;
             setWorkbenchDetailCourse(null);
-            openMyRollCall();
+            openCourseRollCall(targetCourse);
           }}
           onAddStudent={showUnavailable}
           onRemoveStudent={showUnavailable}
@@ -708,7 +709,7 @@ export function TeacherAppPage() {
       return <SystemMessagesPage preview={preview} onBack={() => setMessagesOpen(false)} />;
     }
     if (signedIn && rollCallOpen) {
-      return <RollCallPage preview={preview} backLabel={sectionBackLabel} initialTeachers={rollCallInitialTeachers} onBack={() => setRollCallOpen(false)} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('roll-call') : openAiraFromPage('点名')} />;
+      return <RollCallPage preview={preview} backLabel={sectionBackLabel} initialTeachers={rollCallInitialTeachers} mockEmpty={params.get('rollCallEmpty') === '1'} onBack={() => setRollCallOpen(false)} onOpenAira={() => usesTabbedWorkbench ? openV3Aira('roll-call') : openAiraFromPage('点名')} />;
     }
     if (signedIn && scheduleOpen) {
       return <SchedulePage preview={preview} backLabel={sectionBackLabel} initialScope={scheduleInitialScope}
