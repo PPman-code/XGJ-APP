@@ -1,0 +1,145 @@
+.product-page.app-page.scan-student-qr-page {
+  padding: 0;
+  background: var(--color-popover-menu-dark-surface);
+  color: var(--color-text-inverse);
+}
+
+.scan-student-qr-page > .app-page-top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  --app-nav-icon-background: transparent;
+  background: transparent;
+  color: var(--color-text-inverse);
+}
+
+.scan-student-qr-page > .app-page-top .ios-status-bar {
+  color: var(--color-text-inverse);
+}
+
+html:has(.scan-student-qr-page) .app-home-indicator span {
+  background: var(--color-text-inverse);
+}
+
+.scan-student-qr-page > .product-scroll {
+  position: relative;
+  overflow: hidden;
+}
+
+.scan-student-qr-scene,
+.scan-student-qr-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.scan-student-qr-video {
+  object-fit: cover;
+}
+
+/* 细线是扫光的前缘，品牌色光晕向上和两侧淡出。 */
+.scan-student-qr-beam {
+  position: absolute;
+  top: 50%;
+  inset-inline: var(--space-3);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-text-inverse) 50%, transparent);
+  animation: scan-student-qr-sweep 2.4s linear infinite;
+  pointer-events: none;
+}
+.scan-student-qr-beam::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 52px;
+  background: radial-gradient(ellipse 48% 100% at 50% 100%,
+    color-mix(in srgb, var(--color-fill-brand-bold) 70%, transparent), transparent);
+}
+@keyframes scan-student-qr-sweep {
+  0% { top: 20%; opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { top: 80%; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-student-qr-beam { animation: none; }
+}
+/* 深色取景底上，导航按钮默认的按压遮罩（4% / 6% 黑白透明度）几乎看不出来；
+   换成白色圆底按压：40×40 圆形按钮内铺一层白色遮罩，按下时圆形加深（和浅色页的灰色圆底同一逻辑）。 */
+.scan-student-qr-page > .app-page-top .app-page-nav .app-page-icon-button:active:not(:disabled) {
+  box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0.22);
+}
+
+/* 顶部标题做成按钮（原型里点标题直接触发扫描成功），外观保持和普通标题一致。 */
+.scan-student-qr-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--typography-font-size-title-sm);
+  line-height: var(--typography-line-height-title-sm);
+  font-weight: var(--typography-font-weight-medium);
+  cursor: pointer;
+}
+
+/* 添加成功底部弹层：圆勾图标（成功色）+ 标题居中，下面四行学员信息，底部「继续扫描 / 完成返回」。 */
+.scan-student-qr-success > .sheet-handle {
+  margin-top: 10px;
+}
+.scan-student-qr-success-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px 4px;
+}
+.scan-student-qr-success-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  color: var(--color-icon-success);
+}
+.scan-student-qr-success-icon > svg {
+  width: 56px;
+  height: 56px;
+  font-size: 56px;
+}
+.scan-student-qr-success-title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-title);
+  line-height: var(--typography-line-height-title);
+  font-weight: var(--typography-font-weight-medium);
+}
+.scan-student-qr-success-info {
+  margin: 4px 0 0;
+}
+.scan-student-qr-success-info > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+}
+.scan-student-qr-success-info > div + div {
+  border-top: 1px solid var(--color-border-subtle);
+}
+.scan-student-qr-success-info dt {
+  flex-shrink: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+}
+.scan-student-qr-success-info dd {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  text-align: end;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}

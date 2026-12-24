@@ -9,10 +9,10 @@
   z-index: calc(var(--z-index-overlay) - 1);
 }
 
-/* 筛选页的内容区：左右 16px 与列表页对齐，上下留一点呼吸。
-   卡片的间距交给下面那条「相邻卡片 8px」，这里别再用 gap——内容可能是 Fragment，也可能是自带的 grid 容器。 */
+/* 筛选页的内容区：四周 12px（用户确认 padding: 12），与卡片间距、App 卡片列表页左右留白一致。
+   卡片的间距交给下面那条「相邻卡片 12px」，这里别再用 gap——内容可能是 Fragment，也可能是自带的 grid 容器。 */
 .filter-page-body {
-  padding: 8px 16px 16px;
+  padding: var(--space-3);
 }
 
 /* 分组之间用页面底色分隔，和列表页的「整块卡片」节奏一致。两种壳子同一套，

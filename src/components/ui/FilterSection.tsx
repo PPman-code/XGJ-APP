@@ -55,13 +55,14 @@ export function FilterSectionRow({ label, summary, placeholder = '请选择', si
 }
 
 /** 平铺标签组：组标题 16、选项 14，可多选。「全部」由调用方作为第一个选项传进来。 */
-export function FilterSectionChips({ label, options, value, onToggle }: {
+export function FilterSectionChips({ label, options, value, onToggle, columns }: {
   label: string;
   options: { value: string; label: string; disabled?: boolean }[];
   value: string[];
   onToggle: (value: string) => void;
+  columns?: 2 | 3 | 4;
 }) {
-  return <SheetChoiceGroup label={label} options={options} value={value} onToggle={onToggle} />;
+  return <SheetChoiceGroup label={label} options={options} value={value} onToggle={onToggle} columns={columns} />;
 }
 
 /**

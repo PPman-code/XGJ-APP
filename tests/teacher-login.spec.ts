@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const route = '/#/pages/teacher-app/v1?theme=light';
+const route = '/#/pages/teacher-app/v1?theme=light&loginVersion=v1';
 async function goMine(page: Page) {
   const back = page.getByRole('button', { name: '返回我的', exact: true });
   if (await back.isVisible()) await back.click();
@@ -18,7 +18,8 @@ async function openSettings(page: Page) {
 async function openProfile(page: Page) {
   await goMine(page);
   await page.getByRole('button', { name: '查看个人信息', exact: true }).click();
-  const profilePhone = page.getByRole('button', { name: /^手机号/ });
+  // 手机号是纯展示行（非按钮），只读它的显示文本。
+  const profilePhone = page.getByRole('group', { name: '个人信息' }).locator('.base-cell').filter({ hasText: '手机号' });
   await expect(profilePhone).toBeVisible();
   return profilePhone;
 }
@@ -157,7 +158,7 @@ test('WeChat login opens a simulation and continues through SMS verification', a
   await expect(page.getByRole('heading', { name: '选择学校' })).toBeVisible();
 });
 
-test('an unregistered phone can bind, then resolve a conflict using the old phone', async ({ page }) => {
+test('an unregistered phone can bind and the bound phone resolves an account conflict', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(route);
   await verifyPhone(page, '下一步');
@@ -181,20 +182,9 @@ test('an unregistered phone can bind, then resolve a conflict using the old phon
   await expectCurrentSchool(page);
   const profilePhone = await openProfile(page);
   await expect(profilePhone).toContainText('138****8000');
-  await profilePhone.click();
-  await expect(page.getByLabel('手机号', { exact: true })).toHaveValue('13800138000');
-  await expect(page.getByLabel('手机号', { exact: true })).toHaveAttribute('readonly');
-  await expect(page.getByRole('button', { name: '确认解绑' })).toHaveCount(0);
-  await page.getByRole('button', { name: '获取验证码' }).click();
-  await page.getByLabel('验证码', { exact: true }).fill('123456');
-  await expect(profilePhone).toContainText('未绑定');
-  await logout(page);
-  await verifyPhone(page, '下一步', '13900139000');
-  await enterAccount(page);
-  await page.getByRole('button', { name: '绑定', exact: true }).click();
-  await expectCurrentSchool(page);
-  const phoneAfterBinding = await openProfile(page);
-  await expect(phoneAfterBinding).toContainText('139****9000');
+  // 个人资料的手机号纯展示：没有修改/解绑入口，点不开绑定流程。
+  await expect(page.getByRole('button', { name: /^手机号/ })).toHaveCount(0);
+  await expect(profilePhone.locator('.base-cell-arrow')).toHaveCount(0);
 });
 
 test('login opens with phone by default and account login supports replacement phone binding', async ({ page }) => {
@@ -230,20 +220,16 @@ test('login opens with phone by default and account login supports replacement p
   await expectCurrentSchool(page);
   const profilePhone = await openProfile(page);
   await expect(profilePhone).toContainText('未绑定');
-  await profilePhone.click();
-  await expect(phone).toHaveValue('13700137000');
-  await page.getByRole('button', { name: '获取验证码' }).click();
-  await page.getByLabel('验证码', { exact: true }).fill('12345');
-  await page.getByRole('button', { name: '返回个人资料', exact: true }).click();
-  await expect(phone).toHaveValue('13700137000');
-  await phone.fill('13800138000');
-  await expect(page.getByLabel('验证码', { exact: true })).toHaveCount(0);
-  await verifyPhone(page, '获取验证码');
-  await expect(profilePhone).toContainText('138****8000');
+  // 手机号纯展示：资料页点不进去补绑，补绑只走登录时的绑定提示。
+  await expect(page.getByRole('button', { name: /^手机号/ })).toHaveCount(0);
+  await expect(profilePhone.locator('.base-cell-arrow')).toHaveCount(0);
   await logout(page);
   await page.getByRole('button', { name: '账号登录' }).click();
   await enterAccount(page);
   await page.getByRole('button', { name: '登录', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '绑定手机号' })).toBeFocused({ timeout: 4000 });
+  await expect(page.getByLabel('手机号', { exact: true })).toHaveValue('13700137000');
+  await verifyPhone(page, '获取验证码', '13800138000');
   await expectCurrentSchool(page);
   const phoneAfterLogin = await openProfile(page);
   await expect(phoneAfterLogin).toContainText('138****8000');
@@ -332,7 +318,7 @@ test('an onboarding phone can enter a campus directly with the keyboard', async 
   await expect(page.getByText('城南校区', { exact: true })).toBeVisible();
   await expect(page.getByText('已离职', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /启程培训学校/ })).toBeDisabled();
-  await page.getByRole('button', { name: '绑定新校区' }).click();
+  await page.getByRole('button', { name: '绑定学校' }).click();
   await expect(page.getByRole('heading', { name: '绑定工作账号' })).toBeFocused({ timeout: 4000 });
   await expect(page.getByText('没有工作账号或密码？请向学校管理员索取。')).toBeVisible();
   await expect(page.getByText('已验证 137****7000')).toBeVisible();
@@ -371,7 +357,7 @@ test('a missing campus can be resolved by binding the school-issued account', as
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(route);
   await verifyPhone(page, '下一步', '13700137000');
-  await page.getByRole('button', { name: '绑定新校区' }).click({ timeout: 4000 });
+  await page.getByRole('button', { name: '绑定学校' }).click({ timeout: 4000 });
   await page.screenshot({ path: '/private/tmp/ssx-login/missing-campus-bind.png' });
   await enterAccount(page);
   await page.getByRole('button', { name: '绑定', exact: true }).click();
@@ -580,4 +566,71 @@ test('App prospective customers exposes the filter beside search and keeps sorti
   await expect(page.getByRole('main', { name: '意向客户', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '返回首页', exact: true }).click();
   await expect(page.getByRole('region', { name: '我的待办', exact: true })).toBeVisible();
+});
+
+test('v2 登录首页切换手机/账号登录，选校后可点账号密码登录且无绑定流程', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/pages/teacher-app/v1?theme=light&chrome=app');
+
+  const scroll = await page.locator('main.product-scroll').evaluate(el => ({
+    scrollHeight: el.scrollHeight,
+    clientHeight: el.clientHeight,
+  }));
+  expect(scroll.scrollHeight).toBeLessThanOrEqual(scroll.clientHeight);
+
+  const tabs = page.getByRole('tablist', { name: '登录方式' });
+  await expect(tabs.getByRole('tab', { name: '手机登录', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.getByRole('tab', { name: '账号登录', exact: true })).toHaveAttribute('aria-selected', 'false');
+  await expect(page.getByText('其他登录方式')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '微信登录' })).toHaveCount(0);
+
+  // 切换到账号登录再切回手机登录，各自使用自然高度（缓动撑开）且都不触发页面滚动
+  const phoneCardHeight = (await page.locator('.teacher-login-card').boundingBox())?.height ?? 0;
+  await tabs.getByRole('tab', { name: '账号登录', exact: true }).click();
+  await expect(page.getByLabel('工作账号', { exact: true })).toBeVisible();
+  await expect.poll(async () => (await page.locator('.teacher-login-card').boundingBox())?.height ?? 0).toBeGreaterThan(phoneCardHeight + 40);
+  const accountScroll = await page.locator('main.product-scroll').evaluate(el => ({
+    scrollHeight: el.scrollHeight,
+    clientHeight: el.clientHeight,
+  }));
+  expect(accountScroll.scrollHeight).toBeLessThanOrEqual(accountScroll.clientHeight);
+  await tabs.getByRole('tab', { name: '手机登录', exact: true }).click();
+
+  // 非可登录手机号点击下一步：弹窗提示暂无可登录学校，支持「换号码登录」和「账号登录」
+  await page.getByLabel('手机号', { exact: true }).fill('13800138000');
+  await page.getByRole('checkbox', { name: '阅读并同意' }).check();
+  await page.getByRole('button', { name: '下一步', exact: true }).click();
+  const noSchoolDialog = page.getByRole('dialog', { name: '暂无可登录学校' });
+  await expect(noSchoolDialog).toContainText('138****8000');
+  await expect(noSchoolDialog.getByRole('button', { name: '账号登录', exact: true })).toBeVisible();
+  await noSchoolDialog.getByRole('button', { name: '换号码登录', exact: true }).click();
+  await expect(page.getByLabel('手机号', { exact: true })).toHaveValue('');
+
+  // 手机登录 -> 验证码 -> 选择学校 -> 底部是「账号密码登录」，点击进入账号登录 tab
+  await verifyPhone(page, '下一步', '13700137000');
+  await expect(page.getByRole('heading', { name: '选择学校', exact: true })).toBeVisible();
+  const accountEntry = page.getByRole('button', { name: '账号密码登录', exact: true });
+  await expect(accountEntry).toBeVisible();
+  await accountEntry.click();
+  await expect(tabs.getByRole('tab', { name: '账号登录', exact: true })).toHaveAttribute('aria-selected', 'true');
+
+  // 未输入直接点登录使用 Toast 提示
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await expect(page.getByText('请输入工作账号', { exact: true })).toBeVisible();
+
+  // 账号密码错误：按钮先 loading 3 秒，再弹窗提示联系管理员；正确后直接登录（不再进入绑定手机号）
+  await page.getByLabel('工作账号', { exact: true }).fill('new@example.com');
+  await page.getByLabel('密码', { exact: true }).fill('000000');
+  await page.getByRole('checkbox', { name: '阅读并同意' }).check();
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await expect(page.getByRole('button', { name: '登录中' })).toBeVisible();
+  const errorDialog = page.getByRole('dialog', { name: '账号或密码错误' });
+  await expect(errorDialog).toContainText('请联系学校管理员');
+  await errorDialog.getByRole('button', { name: '我知道了', exact: true }).click();
+
+  await enterAccount(page, 'new@example.com');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await expect(page.getByRole('button', { name: '登录中' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '绑定手机号' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '当前校区：青禾美术学校' })).toBeVisible();
 });

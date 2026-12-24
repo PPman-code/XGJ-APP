@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { copyText } from '../lib/clipboard';
 import { demoAccount, unboundDemoAccount, demoPassword, demoCode, onboardingPhone, unregisteredPhone, conflictPhone } from '../pages/teacher-app/v1/login-demo';
+import type { LoginVersion } from '../pages/teacher-app/v1/login-version';
 import { Button } from './ui/Button';
 
 type CopyResult = { id: string; copied: boolean };
@@ -34,9 +35,29 @@ function CopyValue({ label, shortLabel = label, value, result, onResult }: {
   </div>;
 }
 
-export function TeacherLoginDemoConfig() {
+export function TeacherLoginDemoConfig({ loginVersion = 'v1' }: { loginVersion?: LoginVersion }) {
   const [result, setResult] = useState<CopyResult | null>(null);
   const copyState = { result, onResult: setResult };
+
+  // v2 只保留一组能直接登录的演示数据：一个工作账号 + 一个手机号（配密码 / 验证码），不写场景说明。
+  if (loginVersion === 'v2') {
+    return <section className="login-demo-config" aria-labelledby="login-demo-config-title">
+      <h3 id="login-demo-config-title">登录演示数据</h3>
+      <div className="login-demo-group" role="group" aria-label="账号登录">
+        <h4>账号登录</h4>
+        <CopyValue label="工作账号" value={demoAccount} {...copyState} />
+        <CopyValue label="密码" value={demoPassword} {...copyState} />
+      </div>
+      <div className="login-demo-group" role="group" aria-label="手机号登录">
+        <h4>手机号登录</h4>
+        <CopyValue label="手机号" value={onboardingPhone} {...copyState} />
+        <CopyValue label="验证码" value={demoCode} {...copyState} />
+      </div>
+      <p role="status" className={result && !result.copied ? 'login-demo-copy-error' : 'sr-only'}>
+        {result ? result.copied ? '已复制' : '已选中，可手动复制' : ''}
+      </p>
+    </section>;
+  }
 
   return <section className="login-demo-config" aria-labelledby="login-demo-config-title">
     <h3 id="login-demo-config-title">登录演示数据</h3>

@@ -1,18 +1,21 @@
-import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type Ref } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Checkbox } from '../../../components/ui/Checkbox';
 import { Dialog } from '../../../components/ui/Dialog';
 import { Input } from '../../../components/ui/Input';
+import { Tabs } from '../../../components/ui/Tabs';
 import { VerificationCodeInput } from '../../../components/ui/VerificationCodeInput';
 import { useToast } from '../../../components/ui/useToast';
 import { demoAccountSchools, demoPassword, demoCode, maskPhone, onboardingPhone, type DemoAccountSchool, type DemoSchool } from './login-demo';
+import type { LoginVersion } from './login-version';
 import { SchoolSelection } from './SchoolSelection';
 import './teacher-login.css';
 
 const loginAssets = `${import.meta.env.BASE_URL}pages/teacher-app/v1/login/`;
 const privacyTitle = '服务协议及隐私保护';
 const smsLoadingMs = 600;
+const accountLoginLoadingMs = 2000;
 
 const loginQuestions = [
   '这周的出勤率如何？',
@@ -78,13 +81,15 @@ const copy = {
   'verify-phone': ['输入验证码'],
 } satisfies Record<Exclude<LoginStep, 'signed-in' | 'select-school'>, [string, string?]>;
 
-export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, reservedPhone, sms, onRequestCode, onResendCode, onPhoneVerified, onAccountVerified, currentSchool, onEnterSchool, headingRef, schoolChoices, agreementChecked, onAgreementChange, onOpenAgreement, onBackToSchoolSelection }: {
+export function TeacherLogin({ version = 'v1', step, changeStep, verifiedPhone, boundPhone, reservedPhone, sms, canPhoneLogin, onRequestCode, onResendCode, onPhoneVerified, onAccountVerified, currentSchool, onEnterSchool, headingRef, schoolChoices, agreementChecked, onAgreementChange, onOpenAgreement, onBackToSchoolSelection }: {
+  version?: LoginVersion;
   step: Exclude<LoginStep, 'signed-in'>;
   changeStep: (step: LoginStep) => void;
   verifiedPhone: string;
   boundPhone: string;
   reservedPhone: string;
   sms?: SmsChallenge;
+  canPhoneLogin?: (phone: string) => boolean;
   onRequestCode: (phone: string) => void;
   onResendCode: () => void;
   onPhoneVerified: () => string | undefined;
@@ -104,13 +109,18 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
   const [password, setPassword] = useState('');
   const [wechatOpen, setWechatOpen] = useState(false);
   const [phoneFormatAlertOpen, setPhoneFormatAlertOpen] = useState(false);
+  const [noSchoolAlertOpen, setNoSchoolAlertOpen] = useState(false);
+  const [accountAlertOpen, setAccountAlertOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [sendingCode, setSendingCode] = useState(false);
+  const [loggingIn, setLoggingIn] = useState(false);
   const smsTimer = useRef<number | undefined>(undefined);
+  const loginTimer = useRef<number | undefined>(undefined);
   const wechatButtonRef = useRef<HTMLButtonElement>(null);
   const [now, setNow] = useState(Date.now);
   const { showToast } = useToast();
   const [error, setError] = useState<{ field: string; message: string }>();
+  const submitting = sendingCode || loggingIn;
   const resendAt = step === 'verify-phone' ? sms?.resendAt ?? 0 : 0;
   const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
   const resendDisabled = resendSeconds > 0;
@@ -126,7 +136,10 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
     const timer = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(timer);
   }, [resendDisabled]);
-  useEffect(() => () => window.clearTimeout(smsTimer.current), []);
+  useEffect(() => () => {
+    window.clearTimeout(smsTimer.current);
+    window.clearTimeout(loginTimer.current);
+  }, []);
 
   function startPhoneVerification() {
     if (smsTimer.current !== undefined) return;
@@ -135,6 +148,10 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
       smsTimer.current = undefined;
       setSendingCode(false);
       setPrivacyOpen(false);
+      if (isV2 && step === 'phone' && canPhoneLogin && !canPhoneLogin(phone)) {
+        setNoSchoolAlertOpen(true);
+        return;
+      }
       onRequestCode(phone);
     }, smsLoadingMs);
   }
@@ -163,6 +180,22 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
   }
 
   function verifyAccountLogin() {
+    if (isV2) {
+      if (loginTimer.current !== undefined) return;
+      setLoggingIn(true);
+      loginTimer.current = window.setTimeout(() => {
+        loginTimer.current = undefined;
+        setLoggingIn(false);
+        setPrivacyOpen(false);
+        const school = demoAccountSchools.find(item => item.account === account.trim().toLowerCase());
+        if (!school || password !== demoPassword) {
+          return setAccountAlertOpen(true);
+        }
+        const conflict = onAccountVerified(school);
+        if (conflict) setError({ field: 'binding-conflict', message: conflict });
+      }, accountLoginLoadingMs);
+      return;
+    }
     const school = demoAccountSchools.find(item => item.account === account.trim().toLowerCase());
     if (!school || password !== demoPassword) {
       return setError({ field: 'password', message: '工作账号或密码不正确，请核对后重试。' });
@@ -174,25 +207,54 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (usesPhone) {
+      if (isV2 && !phone) return showToast({ message: '请输入手机号码' });
       if (!validPhone) return setPhoneFormatAlertOpen(true);
       if (step !== 'phone') onRequestCode(phone);
       else if (agreementChecked) startPhoneVerification();
       else setPrivacyOpen(true);
       return;
     }
-    if (!account.trim()) return setError({ field: 'account', message: '请输入学校分配的工作账号。' });
-    if (!password) return setError({ field: 'password', message: '请输入密码。' });
+    if (!account.trim()) {
+      if (isV2) return showToast({ message: '请输入工作账号' });
+      return setError({ field: 'account', message: '请输入学校分配的工作账号。' });
+    }
+    if (!password) {
+      if (isV2) return showToast({ message: '请输入密码' });
+      return setError({ field: 'password', message: '请输入密码。' });
+    }
     if (step === 'account' && !agreementChecked) return setPrivacyOpen(true);
     verifyAccountLogin();
   }
 
   const bindingConflict = error?.field === 'binding-conflict' || error?.field === 'school';
+  const isV2 = version === 'v2';
+  const tabPanelId = useId();
+  const isHomeScreen = isV2 ? (step === 'phone' || step === 'account') : step === 'phone';
+  const tabPanelRef = useRef<HTMLDivElement>(null);
+  const [tabPanelHeight, setTabPanelHeight] = useState<number>();
+
+  useEffect(() => {
+    const panel = tabPanelRef.current;
+    if (!isV2 || !isHomeScreen || !panel) return;
+    const syncHeight = () => setTabPanelHeight(panel.offsetHeight);
+    syncHeight();
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [isV2, isHomeScreen, step]);
 
   if (step === 'select-school') {
-    return <SchoolSelection schools={schoolChoices} phone={verifiedPhone} headingRef={headingRef} onBindSchool={() => changeStep('bind-account')} onSelect={school => {
-      const message = onEnterSchool(school.id);
-      if (message) setError({ field: 'school', message });
-    }}>
+    return <SchoolSelection
+      schools={schoolChoices}
+      phone={verifiedPhone}
+      headingRef={headingRef}
+      actionLabel={isV2 ? '账号密码登录' : '绑定学校'}
+      onBindSchool={() => changeStep(isV2 ? 'account' : 'bind-account')}
+      onSelect={school => {
+        const message = onEnterSchool(school.id);
+        if (message) setError({ field: 'school', message });
+      }}
+    >
       {bindingConflict && <p className="teacher-login-error" role="alert">{error.message}</p>}
       {bindingConflict && <Button variant="ghost" block onClick={() => changeStep('phone')}>返回手机号登录</Button>}
     </SchoolSelection>;
@@ -200,7 +262,7 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
 
   const agreementControl = (
     <div className="teacher-login-agreement">
-      <Checkbox label="阅读并同意" className="teacher-login-agreement-check" checked={agreementChecked} onChange={onAgreementChange} disabled={sendingCode} />
+      <Checkbox label="阅读并同意" className="teacher-login-agreement-check" checked={agreementChecked} onChange={onAgreementChange} disabled={submitting} />
       {['服务协议', '隐私政策'].map(label => <Button key={label} variant="text" onClick={onOpenAgreement}>
         《{label}》
       </Button>)}
@@ -208,97 +270,134 @@ export function TeacherLogin({ step, changeStep, verifiedPhone, boundPhone, rese
   );
 
   const [title, description] = copy[step];
-  return <section className={step === 'phone' ? 'teacher-login teacher-login-home' : 'teacher-login'} aria-labelledby="teacher-login-title">
-    {step === 'phone' && <header className="guanzai-welcome" aria-hidden="true">
+  const content = <>
+    {(step === 'bind-phone' || step === 'unbind-phone' || (step === 'verify-phone' && sms?.origin !== 'phone')) && currentSchool &&
+      <p className="teacher-login-context">当前学校 <strong>{currentSchool.name}</strong></p>}
+    {step === 'verify-phone' ? <div className="teacher-login-form">
+      <VerificationCodeInput label="验证码" value={code} onValueChange={updateCode} />
+      {bindingConflict && <p className="teacher-login-error" role="alert">{error.message}</p>}
+      <Button className="teacher-login-resend" variant="ghost" block disabled={resendDisabled} onClick={() => {
+        setError(undefined);
+        setCode('');
+        setNow(Date.now());
+        onResendCode();
+      }}>{resendDisabled ? `${resendSeconds} 秒后重新发送` : '重新发送验证码'}</Button>
+    </div> : <form className="teacher-login-form" onSubmit={submit} noValidate>
+      {usesPhone ?
+        <Input label="手机号" hideLabel layout="external" type="tel" autoComplete="tel-national" maxLength={11} placeholder={step === 'phone' ? '请输入手机号码' : '请输入 11 位手机号'} value={phone}
+          readOnly={step === 'unbind-phone' || sendingCode}
+          description={step === 'bind-phone' && reservedPhone && phone === reservedPhone ? '已填入入职预留手机号，可修改。' : undefined}
+          onValueChange={value => { setPhone(value.replace(/\D/g, '')); setError(undefined); }} />
+      : <>
+        <Input label="工作账号" hideLabel layout="external" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="请输入工作账号" value={account}
+          onValueChange={value => { setAccount(value); setError(undefined); }} {...fieldError('account')} />
+        <Input label="密码" hideLabel layout="external" type="password" autoComplete="current-password" placeholder="请输入密码" value={password}
+          onValueChange={value => { setPassword(value); setError(undefined); }} {...fieldError('password')} />
+      </>}
+      {bindingConflict && <p className="teacher-login-error" role="alert">{error.message}</p>}
+      {(step === 'account' || (isV2 && step === 'phone')) && agreementControl}
+      <Button className="teacher-login-submit" type="submit" block loading={submitting} loadingText={loggingIn ? '登录中' : isV2 && step === 'phone' ? '验证中' : '发送中'}>{submitLabel}</Button>
+    </form>}
+    {step === 'phone' && !isV2 && <>
+      {agreementControl}
+      <div className="teacher-login-divider">其他登录方式</div>
+      <div className="teacher-login-alternatives">
+        <Button ref={wechatButtonRef} className="teacher-login-switch" variant="ghost" block disabled={sendingCode} onClick={() => setWechatOpen(true)}>
+          <img src={`${loginAssets}wechat.svg`} alt="" />
+          <span>微信登录</span>
+        </Button>
+        <Button className="teacher-login-switch" variant="ghost" block disabled={sendingCode} onClick={openAccountLogin}>
+          <img src={`${loginAssets}account.svg`} alt="" />
+          <span>账号登录</span>
+        </Button>
+      </div>
+      <Dialog open={wechatOpen} onOpenChange={setWechatOpen} finalFocus={wechatButtonRef} title="微信登录" actions={[
+        { label: '取消' },
+        { label: '验证手机号', onSelect: () => onRequestCode(onboardingPhone) },
+      ]}>
+        <p>模拟微信授权。使用演示微信绑定的手机号 {maskPhone(onboardingPhone)} 验证后继续登录。</p>
+      </Dialog>
+    </>}
+    {(step === 'phone' || step === 'account') && <BottomSheet open={privacyOpen} onOpenChange={open => { if (!submitting) setPrivacyOpen(open); }}
+      title={privacyTitle}
+      footer={<div className="sheet-actions">
+        <Button variant="soft" disabled={submitting} onClick={() => setPrivacyOpen(false)}>不同意</Button>
+        <Button loading={submitting} loadingText={loggingIn ? '登录中' : '发送中'} onClick={() => {
+          onAgreementChange(true);
+          if (step === 'phone') {
+            startPhoneVerification();
+          } else {
+            if (!isV2) setPrivacyOpen(false);
+            verifyAccountLogin();
+          }
+        }}>同意并登录</Button>
+      </div>}>
+      <div className="teacher-login-privacy-copy">
+        我已阅读并同意<Button variant="text" onClick={onOpenAgreement}>服务协议</Button>、
+        <Button variant="text" onClick={onOpenAgreement}>隐私权政策</Button>
+      </div>
+    </BottomSheet>}
+    {step === 'bind-phone' && <Button variant="text" block onClick={onBackToSchoolSelection ?? (() => changeStep('signed-in'))}>暂不绑定</Button>}
+    {step === 'bind-account' && <Button variant="text" block onClick={onBackToSchoolSelection ?? (() => changeStep('phone'))}>
+      {onBackToSchoolSelection ? '返回选择学校' : bindingConflict ? '返回手机号登录' : '更换手机号'}
+    </Button>}
+    {step === 'bind-account' && <p className="teacher-login-help">没有工作账号或密码？请向学校管理员索取。</p>}
+    {step === 'account' && <p className="teacher-login-help">账号或密码有问题？请联系学校管理员。</p>}
+  </>;
+
+  return <section className={isHomeScreen ? 'teacher-login teacher-login-home' : 'teacher-login'} aria-labelledby="teacher-login-title">
+    {isHomeScreen && <header className="guanzai-welcome" aria-hidden="true">
       <img className="guanzai-portrait" src={`${loginAssets}guanzai.png`} alt="" />
       <TeacherLoginQuestions />
     </header>}
-    <div className={step === 'phone' ? 'teacher-login-card' : undefined}>
-      <div className={step === 'phone' ? 'teacher-login-card-heading' : 'teacher-login-intro'}>
-        <h1 id="teacher-login-title" tabIndex={-1} ref={headingRef} aria-label={step === 'phone' ? title : undefined}>
-          {step === 'phone' ? '🎉欢迎登录校管家' : title}
+    <div className={isHomeScreen ? 'teacher-login-card' : undefined}>
+      <div className={isHomeScreen ? (isV2 ? 'teacher-login-card-heading sr-only' : 'teacher-login-card-heading') : 'teacher-login-intro'}>
+        <h1 id="teacher-login-title" tabIndex={-1} ref={headingRef} aria-label={isHomeScreen ? title : undefined}>
+          {isHomeScreen ? '🎉欢迎登录校管家' : title}
         </h1>
-        {description && <p>{description}</p>}
+        {!isHomeScreen && description && <p>{description}</p>}
         {step === 'verify-phone' && sms && <p role="status">接收手机号 <strong>{sms.phone}</strong></p>}
         {verifiedPhone && step === 'bind-account' && <p className="teacher-login-verified">已验证 {maskPhone(verifiedPhone)}</p>}
       </div>
-      <>
-        {(step === 'bind-phone' || step === 'unbind-phone' || (step === 'verify-phone' && sms?.origin !== 'phone')) && currentSchool &&
-          <p className="teacher-login-context">当前学校 <strong>{currentSchool.name}</strong></p>}
-        {step === 'verify-phone' ? <div className="teacher-login-form">
-          <VerificationCodeInput label="验证码" value={code} onValueChange={updateCode} />
-          {bindingConflict && <p className="teacher-login-error" role="alert">{error.message}</p>}
-          <Button className="teacher-login-resend" variant="ghost" block disabled={resendDisabled} onClick={() => {
+      {isV2 && isHomeScreen ? <>
+        <Tabs
+          className="teacher-login-tabs"
+          label="登录方式"
+          size="secondary"
+          layout="content"
+          items={[
+            { value: 'phone', label: '手机登录', panelId: `${tabPanelId}-phone` },
+            { value: 'account', label: '账号登录', panelId: `${tabPanelId}-account` },
+          ]}
+          value={step === 'account' ? 'account' : 'phone'}
+          onValueChange={next => {
             setError(undefined);
-            setCode('');
-            setNow(Date.now());
-            onResendCode();
-          }}>{resendDisabled ? `${resendSeconds} 秒后重新发送` : '重新发送验证码'}</Button>
-        </div> : <form className="teacher-login-form" onSubmit={submit} noValidate>
-          {usesPhone ?
-            <Input label="手机号" hideLabel layout="external" type="tel" autoComplete="tel-national" maxLength={11} placeholder={step === 'phone' ? '请输入手机号码' : '请输入 11 位手机号'} value={phone}
-              readOnly={step === 'unbind-phone' || sendingCode}
-              description={step === 'bind-phone' && reservedPhone && phone === reservedPhone ? '已填入入职预留手机号，可修改。' : undefined}
-              onValueChange={value => { setPhone(value.replace(/\D/g, '')); setError(undefined); }} />
-          : <>
-            <Input label="工作账号" hideLabel layout="external" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="请输入工作账号" value={account}
-              onValueChange={value => { setAccount(value); setError(undefined); }} {...fieldError('account')} />
-            <Input label="密码" hideLabel layout="external" type="password" autoComplete="current-password" placeholder="请输入密码" value={password}
-              onValueChange={value => { setPassword(value); setError(undefined); }} {...fieldError('password')} />
-          </>}
-          {bindingConflict && <p className="teacher-login-error" role="alert">{error.message}</p>}
-          {step === 'account' && agreementControl}
-          <Button className="teacher-login-submit" type="submit" block loading={sendingCode} loadingText="发送中">{submitLabel}</Button>
-        </form>}
-        {step === 'phone' && <>
-          {agreementControl}
-          <div className="teacher-login-divider">其他登录方式</div>
-          <div className="teacher-login-alternatives">
-            <Button ref={wechatButtonRef} className="teacher-login-switch" variant="ghost" block disabled={sendingCode} onClick={() => setWechatOpen(true)}>
-              <img src={`${loginAssets}wechat.svg`} alt="" />
-              <span>微信登录</span>
-            </Button>
-            <Button className="teacher-login-switch" variant="ghost" block disabled={sendingCode} onClick={openAccountLogin}>
-              <img src={`${loginAssets}account.svg`} alt="" />
-              <span>账号登录</span>
-            </Button>
+            changeStep(next);
+          }}
+        />
+        <div className="teacher-login-tabpanel-wrap" style={tabPanelHeight !== undefined ? { height: `${tabPanelHeight}px` } : undefined}>
+          <div ref={tabPanelRef} className="teacher-login-tabpanel" data-tab={step === 'account' ? 'account' : 'phone'} role="tabpanel" id={`${tabPanelId}-${step === 'account' ? 'account' : 'phone'}`}>
+            {content}
           </div>
-          <Dialog open={wechatOpen} onOpenChange={setWechatOpen} finalFocus={wechatButtonRef} title="微信登录" actions={[
-            { label: '取消' },
-            { label: '验证手机号', onSelect: () => onRequestCode(onboardingPhone) },
-          ]}>
-            <p>模拟微信授权。使用演示微信绑定的手机号 {maskPhone(onboardingPhone)} 验证后继续登录。</p>
-          </Dialog>
-        </>}
-        {(step === 'phone' || step === 'account') && <BottomSheet open={privacyOpen} onOpenChange={open => { if (!sendingCode) setPrivacyOpen(open); }}
-          title={privacyTitle}
-          footer={<div className="sheet-actions">
-            <Button variant="soft" disabled={sendingCode} onClick={() => setPrivacyOpen(false)}>不同意</Button>
-            <Button loading={sendingCode} loadingText="发送中" onClick={() => {
-              onAgreementChange(true);
-              if (step === 'phone') {
-                startPhoneVerification();
-              } else {
-                setPrivacyOpen(false);
-                verifyAccountLogin();
-              }
-            }}>同意并登录</Button>
-          </div>}>
-          <div className="teacher-login-privacy-copy">
-            我已阅读并同意<Button variant="text" onClick={onOpenAgreement}>服务协议</Button>、
-            <Button variant="text" onClick={onOpenAgreement}>隐私权政策</Button>
-          </div>
-        </BottomSheet>}
-        {step === 'bind-phone' && <Button variant="text" block onClick={onBackToSchoolSelection ?? (() => changeStep('signed-in'))}>暂不绑定</Button>}
-        {step === 'bind-account' && <Button variant="text" block onClick={onBackToSchoolSelection ?? (() => changeStep('phone'))}>
-          {onBackToSchoolSelection ? '返回选择学校' : bindingConflict ? '返回手机号登录' : '更换手机号'}
-        </Button>}
-        {step === 'bind-account' && <p className="teacher-login-help">没有工作账号或密码？请向学校管理员索取。</p>}
-        {step === 'account' && <p className="teacher-login-help">账号或密码有问题？请联系学校管理员。</p>}
-      </>
+        </div>
+      </> : content}
     </div>
     <Dialog open={phoneFormatAlertOpen} onOpenChange={setPhoneFormatAlertOpen} title="手机号格式不正确" actions={[{ label: '我知道了' }]}>
       {null}
+    </Dialog>
+    <Dialog
+      open={noSchoolAlertOpen}
+      onOpenChange={setNoSchoolAlertOpen}
+      title="暂无可登录学校"
+      actions={[
+        { label: '换号码登录', onSelect: () => setPhone('') },
+        { label: '账号登录', onSelect: () => { setError(undefined); changeStep('account'); } },
+      ]}
+    >
+      <p>当前手机号 {maskPhone(phone)} 暂无可登录的学校，请核对号码或改用账号密码登录。</p>
+    </Dialog>
+    <Dialog open={accountAlertOpen} onOpenChange={setAccountAlertOpen} title="账号或密码错误" actions={[{ label: '我知道了' }]}>
+      <p>请核对工作账号和密码，如有问题请联系学校管理员。</p>
     </Dialog>
   </section>;
 }

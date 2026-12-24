@@ -4534,7 +4534,12 @@ test('the profile card opens personal details and updates the name and avatar lo
   const profile = page.getByRole('main', { name: '个人资料', exact: true });
   await expect(profile.getByRole('group', { name: '个人信息' }).locator('.base-cell-label'))
     .toHaveText(['头像', '昵称', '手机号', '所属学校']);
-  await expect(profile.getByRole('button', { name: /^手机号/ })).toContainText(/1\d{2}\*{4}\d{4}/);
+  // 手机号是纯展示行：不是按钮、无右箭头、点不开任何绑定/解绑页。
+  const phoneRow = profile.getByRole('group', { name: '个人信息' }).locator('.base-cell').filter({ hasText: '手机号' });
+  await expect(phoneRow).toContainText(/1\d{2}\*{4}\d{4}/);
+  await expect(profile.getByRole('button', { name: /^手机号/ })).toHaveCount(0);
+  await expect(phoneRow.locator('.base-cell-arrow')).toHaveCount(0);
+  expect(await phoneRow.evaluate(el => el.tagName)).toBe('DIV');
   await profile.getByRole('button', { name: /^昵称/ }).click();
   const editor = page.getByRole('dialog', { name: '修改昵称' });
   const inputBody = editor.locator('.ssx-input-body');
@@ -4569,11 +4574,6 @@ test('the profile card opens personal details and updates the name and avatar lo
   await page.getByRole('button', { name: '完成', exact: true }).click();
   await expect(profile.locator('.app-profile-avatar img')).toHaveAttribute('src', /^data:image\/png/);
 
-  await profile.getByRole('button', { name: /^手机号/ }).click();
-  await expect(page.getByRole('heading', { name: '解绑手机号', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '返回个人资料', exact: true }).click();
-  await expect(profile).toBeVisible();
-
   await page.getByRole('button', { name: '返回我的', exact: true }).click();
   await expect(entry).toBeFocused();
   await expect(entry).toContainText('李小禾');
@@ -4595,7 +4595,7 @@ test('personal details and home share school selection and keep the chosen schoo
   const picker = page.getByRole('main', { name: '选择学校' });
   await expect(picker.getByRole('heading', { name: '选择学校' })).toBeFocused();
   await expect(picker.getByText('137****7000 关联的学校')).toBeVisible();
-  await expect(picker.getByRole('button', { name: '绑定新校区' })).toBeVisible();
+  await expect(picker.getByRole('button', { name: '绑定学校' })).toBeVisible();
   await expect(picker.getByRole('button', { name: /星禾艺术学校/ })).toHaveAttribute('aria-current', 'true');
   await expect(picker.getByRole('button', { name: /启程培训学校/ })).toBeDisabled();
   await page.getByRole('button', { name: '返回个人资料' }).click();
@@ -4627,7 +4627,7 @@ test('personal details and home share school selection and keep the chosen schoo
   await expect(homeSchool).toBeFocused();
 
   await homeSchool.click();
-  const bindSchool = picker.getByRole('button', { name: '绑定新校区' });
+  const bindSchool = picker.getByRole('button', { name: '绑定学校' });
   await bindSchool.click();
   await expect(page.getByRole('heading', { name: '绑定工作账号' })).toBeFocused();
   await expect(page.getByText('已验证 137****7000')).toBeVisible();

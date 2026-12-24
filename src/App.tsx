@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { Link, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { workbenchVersions } from './pages/teacher-app/v1/workbench-version';
 import { rollcallVersions } from './pages/teacher-app/v1/rollcall-version';
+import { loginVersions } from './pages/teacher-app/v1/login-version';
 import { parseWorkStatsCounts } from './pages/teacher-app/v1/work-stats-config';
 import { Workspace } from './pages/Workspace';
 import { MobilePreview } from './pages/MobilePreview';
@@ -38,10 +39,11 @@ export function App() {
         }, { replace: true });
         return;
       }
-      if (key !== 'workbenchReport' && key !== 'workbenchVersion' && key !== 'rollcallVersion' && key !== 'manualAllocation' && key !== 'dynamicCharge' && key !== 'scheduleConflict' && key !== 'rollCallEmpty') return;
+      if (key !== 'workbenchReport' && key !== 'workbenchVersion' && key !== 'rollcallVersion' && key !== 'loginVersion' && key !== 'manualAllocation' && key !== 'dynamicCharge' && key !== 'scheduleConflict' && key !== 'rollCallEmpty') return;
       const allowedValues = {
         workbenchVersion: ['', ...workbenchVersions],
         rollcallVersion: ['', ...rollcallVersions],
+        loginVersion: ['', ...loginVersions],
         workbenchReport: ['', 'hidden'],
         manualAllocation: ['', '0'],
         dynamicCharge: ['', '1'],

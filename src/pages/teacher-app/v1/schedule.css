@@ -203,16 +203,8 @@
   gap: 12px;
 }
 
-/* 课表筛选的卡片壳子、标题与下拉单元格都走共享的 .sheet-filter-card（见 components.css），
-   这里只留这一页特有的两处：纯标签卡的内部间距、以及两列标签网格。 */
-.sheet-filter-card--choices {
-  padding: 12px 14px 14px;
-}
-
-.sheet-filter-card--choices .sheet-filter-card-title {
-  padding: 0 0 10px;
-}
-
+/* 课表筛选的卡片壳子、标题、单元格与纯标签卡留白都走共享的 .sheet-filter-card（见 components.css），
+   这里只留这一页特有的两列标签网格。 */
 .schedule-filter-drawer .sheet-choice-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

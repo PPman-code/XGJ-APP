@@ -24,6 +24,7 @@ import { SlidePageStack } from './SlidePageStack';
 import { canSetLessonTrial, hasLessonTrial, type StudentLessonMark, type StudentLessonTag } from './student-statuses';
 import { StudentPickerPage } from './StudentPickerPage';
 import { EnrollmentFlowPage } from './enrollment/EnrollmentFlowPage';
+import { ScanStudentQrPage } from './ScanStudentQrPage';
 import { ENROLLMENT_CAMPUSES, createSeedStudents, type EnrollmentStudent } from './enrollment/enrollment-model';
 import { courseDurationMinutes, timeOverlaps, type CourseTimeSlot } from './course-time';
 import { WeekPickerSheet } from './WeekPickerSheet';
@@ -608,6 +609,8 @@ export function SchedulePage({
   const [rosterNewStudentOpen, setRosterNewStudentOpen] = useState(false);
   const [rosterNewStudents, setRosterNewStudents] = useState<EnrollmentStudent[]>([]);
   const [rosterAutoSelectId, setRosterAutoSelectId] = useState<string | null>(null);
+  // 添加学员页右上角「扫码添加学员」：全屏取景页，压在选人页上面。
+  const [rosterScanOpen, setRosterScanOpen] = useState(false);
   // 已调出学员也走整页选人：弹层里再叠一层冲突弹窗，看着像套娃，看不清谁在上面。
   const [removedEditor, setRemovedEditor] = useState<ScheduleCourse | null>(null);
   const [pendingUndoRemoval, setPendingUndoRemoval] = useState<{ course: ScheduleCourse; names: string[] } | null>(null);
@@ -659,6 +662,7 @@ export function SchedulePage({
     setRosterDraft(getCourseStudents(course));
     setRosterNewStudentOpen(false);
     setRosterAutoSelectId(null);
+    setRosterScanOpen(false);
     setRosterEditor({ course, mode });
   }
 
@@ -1363,7 +1367,7 @@ export function SchedulePage({
           // 加人时点确定先不收起：就在这一页上面问「怎么加」，问完才回详情。
           confirmInPlace={mode === 'add'}
           // 添加学员页右上角：「扫码添加学员」图标 + 「新增学员」；新增学员走报名收费里那套新增学员整页。
-          onScanAddStudent={mode === 'add' ? () => showToast({ message: '扫码添加学员暂未接入' }) : undefined}
+          onScanAddStudent={mode === 'add' ? () => setRosterScanOpen(true) : undefined}
           onAddStudent={mode === 'add' ? () => setRosterNewStudentOpen(true) : undefined}
           autoSelectStudentId={mode === 'add' ? rosterAutoSelectId ?? undefined : undefined}
           onBack={() => setRosterEditor(null)}
@@ -1441,6 +1445,37 @@ export function SchedulePage({
           setRosterAutoSelectId(pickerStudent.id);
           setRosterNewStudentOpen(false);
           showToast({ message: `已新增学员「${student.name}」` });
+        }}
+      />
+    );
+  }
+
+  // 添加学员页右上角「扫码添加学员」：全屏取景页，返回回到选人页。
+  function renderRosterScanQr() {
+    if (!rosterScanOpen || !rosterEditor || rosterEditor.mode !== 'add') return null;
+    const courseCampusLabel = rosterEditor.course.campus;
+    const campusId = ENROLLMENT_CAMPUSES.find(c => c.label === courseCampusLabel)?.id ?? 'east';
+    return (
+      <ScanStudentQrPage
+        key="roster-scan-qr"
+        preview={preview}
+        campus={courseCampusLabel}
+        onBack={() => setRosterScanOpen(false)}
+        onScanned={student => {
+          // 扫到的学员按「新加进来的候选人」处理：排最前并勾上，返回选人页就能看到。
+          const pickerStudent: EnrollmentStudent = {
+            id: `schedule-scan-${student.code}`,
+            name: student.name,
+            phone: student.phone,
+            campus: campusId,
+            status: '在读',
+            wallet: 0,
+            points: 0,
+            arrears: 0,
+            code: student.code,
+          };
+          setRosterNewStudents(prev => (prev.some(s => s.id === pickerStudent.id) ? prev : [pickerStudent, ...prev]));
+          setRosterAutoSelectId(pickerStudent.id);
         }}
       />
     );
@@ -3048,6 +3083,7 @@ export function SchedulePage({
     renderRoomPicker(),
     renderRosterPicker(),
     renderRosterNewStudentFlow(),
+    renderRosterScanQr(),
     renderRemovedPicker(),
   ]} />;
 }

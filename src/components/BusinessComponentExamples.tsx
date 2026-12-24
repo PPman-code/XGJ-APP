@@ -38,16 +38,40 @@ type DemoFilter = {
   scope: 'all' | 'self' | 'subordinates';
   statuses: string[];
   levels: string[];
-  /** 复杂筛选里走下拉的两个条件：校区和来源。 */
+  /** 复杂筛选里走下拉的条件：归属人、校区和跟进顾问。 */
   campus: string;
+  advisor: string;
   sources: string[];
+  customThree: string[];
+  customTwo: string[];
+  customLong: string[];
 };
 /** 复杂筛选里平铺的那几组维度。 */
-type DemoDimensionKey = 'statuses' | 'levels' | 'sources';
+type DemoDimensionKey = 'statuses' | 'levels' | 'sources' | 'customThree' | 'customTwo' | 'customLong';
 const DEMO_FILTER_STATUSES = ['待跟进', '已联系', '已到访', '已成交', '已流失'];
 const DEMO_FILTER_LEVELS = ['A 高意向', 'B 中意向', 'C 低意向'];
 const DEMO_FILTER_SOURCES = ['地推', '转介绍', '线上投放', '门店自然客流'];
-const EMPTY_DEMO_FILTER: DemoFilter = { scope: 'all', statuses: [], levels: [], campus: '', sources: [] };
+const DEMO_FILTER_ADVISORS = ['李老师', '王老师', '周老师', '陈老师'];
+const DEMO_CUSTOM_THREE = ['选项一', '选项二', '选项三', '选项四', '选项五'];
+const DEMO_CUSTOM_TWO = ['标准字段 A', '标准字段 B', '标准字段 C'];
+const DEMO_CUSTOM_LONG = [
+  '常规短选项',
+  '这是一个超长的自定义字段选项用于测试换行',
+  '短标签',
+  '另一条字数较多的自定义选项文本自动换行展示',
+  '中等长度字段',
+];
+const EMPTY_DEMO_FILTER: DemoFilter = {
+  scope: 'all',
+  statuses: [],
+  levels: [],
+  campus: '',
+  advisor: '',
+  sources: [],
+  customThree: [],
+  customTwo: [],
+  customLong: [],
+};
 
 /** 业务组件的设计进度：done = 🟢 已完成，wip = 🔴 仍在修改。改状态只动这张表。 */
 const COMPONENT_STATUS = {
@@ -184,8 +208,8 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
   const [filterValue, setFilterValue] = useState<DemoFilter>(EMPTY_DEMO_FILTER);
   // 弹层里的草稿，点「确定」才写回 filterValue。
   const [filterDraft, setFilterDraft] = useState<DemoFilter>(filterValue);
-  // 复杂筛选里那两个下拉条件：点开一行，就地补一个二选一/单选的小弹层。
-  const [complexPicker, setComplexPicker] = useState<'scope' | 'campus' | null>(null);
+  // 复杂筛选里的下拉条件：点开一行，就地补一个单选的小弹层。
+  const [complexPicker, setComplexPicker] = useState<'scope' | 'campus' | 'advisor' | null>(null);
   useEffect(() => {
     if (!cropOpen && restoreCropFocus.current) {
       cropTrigger.current?.focus();
@@ -277,8 +301,8 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
     });
   }
   const demoComplexFilterBody = <>
-    <FilterSection title="客户">
-      <FilterSectionRows label="客户">
+    <FilterSection title="内收选项">
+      <FilterSectionRows label="内收选项">
         <FilterSectionRow
           label="归属人"
           summary={filterDraft.scope === 'self' ? '自己负责' : filterDraft.scope === 'subordinates' ? '包含下属' : ''}
@@ -291,34 +315,70 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
         />
       </FilterSectionRows>
     </FilterSection>
-    <FilterSection title="状态与级别" className="sheet-filter-card--choices">
-      <FilterSectionChips
-        label="客户状态"
-        options={['全部', ...DEMO_FILTER_STATUSES].map(value => ({ value, label: value }))}
-        value={filterDraft.statuses.length ? filterDraft.statuses : ['全部']}
-        onToggle={value => toggleFilterArray('statuses', value)}
-      />
-      <FilterSectionChips
-        label="意向级别"
-        options={['全部', ...DEMO_FILTER_LEVELS].map(value => ({ value, label: value }))}
-        value={filterDraft.levels.length ? filterDraft.levels : ['全部']}
-        onToggle={value => toggleFilterArray('levels', value)}
-      />
+    <FilterSection title="内收+平铺选项">
+      <FilterSectionRows label="内收+平铺选项">
+        <FilterSectionRow
+          label="跟进顾问"
+          summary={filterDraft.advisor}
+          onClick={() => setComplexPicker('advisor')}
+        />
+      </FilterSectionRows>
+      <div className="sheet-filter-card-body">
+        <FilterSectionChips
+          label="客户状态"
+          options={['全部', ...DEMO_FILTER_STATUSES].map(value => ({ value, label: value }))}
+          value={filterDraft.statuses.length ? filterDraft.statuses : ['全部']}
+          onToggle={value => toggleFilterArray('statuses', value)}
+        />
+        <FilterSectionChips
+          label="意向级别"
+          options={['全部', ...DEMO_FILTER_LEVELS].map(value => ({ value, label: value }))}
+          value={filterDraft.levels.length ? filterDraft.levels : ['全部']}
+          onToggle={value => toggleFilterArray('levels', value)}
+        />
+        {/* 平铺也能收起：默认只露一行标题，点开才铺标签。
+            收起时标题后面挂着「已选 N 项」，条件藏在里面也看得见。 */}
+        <FilterSectionCollapse
+          label="客户来源"
+          options={['全部', ...DEMO_FILTER_SOURCES].map(value => ({ value, label: value }))}
+          value={filterDraft.sources.length ? filterDraft.sources : ['全部']}
+          onToggle={value => toggleDemoDimension('sources', value)}
+        />
+      </div>
     </FilterSection>
-    <FilterSection title="来源" className="sheet-filter-card--choices">
-      {/* 平铺也能收起：来源有五六项，默认只露一行标题，点开才铺标签。
-          收起时标题后面挂着「已选 N 项」，条件藏在里面也看得见。 */}
-      <FilterSectionCollapse
-        label="客户来源"
-        options={['全部', ...DEMO_FILTER_SOURCES].map(value => ({ value, label: value }))}
-        value={filterDraft.sources.length ? filterDraft.sources : ['全部']}
-        onToggle={value => toggleDemoDimension('sources', value)}
-      />
+    <FilterSection title="自定义字段">
+      <div className="sheet-filter-card-body">
+        <FilterSectionCollapse
+          label="一行三个"
+          columns={3}
+          defaultOpen
+          options={['全部', ...DEMO_CUSTOM_THREE].map(value => ({ value, label: value }))}
+          value={filterDraft.customThree.length ? filterDraft.customThree : ['全部']}
+          onToggle={value => toggleDemoDimension('customThree', value)}
+        />
+        <FilterSectionCollapse
+          label="一行两个"
+          columns={2}
+          defaultOpen
+          options={['全部', ...DEMO_CUSTOM_TWO].map(value => ({ value, label: value }))}
+          value={filterDraft.customTwo.length ? filterDraft.customTwo : ['全部']}
+          onToggle={value => toggleDemoDimension('customTwo', value)}
+        />
+        <FilterSectionCollapse
+          label="一行两个（文字超长换行）"
+          columns={2}
+          defaultOpen
+          options={['全部', ...DEMO_CUSTOM_LONG].map(value => ({ value, label: value }))}
+          value={filterDraft.customLong.length ? filterDraft.customLong : ['全部']}
+          onToggle={value => toggleDemoDimension('customLong', value)}
+        />
+      </div>
     </FilterSection>
   </>;
-  // 摘要报的是「几项条件」：平铺的三组各算条数，下拉的校区有值就算一条。
+  // 摘要报的是「几项条件」：平铺的各组各算条数，下拉的校区/顾问有值就算一条。
   const filterCount = filterValue.statuses.length + filterValue.levels.length + filterValue.sources.length
-    + (filterValue.campus ? 1 : 0);
+    + filterValue.customThree.length + filterValue.customTwo.length + filterValue.customLong.length
+    + (filterValue.campus ? 1 : 0) + (filterValue.advisor ? 1 : 0);
   const filterSummary = filterCount > 0
     ? `已选 ${filterCount} 项条件`
     : filterValue.scope === 'self' ? '自己负责' : filterValue.scope === 'subordinates' ? '包含下属' : '全部客户';
@@ -514,6 +574,22 @@ export function BusinessComponentExamples({ preview, only, initialAvailability =
             options={[{ value: '', label: '全部校区' }, ...HUNAN_CAMPUS_OPTIONS.map(campus => ({ value: campus.label, label: campus.label }))]}
             value={[filterDraft.campus]}
             onToggle={campus => setFilterDraft(current => ({ ...current, campus }))}
+          />
+        </FilterSection>
+      </FilterSheet>
+      <FilterSheet
+        open={complexPicker === 'advisor'}
+        onOpenChange={open => { if (!open) setComplexPicker(null); }}
+        title="选择跟进顾问"
+        onReset={() => setFilterDraft(current => ({ ...current, advisor: '' }))}
+        onConfirm={() => setComplexPicker(null)}
+      >
+        <FilterSection title="跟进顾问" className="sheet-filter-card--choices">
+          <FilterSectionChips
+            label="跟进顾问"
+            options={[{ value: '', label: '全部顾问' }, ...DEMO_FILTER_ADVISORS.map(advisor => ({ value: advisor, label: advisor }))]}
+            value={[filterDraft.advisor]}
+            onToggle={advisor => setFilterDraft(current => ({ ...current, advisor }))}
           />
         </FilterSection>
       </FilterSheet>

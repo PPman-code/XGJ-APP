@@ -174,6 +174,12 @@ body:has(.app-page:not(.app-page--preview) .teacher-login-select-school) {
   height: clamp(226px, calc(100dvh - 380px - var(--product-bottom-safe-area, env(safe-area-inset-bottom))), 432px);
   margin: 0 -12px 20px;
 }
+.teacher-login-home:has(.teacher-login-tabs) .guanzai-welcome {
+  height: clamp(226px, calc(100dvh - 416px - var(--product-bottom-safe-area, env(safe-area-inset-bottom))), 432px);
+  /* 管仔和轮播气泡整体比初版再下移 24px；大屏顶边距封顶 68，小屏至少留 24。 */
+  margin-top: clamp(24px, calc(100dvh - 772px), 68px);
+  margin-bottom: 0;
+}
 .guanzai-portrait {
   position: absolute;
   right: -6px;
@@ -249,6 +255,37 @@ body:has(.app-page:not(.app-page--preview) .teacher-login-select-school) {
     var(--color-background-surface)
   );
 }
+.teacher-login-card .teacher-login-tabs {
+  gap: 24px;
+  height: 40px;
+  min-height: 40px;
+}
+.teacher-login-card .teacher-login-tabs .ssx-tab {
+  min-height: 40px;
+}
+.teacher-login-tabpanel-wrap {
+  overflow: hidden;
+  transition: height var(--motion-duration-normal) cubic-bezier(.22, .61, .36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .teacher-login-tabpanel-wrap {
+    transition: none;
+  }
+}
+.teacher-login-tabpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.teacher-login-tabpanel[data-tab='phone'] {
+  padding-bottom: 44px;
+}
+.teacher-login-tabpanel .teacher-login-help {
+  margin-top: -8px;
+  color: var(--color-text-subtlest);
+  font-size: var(--typography-font-size-caption);
+  line-height: var(--typography-line-height-caption);
+}
 .teacher-login-card .teacher-login-card-heading h1 {
   margin: 0;
   font-size: var(--typography-font-size-body);
@@ -263,6 +300,9 @@ body:has(.app-page:not(.app-page--preview) .teacher-login-select-school) {
   height: 44px;
   border-color: transparent;
   background: color-mix(in srgb, var(--color-background-page) 65%, var(--color-background-surface));
+}
+.teacher-login-home:has(.teacher-login-tabs) .teacher-login-card .ssx-input-body {
+  background: var(--color-fill-neutral-translucent);
 }
 .teacher-login-card .ssx-input-body:focus-within { border-color: var(--color-border-brand-bold); }
 .teacher-login-card .ssx-input-native::placeholder { color: var(--color-text-disabled); }

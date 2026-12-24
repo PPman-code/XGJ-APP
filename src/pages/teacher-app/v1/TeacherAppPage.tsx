@@ -36,6 +36,7 @@ import { type WorkbenchCourse } from './workbench-courses';
 import { getTodayWorkbenchCourses } from './workbench-today-courses';
 import { SchoolSelection } from './SchoolSelection';
 import { TeacherLogin, TeacherLoginPreviewStatus, type LoginStep, type SmsChallenge } from './TeacherLogin';
+import { resolveLoginVersion } from './login-version';
 import { TeacherWorkbench } from './TeacherWorkbench';
 import { TeacherWorkbenchModules, type WorkbenchModuleDestination } from './TeacherWorkbenchModules';
 import { WorkbenchShortcutsEditorPage } from './WorkbenchShortcutsEditorPage';
@@ -154,6 +155,8 @@ export function TeacherAppPage() {
     (step === 'verify-phone' && (sms?.origin === 'bind-phone' || sms?.origin === 'unbind-phone'))
   );
   const signedIn = step === 'signed-in' || managingProfilePhone;
+  const loginVersion = resolveLoginVersion(params.get('loginVersion'));
+  const isLoginV2 = loginVersion === 'v2';
   const workbenchVersion = resolveWorkbenchVersion(params.get('workbenchVersion'));
   const usesTabbedWorkbench = workbenchVersion === 'v3';
   const sectionBackLabel = workbenchVersion === 'v4' && workbenchView === 'features' ? '返回工作台' : '返回首页';
@@ -459,11 +462,20 @@ export function TeacherAppPage() {
       return;
     }
     setVerifiedPhone(phone);
+    if (isLoginV2) {
+      setStep('select-school');
+      return;
+    }
     setStep(matches.length > 1 || phone === onboardingPhone ? 'select-school' : 'bind-account');
   }
 
   function accountVerified(school: DemoAccountSchool) {
     setSms(undefined);
+    if (isLoginV2) {
+      saveSession({ ...session, schoolId: school.id });
+      setStep('signed-in');
+      return;
+    }
     if (step === 'bind-account') return bindAndSignIn(school, verifiedPhone);
     saveSession({ ...session, schoolId: school.id });
     setStep(session.bindings.some(binding => binding.schoolId === school.id) ? 'signed-in' : 'bind-phone');
@@ -472,6 +484,18 @@ export function TeacherAppPage() {
   function enterSchool(schoolId: string) {
     const school = schoolChoices.find(item => item.id === schoolId && item.status !== 'inactive');
     if (!school) return '请选择可进入的学校。';
+    if (isLoginV2) {
+      saveSession({ ...session, schoolId: school.id }, { keepProfileOpen: Boolean(schoolPickerSource) });
+      setVerifiedPhone('');
+      setSms(undefined);
+      setSettingsSource(null);
+      setStep('signed-in');
+      if (schoolPickerSource) {
+        closeSchoolPicker();
+        toast.showToast({ message: `已切换至 ${school.name}` });
+      }
+      return;
+    }
     return bindAndSignIn(school, verifiedPhone);
   }
 
@@ -664,7 +688,6 @@ export function TeacherAppPage() {
       <AppProfilePage preview={preview} name={profileName} photo={profilePhoto} phone={boundPhone}
         schoolName={currentSchool?.name ?? ''} schoolRowRef={profileSchoolRowRef} onSelectSchool={() => setSchoolPickerSource('profile')}
         onChangeName={setProfileName} onChangePhoto={setProfilePhoto}
-        onManagePhone={() => changeStep(boundPhone ? 'unbind-phone' : 'bind-phone')}
         onBack={() => {
           restoreProfileFocus.current = profileSource === 'mine';
           if (profileSource === 'drawer') setV3DrawerOpen(true);
@@ -682,7 +705,8 @@ export function TeacherAppPage() {
         backLabel={step === 'verify-phone' ? '返回绑定手机号' : '返回个人资料'}
         onBack={backToLogin}
       >
-        <TeacherLogin key={screen} step={step} changeStep={changeStep} headingRef={headingRef} boundPhone={boundPhone} verifiedPhone={verifiedPhone}
+        <TeacherLogin key={screen} version={loginVersion} step={step} changeStep={changeStep} headingRef={headingRef} boundPhone={boundPhone} verifiedPhone={verifiedPhone}
+          canPhoneLogin={phone => phone === onboardingPhone || session.bindings.some(binding => binding.schoolId !== undefined && binding.phone === phone)}
           agreementChecked={agreementChecked} onAgreementChange={setAgreementChecked} onOpenAgreement={showUnavailable}
           sms={sms} onRequestCode={requestCode} onResendCode={resendCode}
           schoolChoices={schoolChoices} onBackToSchoolSelection={schoolPickerSource ? returnToSchoolSelection : undefined}
@@ -873,7 +897,7 @@ export function TeacherAppPage() {
       <AppPage title="教师端-app"
         className={isV3Shell ? 'teacher-app--v3' : showV4Features ? 'teacher-app--v4-features' : undefined}
         showNavTitle={signedIn && !showMine} preview={preview}
-        previewStatus={step === 'phone' ? <TeacherLoginPreviewStatus /> : undefined}
+        previewStatus={(isLoginV2 ? atLogin : step === 'phone') ? <TeacherLoginPreviewStatus /> : undefined}
         solidNavOnScroll={!isV3Shell && (showWorkbench || showV4Features)}
         headerExtra={showWorkbench && (workbenchVersion === 'v2' || usesTabbedWorkbench) && tabsStuck && (!isV3Shell || isV3Home)
           ? (usesTabbedWorkbench
@@ -919,10 +943,10 @@ export function TeacherAppPage() {
           ) : null}
         </> : undefined}
         background={background === 'transparent' ? 'transparent' : background === 'brand' ? 'brand' : 'surface'}
-        backIcon={isV3Shell ? null : schoolPickerSource || (!signedIn && profileSource) ? 'left' : step === 'account' ? 'left' : step === 'phone' || step === 'signed-in' || back === 'none' ? null : back === 'close' ? 'close' : 'left'}
+        backIcon={isV3Shell ? null : schoolPickerSource || (!signedIn && profileSource) ? 'left' : (isLoginV2 ? atLogin : step === 'phone') || step === 'signed-in' || back === 'none' ? null : step === 'account' ? 'left' : back === 'close' ? 'close' : 'left'}
         backLabel={schoolPickerSource
           ? step === 'verify-phone' ? '返回绑定手机号' : '返回选择学校'
-          : !signedIn && profileSource ? '返回个人资料' : step === 'account' ? '返回手机号登录' : undefined}
+          : !signedIn && profileSource ? '返回个人资料' : !isLoginV2 && step === 'account' ? '返回手机号登录' : undefined}
         onBack={backToLogin}
         onRefresh={signedIn && !isV3Aira ? simulateRefresh : undefined}
         scrollKey={isV3Shell ? `v3-${v3Tab}` : showV4Features ? 'v4-features' : undefined}
@@ -986,7 +1010,8 @@ export function TeacherAppPage() {
             onOpenRecruitment={() => setRecruitmentSource('mine')} recruitmentRef={recruitmentRef}
             profileRef={profileRef} settingsRef={settingsRef} app={{ schoolName: currentSchool?.name ?? '', profileName, profilePhoto, onProfile: () => setProfileSource('mine'), onSettings: () => setSettingsSource('mine') }} />
         </>
-        : <TeacherLogin key={screen} step={step} changeStep={changeStep} headingRef={headingRef} boundPhone={boundPhone} verifiedPhone={verifiedPhone}
+        : <TeacherLogin key={screen} version={loginVersion} step={step} changeStep={changeStep} headingRef={headingRef} boundPhone={boundPhone} verifiedPhone={verifiedPhone}
+        canPhoneLogin={phone => phone === onboardingPhone || session.bindings.some(binding => binding.schoolId !== undefined && binding.phone === phone)}
         agreementChecked={agreementChecked} onAgreementChange={setAgreementChecked} onOpenAgreement={showUnavailable}
         sms={sms} onRequestCode={requestCode} onResendCode={resendCode}
         schoolChoices={schoolChoices} onBackToSchoolSelection={schoolPickerSource ? returnToSchoolSelection : undefined}

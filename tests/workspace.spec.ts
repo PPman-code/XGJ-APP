@@ -530,8 +530,8 @@ test('business filter demo mixes dropdown rows with flat chips', async ({ page }
   // 复杂筛选：整屏页（和「选择班级」一样右侧滑入），混搭——上面是下拉行，下面是平铺标签。
   await entries.getByRole('button', { name: /^筛选（复杂）/ }).click();
   const complex = preview.getByRole('main', { name: '筛选客户', exact: true });
-  await expect(complex.locator('.sheet-filter-card-title')).toHaveText(['客户', '状态与级别', '来源']);
-  await expect(complex.locator('.base-cell-label')).toHaveText(['归属人', '所属校区']);
+  await expect(complex.locator('.sheet-filter-card-title')).toHaveText(['内收选项', '内收+平铺选项', '自定义字段']);
+  await expect(complex.locator('.base-cell-label')).toHaveText(['归属人', '所属校区', '跟进顾问']);
   // 下拉行：左边标题和右边值都是 16px。
   const campusRow = complex.locator('.base-cell').filter({ hasText: '所属校区' });
   await expect(campusRow.locator('.base-cell-label')).toHaveCSS('font-size', '16px');

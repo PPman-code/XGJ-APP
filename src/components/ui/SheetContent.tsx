@@ -39,7 +39,7 @@ export function SheetSelectionList(props: SelectionProps) {
   </RadioGroup>;
 }
 
-export function SheetChoiceGroup({ label, hideLabel, options, value, onToggle, onUnavailablePress, hint, error }: {
+export function SheetChoiceGroup({ label, hideLabel, options, value, onToggle, onUnavailablePress, hint, error, columns }: {
   label: string;
   /** 组标题只留给读屏，不占一行：弹层标题已经说清楚时不用再写一遍「展示方式」。 */
   hideLabel?: boolean;
@@ -49,11 +49,12 @@ export function SheetChoiceGroup({ label, hideLabel, options, value, onToggle, o
   onUnavailablePress?: (value: string) => void;
   hint?: string;
   error?: string;
+  columns?: 2 | 3 | 4;
 }) {
   const id = useId();
   return <section className="sheet-choice-section" aria-labelledby={`${id}-title`}>
     <h3 id={`${id}-title`} className={hideLabel ? 'sr-only' : undefined}>{label}</h3>
-    <div className="sheet-choice-grid" role="group" aria-label={label} aria-describedby={[hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined}>
+    <div className="sheet-choice-grid" data-columns={columns} role="group" aria-label={label} aria-describedby={[hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined}>
       {options.map(option => {
         const explain = option.disabled ? onUnavailablePress : undefined;
         return <button

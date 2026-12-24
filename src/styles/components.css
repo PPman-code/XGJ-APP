@@ -305,6 +305,8 @@ html:has(.mobile-page)::-webkit-scrollbar { display: none; }
 :is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .sheet-filter-chips) .sheet-choice-option { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 0; min-height: 40px; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--typography-font-size-body); line-height: var(--typography-line-height-body); font-weight: var(--typography-font-weight-regular); text-align: center; background: var(--color-fill-neutral); color: var(--color-text-subtle); overflow-wrap: anywhere; }
 :is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .sheet-filter-chips) .sheet-choice-option[aria-pressed="true"] { border-color: var(--color-border-brand-subtle); background: var(--color-fill-brand-subtle); color: var(--color-text-brand); }
 .sheet-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sheet-choice-grid[data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sheet-choice-grid[data-columns="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .sheet-choice-hint, .sheet-choice-error { margin: 10px 0 0; font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-caption); color: var(--color-text-subtle); }
 .sheet-choice-error { color: var(--color-text-danger); }
 .sheet-selection-option:disabled, :is(.sheet-choice-grid, .date-range-options, .schedule-repeat-options, .schedule-repeat-weekdays, .sheet-filter-chips) button:disabled { color: var(--color-text-disabled); background: var(--color-fill-neutral-subtle); }
@@ -323,6 +325,10 @@ html:has(.mobile-page)::-webkit-scrollbar { display: none; }
 .sheet-filter-card { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-background-surface); overflow: hidden; }
 /* 筛选里的类标题（基础 / 课程维度）12px：它是弹层的分区名，比组标题小一档。 */
 .sheet-filter-card-title { margin: 0; padding: 12px 16px 4px; color: var(--color-text-subtle); font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-caption); font-weight: var(--typography-font-weight-medium); }
+/* 纯标签卡（只有平铺组、没有下拉行）：左右沿用卡内 16px，和同屏的下拉卡、标题共用同一条左对齐线；
+   标题顶部 12px 与其他卡一致，标题下 10px 接第一组，卡底 14px 与 card-body 底部对齐。 */
+.sheet-filter-card--choices { padding: 12px 16px 14px; }
+.sheet-filter-card--choices .sheet-filter-card-title { padding: 0 0 10px; }
 .sheet-filter-card-body { display: grid; gap: 12px; padding: 8px 16px 14px; }
 /* 卡里先是一行下拉、再是平铺组时，下拉行底下没有分隔线（它是 CellGroup 的最后一行），
    所以和下面的组标题之间补到 12px，跟组与组之间的间距对齐，不会看着像贴在一起。 */
@@ -364,7 +370,7 @@ html:has(.mobile-page)::-webkit-scrollbar { display: none; }
    已选的条数写在标题后面，收着也知道筛过几条。 */
 .sheet-filter-toggle { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 32px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--color-text-subtle); font-size: var(--typography-font-size-body); line-height: var(--typography-line-height-body); text-align: left; cursor: pointer; }
 .sheet-filter-toggle:active { color: var(--color-text); }
-.sheet-filter-toggle-count { color: var(--color-text-brand); }
+.sheet-filter-toggle-count { color: var(--color-text-subtlest); font-size: var(--typography-font-size-caption); line-height: var(--typography-line-height-caption); }
 /* 箭头贴着右端，展开时翻上来。 */
 .sheet-filter-toggle-arrow { display: inline-flex; align-items: center; margin-left: auto; transition: transform var(--motion-duration-normal); }
 .sheet-filter-toggle[aria-expanded="true"] .sheet-filter-toggle-arrow { transform: rotate(180deg); }

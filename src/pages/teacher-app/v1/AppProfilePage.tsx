@@ -10,7 +10,7 @@ import { maskPhone } from './login-demo';
 
 export const appProfileDefaultAvatar = `${import.meta.env.BASE_URL}icons/teacher-app/profile-avatar.png`;
 
-export function AppProfilePage({ name, photo, phone, schoolName, schoolRowRef, preview, onBack, onChangeName, onChangePhoto, onManagePhone, onSelectSchool }: {
+export function AppProfilePage({ name, photo, phone, schoolName, schoolRowRef, preview, onBack, onChangeName, onChangePhoto, onSelectSchool }: {
   name: string;
   photo: string;
   phone: string;
@@ -20,7 +20,6 @@ export function AppProfilePage({ name, photo, phone, schoolName, schoolRowRef, p
   onBack: () => void;
   onChangeName: (name: string) => void;
   onChangePhoto: (photo: string) => void;
-  onManagePhone: () => void;
   onSelectSchool: () => void;
 }) {
   const { showToast } = useToast();
@@ -69,7 +68,8 @@ export function AppProfilePage({ name, photo, phone, schoolName, schoolRowRef, p
         <Cell label="头像" arrow value={<Avatar name={name} identity={schoolName} src={photo} className="app-profile-avatar" />}
           buttonRef={avatarRow} onClick={() => fileInput.current?.click()} />
         <Cell label="昵称" arrow value={name} buttonRef={nicknameRow} onClick={() => setNickname(name)} />
-        <Cell label="手机号" arrow value={phone ? maskPhone(phone) : '未绑定'} onClick={onManagePhone} />
+        {/* 手机号只展示，不给修改 / 绑定入口：去箭头、不可点。 */}
+        <Cell label="手机号" value={phone ? maskPhone(phone) : '未绑定'} />
         <Cell label="所属学校" arrow value={schoolName || '—'} buttonRef={schoolRowRef} onClick={onSelectSchool} />
       </CellGroup>
       <input ref={fileInput} type="file" accept="image/*" hidden onChange={event => {

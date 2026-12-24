@@ -4,12 +4,13 @@ import { Icon } from '../../../components/ui/Icon';
 import { maskPhone, schoolStatusLabel, type DemoSchool } from './login-demo';
 import './teacher-login.css';
 
-export function SchoolSelection({ schools, phone, currentSchoolId, onSelect, onBindSchool, headingRef, children }: {
+export function SchoolSelection({ schools, phone, currentSchoolId, onSelect, onBindSchool, actionLabel = '绑定学校', headingRef, children }: {
   schools: readonly DemoSchool[];
   phone: string;
   currentSchoolId?: DemoSchool['id'];
   onSelect: (school: DemoSchool) => void;
   onBindSchool: () => void;
+  actionLabel?: string;
   headingRef: Ref<HTMLHeadingElement>;
   children?: ReactNode;
 }) {
@@ -38,6 +39,6 @@ export function SchoolSelection({ schools, phone, currentSchoolId, onSelect, onB
       })}
     </div>
     {children}
-    <Button className="teacher-login-school-help" variant="ghost" block onClick={onBindSchool}>绑定新校区</Button>
+    <Button className="teacher-login-school-help" variant="ghost" block onClick={onBindSchool}>{actionLabel}</Button>
   </section>;
 }
