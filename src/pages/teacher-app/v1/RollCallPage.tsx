@@ -16,6 +16,7 @@ import { useToast } from '../../../components/ui/useToast';
 import { AppPage } from './AppPage';
 import { BusinessDataAira } from './BusinessData';
 import { type AttendanceStatus } from './CourseAttendanceStatus';
+import { courseDurationMinutes } from './course-time';
 import { createSeedStudents, ENROLLMENT_CAMPUSES } from './enrollment/enrollment-model';
 import { ScheduleDetailPage } from './ScheduleDetailPage';
 import { ScheduleRollCallPage, type RollCallDraft, type RollCallLesson, type RollCallStudent } from './ScheduleRollCallPage';
@@ -419,20 +420,28 @@ export function RollCallPage({ preview, skipEnter = false, initialTeachers = [],
                     {lessonStatus(course.attendance).label}
                   </Tag>
                   <p className="roll-call-course-desc">
-                    {course.campus} · {course.room}
+                    <Icon name="location" size="sm" />
+                    <span>{course.campus} · {course.room}</span>
                   </p>
-                  {course.attendance === 'recorded' && (
-                    <span className="roll-call-recorded-count">{course.attended}/{course.total}</span>
-                  )}
                   <p className="roll-call-course-desc">
-                    {[course.instructor, course.head, course.assistants.length > 0 ? formatAssistants(course.assistants) : ''].filter(Boolean).join(' · ') || '-'}
+                    <Icon name="user" size="sm" />
+                    <span>
+                      {[course.instructor, course.head, course.assistants.length > 0 ? formatAssistants(course.assistants) : ''].filter(Boolean).join(' · ') || '-'}
+                    </span>
                   </p>
+                  {/* 未点名项（有点名按钮）的时长放到页脚按钮左侧，出勤计数挪到校区行右侧。 */}
+                  {course.attendance === 'recorded' && (
+                    <p className="roll-call-course-duration">
+                      <span>{courseDurationMinutes(course.start, course.end)} 分钟</span>
+                    </p>
+                  )}
+                  <span className="roll-call-recorded-count">{course.attended}/{course.total}</span>
                 </div>
                 {course.attendance !== 'recorded' && (
                   <div className="roll-call-card-footer">
-                    <div className="roll-call-card-attendance">
-                      <span className="roll-call-attendance-count"><strong>{course.total}</strong> 人</span>
-                    </div>
+                    <p className="roll-call-course-duration">
+                      <span>{courseDurationMinutes(course.start, course.end)} 分钟</span>
+                    </p>
                     <div className="roll-call-card-actions" onClick={e => e.stopPropagation()}>
                       {/* 二维码与「修改点名」用中性描边按钮（白底灰框），「点名」保持主色实色按钮；
                           点名 / 修改点名共用宽度样式，状态切换时按钮不跳宽。 */}

@@ -563,7 +563,7 @@ test('toggling trial status keeps the same roster, date and attendance across sc
   await page.getByRole('dialog', { name: '确认提交点名', exact: true }).getByRole('button', { name: '确认点名', exact: true }).click();
   const scene = page.getByRole('main', { name: '上课点名', exact: true });
   await expect(scene.locator('.schedule-period-trigger')).toHaveText('11-26 周四');
-  await expect(card.locator('.roll-call-attendance-count')).toContainText('1/6');
+  await expect(card.locator('.roll-call-recorded-count')).toContainText('1/6');
 
   await page.getByRole('button', { name: '切换课表范围：上课点名', exact: true }).click();
   await scenePicker.getByRole('radio', { name: '全部课表', exact: true }).click();
@@ -664,8 +664,8 @@ test('schedule roll-call scene brings over the attendance date bar and status ta
   // 学员数与课表同源：已取消的课不进上课点名。
   await expect(cards.filter({ hasText: '语文提升班' })).toHaveCount(0);
   await expect(cards.filter({ hasText: '钢琴启蒙 · B 班' })).toHaveCount(0);
-  await expect(list.getByRole('listitem').filter({ hasText: '阅读写作' }).locator('.roll-call-attendance-count'))
-    .toContainText('出勤：0/40');
+  await expect(list.getByRole('listitem').filter({ hasText: '阅读写作' }).locator('.roll-call-recorded-count'))
+    .toContainText('0/40');
 
   const sceneBackground = await scene.locator('..').evaluate(element => getComputedStyle(element).backgroundColor);
   const navBackground = await scene.locator('..').locator('.app-page-top').evaluate(element => getComputedStyle(element).backgroundColor);
@@ -808,7 +808,7 @@ test('schedule roll-call scene brings over the attendance date bar and status ta
   await expect(detail.locator('.schedule-detail-actions button')).toHaveText(['更多', '修改点名']);
   await detail.getByRole('button', { name: '返回', exact: true }).click();
   const overdue = list.getByRole('listitem').filter({ hasText: '阅读写作' });
-  await expect(overdue.locator('.roll-call-attendance-count')).toContainText('出勤：0/40');
+  await expect(overdue.locator('.roll-call-recorded-count')).toContainText('0/40');
   await overdue.locator('.roll-call-course-detail').click();
   await expect(detail.locator('.schedule-detail-students h4')).toHaveText('上课学员（40 人）');
   await expect(detail.locator('.schedule-detail-actions button')).toHaveText(['更多', '修改排课', '点名']);

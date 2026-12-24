@@ -153,6 +153,11 @@
 .workbench-module-entry > .workbench-module-placeholder { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px; }
 .workbench-feature-icon { color: var(--color-text-inverse); }
 .workbench-feature-icon > svg { width: 24px; height: 24px; }
+/* 首页顶部快捷图标底板用超椭圆角（squircle）；不支持 corner-shape 的浏览器自动退回 14px 圆角。
+   超椭圆角部更方，同半径观感比圆角小，故半径放大到 24px（试值，观感接近或大于原 14px 圆角）。 */
+@supports (corner-shape: squircle) {
+  .workbench-feature-icon { corner-shape: squircle; border-radius: 24px; }
+}
 :is(.workbench-feature-icon, .workbench-module-placeholder)[data-tone='violet'] { background: var(--color-workbench-icon-violet); }
 :is(.workbench-feature-icon, .workbench-module-placeholder)[data-tone='pink'] { background: var(--color-workbench-icon-pink); }
 :is(.workbench-feature-icon, .workbench-module-placeholder)[data-tone='blue'] { background: var(--color-workbench-entry-blue); }
@@ -180,11 +185,18 @@
 }
 .workbench-course {
   --workbench-course-accent: var(--color-border-brand-bold);
+  position: relative;
   min-width: 0;
-  border-bottom: 1px solid var(--color-border-subtle);
 }
-.workbench-course:last-child {
-  border-bottom: 0;
+/* 课程项之间的分割线不通栏，左右各收 16px，与卡片标题文字对齐。 */
+.workbench-course:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline: 16px;
+  bottom: 0;
+  height: 1px;
+  background: var(--color-border-subtle);
+  pointer-events: none;
 }
 .workbench-course[data-attendance='recorded'] {
   --workbench-course-accent: var(--color-border-bold);
@@ -196,7 +208,7 @@
   gap: 8px;
   width: 100%;
   min-height: 76px;
-  padding: 14px 16px;
+  padding: 16px;
   background: var(--color-background-surface);
   color: var(--color-text);
 }
@@ -213,10 +225,9 @@
   line-height: var(--typography-line-height-body);
   font-weight: var(--typography-font-weight-medium);
 }
+/* 首页「今日上课」左侧只留开始时间，结束时间隐藏。 */
 .workbench-course-end {
-  color: var(--color-text-subtlest);
-  font-size: var(--typography-font-size-caption);
-  line-height: 16px;
+  display: none;
 }
 .workbench-course-main {
   display: flex;
@@ -258,6 +269,7 @@
   grid-column: 2;
   justify-self: end;
 }
+/* 课程名不再单行省略，放不下时换行显示全（最长样本 399px，单行 238px 放不下）。 */
 .workbench-course-name {
   grid-column: 1;
   margin: 0;
@@ -265,16 +277,29 @@
   line-height: var(--typography-line-height-secondary);
   font-weight: var(--typography-font-weight-medium);
   color: var(--color-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
-.workbench-course-description {
+/* 校区 / 时长行：文字前带小图标（定位 / 时钟），图标随行文字颜色一起变灰。 */
+.workbench-course-description,
+.workbench-course-duration {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   grid-column: 1;
+  min-width: 0;
   margin: 0;
   font-size: var(--typography-font-size-secondary);
   line-height: var(--typography-line-height-caption);
   color: var(--color-text-subtle);
+}
+.workbench-course-description > svg,
+.workbench-course-duration > svg {
+  flex: none;
+}
+.workbench-course-description > span,
+.workbench-course-duration > span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -296,6 +321,8 @@
   gap: 8px;
   margin-top: 6px;
 }
+/* 未点名项（页脚有点名按钮）：出勤计数放到校区行右侧（第 2 行第 2 列），时长行移入页脚按钮左侧。 */
+.workbench-course:not([data-attendance='recorded']) .workbench-recorded-count { grid-row: 2; }
 .workbench-course-attendance { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 30px; flex-wrap: wrap; }
 .workbench-attendance-count { flex: none; font-size: var(--typography-font-size-secondary); line-height: 20px; color: var(--color-text-subtlest); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .workbench-attendance-count strong {
@@ -306,7 +333,8 @@
 .teacher-workbench .workbench-course-action { flex: none; width: 72px; min-height: 30px; height: 30px; padding: 0; border-radius: var(--radius-compact); font-size: var(--typography-font-size-caption); white-space: nowrap; }
 .workbench-course[data-phase='finished'] .workbench-course-start,
 .workbench-course[data-phase='finished'] .workbench-course-name,
-.workbench-course[data-phase='finished'] .workbench-course-description { color: var(--color-text-subtlest); }
+.workbench-course[data-phase='finished'] .workbench-course-description,
+.workbench-course[data-phase='finished'] .workbench-course-duration { color: var(--color-text-subtlest); }
 @media (max-width: 374px) {
   .workbench-greeting { padding-right: 122px; }
   .workbench-greeting h2 { font-size: var(--typography-font-size-title); }

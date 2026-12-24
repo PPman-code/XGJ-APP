@@ -81,6 +81,10 @@
   height: 48px;
   border-radius: 14px;
 }
+/* 无图标占位底板与首页常用功能图标底板同款超椭圆角（24px）；不支持 corner-shape 的浏览器自动退回 14px 圆角。 */
+@supports (corner-shape: squircle) {
+  .shortcuts-editor-placeholder { corner-shape: squircle; border-radius: 24px; }
+}
 
 .shortcuts-editor-label {
   font-size: var(--typography-font-size-caption);

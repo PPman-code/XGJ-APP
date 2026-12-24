@@ -4,6 +4,7 @@ import { Icon } from '../../../components/ui/Icon';
 import { Popover } from '../../../components/ui/Popover';
 import { Tag } from '../../../components/ui/Tag';
 import { type AttendanceStatus } from './CourseAttendanceStatus';
+import { courseDurationMinutes } from './course-time';
 import { type WorkbenchCourse } from './workbench-courses';
 import './home-page.css';
 import './teacher-workbench.css';
@@ -170,16 +171,23 @@ export function WorkbenchTodayCard({ onOpenEntry, onOpenMyRollCall, onOpenSchedu
                 <Tag size="sm" className="workbench-status-tag" tone={attendanceTones[attendance]}>
                   {attendanceLabels[attendance]}
                 </Tag>
-                <p className="workbench-course-description">{room}</p>
+                <p className="workbench-course-description">
+                  <Icon name="location" size="sm" />
+                  <span>{room}</span>
+                </p>
+                {/* 未点名项（有点名按钮）的时长放到页脚按钮左侧，出勤计数挪到校区行右侧。 */}
                 {attendance === 'recorded' && (
-                  <span className="workbench-recorded-count">{attendanceCount}/{total}</span>
+                  <p className="workbench-course-duration">
+                    <span>{courseDurationMinutes(start, end)} 分钟</span>
+                  </p>
                 )}
+                <span className="workbench-recorded-count">{attendanceCount}/{total}</span>
               </div>
               {attendance !== 'recorded' && (
                 <div className="workbench-course-footer">
-                  <div className="workbench-course-attendance">
-                    <span className="workbench-attendance-count"><strong>{total}</strong> 人</span>
-                  </div>
+                  <p className="workbench-course-duration">
+                    <span>{courseDurationMinutes(start, end)} 分钟</span>
+                  </p>
                   <Button variant="primary" size="sm" className="workbench-course-action touch-target" onClick={event => {
                     event.stopPropagation();
                     if (onOpenCourseRollCall) onOpenCourseRollCall(detailCourse);

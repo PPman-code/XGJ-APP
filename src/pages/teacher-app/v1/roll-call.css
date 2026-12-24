@@ -116,8 +116,18 @@
 /* ── 课表同款列表行结构 ── */
 .roll-call-card {
   --roll-call-card-accent: var(--color-border-brand-bold);
+  position: relative;
   min-width: 0;
-  border-bottom: 1px solid var(--color-border-subtle);
+}
+/* 课程项之间的分割线不通栏，左右各收 16px（与首页「今日上课」同款）。 */
+.roll-call-card:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline: 16px;
+  bottom: 0;
+  height: 1px;
+  background: var(--color-border-subtle);
+  pointer-events: none;
 }
 
 /* 已提交点名（状态标签「已上课」）→ 左侧竖杠为中性灰。 */
@@ -140,16 +150,9 @@
   font-weight: var(--typography-font-weight-medium);
 }
 
+/* 与首页「今日上课」一致：左侧只留开始时间，结束时间隐藏（时长由下方时长行给出）。 */
 .roll-call-course-end {
-  color: var(--color-text-subtlest);
-  font-size: var(--typography-font-size-caption);
-  line-height: 16px;
-}
-
-.roll-call-attendance-count { flex: none; white-space: nowrap; }
-.roll-call-attendance-count strong {
-  font-weight: var(--typography-font-weight-medium);
-  font-variant-numeric: tabular-nums;
+  display: none;
 }
 
 .roll-call-course-detail {
@@ -159,7 +162,7 @@
   gap: 8px;
   width: 100%;
   min-height: 76px;
-  padding: 14px 16px;
+  padding: 16px;
   cursor: pointer;
   background: var(--color-background-surface);
   color: var(--color-text);
@@ -188,6 +191,7 @@
   min-width: 0;
 }
 
+/* 标题不单行省略，放不下时换行显示全（与首页「今日上课」一致）。 */
 .roll-call-course-name {
   grid-column: 1;
   margin: 0;
@@ -195,17 +199,30 @@
   line-height: var(--typography-line-height-secondary);
   color: var(--color-text);
   font-weight: var(--typography-font-weight-medium);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.roll-call-course-desc {
+/* 校区 / 老师 / 时长行：文字前带小图标（定位 / 人像 / 时钟），图标颜色随行文字一起变灰。 */
+.roll-call-course-desc,
+.roll-call-course-duration {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   grid-column: 1;
+  min-width: 0;
   margin: 0;
   font-size: var(--typography-font-size-secondary);
   line-height: var(--typography-line-height-caption);
   color: var(--color-text-subtle);
+}
+.roll-call-course-desc > svg,
+.roll-call-course-duration > svg {
+  flex: none;
+}
+.roll-call-course-desc > span,
+.roll-call-course-duration > span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -230,34 +247,15 @@
   margin: 4px 0 0;
 }
 
+/* 未点名项（页脚有点名按钮）：出勤计数放到老师行右侧（第 3 行第 2 列），时长行移入页脚按钮左侧。
+   已点名项（无按钮）：时长在信息区末行，计数默认跟随时长同一行（不指定 grid-row）。 */
+.roll-call-card:not([data-attendance='recorded']) .roll-call-recorded-count { grid-row: 3; }
 .roll-call-card-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-top: 6px;
-}
-
-.roll-call-card-attendance {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  min-height: 36px;
-  flex-wrap: wrap;
-}
-
-.roll-call-attendance-count {
-  font-size: var(--typography-font-size-secondary);
-  line-height: 20px;
-  color: var(--color-text-subtlest);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.roll-call-attendance-count strong {
-  color: var(--color-text-subtle);
-  font-weight: var(--typography-font-weight-medium);
 }
 
 .roll-call-attendance-label {
@@ -290,7 +288,8 @@
 /* 已上课时主文字变暗 */
 .roll-call-card[data-phase='finished'] .roll-call-course-time strong,
 .roll-call-card[data-phase='finished'] .roll-call-course-name,
-.roll-call-card[data-phase='finished'] .roll-call-course-desc { color: var(--color-text-subtlest); }
+.roll-call-card[data-phase='finished'] .roll-call-course-desc,
+.roll-call-card[data-phase='finished'] .roll-call-course-duration { color: var(--color-text-subtlest); }
 
 .roll-call-card-actions {
   display: flex;
