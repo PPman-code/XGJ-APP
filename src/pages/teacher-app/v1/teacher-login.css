@@ -211,14 +211,18 @@ body:has(.app-page:not(.app-page--preview) .teacher-login-select-school) {
   min-height: 40px;
   padding: 4px 16px;
   border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-background-surface) 70%, transparent);
-  color: color-mix(in srgb, var(--color-text) 65%, transparent);
+  /* 轮播气泡：白描边 + 半透明白底（背景透出柔光），主气泡同样处理以保持同一语言。 */
+  border: 1px solid color-mix(in srgb, var(--color-border-inverse) 72%, transparent);
+  background: color-mix(in srgb, var(--color-background-surface) 46%, transparent);
+  color: color-mix(in srgb, var(--color-text) 55%, transparent);
   font-size: var(--typography-font-size-secondary);
   font-weight: var(--typography-font-weight-medium);
   line-height: var(--typography-line-height-caption);
   opacity: var(--bubble-opacity, .4);
 }
 .guanzai-question-text { overflow-wrap: anywhere; }
+/* 深色模式下纯白描边偏刺眼，压到玻璃感的低透明度白边。 */
+[data-color-mode='dark'] .guanzai-question { border-color: color-mix(in srgb, var(--color-border-inverse) 22%, transparent); }
 .guanzai-question[data-slot='top'] { top: 9%; }
 .guanzai-question[data-slot='upper'] { top: 23.84%; }
 .guanzai-question[data-slot='lower'] { top: 56.25%; }
@@ -234,11 +238,14 @@ body:has(.app-page:not(.app-page--preview) .teacher-login-select-school) {
   min-height: 52px;
   gap: 4px;
   padding-inline: 12px;
-  background: var(--color-background-surface);
-  color: var(--color-text);
+  border-color: color-mix(in srgb, var(--color-border-inverse) 90%, transparent);
+  background: color-mix(in srgb, var(--color-background-surface) 66%, transparent);
+  /* 轮播文案弱化：主气泡文字用次一级语义色，不和下方卡片标题抢层级。 */
+  color: var(--color-text-subtle);
   font-size: var(--typography-font-size-title);
   line-height: var(--typography-line-height-body);
 }
+[data-color-mode='dark'] .guanzai-question[data-slot='featured'] { border-color: color-mix(in srgb, var(--color-border-inverse) 32%, transparent); }
 .guanzai-question-icon {
   flex: none;
   width: 22px;
