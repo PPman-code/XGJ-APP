@@ -181,6 +181,14 @@
   gap: 6px;
 }
 
+/* 整张经营概览卡可点击跳转经营数据。 */
+.workbench-overview {
+  cursor: pointer;
+}
+.workbench-overview:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+}
+
 .workbench-overview-heading {
   justify-content: space-between;
   color: var(--color-text-subtlest);
@@ -191,6 +199,10 @@
   flex: none;
   justify-content: flex-end;
   color: var(--color-text-subtlest);
+}
+/* 整张卡片可点击后，箭头只是视觉指示，自身不再有按压反馈（保留可聚焦，返回时焦点仍回到箭头）。 */
+.workbench-overview-heading .workbench-overview-detail:active:not(:disabled) {
+  box-shadow: none;
 }
 
 .workbench-overview-heading .workbench-overview-detail > svg {

@@ -191,8 +191,7 @@ export function WorkbenchShortcutsEditorPage({
       onBack={onBack}
       actions={
         <Button
-          variant="text"
-          size="sm"
+          variant="ghost"
           className="shortcuts-editor-reset"
           onClick={() => {
             onChangeShortcuts([...defaultShortcutIds]);

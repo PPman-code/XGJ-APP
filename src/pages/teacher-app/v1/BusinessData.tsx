@@ -326,12 +326,21 @@ export function BusinessData({ id, tab, glassCards = false }: { id: string; tab?
     </section>
 
     {tab && <section hidden={tab !== 'reports'} className="business-panel" id={`${id}-reports`} role="tabpanel" aria-labelledby={`${id}-reports-tab`}>
+      {/* 图标统一品牌色：部分图标（收费/课程收费）symbol 内写死了蓝色，用滤色器把整枚图标压成单一品牌色。 */}
+      <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute' }}>
+        <defs>
+          <filter id={`${id}-report-icon-flatten`}>
+            <feFlood floodColor="var(--color-text-brand)" />
+            <feComposite in2="SourceAlpha" operator="in" />
+          </filter>
+        </defs>
+      </svg>
       <section className="business-card" aria-label="报表入口">
         <h2>报表入口</h2>
         <div className="business-report-grid">
           {reports.map(report => <Button key={report.label} variant="ghost" className="business-report-tile"
             onClick={() => setDetail({ title: report.label, rows: [['统计日期', '2026-11-12'], [report.metric, money(report.amount * share)]] })}>
-            <span className="business-report-icon"><Icon name={report.icon} size="md" /></span><span>{report.label}</span>
+            <span className="business-report-icon"><Icon name={report.icon} size="md" style={{ filter: `url(#${id}-report-icon-flatten)` }} /></span><span>{report.label}</span>
           </Button>)}
         </div>
       </section>

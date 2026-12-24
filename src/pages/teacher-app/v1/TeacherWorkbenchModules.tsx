@@ -107,13 +107,14 @@ export function TeacherWorkbenchModules({ openModule, openReport, reportRef }: {
   reportRef: RefObject<HTMLButtonElement | null>;
 }) {
   return <div className="workbench-modules">
-    <section className="home-card workbench-overview" aria-labelledby="workbench-overview-heading">
+    {/* 整张卡片可点击跳转经营数据；右侧箭头按钮保留为键盘/读屏入口，阻止冒泡避免重复触发。 */}
+    <section className="home-card workbench-overview" aria-labelledby="workbench-overview-heading" onClick={openReport}>
       <div className="home-card-heading workbench-overview-heading">
         <div className="workbench-overview-title">
           <h2 id="workbench-overview-heading"><Icon name="home-report-badge" size="md" />经营概览</h2>
           <span>昨日</span>
         </div>
-        <Button ref={reportRef} variant="ghost" iconOnly icon="right" size="sm" className="workbench-overview-detail" aria-label="查看经营概览详情" onClick={openReport} />
+        <Button ref={reportRef} variant="ghost" iconOnly icon="right" size="sm" className="workbench-overview-detail" aria-label="查看经营概览详情" onClick={event => { event.stopPropagation(); openReport(); }} />
       </div>
       <dl>
         {workbenchBusinessMetrics.map(([label, value]) => <div key={label}>

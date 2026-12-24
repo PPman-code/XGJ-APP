@@ -1,5 +1,7 @@
+/* 导航按钮与排课页「保存」同款：ghost 按钮 + 品牌色文字 + 左右 12px。 */
 .button.shortcuts-editor-reset {
-  --button-tone-text: var(--color-text-link);
+  padding-inline: 12px;
+  color: var(--color-button-brand-text);
 }
 
 .shortcuts-editor {
