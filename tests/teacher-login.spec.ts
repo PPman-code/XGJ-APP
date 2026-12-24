@@ -579,22 +579,23 @@ test('v2 登录首页切换手机/账号登录，选校后可点账号密码登�
   expect(scroll.scrollHeight).toBeLessThanOrEqual(scroll.clientHeight);
 
   const tabs = page.getByRole('tablist', { name: '登录方式' });
-  await expect(tabs.getByRole('tab', { name: '手机登录', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.getByRole('tab', { name: '手机号登录', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(tabs.getByRole('tab', { name: '账号登录', exact: true })).toHaveAttribute('aria-selected', 'false');
   await expect(page.getByText('其他登录方式')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '微信登录' })).toHaveCount(0);
 
-  // 切换到账号登录再切回手机登录，各自使用自然高度（缓动撑开）且都不触发页面滚动
-  const phoneCardHeight = (await page.locator('.teacher-login-card').boundingBox())?.height ?? 0;
+  // 手机登录与账号登录卡片保持同高（账号登录多出的内容由手机登录下方的占位留白补齐），
+  // 切到账号登录不改变卡片高度也不触发页面滚动
+  const phoneCard = (await page.locator('.teacher-login-card').boundingBox())!;
   await tabs.getByRole('tab', { name: '账号登录', exact: true }).click();
   await expect(page.getByLabel('工作账号', { exact: true })).toBeVisible();
-  await expect.poll(async () => (await page.locator('.teacher-login-card').boundingBox())?.height ?? 0).toBeGreaterThan(phoneCardHeight + 40);
+  await expect.poll(async () => (await page.locator('.teacher-login-card').boundingBox())!.height).toBeCloseTo(phoneCard.height, 0);
   const accountScroll = await page.locator('main.product-scroll').evaluate(el => ({
     scrollHeight: el.scrollHeight,
     clientHeight: el.clientHeight,
   }));
   expect(accountScroll.scrollHeight).toBeLessThanOrEqual(accountScroll.clientHeight);
-  await tabs.getByRole('tab', { name: '手机登录', exact: true }).click();
+  await tabs.getByRole('tab', { name: '手机号登录', exact: true }).click();
 
   // 非可登录手机号点击下一步：弹窗提示暂无可登录学校，支持「换号码登录」和「账号登录」
   await page.getByLabel('手机号', { exact: true }).fill('13800138000');

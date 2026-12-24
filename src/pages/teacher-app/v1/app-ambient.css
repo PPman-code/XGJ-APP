@@ -1,5 +1,6 @@
 .app-page:has(:is(.teacher-workbench, .workbench-modules, .business-data)) {
-  --app-ambient-opacity: .84;
+  --app-ambient-base-opacity: .84;
+  --app-ambient-opacity: var(--app-ambient-base-opacity);
   --color-app-ambient-left: var(--color-app-ambient-top-pink);
   --color-app-ambient-right: var(--color-app-ambient-top-blue-violet);
   isolation: isolate;
@@ -36,11 +37,13 @@
 }
 :is(.app-page:has(:is(.teacher-workbench:where(:not(.teacher-workbench--v4)), .workbench-modules, .business-data)), .teacher-workbench--v4)::after {
   --color-app-ambient-glow: var(--color-app-ambient-right);
+  /* 右上蓝紫色块位置不变，浓度收到基线的 6 成，顶部不再顶着一块发沉的浓蓝。 */
+  --app-ambient-opacity: calc(var(--app-ambient-base-opacity) * .6);
   top: calc(-240px - var(--app-ambient-scroll-offset, 0px));
   right: -210px;
   width: 520px;
 }
-[data-color-mode='dark'] .app-page:has(:is(.teacher-workbench, .workbench-modules, .business-data)) { --app-ambient-opacity: .22; }
+[data-color-mode='dark'] .app-page:has(:is(.teacher-workbench, .workbench-modules, .business-data)) { --app-ambient-base-opacity: .22; }
 .app-page:has(:is(.teacher-workbench, .workbench-modules, .business-data)) > .app-page-top[data-background='surface'] { background: transparent; }
 @media (prefers-reduced-motion: no-preference) {
   :is(.app-page:has(:is(.teacher-workbench:where(:not(.teacher-workbench--v4)), .workbench-modules, .business-data)), .teacher-workbench--v4)::before {

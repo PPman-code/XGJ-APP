@@ -8,6 +8,12 @@
 .product-page.app-page:has(> .product-scroll > :is(.teacher-workbench, .workbench-modules)) {
   background: var(--color-background-page);
 }
+/* 首页顶部白 → 页面灰的渐变，到 232px 收口：232 是「我的待办」白卡的起点（各视口一致），
+   渐变在这里已经是纯页面灰，白卡边界不会被洗掉。工作台（.workbench-modules）首张白卡在 y=64，
+   保持页面灰底，避免白底贴白卡。 */
+.product-page.app-page:has(> .product-scroll > .teacher-workbench--v4) {
+  background: linear-gradient(var(--color-background-surface), var(--color-background-page) 232px);
+}
 .app-page.app-page--preview:has(> .product-scroll > :is(.teacher-workbench, .workbench-modules)) {
   --workbench-status-height: var(--app-preview-status-height);
 }

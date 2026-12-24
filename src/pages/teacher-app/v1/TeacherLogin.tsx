@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type Ref } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent, type FormEvent, type Ref } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Checkbox } from '../../../components/ui/Checkbox';
@@ -243,6 +243,34 @@ export function TeacherLogin({ version = 'v1', step, changeStep, verifiedPhone, 
     return () => observer.disconnect();
   }, [isV2, isHomeScreen, step]);
 
+  // 软键盘（iOS / Android）只缩小 visualViewport、不改窗口高度，用两者的差算出键盘占掉的高度交给 CSS：
+  // 键盘弹起时卡片抬到键盘上方、背景层（管仔和气泡）收起；键盘收起后还原。>80px 才算键盘（避开地址栏等小幅变化）。
+  const [keyboardInset, setKeyboardInset] = useState(0);
+  useEffect(() => {
+    if (!isHomeScreen) return;
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const syncKeyboard = () => {
+      const inset = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
+      setKeyboardInset(inset > 80 ? inset : 0);
+    };
+    // 首帧同步放到 rAF 里，避免在 effect 体内同步 setState；回到登录首页时也会立刻按当前视口校准一次。
+    const frame = window.requestAnimationFrame(syncKeyboard);
+    viewport.addEventListener('resize', syncKeyboard);
+    viewport.addEventListener('scroll', syncKeyboard);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      viewport.removeEventListener('resize', syncKeyboard);
+      viewport.removeEventListener('scroll', syncKeyboard);
+    };
+  }, [isHomeScreen]);
+  // 键盘态下输入框聚焦后等键盘落稳，把它滚进可见区域，避免被键盘或卡片底边切掉。
+  const revealField = (event: FocusEvent<HTMLElement>) => {
+    const field = event.target;
+    if (!(field instanceof HTMLInputElement)) return;
+    window.setTimeout(() => field.scrollIntoView({ block: 'nearest' }), 260);
+  };
+
   if (step === 'select-school') {
     return <SchoolSelection
       schools={schoolChoices}
@@ -343,15 +371,32 @@ export function TeacherLogin({ version = 'v1', step, changeStep, verifiedPhone, 
     </Button>}
     {step === 'bind-account' && <p className="teacher-login-help">没有工作账号或密码？请向学校管理员索取。</p>}
     {step === 'account' && <p className="teacher-login-help">账号或密码有问题？请联系学校管理员。</p>}
+    {isV2 && step === 'phone' && <div className="teacher-login-account-reserve" aria-hidden="true">
+      {/* 手机登录比账号登录少一行密码输入（44px）和一行帮助文案；用不可见占位补齐，
+          两个页签的卡片保持同高，差异只体现在手机登录下方的留白。 */}
+      <span className="teacher-login-account-reserve-field" />
+      <p className="teacher-login-help">账号或密码有问题？请联系学校管理员。</p>
+    </div>}
   </>;
 
-  return <section className={isHomeScreen ? 'teacher-login teacher-login-home' : 'teacher-login'} aria-labelledby="teacher-login-title">
+  const homeKeyboardInset = isV2 && isHomeScreen ? keyboardInset : 0;
+  const keyboardOpen = homeKeyboardInset > 0;
+  const homeStyle = isV2 && isHomeScreen
+    ? ({ '--kb-inset': `${homeKeyboardInset}px` } as CSSProperties)
+    : undefined;
+
+  return <section
+    className={`${isHomeScreen ? 'teacher-login teacher-login-home' : 'teacher-login'}${keyboardOpen ? ' teacher-login-home--keyboard' : ''}`}
+    style={homeStyle}
+    onFocus={isV2 && isHomeScreen ? revealField : undefined}
+    aria-labelledby="teacher-login-title"
+  >
     {isHomeScreen && <header className="guanzai-welcome" aria-hidden="true">
       <img className="guanzai-portrait" src={`${loginAssets}guanzai.png`} alt="" />
       <TeacherLoginQuestions />
     </header>}
     <div className={isHomeScreen ? 'teacher-login-card' : undefined}>
-      <div className={isHomeScreen ? (isV2 ? 'teacher-login-card-heading sr-only' : 'teacher-login-card-heading') : 'teacher-login-intro'}>
+      <div className={isHomeScreen ? 'teacher-login-card-heading' : 'teacher-login-intro'}>
         <h1 id="teacher-login-title" tabIndex={-1} ref={headingRef} aria-label={isHomeScreen ? title : undefined}>
           {isHomeScreen ? '🎉欢迎登录校管家' : title}
         </h1>
@@ -366,7 +411,7 @@ export function TeacherLogin({ version = 'v1', step, changeStep, verifiedPhone, 
           size="secondary"
           layout="content"
           items={[
-            { value: 'phone', label: '手机登录', panelId: `${tabPanelId}-phone` },
+            { value: 'phone', label: '手机号登录', panelId: `${tabPanelId}-phone` },
             { value: 'account', label: '账号登录', panelId: `${tabPanelId}-account` },
           ]}
           value={step === 'account' ? 'account' : 'phone'}
