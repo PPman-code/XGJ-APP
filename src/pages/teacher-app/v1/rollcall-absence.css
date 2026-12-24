@@ -149,8 +149,8 @@
 .rollcall-absence-batch-btn > svg { color: var(--color-icon-subtle); }
 
 .rollcall-absence-sheet .student-picker-row {
-  height: 44px;
-  min-height: 44px;
+  height: 56px;
+  min-height: 56px;
   padding: 0;
 }
 .rollcall-absence-sheet .student-picker-row .ssx-avatar {
