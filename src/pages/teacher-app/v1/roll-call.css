@@ -294,7 +294,7 @@
 .roll-call-card-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 16px;
   flex: none;
 }
 
