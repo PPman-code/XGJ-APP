@@ -692,6 +692,7 @@
 .business-detail-data dt, .business-detail-data dd { margin: 0; overflow-wrap: anywhere; }
 .business-detail-data dd { color: var(--color-text-subtle); text-align: end; }
 
+/* 其他页面右下角的悬浮 AIRA：与底部标签栏同一套材质（白描边 + 半透明磨砂玻璃 + 三层浮起阴影）。 */
 .app-page > .business-aira {
   position: absolute;
   z-index: 3;
@@ -701,13 +702,22 @@
   gap: 1px;
   min-width: 48px;
   padding: 5px 6px;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid color-mix(in srgb, var(--color-border-inverse) 78%, transparent);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--color-background-surface) 92%, transparent);
-  backdrop-filter: blur(8px);
-  box-shadow: var(--elevation-shadow-md);
+  background: color-mix(in srgb, var(--color-background-surface) 54%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow:
+    0 12px 32px var(--color-shadow-strong),
+    0 4px 10px var(--color-shadow),
+    0 1px 2px var(--color-shadow-subtle);
   color: var(--color-app-aira-send);
   font-size: var(--typography-font-size-micro);
   line-height: var(--typography-line-height-micro);
+}
+/* 深色模式下白描边压淡，底色略提高保证文字可读。 */
+[data-color-mode='dark'] .app-page > .business-aira {
+  border-color: color-mix(in srgb, var(--color-border-inverse) 10%, transparent);
+  background: color-mix(in srgb, var(--color-background-surface) 58%, transparent);
 }
 .business-aira svg { width: 30px; height: 30px; }
