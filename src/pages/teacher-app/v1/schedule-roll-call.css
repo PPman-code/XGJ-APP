@@ -628,6 +628,10 @@
 .rollcall-allocation-course[data-checked] {
   border-color: var(--color-border-brand-bold);
 }
+/* 整张卡片可点击切换勾选（勾选框/步进器区域保持原交互）。 */
+.rollcall-allocation-course[data-selectable] {
+  cursor: pointer;
+}
 .rollcall-allocation-course-top {
   display: flex;
   align-items: center;
@@ -694,6 +698,11 @@
 .rollcall-order-detail-label {
   flex: none;
   color: var(--color-text-subtlest);
+}
+/* 明细里的「剩余数量」值跟同块其他值同色（继承 text-subtle）；
+   .rollcall-balance 自带 text-subtlest（给行内摘要用），这里只覆盖明细内，欠课时 [data-owed] 危险色仍优先。 */
+.rollcall-order-details .rollcall-balance {
+  color: inherit;
 }
 .rollcall-allocation-header {
   padding: 12px 0 8px;

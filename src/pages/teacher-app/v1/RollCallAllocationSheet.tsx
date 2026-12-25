@@ -226,7 +226,19 @@ export function RollCallAllocationSheet({ name, purchases, campus, total, alloca
               </div>
             ) : null;
             return (
-              <div key={key} className="rollcall-allocation-course" data-checked={checked || undefined}>
+              <div
+                key={key}
+                className="rollcall-allocation-course"
+                data-checked={checked || undefined}
+                data-selectable={canAllocateOrders && !locked || undefined}
+                onClick={event => {
+                  if (!canAllocateOrders || locked) return;
+                  // 整张卡片可点选：点卡片任意空白/明细区域切换勾选；勾选框自身和步进器保持原有交互，不重复触发。
+                  const target = event.target as HTMLElement;
+                  if (target.closest('.ssx-checkbox, .ssx-stepper, input, button')) return;
+                  toggleCourse(key, !checked);
+                }}
+              >
                 <div className="rollcall-allocation-course-top">
                   <div className="rollcall-allocation-course-title">
                     {/* 弹层里不再显示「跨」标签：跨课程课消即关联课程订单，由右侧的关系标签（关联课程，警示色）表达。 */}
